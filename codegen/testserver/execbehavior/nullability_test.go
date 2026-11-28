@@ -65,7 +65,7 @@ func TestNonNullViolations(t *testing.T) {
 		// so the error of a null element names the list, as if the field itself were nil.
 		// Expected: the path ends with the index of the element, because the spec asks the
 		// path of an error to point to the list item that caused it.
-		// Issue: https://github.com/sonatard/gqlgen/issues/8
+		// Issue: https://github.com/99designs/gqlgen/issues/4459
 		{
 			name:  "nil element of a list of non-null elements nulls the list",
 			query: `{ nullability(valid: false) { optional requiredElems } }`,
@@ -85,7 +85,7 @@ func TestNonNullViolations(t *testing.T) {
 			// names the outer list.
 			// Expected: the path ends with the indices of the element, because the spec
 			// asks the path of an error to point to the list item that caused it.
-			// Issue: https://github.com/sonatard/gqlgen/issues/8
+			// Issue: https://github.com/99designs/gqlgen/issues/4459
 			name:  "nil in an inner list nulls the outer list",
 			query: `{ nullability(valid: false) { optional nested } }`,
 			want: `{"data":{"nullability":{"optional":null,"nested":null}},"errors":[

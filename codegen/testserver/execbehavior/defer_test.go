@@ -38,7 +38,7 @@ func TestDefer(t *testing.T) {
 	// Expected: the first response leaves the deferred field out, because the @defer
 	// proposal sends a deferred field only with its label. slow is non-null, so the
 	// null breaks the schema, and a client cannot tell it from a resolved null.
-	// Issue: https://github.com/sonatard/gqlgen/issues/7
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
 	t.Run("deferred field", func(t *testing.T) {
 		got := execute(t, es, `{ deferItem { id ... @defer(label: "later") { slow } } }`)
 		require.JSONEq(t, `[
@@ -63,7 +63,7 @@ func TestDefer(t *testing.T) {
 	// Expected: the error is sent with label b, because the errors of a field go with
 	// the response that delivers the field. As the label varies from run to run, the
 	// test only checks that the error is sent once.
-	// Issue: https://github.com/sonatard/gqlgen/issues/5
+	// Issue: https://github.com/99designs/gqlgen/issues/4456
 	t.Run("two labels", func(t *testing.T) {
 		got := execute(t, es, `{ deferItem {
 			id
@@ -95,7 +95,7 @@ func TestDefer(t *testing.T) {
 	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
 	// as null.
 	// Expected: the first response leaves them out, for the same reason.
-	// Issue: https://github.com/sonatard/gqlgen/issues/7
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
 	t.Run("a null non-null field nulls its deferred group", func(t *testing.T) {
 		got := execute(
 			t,

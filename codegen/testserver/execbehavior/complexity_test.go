@@ -97,7 +97,7 @@ func TestComplexity(t *testing.T) {
 	// Expected: the directive runs once, when the field resolves, because argument
 	// directives belong to executing the field and may check permissions or have other
 	// side effects.
-	// Issue: https://github.com/sonatard/gqlgen/issues/11
+	// Issue: https://github.com/99designs/gqlgen/issues/4461
 	t.Run("argument directives run when complexity parses arguments", func(t *testing.T) {
 		got, p := complexity(t, `{ wrongTypeArg(value: "v") }`)
 		require.JSONEq(t, exceeds("1000"), got)

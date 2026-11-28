@@ -96,7 +96,7 @@ func TestMarkNonNull(t *testing.T) {
 		// pointer reaches it as a non-nil any.
 		// Expected: an error, and the null propagates to the parent, because the
 		// documentation of MarkNonNull says so for a marked field that resolves to nil.
-		// Issue: https://github.com/sonatard/gqlgen/issues/6
+		// Issue: https://github.com/99designs/gqlgen/issues/4457
 		{
 			name:   "marked struct field holding a nil pointer stays null",
 			marked: "value",

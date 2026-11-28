@@ -99,7 +99,7 @@ func TestValueTypes(t *testing.T) {
 			// string, without an error.
 			// Expected: a field error, because the spec asks a service to return one of
 			// the values of the enum, and to raise a field error when it cannot.
-			// Issue: https://github.com/sonatard/gqlgen/issues/13
+			// Issue: https://github.com/99designs/gqlgen/issues/4463
 			name:  "enum value without a GraphQL value",
 			query: `{ item(name: "bad") { name level } }`,
 			want:  `{"data":{"item":{"name":"bad","level":""}}}`,

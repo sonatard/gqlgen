@@ -58,7 +58,7 @@ func TestInputUnmarshaler(t *testing.T) {
 		{
 			// KNOWN BUG: an invalid variable fails only the field that uses it.
 			// Expected: a request error, as in arguments_test.go.
-			// Issue: https://github.com/sonatard/gqlgen/issues/10
+			// Issue: https://github.com/99designs/gqlgen/issues/4460
 			name:  "variable rejected by UnmarshalGQL",
 			query: query,
 			vars:  map[string]any{"at": map[string]any{"lat": -91, "lng": 0}},

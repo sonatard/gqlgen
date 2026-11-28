@@ -79,7 +79,7 @@ func TestArguments(t *testing.T) {
 		// Expected: a request error and no data, because the spec coerces the values of
 		// the variables before it executes the operation, and fails the request when one
 		// cannot be coerced.
-		// Issue: https://github.com/sonatard/gqlgen/issues/10
+		// Issue: https://github.com/99designs/gqlgen/issues/4460
 		require.JSONEq(t, `{"data":{"argProbe":null},"errors":[
 			{"message":"strict rejects this value","path":["argProbe","strict"]}]}`,
 			w.Body.String())

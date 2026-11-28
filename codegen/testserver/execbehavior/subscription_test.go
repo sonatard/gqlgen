@@ -154,7 +154,7 @@ func TestSubscription(t *testing.T) {
 			// which panics.
 			// Expected: an error, as for the non-null field, because a nil stream never
 			// delivers an event, so the subscription cannot start.
-			// Issue: https://github.com/sonatard/gqlgen/issues/4
+			// Issue: https://github.com/99designs/gqlgen/issues/4455
 			name:  "nil for a nullable field",
 			query: `subscription { nullableNilStream }`,
 			want:  `"panic: runtime error: invalid memory address or nil pointer dereference"`,
@@ -172,7 +172,7 @@ func TestSubscription(t *testing.T) {
 			// Expected: data is null and the error has the path of the field, because the
 			// spec propagates a null in a non-null field to the nearest nullable parent,
 			// and asks an error of a field to give its path.
-			// Issue: https://github.com/sonatard/gqlgen/issues/33
+			// Issue: https://github.com/99designs/gqlgen/issues/4464
 			name:  "nil event for a non-null interface",
 			query: `subscription { nilAnimal { name } }`,
 			want: `[{"errors":[{"message":"cannot return null for non-null position (Animal!): ` +
