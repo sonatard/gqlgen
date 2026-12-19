@@ -200,6 +200,55 @@ func (d *Data) TableObjectVar(o *codegen.Object) string {
 	return "object" + o.Name
 }
 
+// TableLinkStruct reports whether Link can match all non-batch fields directly
+// to exported Go fields. Retain the switch for methods, conversions, embedded
+// fields and ambiguous names.
+func (d *Data) TableLinkStruct(o *codegen.Object) bool {
+	if !d.TableObjectSparse(o) || len(o.Fields) == 0 {
+		return false
+	}
+	p, ok := d.info.defaultTypes[o.Name].(*types.Pointer)
+	if !ok {
+		return false
+	}
+	st, ok := p.Elem().Underlying().(*types.Struct)
+	if !ok {
+		return false
+	}
+	eligible := false
+	for _, f := range o.Fields {
+		if d.TableBatch(f) {
+			continue
+		}
+		if !f.IsVariable() || f.TypeReference.IsRoot ||
+			!strings.EqualFold(f.Name, f.GoFieldName) || d.tableGetExpr(f) == "" {
+			return false
+		}
+		eligible = true
+		n := 0
+		for sf := range st.Fields() {
+			if sf.Exported() && strings.EqualFold(sf.Name(), f.Name) {
+				if sf.Name() != f.GoFieldName || !types.Identical(sf.Type(), f.TypeReference.GO) {
+					return false
+				}
+				n++
+			}
+		}
+		if n != 1 {
+			return false
+		}
+	}
+	return eligible
+}
+
+// TableObjectResolver leaves the resolver nil when Link supplies it.
+func (d *Data) TableObjectResolver(o *codegen.Object) string {
+	if d.TableLinkStruct(o) {
+		return "nil"
+	}
+	return d.TableFunc(o)
+}
+
 // TableFunc returns the name of the function that table mode generates for the object or
 // input o: the tableimpl.Resolve that resolves the fields of an object by their index, or the
 // Set that stores the fields of an input.
