@@ -17,7 +17,7 @@ func (t *tables) init{{ $data.TableObjectVar (index $group 0) | ucFirst }}() {
 	{{- if eq $step.Kind "objects" }}
 	tableimpl.InitSparseObjects(t.schema, t.objects[{{ $step.Start }}:{{ $step.End }}], []tableSparseObject{
 		{{- range $o := $step.Items }}
-		{Name: {{ $o.Name | quote }}, Resolve: {{ $data.TableFunc $o }}, Zero: {{ $data.TableObjectZero $o }}},
+		{Name: {{ $o.Name | quote }}, Resolve: {{ $data.TableObjectResolver $o }}, Zero: {{ $data.TableObjectZero $o }}},
 		{{- end }}
 	})
 	{{- else if eq $step.Kind "inputs" }}
@@ -60,14 +60,14 @@ func _() {
 {{- $initFn := "InitSparse" }}{{ if $allResolvers }}{{ $initFn = "InitSparseResolvers" }}{{ end }}
 {{- $overrides := $data.TableObjectOverrides $object }}
 {{- if $overrides }}
-	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, {{ $data.TableObjectZero $object }}, []tableField{
+	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, []tableField{
 	{{- range $field := $overrides }}
 		{{- $entry := dict "Data" $data "Field" $field "Sparse" true "AllResolvers" $allResolvers }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
 	{{- end }}
 	})
 {{- else }}
-	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, {{ $data.TableObjectZero $object }}, nil)
+	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, nil)
 {{- end }}
 {{- else }}
 	t.{{ $data.TableObjectExpr $object }}.Init(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, []tableField{
@@ -126,6 +126,18 @@ func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldIndex, c
    case. */}}
 {{- /* The parameters have names that a package of the Go types the function refers to
    is unlikely to have, which they would hide. */}}
+{{- if $data.TableLinkStruct $object }}
+
+{{- /* Keep field names and types checked even without a generated resolver. */}}
+func _() {
+    var obj {{ $object.Reference | ref }}
+    {{- range $field := $object.Fields }}
+    {{- if not ($data.TableBatch $field) }}
+    var _ {{ $field.TypeReference.GO | ref }} = obj.{{ $field.GoFieldName }}
+    {{- end }}
+    {{- end }}
+}
+{{- else }}
 {{- $param := "_" }}
 {{- if $data.TableReadsObject $object }}{{ $param = "o" }}{{ end }}
 
@@ -147,6 +159,7 @@ func {{ $data.TableFunc $object }}(ctx context.Context, ec *executionContext, {{
 	}
 	return nil, tableimpl.NoField(fieldIndex)
 }
+{{- end }}
 {{- end }}
 
 {{- /* tableFieldEntry writes the entries of a field that every field has: its name and

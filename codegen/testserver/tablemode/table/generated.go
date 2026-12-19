@@ -1960,7 +1960,7 @@ func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionS
 
 func (t *tables) initObjectBag() {
 	t.objects[0].InitSparse(t.schema, "Bag", _Bag_resolve, nil, nil)
-	t.objects[1].InitSparse(t.schema, "BagHolder", _BagHolder_resolve, (**models.BagHolder)(nil), []tableField{
+	t.objects[1].InitSparse(t.schema, "BagHolder", nil, (**models.BagHolder)(nil), []tableField{
 		{Name: "bag", Out: t.outMarshalOBag2modelsᚐBag.Out},
 	})
 	t.objects[2].InitSparse(t.schema, "Droid", _Droid_resolve, (**models.Droid)(nil), []tableField{
@@ -1987,7 +1987,7 @@ func (t *tables) initObjectBag() {
 	t.objects[4].InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
 		{Name: "setRole", Args: []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}},
 	})
-	t.objects[5].InitSparse(t.schema, "NullChain", _NullChain_resolve, (**models.NullChain)(nil), []tableField{
+	t.objects[5].InitSparse(t.schema, "NullChain", nil, (**models.NullChain)(nil), []tableField{
 		{Name: "required", Out: t.schema.Scalars.String.NonNullPtr.Out},
 	})
 	t.objects[6].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
@@ -2005,7 +2005,7 @@ func (t *tables) initObjectBag() {
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[7].InitSparse(t.schema, "Review", _Review_resolve, (**models.Review)(nil), []tableField{
+	t.objects[7].InitSparse(t.schema, "Review", nil, (**models.Review)(nil), []tableField{
 		{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
 	})
 	t.objects[8].InitSparse(t.schema, "Starship", _Starship_resolve, (**models.Starship)(nil), []tableField{
@@ -2090,14 +2090,9 @@ func _Bag_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex i
 	}
 	return nil, tableimpl.NoField(fieldIndex)
 }
-
-func _BagHolder_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.BagHolder)
-	switch fieldIndex {
-	case 0:
-		return obj.Bag, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *models.BagHolder
+	var _ models.Bag = obj.Bag
 }
 
 func _Droid_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
@@ -2181,20 +2176,12 @@ func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldIn
 	}
 	return nil, tableimpl.NoField(fieldIndex)
 }
-
-func _NullChain_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.NullChain)
-	switch fieldIndex {
-	case 0:
-		return obj.Required, nil
-	case 1:
-		return obj.Optional, nil
-	case 2:
-		return obj.Child, nil
-	case 3:
-		return obj.RequiredChild, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *models.NullChain
+	var _ *string = obj.Required
+	var _ *string = obj.Optional
+	var _ *models.NullChain = obj.Child
+	var _ *models.NullChain = obj.RequiredChild
 }
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
@@ -2304,24 +2291,14 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex
 	}
 	return nil, tableimpl.NoField(fieldIndex)
 }
-
-func _Review_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.Review)
-	switch fieldIndex {
-	case 0:
-		return obj.Stars, nil
-	case 1:
-		return obj.Commentary, nil
-	case 2:
-		return obj.Time, nil
-	case 3:
-		return obj.Tags, nil
-	case 4:
-		return obj.Episode, nil
-	case 5:
-		return obj.Code, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *models.Review
+	var _ int = obj.Stars
+	var _ *string = obj.Commentary
+	var _ *time.Time = obj.Time
+	var _ []string = obj.Tags
+	var _ *models.Episode = obj.Episode
+	var _ *models.Code = obj.Code
 }
 
 func _Starship_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {

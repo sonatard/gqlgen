@@ -269,8 +269,8 @@ func (ec *executionContext) resolveBatch_Post_author(ctx context.Context, field 
 }
 
 func (t *tables) initObjectAuthor() {
-	t.objects[0].InitSparse(t.schema, "Author", _Author_resolve, (**model.Author)(nil), nil)
-	t.objects[1].InitSparse(t.schema, "Post", _Post_resolve, (**model.Post)(nil), []tableField{
+	t.objects[0].InitSparse(t.schema, "Author", nil, (**model.Author)(nil), nil)
+	t.objects[1].InitSparse(t.schema, "Post", nil, (**model.Post)(nil), []tableField{
 		{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 			return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
 		}},
@@ -280,27 +280,17 @@ func (t *tables) initObjectAuthor() {
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[3].InitSparse(t.schema, "User", _User_resolve, (**model.User)(nil), []tableField{
+	t.objects[3].InitSparse(t.schema, "User", nil, (**model.User)(nil), []tableField{
 		{Name: "posts", Out: t.outMarshalNPost2ᚕmodelᚐPostᚄ.Out},
 	})
 }
-
-func _Author_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.Author)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.Author
+	var _ string = obj.ID
 }
-
-func _Post_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.Post)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.Post
+	var _ string = obj.ID
 }
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
@@ -314,16 +304,10 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex
 	}
 	return nil, tableimpl.NoField(fieldIndex)
 }
-
-func _User_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.User)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	case 1:
-		return obj.Posts, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.User
+	var _ string = obj.ID
+	var _ []model.Post = obj.Posts
 }
 
 func marshalNPost2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchvaluesᚋmodelᚐPostᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []model.Post) graphql.Marshaler {

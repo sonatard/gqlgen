@@ -71,7 +71,7 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 }
 
 func (t *tables) initObjectDog() {
-	t.objects[1].InitSparse(t.schema, "Dog", _Dog_resolve, (**model.Dog)(nil), []tableField{
+	t.objects[1].InitSparse(t.schema, "Dog", nil, (**model.Dog)(nil), []tableField{
 		{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 			return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
 		}},
@@ -82,14 +82,9 @@ func (t *tables) initObjectDog() {
 		{Name: "__schema", IsMethod: true},
 	})
 }
-
-func _Dog_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.Dog)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.Dog
+	var _ string = obj.ID
 }
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {

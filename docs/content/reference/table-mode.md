@@ -60,6 +60,18 @@ As the runtime reads the schema that the generated package embeds, regenerate th
 you change the schema or upgrade gqlgen or gqlparser. Tables that no longer match the schema,
 such as after a field or an argument was added or removed, make `NewExecutableSchema` panic.
 
+## How the tables are linked
+
+For a pointer to a struct whose non-batch fields all map directly to exported
+fields, `Link` can match names and select typed readers at startup. Requests
+use reflection to read the current value at the cached struct position.
+Generated assignments still check the field names and types at compile time.
+Objects that need methods, conversions or ambiguous name mappings keep a
+generated dispatch function.
+
+In this example, `name` comes second in the schema and `Name` comes first
+in the Go struct. Both positions count from zero.
+
 ## Performance
 
 The first `NewExecutableSchema` builds and links the tables. Later calls reuse
@@ -85,7 +97,7 @@ across three runs. The smaller executor comes with a one-time startup cost.
 | Nested object query | 27.1 µs, 500 allocations | 28.3 µs, 482 allocations |
 | Full introspection | 62.5 ms, 2.03 million allocations | 64.0 ms, 1.72 million allocations |
 
-These are medians of six runs on an Apple M2 with Go 1.27.0. The nested query
+These measurements predate linked struct readers. They are medians of six runs on an Apple M2 with Go 1.27.0. The nested query
 passed a nested input and read scalar fields, an object reference and two list
 items. Both queries made fewer allocations in table mode but took slightly
 longer. The results depend on the schema and query.
@@ -101,7 +113,9 @@ longer. The results depend on the schema and query.
 - Debugging a field takes an extra step. There is no longer a separate function
   to search for or break on. For example, open `_Query_resolve`, find the case
   for `hero`, and set a conditional breakpoint on `fieldIndex` using that case
-  number. The index may change when the schema changes.
+  number. For a linked struct field, break in the resolver closure in
+  `graphql/tableimpl/reader.go` and inspect `slots[index]`. The index may
+  change when the schema changes.
 - The remaining marshalers and unmarshalers take the execution context as a parameter, as with
   `use_function_syntax_for_execution_context`. That option has no effect in table mode, but on
   the marshalers and unmarshalers that plugins call, described next.
