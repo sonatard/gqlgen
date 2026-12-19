@@ -250,21 +250,16 @@ func (t *tables) initMarshalers0() {
 }
 
 func (t *tables) initObjectHolder() {
-	t.objects[0].InitSparse(t.schema, "Holder", _Holder_resolve, (**models.Holder)(nil), nil)
+	t.objects[0].InitSparse(t.schema, "Holder", nil, (**models.Holder)(nil), nil)
 	t.objects[1].InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, nil)
 	t.objects[2].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
 }
-
-func _Holder_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.Holder)
-	switch fieldIndex {
-	case 0:
-		return obj.Value, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *models.Holder
+	var _ models.Boom = obj.Value
 }
 
 func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {

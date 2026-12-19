@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -20,12 +21,8 @@ type Marshal[EC, V any] func(ctx context.Context, ec EC, sel ast.SelectionSet, v
 
 // Resolve resolves the field at index field of the table of an object type on obj, with
 // the arguments unmarshaled into the field context. It returns any, so that directives
-// and middleware can replace the value. Generated code declares one per object type, a
-// function that switches on the index: what the compiler spends on a package grows with
-// the number of its functions, and a closure per field would add one for every field of
-// the schema. A field read from its object declares the value with the Go type that the
-// field's Out marshals before it returns it, so that the compiler checks that the field
-// has that type.
+// and middleware can replace the value. For direct struct fields Link supplies
+// a shared reader. Other objects use a generated switch on the field index.
 type Resolve[EC any] func(ctx context.Context, ec EC, obj any, field int, args map[string]any) (any, error)
 
 // NoField is the error of a Resolve for an index that is not a field of its table, which
@@ -222,7 +219,8 @@ func (o *Object[EC]) Init(s *Schema[EC], name string, resolve Resolve[EC], field
 // InitSparse is like Init for objects whose fields follow the schema's field order:
 // zero (if non-nil) registers the object's default Go type ((*T)(nil)) with s, and
 // overrides lists only fields that need non-default flags, arguments, or marshalers.
-// Link populates the full field list from the schema in order.
+// Link populates the full field list from the schema in order. A nil resolve with
+// a pointer-to-struct model asks Link to read non-batch fields by name.
 //
 //go:noinline
 func (o *Object[EC]) InitSparse(
@@ -326,6 +324,12 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
 		}
 		o.fields = fs
+		if o.resolver == nil && !o.allResolvers {
+			if t := s.defaultTypes[name]; t != nil && t.Kind() == reflect.Pointer &&
+				t.Elem().Kind() == reflect.Struct {
+				o.linkStruct(t.Elem())
+			}
+		}
 		o.index = make(map[string]*field[EC], len(fs))
 		for i := range fs {
 			o.index[fs[i].Name] = &fs[i]

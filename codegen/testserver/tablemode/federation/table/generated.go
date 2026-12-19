@@ -720,9 +720,9 @@ func (t *tables) initObjectEntity() {
 		{Name: "findManyProductByIDs", Out: t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out},
 	})
 	tableimpl.InitSparseObjects(t.schema, t.objects[1:4], []tableSparseObject{
-		{Name: "Hello", Resolve: _Hello_resolve, Zero: (**model.Hello)(nil)},
-		{Name: "Item", Resolve: _Item_resolve, Zero: (**model.Item)(nil)},
-		{Name: "MultiHello", Resolve: _MultiHello_resolve, Zero: (**model.MultiHello)(nil)},
+		{Name: "Hello", Resolve: nil, Zero: (**model.Hello)(nil)},
+		{Name: "Item", Resolve: nil, Zero: (**model.Item)(nil)},
+		{Name: "MultiHello", Resolve: nil, Zero: (**model.MultiHello)(nil)},
 	})
 	t.objects[4].InitSparse(t.schema, "Planet", _Planet_resolve, (**model.Planet)(nil), []tableField{
 		{Name: "size", IsMethod: true},
@@ -741,8 +741,8 @@ func (t *tables) initObjectEntity() {
 		{Name: "__schema", IsMethod: true},
 	})
 	t.objects[6].SetComplexity("Query", nil, _Query_complexity)
-	t.objects[7].InitSparse(t.schema, "World", _World_resolve, (**model.World)(nil), nil)
-	t.objects[8].InitSparse(t.schema, "_Service", __Service_resolve, (**fedruntime.Service)(nil), []tableField{
+	t.objects[7].InitSparse(t.schema, "World", nil, (**model.World)(nil), nil)
+	t.objects[8].InitSparse(t.schema, "_Service", nil, (**fedruntime.Service)(nil), []tableField{
 		{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
 	})
 	t.objects[8].SetComplexity("_Service", nil, __Service_complexity)
@@ -773,36 +773,19 @@ func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldInde
 	}
 	return nil, tableimpl.NoField(fieldIndex)
 }
-
-func _Hello_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.Hello)
-	switch fieldIndex {
-	case 0:
-		return obj.Name, nil
-	case 1:
-		return obj.Greeting, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.Hello
+	var _ string = obj.Name
+	var _ string = obj.Greeting
 }
-
-func _Item_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.Item)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	case 1:
-		return obj.Label, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.Item
+	var _ string = obj.ID
+	var _ *string = obj.Label
 }
-
-func _MultiHello_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.MultiHello)
-	switch fieldIndex {
-	case 0:
-		return obj.Name, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.MultiHello
+	var _ string = obj.Name
 }
 
 func _Planet_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
@@ -863,27 +846,15 @@ func _Query_complexity(ec *executionContext, fieldIndex, childComplexity int, ra
 	}
 	return 0, false
 }
-
-func _World_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.World)
-	switch fieldIndex {
-	case 0:
-		return obj.Foo, nil
-	case 1:
-		return obj.Bar, nil
-	case 2:
-		return obj.Hello, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *model.World
+	var _ string = obj.Foo
+	var _ int = obj.Bar
+	var _ *model.Hello = obj.Hello
 }
-
-func __Service_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*fedruntime.Service)
-	switch fieldIndex {
-	case 0:
-		return obj.SDL, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func _() {
+	var obj *fedruntime.Service
+	var _ string = obj.SDL
 }
 
 func __Service_complexity(ec *executionContext, fieldIndex, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
