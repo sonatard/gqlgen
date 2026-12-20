@@ -1448,6 +1448,8 @@ func BenchmarkModes(b *testing.B) {
 	}
 }
 
+var benchComplexitySink int
+
 // BenchmarkComplexity compares the cost of computing the complexity of a query, which the
 // functions mode looks up by the names of the type and the field, and table mode by the
 // index of the field in its table.
@@ -1470,9 +1472,11 @@ func BenchmarkComplexity(b *testing.B) {
 			op := gqlparser.MustLoadQueryWithRules(schema, query, rules.NewDefaultRules()).Operations[0]
 			ctx := context.Background()
 			b.ReportAllocs()
+			total := 0
 			for b.Loop() {
-				complexity.Calculate(ctx, mode.schema, op, nil)
+				total += complexity.Calculate(ctx, mode.schema, op, nil)
 			}
+			benchComplexitySink = total
 		})
 	}
 }
