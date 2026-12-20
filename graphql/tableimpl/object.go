@@ -478,53 +478,82 @@ func (o *Object[EC]) marshal(
 		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{Object: o.Name})
 	}
 
+	// marshal runs for every object of a response, often on the stack of a goroutine of
+	// a list element or a concurrent field, which grows by copying when the frames on it
+	// get large. Its frame is kept small: the work of the rare cases is done by the
+	// methods it calls, whose frames are gone by the time the fields resolve.
 	out := graphql.NewFieldSet(fields)
-	var deferred graphql.DeferredGroup
-	for i, field := range fields {
-		if field.Name == "__typename" {
+	var deferred *graphql.DeferredGroup
+	for i := range fields {
+		name := fields[i].Name
+		if name == "__typename" {
 			out.Values[i] = graphql.MarshalString(o.Name)
 			continue
 		}
-		f := o.index[field.Name]
+		f := o.index[name]
 		if f == nil {
-			panic("unknown field " + strconv.Quote(field.Name))
+			unknownField(name)
 		}
 
-		if operation {
-			o.resolveRootField(ctx, ec, out, i, f, field)
-			continue
-		}
-		if !f.Concurrent {
-			out.Values[i] = o.resolveField(ctx, ec, f, field, obj)
+		switch {
+		case operation:
+			o.resolveRootField(ctx, ec, out, i, f, fields[i])
+		case f.Concurrent:
+			deferred = o.resolveLater(ctx, ec, out, deferred, i, f, fields[i], obj)
+		default:
+			out.Values[i] = o.resolveField(ctx, ec, f, fields[i], obj)
 			if f.isInvalid(out.Values[i]) {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
-			continue
 		}
-
-		// The concurrent fields are scheduled as the functions mode schedules them.
-		resolve := func(ctx context.Context) graphql.Marshaler {
-			return o.resolveField(ctx, ec, f, field, obj)
-		}
-		// The functions mode makes the group for every object; it is only needed for a
-		// deferred field, so it is made for the first.
-		if field.IsDeferred() && deferred.FieldSet == nil {
-			deferred = graphql.NewDeferredGroup(ctx)
-		}
-		out.ResolveConcurrently(oc, &deferred, i, !o.omitPanicHandler, f.nonNull, resolve)
 	}
 
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
 		return graphql.Null
 	}
+	if deferred != nil {
+		o.processDeferred(ec, deferred)
+	}
+	return out
+}
 
+func unknownField(name string) {
+	panic("unknown field " + strconv.Quote(name))
+}
+
+// resolveLater schedules the concurrent field at i of out, as the functions mode
+// schedules it, and returns deferred, the group of the deferred fields of the object. The
+// functions mode makes the group for every object; it is only needed for a deferred field,
+// so it is made for the first, and nil is passed for the others, which do not use it.
+func (o *Object[EC]) resolveLater(
+	ctx context.Context,
+	ec EC,
+	out *graphql.FieldSet,
+	deferred *graphql.DeferredGroup,
+	i int,
+	f *field[EC],
+	field graphql.CollectedField,
+	obj any,
+) *graphql.DeferredGroup {
+	if field.IsDeferred() && deferred == nil {
+		group := graphql.NewDeferredGroup(ctx)
+		deferred = &group
+	}
+	resolve := func(ctx context.Context) graphql.Marshaler {
+		return o.resolveField(ctx, ec, f, field, obj)
+	}
+	out.ResolveConcurrently(ec.OpCtx(), deferred, i, !o.omitPanicHandler, f.nonNull, resolve)
+	return deferred
+}
+
+// processDeferred hands deferred, the group of the deferred fields of an object, to the
+// execution context once the other fields have resolved.
+func (o *Object[EC]) processDeferred(ec EC, deferred *graphql.DeferredGroup) {
 	if n := len(deferred.Defers); n > 0 {
 		ec.AddDeferred(int32(min(n, math.MaxInt32)))
-		ec.ProcessDeferredGroup(deferred)
+		ec.ProcessDeferredGroup(*deferred)
 	}
-
-	return out
 }
 
 // resolveRootField resolves the field at i of out, a field of the root operation type,
