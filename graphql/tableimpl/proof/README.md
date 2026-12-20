@@ -1,6 +1,6 @@
 # Equivalence of selected table operations
 
-These Lean models cover four operations. The correspondence between each
+The correspondence between each Lean
 model and the Go code requires manual review. The proofs assume pure decoders
 and do not cover callback effects, concurrency, or complete GraphQL responses.
 
@@ -27,9 +27,18 @@ and do not cover callback effects, concurrency, or complete GraphQL responses.
   and [marshalList](../types.go#L140). Both Go loops scan for nulls.
   `scan_eq` justifies representing one scan with `List.any`.
   `output_eq` proves equal values and error paths for arbitrary finite list
-  nesting, widths, nil slices and nullability flags. Both sides use the same
-  leaf results and index order. The proof assumes child errors already carry
-  their paths and excludes propagation through enclosing objects.
+  and object nesting, list widths, nil slices and nullability flags.
+  [Object invalidation](../object.go#L620) distinguishes ordinary nulls in
+  required fields from runtime-required nulls in nullable fields.
+  `invalid_eq` relates the invalid field count to a scan of completed fields.
+  `collapse_iff` characterizes exactly when a parent becomes null.
+  Both modes share leaf results, collected field order and path construction.
+  Paths use field positions in place of response keys. The model assumes
+  completed field jobs, no counter overflow and no deferred responses.
+
+[TestObjectNullBubbling](../../../codegen/testserver/tablemode/null_bubbling_test.go)
+checks every nullable and required edge combination through depth five.
+It checks aliased error paths and sibling values against expected responses.
 
 [FuzzListOutput](../../../codegen/testserver/tablemode/list_output_test.go)
 checks real responses against each other and expected JSON and error paths
