@@ -148,6 +148,9 @@ func marshalList[EC, E any](
 	if o.Nullable && v == nil {
 		return graphql.Null
 	}
+	if len(v) == 0 {
+		return graphql.Array{}
+	}
 	var ret graphql.Array
 	if o.Leaf {
 		ret = make(graphql.Array, len(v))
@@ -202,6 +205,43 @@ func ListOutOf[E, EC any](elem *Out[EC], o ListOptions) *Out[EC] {
 	return ListOut(func(ctx context.Context, ec EC, sel ast.SelectionSet, v E) graphql.Marshaler {
 		return elem.marshal(ctx, ec, sel, v)
 	}, o)
+}
+
+// listObjectOut returns the Out of a slice of object values []E whose Object takes *E.
+// Unlike ListOut(MarshalObject(&obj), o), it passes &v[i] directly to obj.Marshal without
+// copying each element by value or heap-allocating a copy.
+func listObjectOut[EC Context, E any](obj *Object[EC], o ListOptions) *Out[EC] {
+	return &Out[EC]{
+		accept: func(v any) bool {
+			_, ok := v.([]E)
+			return ok
+		},
+		marshal: func(ctx context.Context, ec EC, sel ast.SelectionSet, v any) graphql.Marshaler {
+			x, _ := v.([]E)
+			if o.Nullable && x == nil {
+				return graphql.Null
+			}
+			if len(x) == 0 {
+				return graphql.Array{}
+			}
+			ret := graphql.MarshalSliceConcurrently(ctx, len(x), o.WorkerLimit, o.OmitPanicHandler,
+				func(ctx context.Context, i int) graphql.Marshaler {
+					fc := graphql.GetFieldContext(ctx)
+					fc.Result = &x[i]
+					return obj.Marshal(ctx, ec, sel, &x[i])
+				})
+			if o.ElemNonNull {
+				for _, e := range ret {
+					if e == graphql.Null {
+						return graphql.Null
+					}
+				}
+			}
+			return ret
+		},
+		name: reflect.TypeFor[[]E]().String(),
+		zero: []E(nil),
+	}
 }
 
 // UnmarshalGQL unmarshals a value whose pointer implements graphql.Unmarshaler. The

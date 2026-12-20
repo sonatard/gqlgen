@@ -2,7 +2,6 @@ package tableimpl
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -127,6 +126,9 @@ type field[EC Context] struct {
 	// index is the position of the field in the table, by which the Resolve of the object
 	// resolves it.
 	index int
+	// resolver is copied from the owning Object so that resolve closures do not need to
+	// capture both the Object and the field.
+	resolver Resolve[EC]
 	// nonNull is set when the schema declares the field non-null.
 	nonNull   bool
 	takesArgs bool
@@ -348,21 +350,52 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 	o.directives = s.applied(def.Directives, ast.LocationFieldDefinition)
 	// The fields of the mutation type run one after the other.
 	sequential := def == s.schema.Mutation
+	var defFields map[string]*ast.FieldDefinition
+	if len(def.Fields) > 8 {
+		defFields = make(map[string]*ast.FieldDefinition, len(def.Fields))
+		for _, fd := range def.Fields {
+			defFields[fd.Name] = fd
+		}
+	}
 	for i := range o.fields {
-		s.linkPart(func() {
-			f := &o.fields[i]
-			fd := def.Fields.ForName(f.Name)
-			if fd == nil {
-				panic(fmt.Sprintf("tableimpl:type %s has no field %s", name, f.Name))
+		s.linkObjectField(o, name, def, defFields, i, sequential)
+	}
+}
+
+func (s *Schema[EC]) linkObjectField(
+	o *Object[EC],
+	name string,
+	def *ast.Definition,
+	defFields map[string]*ast.FieldDefinition,
+	i int,
+	sequential bool,
+) {
+	defer func() {
+		if v := recover(); v != nil {
+			msg, ok := v.(string)
+			if !ok || !strings.HasPrefix(msg, "tableimpl:") {
+				panic(v)
 			}
-			f.link(s, fd, sequential, o.sparse)
-			if f.Out == nil {
-				s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))
-			}
-			if def == s.schema.Subscription && f.Stream == nil {
-				s.mismatch(fmt.Sprintf("tableimpl:no Stream for %s.%s", name, f.Name))
-			}
-		})
+			s.mismatch(msg)
+		}
+	}()
+	f := &o.fields[i]
+	f.resolver = o.resolver
+	var fd *ast.FieldDefinition
+	if defFields != nil {
+		fd = defFields[f.Name]
+	} else {
+		fd = def.Fields.ForName(f.Name)
+	}
+	if fd == nil {
+		panic(fmt.Sprintf("tableimpl:type %s has no field %s", name, f.Name))
+	}
+	f.link(s, fd, sequential, o.sparse)
+	if f.Out == nil {
+		s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))
+	}
+	if def == s.schema.Subscription && f.Stream == nil {
+		s.mismatch(fmt.Sprintf("tableimpl:no Stream for %s.%s", name, f.Name))
 	}
 }
 
@@ -372,22 +405,13 @@ func (f *field[EC]) link(s *Schema[EC], fd *ast.FieldDefinition, sequential, spa
 	f.Concurrent = f.Concurrent || (f.IsResolver && !sequential)
 	typ := s.definition(fd.Type.Name())
 	f.rootValue = s.isRoot(typ)
-	switch {
-	case typ.Kind == ast.Object:
+	if typ.Kind == ast.Object {
 		f.children = s.objects[typ.Name]
 		if f.children == nil {
 			panic("tableimpl:the tables have no object " + strconv.Quote(typ.Name))
 		}
-	case len(typ.Fields) > 0:
-		msg := "FieldContext.Child cannot be called on type " + string(typ.Kind)
-		f.noChild = func(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New(msg)
-		}
-	default:
-		msg := "field of type " + typ.Name + " does not have child fields"
-		f.noChild = func(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New(msg)
-		}
+	} else {
+		f.noChild = s.noChildFor(typ)
 	}
 	// The directives of a type that is not an object run around the fields that
 	// return it, before the field's own; those of an object type run through children.
@@ -679,7 +703,7 @@ func (o *Object[EC]) resolve(
 			if len(f.args) > 0 && f.takesArgs {
 				args = graphql.GetFieldContext(rctx).Args
 			}
-			return o.resolver(rctx, ec, obj, f.index, args)
+			return f.resolver(rctx, ec, obj, f.index, args)
 		}
 	}
 	failed := failure{zero: f.Out.zero}
