@@ -354,10 +354,43 @@ func TestAsGenerated(t *testing.T) {
 // A directive copies the values of its arguments for every call, as the functions mode
 // builds them, only when the implementation may change them.
 func TestCloneArgs(t *testing.T) {
-	require.False(t, cloneArgs(nil))
-	require.False(t, cloneArgs(map[string]any{"n": 1, "s": "x"}))
-	require.True(t, cloneArgs(map[string]any{"l": []any{1}}))
-	require.True(t, cloneArgs(map[string]any{"o": map[string]any{"k": 1}}))
+	decls := func(types map[string]*ast.Type) ast.ArgumentDefinitionList {
+		var res ast.ArgumentDefinitionList
+		for name, typ := range types {
+			res = append(res, &ast.ArgumentDefinition{Name: name, Type: typ})
+		}
+		return res
+	}
+	scalar := ast.NamedType("Any", nil)
+	list := ast.ListType(ast.NonNullNamedType("Int", nil), nil)
+	listOfLists := ast.ListType(ast.ListType(scalar, nil), nil)
+
+	require.False(t, cloneArgs(nil, nil))
+	require.False(t, cloneArgs(
+		map[string]any{"n": 1, "s": "x"},
+		decls(map[string]*ast.Type{"n": scalar, "s": scalar}),
+	))
+	// A list is unmarshaled into a new slice, element by element.
+	require.False(t, cloneArgs(map[string]any{"l": []any{1}}, decls(map[string]*ast.Type{"l": list})))
+	require.False(t, cloneArgs(
+		map[string]any{"l": []any{[]any{1}}},
+		decls(map[string]*ast.Type{"l": listOfLists}),
+	))
+	// A list written for a scalar, such as Any, reaches the implementation as it is.
+	require.True(t, cloneArgs(map[string]any{"l": []any{1}}, decls(map[string]*ast.Type{"l": scalar})))
+	require.True(t, cloneArgs(
+		map[string]any{"l": []any{[]any{1}}},
+		decls(map[string]*ast.Type{"l": ast.ListType(scalar, nil)}),
+	))
+	// An input object gets the defaults of its absent fields stored into its map.
+	require.True(t, cloneArgs(
+		map[string]any{"o": map[string]any{"k": 1}},
+		decls(map[string]*ast.Type{"o": ast.NamedType("In", nil)}),
+	))
+	require.True(t, cloneArgs(
+		map[string]any{"l": []any{map[string]any{"k": 1}}},
+		decls(map[string]*ast.Type{"l": ast.ListType(ast.NamedType("In", nil), nil)}),
+	))
 }
 
 // noChildErr returns the error of the FieldContext.Child of f, a field whose type is not

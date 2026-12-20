@@ -236,18 +236,44 @@ func (s *Schema[EC]) applied(dirs ast.DirectiveList, field ast.DirectiveLocation
 			continue
 		}
 		args := s.literalArgs(def, d)
-		res = append(res, directive[EC]{def: def, args: args, cloneArgs: cloneArgs(args)})
+		res = append(res, directive[EC]{
+			def:       def,
+			args:      args,
+			cloneArgs: cloneArgs(args, s.schema.Directives[def.Name].Arguments),
+		})
 	}
 	return res
 }
 
 // cloneArgs reports whether a call of a directive must copy args, the values of its
-// arguments: see directive.cloneArgs.
-func cloneArgs(args map[string]any) bool {
-	for _, v := range args {
-		switch v.(type) {
-		case map[string]any, []any:
+// arguments declared by decls: see directive.cloneArgs.
+func cloneArgs(args map[string]any, decls ast.ArgumentDefinitionList) bool {
+	for _, decl := range decls {
+		if v, ok := args[decl.Name]; ok && mayAlias(v, decl.Type) {
 			return true
+		}
+	}
+	return false
+}
+
+// mayAlias reports whether unmarshaling v, a value of type t written in the schema, may
+// hand a part of v to the implementation or change it. An input object stores the
+// defaults of its absent fields into the map it is given, and a scalar such as Map or
+// Any passes a map or a list on as it is. A list of type t is copied element by element
+// into a new slice, so a list only aliases when one of its elements does: a list of
+// enums or strings, as most directives take, is never copied.
+func mayAlias(v any, t *ast.Type) bool {
+	switch v := v.(type) {
+	case map[string]any:
+		return true
+	case []any:
+		if t.Elem == nil {
+			return true
+		}
+		for _, e := range v {
+			if mayAlias(e, t.Elem) {
+				return true
+			}
 		}
 	}
 	return false
