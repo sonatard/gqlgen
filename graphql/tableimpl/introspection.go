@@ -54,16 +54,18 @@ func (s *Schema[EC]) initIntrospection() {
 		WorkerLimit:      s.WorkerLimit,
 		OmitPanicHandler: s.OmitPanicHandler,
 	}
+	nonNullLeaf := nonNull
+	nonNullLeaf.Leaf = true
 	nullable := nonNull
 	nullable.Nullable = true
-	locations := ListOut(MarshalFunc[EC]("__DirectiveLocation!", graphql.MarshalString), nonNull)
-	types := ListOut(MarshalObject[EC, introspection.Type](&typ), nonNull)
-	typesOrNull := ListOut(MarshalObject[EC, introspection.Type](&typ), nullable)
-	fields := ListOut(MarshalObject[EC, introspection.Field](&field), nullable)
-	args := ListOut(MarshalObject[EC, introspection.InputValue](&inputValue), nonNull)
-	inputFields := ListOut(MarshalObject[EC, introspection.InputValue](&inputValue), nullable)
-	enumValues := ListOut(MarshalObject[EC, introspection.EnumValue](&enumValue), nullable)
-	directives := ListOut(MarshalObject[EC, introspection.Directive](&directive), nonNull)
+	locations := ListOut(MarshalFunc[EC]("__DirectiveLocation!", graphql.MarshalString), nonNullLeaf)
+	types := listObjectOut[EC, introspection.Type](&typ, nonNull)
+	typesOrNull := listObjectOut[EC, introspection.Type](&typ, nullable)
+	fields := listObjectOut[EC, introspection.Field](&field, nullable)
+	args := listObjectOut[EC, introspection.InputValue](&inputValue, nonNull)
+	inputFields := listObjectOut[EC, introspection.InputValue](&inputValue, nullable)
+	enumValues := listObjectOut[EC, introspection.EnumValue](&enumValue, nullable)
+	directives := listObjectOut[EC, introspection.Directive](&directive, nonNull)
 
 	s.defaultTypes["__Schema"] = reflect.TypeFor[*introspection.Schema]()
 	s.defaultTypes["__Type"] = reflect.TypeFor[*introspection.Type]()

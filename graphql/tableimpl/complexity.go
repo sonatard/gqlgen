@@ -76,13 +76,25 @@ func (o *Object[EC]) SetComplexity(root string, names []string, c ComplexityOf[E
 	o.complexityRoot, o.complexityNames, o.complexity = root, names, c
 }
 
-// Complexities holds the functions that a ComplexityRoot holds for the fields without
-// arguments (and any non-nil functions for fields with arguments handled via reflection),
-// by the index of the object type among those that have functions and the index of the
-// field in its table. A nil function is one that is not set.
+type complexityEntry struct {
+	fn    func(childComplexity int) int
+	argFn reflect.Value
+}
+
+type complexityType struct {
+	hasCustom  bool
+	singleName string
+	single     complexityEntry
+	fields     map[string]complexityEntry
+}
+
+// Complexities holds the non-nil functions that a ComplexityRoot holds for the fields
+// without arguments (and any non-nil functions for fields with arguments handled via
+// reflection), indexed by type name so types without configured complexity functions
+// miss on a single string map lookup.
 type Complexities struct {
-	funcs    [][]func(childComplexity int) int
-	argFuncs [][]reflect.Value
+	init   bool
+	byType map[string]complexityType
 }
 
 // complexityFields locates the functions that ComplexitiesOf reads in a ComplexityRoot of
@@ -251,40 +263,54 @@ func (s *Schema[EC]) ComplexitiesOf(root any) Complexities {
 		panic("tableimpl:ComplexitiesOf was called with a " + r.Type().String() +
 			" after a " + l.typ.String())
 	}
-	// The functions of all the objects share one slice.
-	all := make([]func(int) int, l.count)
-	c := Complexities{funcs: make([][]func(int) int, len(l.objects))}
+	c := Complexities{init: true}
+	addEntry := func(ct *complexityType, name string, entry complexityEntry) {
+		if ct.singleName == "" && ct.fields == nil {
+			ct.singleName = name
+			ct.single = entry
+			return
+		}
+		if ct.fields == nil {
+			ct.fields = map[string]complexityEntry{ct.singleName: ct.single}
+			ct.singleName = ""
+			ct.single = complexityEntry{}
+		}
+		ct.fields[name] = entry
+	}
 	for i, oi := range l.objects {
-		if oi < 0 {
-			continue
+		o := s.complexityObjects[i]
+		var ct complexityType
+		hasAny := false
+		if o.complexity != nil {
+			ct.hasCustom = true
+			hasAny = true
 		}
-		of := r.Field(oi)
-		funcs := all[:len(l.fields[i]):len(l.fields[i])]
-		all = all[len(funcs):]
-		for j, fi := range l.fields[i] {
-			if fi >= 0 {
-				funcs[j] = of.Field(fi).Interface().(func(int) int)
-			}
-		}
-		c.funcs[i] = funcs
-		if af := l.argFields[i]; len(af) > 0 {
-			var vals []reflect.Value
-			for j, fi := range af {
+		if oi >= 0 {
+			of := r.Field(oi)
+			for j, fi := range l.fields[i] {
 				if fi >= 0 {
-					if fv := of.Field(fi); !fv.IsNil() {
-						if vals == nil {
-							vals = make([]reflect.Value, len(af))
-						}
-						vals[j] = fv
+					if fn := of.Field(fi).Interface().(func(int) int); fn != nil {
+						addEntry(&ct, o.fields[j].Name, complexityEntry{fn: fn})
+						hasAny = true
 					}
 				}
 			}
-			if vals != nil {
-				if c.argFuncs == nil {
-					c.argFuncs = make([][]reflect.Value, len(l.objects))
+			if af := l.argFields[i]; len(af) > 0 {
+				for j, fi := range af {
+					if fi >= 0 {
+						if fv := of.Field(fi); !fv.IsNil() {
+							addEntry(&ct, o.fields[j].Name, complexityEntry{argFn: fv})
+							hasAny = true
+						}
+					}
 				}
-				c.argFuncs[i] = vals
 			}
+		}
+		if hasAny {
+			if c.byType == nil {
+				c.byType = make(map[string]complexityType)
+			}
+			c.byType[o.Name] = ct
 		}
 	}
 	return c
@@ -303,6 +329,49 @@ func (s *Schema[EC]) Complexity(
 	childComplexity int,
 	rawArgs map[string]any,
 ) (int, bool) {
+	if c.init {
+		if len(c.byType) == 0 {
+			return 0, false
+		}
+		ct, ok := c.byType[typeName]
+		if !ok {
+			return 0, false
+		}
+		var entry complexityEntry
+		if ct.fields != nil {
+			entry = ct.fields[field]
+		} else if field == ct.singleName {
+			entry = ct.single
+		}
+		if entry.fn != nil {
+			return entry.fn(childComplexity), true
+		}
+		if entry.argFn.IsValid() {
+			return s.callArgComplexity(ctx, ec, typeName, field, childComplexity, rawArgs, entry.argFn)
+		}
+		if !ct.hasCustom {
+			return 0, false
+		}
+	}
+	o := s.objects[typeName]
+	if o == nil || o.complexity == nil {
+		return 0, false
+	}
+	f := o.index[field]
+	if f == nil {
+		return 0, false
+	}
+	return o.complexity(ec, f.index, childComplexity, FieldArgs[EC]{ctx, ec, f, rawArgs})
+}
+
+func (s *Schema[EC]) callArgComplexity(
+	ctx context.Context,
+	ec EC,
+	typeName, field string,
+	childComplexity int,
+	rawArgs map[string]any,
+	fv reflect.Value,
+) (int, bool) {
 	o := s.objects[typeName]
 	if o == nil {
 		return 0, false
@@ -311,42 +380,28 @@ func (s *Schema[EC]) Complexity(
 	if f == nil {
 		return 0, false
 	}
-	if o.complexityIndex >= 0 && o.complexityIndex < len(c.funcs) {
-		if funcs := c.funcs[o.complexityIndex]; f.index < len(funcs) && funcs[f.index] != nil {
-			return funcs[f.index](childComplexity), true
+	args, err := parseArgs(ctx, ec, f.args, rawArgs, true)
+	if err != nil {
+		return 0, false
+	}
+	ft := fv.Type()
+	var stack [8]reflect.Value
+	var in []reflect.Value
+	if n := 1 + len(f.args); n <= len(stack) {
+		in = stack[:n]
+	} else {
+		in = make([]reflect.Value, n)
+	}
+	in[0] = reflect.ValueOf(childComplexity)
+	for k, a := range f.args {
+		v := args[a.name]
+		if v == nil {
+			in[k+1] = reflect.Zero(ft.In(k + 1))
+		} else {
+			in[k+1] = reflect.ValueOf(v)
 		}
 	}
-	if o.complexity != nil {
-		return o.complexity(ec, f.index, childComplexity, FieldArgs[EC]{ctx, ec, f, rawArgs})
-	}
-	if o.complexityIndex >= 0 && o.complexityIndex < len(c.argFuncs) {
-		if afs := c.argFuncs[o.complexityIndex]; f.index < len(afs) && afs[f.index].IsValid() {
-			args, err := parseArgs(ctx, ec, f.args, rawArgs, true)
-			if err != nil {
-				return 0, false
-			}
-			fv := afs[f.index]
-			ft := fv.Type()
-			var stack [8]reflect.Value
-			var in []reflect.Value
-			if n := 1 + len(f.args); n <= len(stack) {
-				in = stack[:n]
-			} else {
-				in = make([]reflect.Value, n)
-			}
-			in[0] = reflect.ValueOf(childComplexity)
-			for k, a := range f.args {
-				v := args[a.name]
-				if v == nil {
-					in[k+1] = reflect.Zero(ft.In(k + 1))
-				} else {
-					in[k+1] = reflect.ValueOf(v)
-				}
-			}
-			return int(fv.Call(in)[0].Int()), true
-		}
-	}
-	return 0, false
+	return int(fv.Call(in)[0].Int()), true
 }
 
 // LinkComplexity checks the generated root once, without reading per-schema functions.
