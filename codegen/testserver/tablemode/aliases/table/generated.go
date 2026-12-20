@@ -209,7 +209,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.directiveRetypeInput.Init(t.schema, "retypeInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveRetypeInput.Init(t.schema, "retypeInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.RetypeInput(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.RetypeInput != nil })
 	t.initObjectQuery()

@@ -59,7 +59,7 @@ func linkTestSchema(t *testing.T) (map[string]*Object[*testEC], *Input[*testEC])
 	t.Helper()
 	s := NewSchema[*testEC](gqlparser.MustLoadSchema(&ast.Source{Input: linkSchema}))
 	s.ArgumentDirectivesWithNull = true
-	call := func(context.Context, *testEC, any, graphql.Resolver, map[string]any) (any, error) {
+	call := func(context.Context, *testEC, any, graphql.Resolver, []any) (any, error) {
 		return nil, nil
 	}
 	var tag, onInput DirectiveDef[*testEC]
@@ -187,7 +187,7 @@ func TestLinkInputs(t *testing.T) {
 
 func TestLinkMismatch(t *testing.T) {
 	schema := gqlparser.MustLoadSchema(&ast.Source{Input: linkSchema})
-	call := func(context.Context, *testEC, any, graphql.Resolver, map[string]any) (any, error) {
+	call := func(context.Context, *testEC, any, graphql.Resolver, []any) (any, error) {
 		return nil, nil
 	}
 
@@ -257,7 +257,7 @@ func TestArgs(t *testing.T) {
 // generated code reads them by name, and Link panics when the schema renames, adds or
 // removes one.
 func TestLinkArgsByName(t *testing.T) {
-	call := func(_ context.Context, _ *testEC, _ any, _ graphql.Resolver, args map[string]any) (any, error) {
+	call := func(_ context.Context, _ *testEC, _ any, _ graphql.Resolver, args []any) (any, error) {
 		return args, nil
 	}
 	link := func(schema string) (*Object[*testEC], *DirectiveDef[*testEC]) {
@@ -284,10 +284,12 @@ func TestLinkArgsByName(t *testing.T) {
 	y := "y"
 	require.Equal(t, map[string]any{"n": 1, "s": &y}, got)
 	require.Len(t, f.directives, 1)
-	got, err = parseArgs(context.Background(), nil, d.args, f.directives[0].args, false)
+	// The values of the arguments of a directive keep the order of the tables, in which
+	// the generated code reads them.
+	gotList, err := parseArgList(context.Background(), nil, d.args, len(d.Args), f.directives[0].args)
 	require.NoError(t, err)
 	x := "x"
-	require.Equal(t, map[string]any{"n": 2, "s": &x}, got)
+	require.Equal(t, []any{2, &x}, gotList)
 
 	// A renamed argument.
 	require.PanicsWithError(

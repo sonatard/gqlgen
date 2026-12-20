@@ -10,6 +10,9 @@ import (
 // arg is one argument of a field or directive, as Schema.Link reads it from the schema.
 type arg[EC Context] struct {
 	name string
+	// index is the position of the argument in the tables, where generated code reads
+	// the value of a directive argument from: see DirectiveDef.Call.
+	index int
 	// directives are the directives applied to the argument. They receive the map of
 	// raw arguments.
 	directives []directive[EC]
@@ -64,6 +67,28 @@ func parseArgs[EC Context](
 			return nil, err
 		}
 		res[args[i].name] = v
+	}
+	return res, nil
+}
+
+// parseArgList unmarshals rawArgs, the arguments of a directive, into a slice of n, the
+// number of arguments of the tables, that holds the value of each argument at its index:
+// see DirectiveDef.Call. As for the functions mode, which unmarshals them in place, the
+// errors do not name the arguments in their path.
+func parseArgList[EC Context](
+	ctx context.Context,
+	ec EC,
+	args []arg[EC],
+	n int,
+	rawArgs map[string]any,
+) ([]any, error) {
+	res := make([]any, n)
+	for i := range args {
+		v, err := args[i].parse(ctx, ec, rawArgs, false)
+		if err != nil {
+			return nil, err
+		}
+		res[args[i].index] = v
 	}
 	return res, nil
 }
