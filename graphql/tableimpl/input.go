@@ -555,7 +555,7 @@ func (in *Input[EC]) unmarshal(
 	next := func(ctx context.Context) (any, error) { return current(), nil }
 	// A directive that cannot run returns the input as it is, as in the functions mode.
 	failed := failure{zeroOf: current, onPath: true}
-	res, err = chain(ec, asMap, in.directives, next, failed)(ctx)
+	res, err = run(ctx, ec, asMap, in.directives, next, failed)
 	if err != nil {
 		return nil, false, graphql.ErrorOnPath(ctx, err)
 	}
@@ -581,7 +581,7 @@ func (in *Input[EC]) unmarshalField(
 	}
 
 	next := func(ctx context.Context) (any, error) { return f.In.unmarshal(ctx, ec, raw) }
-	tmp, err := chain(ec, obj, f.directives, next, failure{zero: f.In.zero})(ctx)
+	tmp, err := run(ctx, ec, obj, f.directives, next, failure{zero: f.In.zero})
 	if err != nil {
 		return graphql.ErrorOnPath(ctx, err)
 	}
