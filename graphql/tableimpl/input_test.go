@@ -460,3 +460,39 @@ func TestDirectInt64Input(t *testing.T) {
 	})
 	require.Error(t, err)
 }
+
+func TestDirectInputSetterPaths(t *testing.T) {
+	ctx := graphql.WithPathContext(context.Background(), graphql.NewPathWithField("outer"))
+	s := &Schema[*testEC]{Scalars: newScalars[*testEC]()}
+	var obj struct {
+		Count   *int
+		Note    *string
+		Numbers []int
+		ID      string
+	}
+	v := reflect.ValueOf(&obj).Elem()
+	for i, c := range []struct {
+		name    string
+		gqlType *ast.Type
+		typ     *In[*testEC]
+		raw     any
+		bad     any
+		path    string
+	}{
+		{"count", ast.NamedType("Int", nil), s.Scalars.Int.InPtr.In, 3, "bad", "outer.count"},
+		{"note", ast.NamedType("String", nil), s.Scalars.String.InPtr.In, "ok", []any{}, "outer.note"},
+		{"numbers", ast.ListType(ast.NonNullNamedType("Int", nil), nil), &In[*testEC]{}, []any{1, 2}, []any{1, "bad"}, "outer.numbers[1]"},
+		{"id", ast.NonNullNamedType("ID", nil), s.Scalars.ID.InValue.In, "x", []any{}, "outer.id"},
+	} {
+		set := s.linkDirectInputSetter(c.name, c.gqlType, c.typ, i, v.Field(i).Type(), false)
+		require.NotNil(t, set)
+		require.NoError(t, set(ctx, v, c.raw))
+		err := set(ctx, v, c.bad)
+		require.ErrorContains(t, err, c.path)
+		if v.Field(i).Kind() == reflect.Pointer {
+			require.NotNil(t, v.Field(i).Interface())
+			require.NoError(t, set(ctx, v, nil))
+			require.Nil(t, v.Field(i).Interface())
+		}
+	}
+}
