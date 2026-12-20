@@ -1,6 +1,7 @@
 package tableimpl
 
 import (
+	"context"
 	"reflect"
 	"testing"
 
@@ -33,6 +34,17 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 	require.Equal(t, "Alice", read("name"))
 	obj.Name = "Bob"
 	require.Equal(t, "Bob", read("name"))
+
+	// Middleware can change the context and the object before calling next.
+	ctx := t.Context()
+	next := o.readers[o.index["name"].index].resolver(&ctx, obj)
+	child, cancel := context.WithCancel(ctx)
+	defer cancel()
+	obj.Name = "Carol"
+	got, err := next(child)
+	require.NoError(t, err)
+	require.Equal(t, "Carol", got)
+	require.Same(t, child, ctx)
 }
 
 func TestLinkedStructRejectsInvalidMapping(t *testing.T) {
