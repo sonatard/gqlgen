@@ -14,6 +14,11 @@ complete GraphQL responses.
   and `query_eq` show that [indexed writes](../../fieldset.go#L198)
   preserve response order regardless of completion order. This assumes a
   valid object with distinct collected aliases and no deferred fields.
+  `linked_query_eq` compares a name switch with the
+  [field index](../object.go#L340) for any permutation of the same unique
+  name-to-handler pairs. It assumes known field names and shared invocation
+  semantics, allowing different arguments per alias. It does not verify how
+  the generator constructs the handlers.
   `mutation_eq` allows state changes and proves equal outputs and final
   state for serial traversal given equal transitions on selected fields.
   [Field order tests](../../../codegen/testserver/tablemode/field_order_test.go)

@@ -1012,6 +1012,15 @@ func TestCustomSchema(t *testing.T) {
 			query: `{ roles summary { label } }`,
 		},
 		{
+			name: "fields in another order",
+			change: func(s *ast.Schema) {
+				for _, name := range []string{"Query", "Human", "NullChain"} {
+					slices.Reverse(s.Types[name].Fields)
+				}
+			},
+			query: `{ c: nullChain { optional required child { optional } } h: human(id: "1000") { name id height } roles }`,
+		},
+		{
 			name: "arguments in another order",
 			change: func(s *ast.Schema) {
 				slices.Reverse(s.Types["Query"].Fields.ForName("withDefaults").Arguments)

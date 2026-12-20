@@ -72,6 +72,75 @@ theorem query_eq (alias : Fin n → Key) (fn tbl : Fin n → Value)
     response alias fn a = response alias tbl b := by
   simp [response, slot_result, allA, allB, binding]
 
+section Linking
+variable [DecidableEq Key]
+
+-- Model the name switch and the map filled by Object.link. The payload
+-- may be a complete resolver, including its argument and output handlers.
+def lookup : List (Key × Value) → Key → Option Value
+  | [], _ => none
+  | (k, v) :: xs, name => if name = k then some v else lookup xs name
+
+def register : List (Key × Value) → (Key → Option Value) → Key → Option Value
+  | [], m => m
+  | (k, v) :: xs, m => register xs (fun name => if name = k then some v else m name)
+
+private theorem untouched (xs : List (Key × Value)) (m : Key → Option Value)
+    (name : Key) (absent : name ∉ xs.map Prod.fst) :
+    register xs m name = m name := by
+  induction xs generalizing m with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨k,v⟩ := x
+    simp at absent
+    rw [register, ih]
+    · simp [absent.1]
+    · simpa using absent.2
+
+private theorem bound (xs : List (Key × Value)) (m : Key → Option Value)
+    (name : Key) (v : Value) (unique : (xs.map Prod.fst).Nodup)
+    (hit : (name,v) ∈ xs) :
+    lookup xs name = some v ∧ register xs m name = some v := by
+  induction xs generalizing m with
+  | nil => simp at hit
+  | cons x xs ih =>
+    obtain ⟨k,w⟩ := x
+    obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
+    rw [lookup, register]
+    cases List.mem_cons.mp hit with
+    | inl eq =>
+      cases eq
+      rw [untouched _ _ _ fresh]
+      simp
+    | inr mem =>
+      have ne : name ≠ k := by
+        intro eq
+        apply fresh
+        exact List.mem_map.mpr ⟨(name,v), mem, eq⟩
+      rw [ite_eq_right ne]
+      exact ih _ distinct mem
+
+-- Each occurrence supplies its own arguments and child selections.
+theorem linked_query_eq {Result : Type} (invoke : Fin n → Value → Result)
+    (alias name : Fin n → Key) (cases entries : List (Key × Value))
+    (same : cases.Perm entries) (unique : (cases.map Prod.fst).Nodup)
+    (known : ∀ i, name i ∈ cases.map Prod.fst)
+    (a b : List (Fin n)) (allA : ∀ i, i ∈ a) (allB : ∀ i, i ∈ b) :
+    response alias (fun i => (lookup cases (name i)).map (invoke i)) a =
+      response alias (fun i => (register entries (fun _ => none) (name i)).map (invoke i)) b := by
+  apply query_eq _ _ _ _ _ allA allB
+  intro i
+  obtain ⟨⟨k,v⟩, h, eq⟩ := List.mem_map.mp (known i)
+  change k = name i at eq
+  subst k
+  have u := (same.map Prod.fst).nodup_iff.mp unique
+  apply congrArg (Option.map (invoke i))
+  exact (bound _ (fun _ => none) _ _ unique h).1.trans
+    (bound _ _ _ _ u (same.mem_iff.mp h)).2.symm
+
+#print axioms linked_query_eq
+end Linking
+
 -- A mutation can observe all earlier writes. State may include the trace
 -- of middleware entry and exit. The two loops accumulate outputs differently.
 abbrev Step (Key State Value : Type) := Key → State → Value × State
