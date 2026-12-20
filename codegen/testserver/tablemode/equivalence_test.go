@@ -44,6 +44,8 @@ import (
 	introspectedtable "github.com/99designs/gqlgen/codegen/testserver/tablemode/introspected/table"
 	linkedfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/linked/functions"
 	linkedtable "github.com/99designs/gqlgen/codegen/testserver/tablemode/linked/table"
+	listbenchfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/functions"
+	listbenchtable "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/table"
 	noqueryfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/noquery/functions"
 	noquerytable "github.com/99designs/gqlgen/codegen/testserver/tablemode/noquery/table"
 	omitpanicfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/omitpanic/functions"
@@ -785,6 +787,19 @@ func TestOtherSchemas(t *testing.T) {
 			functions: federationfunctions.NewSchema,
 			table:     federationtable.NewSchema,
 			requests:  federationRequests,
+		},
+		{
+			name:      "large list of BenchmarkListModes",
+			functions: listbenchfunctions.NewSchema,
+			table:     listbenchtable.NewSchema,
+			requests: []request{
+				{name: "products with variants", query: listQuery, contains: []string{`"p99-v9"`, `"SKU-0-0"`}},
+				{
+					name:     "fewer products than there are",
+					query:    `{ products(first: 1) { nodes { id } pageInfo { hasNextPage endCursor } } }`,
+					contains: []string{`"p0"`, `"hasNextPage":true`},
+				},
+			},
 		},
 		{
 			name:      "call_argument_directives_with_null",
