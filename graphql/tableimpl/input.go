@@ -751,9 +751,9 @@ func (s *Schema[EC]) linkDirectInputSetter(
 			vSlice := graphql.CoerceList(raw)
 			res := make([]string, len(vSlice))
 			for i := range vSlice {
-				pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 				v, err := graphql.UnmarshalString(vSlice[i])
 				if err != nil {
+					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 					return graphql.ErrorOnPath(pctx, err)
 				}
 				res[i] = v
@@ -774,9 +774,9 @@ func (s *Schema[EC]) linkDirectInputSetter(
 			vSlice := graphql.CoerceList(raw)
 			res := make([]int, len(vSlice))
 			for i := range vSlice {
-				pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 				v, err := graphql.UnmarshalInt(vSlice[i])
 				if err != nil {
+					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 					return graphql.ErrorOnPath(pctx, err)
 				}
 				res[i] = v
@@ -797,9 +797,9 @@ func (s *Schema[EC]) linkDirectInputSetter(
 			vSlice := graphql.CoerceList(raw)
 			res := make([]int64, len(vSlice))
 			for i := range vSlice {
-				pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 				v, err := graphql.UnmarshalInt64(vSlice[i])
 				if err != nil {
+					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 					return graphql.ErrorOnPath(pctx, err)
 				}
 				res[i] = v
