@@ -696,6 +696,44 @@ func nullableInputSetter[T any](
 	}
 }
 
+func scalarInputSetter[T any](
+	name string, idx int, decode func(any) (T, error), set func(reflect.Value, T),
+) func(context.Context, reflect.Value, any) error {
+	return func(ctx context.Context, elem reflect.Value, raw any) error {
+		v, err := decode(raw)
+		if err != nil {
+			return inputFieldError(ctx, name, err)
+		}
+		set(elem.Field(idx), v)
+		return nil
+	}
+}
+
+func listInputSetter[T any](
+	name string, idx int, nullable bool, decode func(any) (T, error),
+) func(context.Context, reflect.Value, any) error {
+	return func(ctx context.Context, elem reflect.Value, raw any) error {
+		dst := elem.Field(idx).Addr().Interface().(*[]T)
+		if nullable && raw == nil {
+			*dst = nil
+			return nil
+		}
+		values := graphql.CoerceList(raw)
+		res := make([]T, len(values))
+		for i, value := range values {
+			v, err := decode(value)
+			if err != nil {
+				ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
+				ctx = graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+				return graphql.ErrorOnPath(ctx, err)
+			}
+			res[i] = v
+		}
+		*dst = res
+		return nil
+	}
+}
+
 // linkDirectInputSetter returns a setter that unmarshals and stores common built-in
 // scalar and slice fields directly into elem without boxing the value into any.
 func (s *Schema[EC]) linkDirectInputSetter(
@@ -708,50 +746,17 @@ func (s *Schema[EC]) linkDirectInputSetter(
 ) func(ctx context.Context, elem reflect.Value, raw any) error {
 	switch {
 	case in == s.Scalars.String.InValue.In && fieldType == reflect.TypeFor[string]():
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			v, err := graphql.UnmarshalString(raw)
-			if err != nil {
-				return inputFieldError(ctx, name, err)
-			}
-			elem.Field(idx).SetString(v)
-			return nil
-		}
+		return scalarInputSetter(name, idx, graphql.UnmarshalString, reflect.Value.SetString)
 	case in == s.Scalars.Int.InValue.In && fieldType == reflect.TypeFor[int]():
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			v, err := graphql.UnmarshalInt(raw)
-			if err != nil {
-				return inputFieldError(ctx, name, err)
-			}
-			elem.Field(idx).SetInt(int64(v))
-			return nil
-		}
+		return scalarInputSetter(name, idx, graphql.UnmarshalInt, func(dst reflect.Value, v int) {
+			dst.SetInt(int64(v))
+		})
 	case in == s.Scalars.Int64.InValue.In && fieldType == reflect.TypeFor[int64]():
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			v, err := graphql.UnmarshalInt64(raw)
-			if err != nil {
-				return inputFieldError(ctx, name, err)
-			}
-			elem.Field(idx).SetInt(v)
-			return nil
-		}
+		return scalarInputSetter(name, idx, graphql.UnmarshalInt64, reflect.Value.SetInt)
 	case in == s.Scalars.Boolean.InValue.In && fieldType == reflect.TypeFor[bool]():
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			v, err := graphql.UnmarshalBoolean(raw)
-			if err != nil {
-				return inputFieldError(ctx, name, err)
-			}
-			elem.Field(idx).SetBool(v)
-			return nil
-		}
+		return scalarInputSetter(name, idx, graphql.UnmarshalBoolean, reflect.Value.SetBool)
 	case in == s.Scalars.ID.InValue.In && fieldType == reflect.TypeFor[string]():
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			v, err := graphql.UnmarshalID(raw)
-			if err != nil {
-				return inputFieldError(ctx, name, err)
-			}
-			elem.Field(idx).SetString(v)
-			return nil
-		}
+		return scalarInputSetter(name, idx, graphql.UnmarshalID, reflect.Value.SetString)
 	case in == s.Scalars.String.InPtr.In && fieldType == reflect.TypeFor[*string]():
 		return nullableInputSetter(name, idx, graphql.UnmarshalString)
 	case in == s.Scalars.Int.InPtr.In && fieldType == reflect.TypeFor[*int]():
@@ -766,77 +771,23 @@ func (s *Schema[EC]) linkDirectInputSetter(
 			elem.Field(idx).SetFloat(v)
 			return nil
 		}
-	case !customIn && gqlType.Elem != nil && gqlType.Elem.Elem == nil && gqlType.Elem.NonNull &&
-		fieldType == reflect.TypeFor[[]string]() &&
-		s.defaultIn(gqlType.Elem) == s.Scalars.String.InValue.In:
-		nullable := !gqlType.NonNull
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			dst := elem.Field(idx).Addr().Interface().(*[]string)
-			if nullable && raw == nil {
-				*dst = nil
-				return nil
-			}
-			vSlice := graphql.CoerceList(raw)
-			res := make([]string, len(vSlice))
-			for i := range vSlice {
-				v, err := graphql.UnmarshalString(vSlice[i])
-				if err != nil {
-					ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
-					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-					return graphql.ErrorOnPath(pctx, err)
-				}
-				res[i] = v
-			}
-			*dst = res
-			return nil
+	}
+
+	if customIn || gqlType.Elem == nil || gqlType.Elem.Elem != nil || !gqlType.Elem.NonNull {
+		return nil
+	}
+	switch fieldType {
+	case reflect.TypeFor[[]string]():
+		if s.defaultIn(gqlType.Elem) == s.Scalars.String.InValue.In {
+			return listInputSetter(name, idx, !gqlType.NonNull, graphql.UnmarshalString)
 		}
-	case !customIn && gqlType.Elem != nil && gqlType.Elem.Elem == nil && gqlType.Elem.NonNull &&
-		fieldType == reflect.TypeFor[[]int]() &&
-		s.defaultIn(gqlType.Elem) == s.Scalars.Int.InValue.In:
-		nullable := !gqlType.NonNull
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			dst := elem.Field(idx).Addr().Interface().(*[]int)
-			if nullable && raw == nil {
-				*dst = nil
-				return nil
-			}
-			vSlice := graphql.CoerceList(raw)
-			res := make([]int, len(vSlice))
-			for i := range vSlice {
-				v, err := graphql.UnmarshalInt(vSlice[i])
-				if err != nil {
-					ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
-					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-					return graphql.ErrorOnPath(pctx, err)
-				}
-				res[i] = v
-			}
-			*dst = res
-			return nil
+	case reflect.TypeFor[[]int]():
+		if s.defaultIn(gqlType.Elem) == s.Scalars.Int.InValue.In {
+			return listInputSetter(name, idx, !gqlType.NonNull, graphql.UnmarshalInt)
 		}
-	case !customIn && gqlType.Elem != nil && gqlType.Elem.Elem == nil && gqlType.Elem.NonNull &&
-		fieldType == reflect.TypeFor[[]int64]() &&
-		s.defaultIn(gqlType.Elem) == s.Scalars.Int64.InValue.In:
-		nullable := !gqlType.NonNull
-		return func(ctx context.Context, elem reflect.Value, raw any) error {
-			dst := elem.Field(idx).Addr().Interface().(*[]int64)
-			if nullable && raw == nil {
-				*dst = nil
-				return nil
-			}
-			vSlice := graphql.CoerceList(raw)
-			res := make([]int64, len(vSlice))
-			for i := range vSlice {
-				v, err := graphql.UnmarshalInt64(vSlice[i])
-				if err != nil {
-					ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
-					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-					return graphql.ErrorOnPath(pctx, err)
-				}
-				res[i] = v
-			}
-			*dst = res
-			return nil
+	case reflect.TypeFor[[]int64]():
+		if s.defaultIn(gqlType.Elem) == s.Scalars.Int64.InValue.In {
+			return listInputSetter(name, idx, !gqlType.NonNull, graphql.UnmarshalInt64)
 		}
 	}
 	return nil

@@ -73,38 +73,31 @@ func newScalar[EC, V any](
 // bound to its default Go type (value for non-null, pointer for nullable), or nil when
 // typ is not such a type.
 func (s *Schema[EC]) defaultBuiltinOut(typ *ast.Type) *Out[EC] {
-	if typ.Elem == nil {
-		switch typ.NamedType {
-		case "String":
-			if typ.NonNull {
-				return s.Scalars.String.NonNull.Out
-			}
-			return s.Scalars.String.NullablePtr.Out
-		case "ID":
-			if typ.NonNull {
-				return s.Scalars.ID.NonNull.Out
-			}
-			return s.Scalars.ID.NullablePtr.Out
-		case "Int":
-			if typ.NonNull {
-				return s.Scalars.Int.NonNull.Out
-			}
-			return s.Scalars.Int.NullablePtr.Out
-		case "Float":
-			if typ.NonNull {
-				return s.Scalars.Float.NonNull.Out
-			}
-			return s.Scalars.Float.NullablePtr.Out
-		case "Boolean":
-			if typ.NonNull {
-				return s.Scalars.Boolean.NonNull.Out
-			}
-			return s.Scalars.Boolean.NullablePtr.Out
-		}
+	if typ.Elem != nil && typ.Elem.Elem != nil {
 		return nil
 	}
-	if typ.Elem.Elem != nil {
+	switch typ.Name() {
+	case "String":
+		return defaultScalarOut(s, typ, &s.Scalars.String)
+	case "ID":
+		return defaultScalarOut(s, typ, &s.Scalars.ID)
+	case "Int":
+		return defaultScalarOut(s, typ, &s.Scalars.Int)
+	case "Float":
+		return defaultScalarOut(s, typ, &s.Scalars.Float)
+	case "Boolean":
+		return defaultScalarOut(s, typ, &s.Scalars.Boolean)
+	default:
 		return nil
+	}
+}
+
+func defaultScalarOut[EC Context, V any](s *Schema[EC], typ *ast.Type, scalar *Scalar[EC, V]) *Out[EC] {
+	if typ.Elem == nil {
+		if typ.NonNull {
+			return scalar.NonNull.Out
+		}
+		return scalar.NullablePtr.Out
 	}
 	key := keyOf(typ, nil)
 	if o := s.outs[key]; o != nil {
@@ -112,39 +105,10 @@ func (s *Schema[EC]) defaultBuiltinOut(typ *ast.Type) *Out[EC] {
 	}
 	opts := ListOptions{Nullable: !typ.NonNull, ElemNonNull: typ.Elem.NonNull, Leaf: true}
 	var o *Out[EC]
-	switch typ.Elem.NamedType {
-	case "String":
-		if typ.Elem.NonNull {
-			o = ListOut(s.Scalars.String.NonNull.Marshal, opts)
-		} else {
-			o = ListOut(s.Scalars.String.NullablePtr.Marshal, opts)
-		}
-	case "ID":
-		if typ.Elem.NonNull {
-			o = ListOut(s.Scalars.ID.NonNull.Marshal, opts)
-		} else {
-			o = ListOut(s.Scalars.ID.NullablePtr.Marshal, opts)
-		}
-	case "Int":
-		if typ.Elem.NonNull {
-			o = ListOut(s.Scalars.Int.NonNull.Marshal, opts)
-		} else {
-			o = ListOut(s.Scalars.Int.NullablePtr.Marshal, opts)
-		}
-	case "Float":
-		if typ.Elem.NonNull {
-			o = ListOut(s.Scalars.Float.NonNull.Marshal, opts)
-		} else {
-			o = ListOut(s.Scalars.Float.NullablePtr.Marshal, opts)
-		}
-	case "Boolean":
-		if typ.Elem.NonNull {
-			o = ListOut(s.Scalars.Boolean.NonNull.Marshal, opts)
-		} else {
-			o = ListOut(s.Scalars.Boolean.NullablePtr.Marshal, opts)
-		}
-	default:
-		return nil
+	if typ.Elem.NonNull {
+		o = ListOut(scalar.NonNull.Marshal, opts)
+	} else {
+		o = ListOut(scalar.NullablePtr.Marshal, opts)
 	}
 	s.outs[key] = o
 	return o
@@ -154,38 +118,31 @@ func (s *Schema[EC]) defaultBuiltinOut(typ *ast.Type) *Out[EC] {
 // bound to its default Go type (value for non-null, pointer for nullable), or nil when
 // typ is not such a type.
 func (s *Schema[EC]) defaultBuiltinIn(typ *ast.Type) *In[EC] {
-	if typ.Elem == nil {
-		switch typ.NamedType {
-		case "String":
-			if typ.NonNull {
-				return s.Scalars.String.InValue.In
-			}
-			return s.Scalars.String.InPtr.In
-		case "ID":
-			if typ.NonNull {
-				return s.Scalars.ID.InValue.In
-			}
-			return s.Scalars.ID.InPtr.In
-		case "Int":
-			if typ.NonNull {
-				return s.Scalars.Int.InValue.In
-			}
-			return s.Scalars.Int.InPtr.In
-		case "Float":
-			if typ.NonNull {
-				return s.Scalars.Float.InValue.In
-			}
-			return s.Scalars.Float.InPtr.In
-		case "Boolean":
-			if typ.NonNull {
-				return s.Scalars.Boolean.InValue.In
-			}
-			return s.Scalars.Boolean.InPtr.In
-		}
+	if typ.Elem != nil && typ.Elem.Elem != nil {
 		return nil
 	}
-	if typ.Elem.Elem != nil {
+	switch typ.Name() {
+	case "String":
+		return defaultScalarIn(s, typ, &s.Scalars.String)
+	case "ID":
+		return defaultScalarIn(s, typ, &s.Scalars.ID)
+	case "Int":
+		return defaultScalarIn(s, typ, &s.Scalars.Int)
+	case "Float":
+		return defaultScalarIn(s, typ, &s.Scalars.Float)
+	case "Boolean":
+		return defaultScalarIn(s, typ, &s.Scalars.Boolean)
+	default:
 		return nil
+	}
+}
+
+func defaultScalarIn[EC Context, V any](s *Schema[EC], typ *ast.Type, scalar *Scalar[EC, V]) *In[EC] {
+	if typ.Elem == nil {
+		if typ.NonNull {
+			return scalar.InValue.In
+		}
+		return scalar.InPtr.In
 	}
 	key := keyOf(typ, nil)
 	if in := s.ins[key]; in != nil {
@@ -193,39 +150,10 @@ func (s *Schema[EC]) defaultBuiltinIn(typ *ast.Type) *In[EC] {
 	}
 	nullable := !typ.NonNull
 	var in *In[EC]
-	switch typ.Elem.NamedType {
-	case "String":
-		if typ.Elem.NonNull {
-			in = ListIn(nullable, s.Scalars.String.InValue.Unmarshal)
-		} else {
-			in = ListIn(nullable, s.Scalars.String.InPtr.Unmarshal)
-		}
-	case "ID":
-		if typ.Elem.NonNull {
-			in = ListIn(nullable, s.Scalars.ID.InValue.Unmarshal)
-		} else {
-			in = ListIn(nullable, s.Scalars.ID.InPtr.Unmarshal)
-		}
-	case "Int":
-		if typ.Elem.NonNull {
-			in = ListIn(nullable, s.Scalars.Int.InValue.Unmarshal)
-		} else {
-			in = ListIn(nullable, s.Scalars.Int.InPtr.Unmarshal)
-		}
-	case "Float":
-		if typ.Elem.NonNull {
-			in = ListIn(nullable, s.Scalars.Float.InValue.Unmarshal)
-		} else {
-			in = ListIn(nullable, s.Scalars.Float.InPtr.Unmarshal)
-		}
-	case "Boolean":
-		if typ.Elem.NonNull {
-			in = ListIn(nullable, s.Scalars.Boolean.InValue.Unmarshal)
-		} else {
-			in = ListIn(nullable, s.Scalars.Boolean.InPtr.Unmarshal)
-		}
-	default:
-		return nil
+	if typ.Elem.NonNull {
+		in = ListIn(nullable, scalar.InValue.Unmarshal)
+	} else {
+		in = ListIn(nullable, scalar.InPtr.Unmarshal)
 	}
 	s.ins[key] = in
 	return in
