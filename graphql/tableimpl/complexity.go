@@ -347,7 +347,15 @@ func (s *Schema[EC]) Complexity(
 			return entry.fn(childComplexity), true
 		}
 		if entry.argFn.IsValid() {
-			return s.callArgComplexity(ctx, ec, typeName, field, childComplexity, rawArgs, entry.argFn)
+			return s.callArgComplexity(
+				ctx,
+				ec,
+				typeName,
+				field,
+				childComplexity,
+				rawArgs,
+				entry.argFn,
+			)
 		}
 		if !ct.hasCustom {
 			return 0, false

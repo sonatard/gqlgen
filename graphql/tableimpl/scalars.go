@@ -92,7 +92,11 @@ func (s *Schema[EC]) defaultBuiltinOut(typ *ast.Type) *Out[EC] {
 	}
 }
 
-func defaultScalarOut[EC Context, V any](s *Schema[EC], typ *ast.Type, scalar *Scalar[EC, V]) *Out[EC] {
+func defaultScalarOut[EC Context, V any](
+	s *Schema[EC],
+	typ *ast.Type,
+	scalar *Scalar[EC, V],
+) *Out[EC] {
 	if typ.Elem == nil {
 		if typ.NonNull {
 			return scalar.NonNull.Out
@@ -137,7 +141,11 @@ func (s *Schema[EC]) defaultBuiltinIn(typ *ast.Type) *In[EC] {
 	}
 }
 
-func defaultScalarIn[EC Context, V any](s *Schema[EC], typ *ast.Type, scalar *Scalar[EC, V]) *In[EC] {
+func defaultScalarIn[EC Context, V any](
+	s *Schema[EC],
+	typ *ast.Type,
+	scalar *Scalar[EC, V],
+) *In[EC] {
 	if typ.Elem == nil {
 		if typ.NonNull {
 			return scalar.InValue.In
