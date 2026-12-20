@@ -427,3 +427,36 @@ func TestStoreRejectsWrongType(t *testing.T) {
 	require.NoError(t, set(nil))
 	require.Zero(t, p.X)
 }
+
+func TestDirectInt64Input(t *testing.T) {
+	type erpInput struct {
+		Amount int64
+		IDs    []int64
+	}
+	s := NewSchema[*testEC](gqlparser.MustLoadSchema(&ast.Source{Input: `
+		type Query { ok: Boolean }
+		input ErpInput { amount: Int! ids: [Int!] }
+	`}))
+	s.RegisterIn("Int!", s.Scalars.Int64.InValue.In)
+	s.RegisterIn("[Int!]", ListIn(true, s.Scalars.Int64.InValue.Unmarshal))
+	var query Object[*testEC]
+	query.InitSparse(s, "Query", nil, nil, nil)
+	var in Input[*testEC]
+	in.InitSparse(s, "ErpInput", (*erpInput)(nil), nil)
+	s.Link()
+
+	require.NotNil(t, in.fields[0].setDirect)
+	require.NotNil(t, in.fields[1].setDirect)
+
+	got, err := InputValue[*testEC, erpInput](t.Context(), nil, &in, map[string]any{
+		"amount": int64(1_000_000_000_000),
+		"ids":    []any{int64(100001), int64(100002)},
+	})
+	require.NoError(t, err)
+	require.Equal(t, erpInput{Amount: 1_000_000_000_000, IDs: []int64{100001, 100002}}, got)
+
+	_, err = InputValue[*testEC, erpInput](t.Context(), nil, &in, map[string]any{
+		"amount": "bad",
+	})
+	require.Error(t, err)
+}

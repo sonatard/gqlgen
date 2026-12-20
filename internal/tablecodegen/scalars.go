@@ -2,6 +2,7 @@ package tablecodegen
 
 import (
 	"go/types"
+	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
 
@@ -57,13 +58,22 @@ func (d *Data) tableBuiltin(t *config.TypeReference, marshal bool) string {
 		t.Definition.Kind != ast.Scalar {
 		return ""
 	}
-	s, ok := tableScalars[t.Definition.Name]
-	if !ok || t.IsContext != s.context {
-		return ""
-	}
 	goType, isPtr := t.GO, false
 	if ptr, ok := goType.(*types.Pointer); ok {
 		goType, isPtr = ptr.Elem(), true
+	}
+	scalarName := t.Definition.Name
+	s, ok := tableScalars[scalarName]
+	if ok && types.Identical(goType, types.Typ[types.Int64]) && scalarName == "Int" && !t.IsContext {
+		scalarName = "Int64"
+		s = tableScalar{types.Int64, "MarshalInt64", "UnmarshalInt64", false}
+	} else if !ok && !marshal && types.Identical(goType, types.Typ[types.Int64]) && !t.IsContext {
+		scalarName = "Int64"
+		s = tableScalar{types.Int64, "MarshalInt64", "UnmarshalInt64", false}
+		ok = true
+	}
+	if !ok || t.IsContext != s.context {
+		return ""
 	}
 	if !types.Identical(goType, types.Typ[s.goType]) {
 		return ""
@@ -94,7 +104,7 @@ func (d *Data) tableBuiltin(t *config.TypeReference, marshal bool) string {
 			field = "InNonNullPtr"
 		}
 	}
-	return "schema.Scalars." + t.Definition.Name + "." + field
+	return "schema.Scalars." + scalarName + "." + field
 }
 
 // tableDefaultBuiltin reports whether t is a built-in scalar (or a 1D slice of one)
@@ -121,7 +131,8 @@ func (d *Data) tableDefaultBuiltin(t *config.TypeReference, marshal bool) bool {
 		}
 		return d.tableDefaultBuiltin(elem, marshal)
 	}
-	if d.tableBuiltin(t, marshal) == "" {
+	builtin := d.tableBuiltin(t, marshal)
+	if builtin == "" || strings.HasPrefix(builtin, "schema.Scalars.Int64.") {
 		return false
 	}
 	_, isPtr := t.GO.(*types.Pointer)
