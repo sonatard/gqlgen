@@ -123,7 +123,7 @@ func (a *arg[EC]) parse(
 		}
 		return a.typ.unmarshal(ctx, ec, raw)
 	}
-	tmp, err := chain(ec, rawArgs, a.directives, next, failure{zero: a.typ.zero})(ctx)
+	tmp, err := run(ctx, ec, rawArgs, a.directives, next, failure{zero: a.typ.zero})
 	if err != nil {
 		return a.typ.zero, graphql.ErrorOnPath(ctx, err)
 	}

@@ -123,6 +123,26 @@ func chain[EC Context](
 	return next
 }
 
+// run calls next inside dirs, as chain(ec, obj, dirs, next, failed)(ctx) does. It calls
+// the outermost directive itself rather than through a closure, which would escape to the
+// heap as every closure that the directives receive does: a single directive then
+// allocates none, as in the functions mode.
+func run[EC Context](
+	ctx context.Context,
+	ec EC,
+	obj any,
+	dirs []directive[EC],
+	next graphql.Resolver,
+	failed failure,
+) (any, error) {
+	n := len(dirs)
+	if n == 0 {
+		return next(ctx)
+	}
+	next = chain(ec, obj, dirs[:n-1], next, failed)
+	return dirs[n-1].call(ctx, ec, obj, next, failed)
+}
+
 func (d *directive[EC]) wrap(
 	ec EC,
 	obj any,
@@ -130,20 +150,31 @@ func (d *directive[EC]) wrap(
 	failed failure,
 ) graphql.Resolver {
 	return func(ctx context.Context) (any, error) {
-		var args []any
-		if len(d.def.args) > 0 {
-			var err error
-			raw := d.args
-			if d.cloneArgs {
-				raw, _ = cloneValue(d.args).(map[string]any)
-			}
-			if args, err = parseArgList(ctx, ec, d.def.args, len(d.def.Args), raw); err != nil {
-				return failed.of(ctx, err)
-			}
-		}
-		if d.def.implemented != nil && !d.def.implemented(ec) {
-			return failed.of(ctx, errors.New("directive "+d.def.Name+" is not implemented"))
-		}
-		return d.def.Call(ctx, ec, obj, next, args)
+		return d.call(ctx, ec, obj, next, failed)
 	}
+}
+
+// call calls the implementation of the directive around next.
+func (d *directive[EC]) call(
+	ctx context.Context,
+	ec EC,
+	obj any,
+	next graphql.Resolver,
+	failed failure,
+) (any, error) {
+	var args []any
+	if len(d.def.args) > 0 {
+		var err error
+		raw := d.args
+		if d.cloneArgs {
+			raw, _ = cloneValue(d.args).(map[string]any)
+		}
+		if args, err = parseArgList(ctx, ec, d.def.args, len(d.def.Args), raw); err != nil {
+			return failed.of(ctx, err)
+		}
+	}
+	if d.def.implemented != nil && !d.def.implemented(ec) {
+		return failed.of(ctx, errors.New("directive "+d.def.Name+" is not implemented"))
+	}
+	return d.def.Call(ctx, ec, obj, next, args)
 }
