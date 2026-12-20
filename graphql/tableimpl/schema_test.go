@@ -286,7 +286,13 @@ func TestLinkArgsByName(t *testing.T) {
 	require.Len(t, f.directives, 1)
 	// The values of the arguments of a directive keep the order of the tables, in which
 	// the generated code reads them.
-	gotList, err := parseArgList(context.Background(), nil, d.args, len(d.Args), f.directives[0].args)
+	gotList, err := parseArgList(
+		context.Background(),
+		nil,
+		d.args,
+		len(d.Args),
+		f.directives[0].args,
+	)
 	require.NoError(t, err)
 	x := "x"
 	require.Equal(t, []any{2, &x}, gotList)
@@ -373,13 +379,19 @@ func TestCloneArgs(t *testing.T) {
 		decls(map[string]*ast.Type{"n": scalar, "s": scalar}),
 	))
 	// A list is unmarshaled into a new slice, element by element.
-	require.False(t, cloneArgs(map[string]any{"l": []any{1}}, decls(map[string]*ast.Type{"l": list})))
+	require.False(
+		t,
+		cloneArgs(map[string]any{"l": []any{1}}, decls(map[string]*ast.Type{"l": list})),
+	)
 	require.False(t, cloneArgs(
 		map[string]any{"l": []any{[]any{1}}},
 		decls(map[string]*ast.Type{"l": listOfLists}),
 	))
 	// A list written for a scalar, such as Any, reaches the implementation as it is.
-	require.True(t, cloneArgs(map[string]any{"l": []any{1}}, decls(map[string]*ast.Type{"l": scalar})))
+	require.True(
+		t,
+		cloneArgs(map[string]any{"l": []any{1}}, decls(map[string]*ast.Type{"l": scalar})),
+	)
 	require.True(t, cloneArgs(
 		map[string]any{"l": []any{[]any{1}}},
 		decls(map[string]*ast.Type{"l": ast.ListType(scalar, nil)}),

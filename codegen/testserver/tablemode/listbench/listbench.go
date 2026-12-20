@@ -26,9 +26,9 @@ var products = func() []*model.Product {
 		}
 		for j := range d.Variants {
 			d.Variants[j] = &model.Variant{
-				ID:    fmt.Sprintf("p%d-v%d", i, j),
-				SKU:   fmt.Sprintf("SKU-%d-%d", i, j),
-				Index: j,
+				ID:     fmt.Sprintf("p%d-v%d", i, j),
+				SKU:    fmt.Sprintf("SKU-%d-%d", i, j),
+				Index:  j,
 				Price:  model.Money{Amount: 100*i + j, CurrencyCode: model.CurrencyCodeJPY},
 				Status: model.StatusActive,
 				Data: &model.VariantData{
@@ -56,8 +56,11 @@ type Query struct{}
 func (Query) Products(ctx context.Context, first int) (*model.ProductConnection, error) {
 	nodes := products[:min(first, len(products))]
 	return &model.ProductConnection{
-		Nodes:    nodes,
-		PageInfo: &model.PageInfo{HasNextPage: len(nodes) < len(products), EndCursor: nodes[len(nodes)-1].ID},
+		Nodes: nodes,
+		PageInfo: &model.PageInfo{
+			HasNextPage: len(nodes) < len(products),
+			EndCursor:   nodes[len(nodes)-1].ID,
+		},
 	}, nil
 }
 
@@ -84,11 +87,18 @@ func (Product) TotalVariants(ctx context.Context, obj *model.Product) (int, erro
 }
 
 // Variants returns the first variants of obj.
-func (Product) Variants(ctx context.Context, obj *model.Product, first int) (*model.VariantConnection, error) {
+func (Product) Variants(
+	ctx context.Context,
+	obj *model.Product,
+	first int,
+) (*model.VariantConnection, error) {
 	nodes := obj.Data.Variants[:min(first, len(obj.Data.Variants))]
 	return &model.VariantConnection{
-		Nodes:    nodes,
-		PageInfo: &model.PageInfo{HasNextPage: len(nodes) < len(obj.Data.Variants), EndCursor: nodes[len(nodes)-1].ID},
+		Nodes: nodes,
+		PageInfo: &model.PageInfo{
+			HasNextPage: len(nodes) < len(obj.Data.Variants),
+			EndCursor:   nodes[len(nodes)-1].ID,
+		},
 	}, nil
 }
 
