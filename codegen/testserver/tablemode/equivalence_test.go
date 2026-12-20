@@ -46,6 +46,7 @@ import (
 	linkedtable "github.com/99designs/gqlgen/codegen/testserver/tablemode/linked/table"
 	listbenchfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/functions"
 	listbenchtable "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/table"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
 	noqueryfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/noquery/functions"
 	noquerytable "github.com/99designs/gqlgen/codegen/testserver/tablemode/noquery/table"
 	omitpanicfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/omitpanic/functions"
@@ -990,6 +991,36 @@ func withQuery(t *testing.T) *ast.Schema {
 	return s
 }
 
+// Interleaved humans make the batch's local indices differ from response paths.
+func TestBatchParentRemapping(t *testing.T) {
+	const query = `{ hits:search(text:"x"){ __typename ... on Starship { score:rating } } }`
+	for _, es := range []graphql.ExecutableSchema{functions.NewSchema(), table.NewSchema()} {
+		ex := executor.New(es)
+		ex.AroundFields(func(ctx context.Context, next graphql.Resolver) (any, error) {
+			if graphql.GetFieldContext(ctx).Field.Name == "search" {
+				return []models.SearchResult{
+					&models.Human{},
+					&models.Starship{ID: "a", LengthM: 100},
+					&models.Human{},
+					&models.Starship{ID: "b", Name: "bad", LengthM: -1},
+				}, nil
+			}
+			return next(ctx)
+		})
+		tr := &resolvers.Recording{}
+		ctx := resolvers.WithRecording(graphql.StartOperationTrace(t.Context()), tr)
+		op, errs := ex.CreateOperationContext(ctx, &graphql.RawParams{Query: query})
+		require.Empty(t, errs)
+		handler, ctx := ex.DispatchOperation(ctx, op)
+		resp := handler(ctx)
+		require.Len(t, resp.Errors, 1)
+		require.Equal(t, "hits[3].score", resp.Errors[0].Path.String())
+		require.Equal(t, "bad has no rating", resp.Errors[0].Message)
+		require.JSONEq(t, "null", string(resp.Data))
+		require.Contains(t, tr.Lines(), "batch Starship.rating objs=a,b scale=&int(5)")
+	}
+}
+
 // TestCustomSchema checks that an executable schema given a schema of its own in the
 // Config answers as the functions mode does, which validates requests against that schema
 // and answers introspection from it, but resolves the fields as the code was generated:
@@ -1010,6 +1041,15 @@ func TestCustomSchema(t *testing.T) {
 				})
 			},
 			query: `{ roles summary { label } }`,
+		},
+		{
+			name: "fields in another order",
+			change: func(s *ast.Schema) {
+				for _, name := range []string{"Query", "Human", "NullChain"} {
+					slices.Reverse(s.Types[name].Fields)
+				}
+			},
+			query: `{ c: nullChain { optional required child { optional } } h: human(id: "1000") { name id height } roles }`,
 		},
 		{
 			name: "arguments in another order",
