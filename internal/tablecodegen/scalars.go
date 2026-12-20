@@ -64,10 +64,12 @@ func (d *Data) tableBuiltin(t *config.TypeReference, marshal bool) string {
 	}
 	scalarName := t.Definition.Name
 	s, ok := tableScalars[scalarName]
-	if ok && types.Identical(goType, types.Typ[types.Int64]) && scalarName == "Int" && !t.IsContext {
+	if ok && types.Identical(goType, types.Typ[types.Int64]) && scalarName == "Int" &&
+		!t.IsContext {
 		scalarName = "Int64"
 		s = tableScalar{types.Int64, "MarshalInt64", "UnmarshalInt64", false}
-	} else if !ok && !marshal && types.Identical(goType, types.Typ[types.Int64]) && !t.IsContext {
+	} else if !ok && !marshal && types.Identical(goType, types.Typ[types.Int64]) &&
+		!t.IsContext {
 		scalarName = "Int64"
 		s = tableScalar{types.Int64, "MarshalInt64", "UnmarshalInt64", false}
 		ok = true

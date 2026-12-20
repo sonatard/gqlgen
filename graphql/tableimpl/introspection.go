@@ -58,7 +58,10 @@ func (s *Schema[EC]) initIntrospection() {
 	nonNullLeaf.Leaf = true
 	nullable := nonNull
 	nullable.Nullable = true
-	locations := ListOut(MarshalFunc[EC]("__DirectiveLocation!", graphql.MarshalString), nonNullLeaf)
+	locations := ListOut(
+		MarshalFunc[EC]("__DirectiveLocation!", graphql.MarshalString),
+		nonNullLeaf,
+	)
 	types := listObjectOut[EC, introspection.Type](&typ, nonNull)
 	typesOrNull := listObjectOut[EC, introspection.Type](&typ, nullable)
 	fields := listObjectOut[EC, introspection.Field](&field, nullable)

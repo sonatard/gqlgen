@@ -689,15 +689,16 @@ func (o *Object[EC]) resolve(
 	obj any,
 ) (any, error) {
 	var next graphql.Resolver
-	if f.ResolveBatch != nil {
+	switch {
+	case f.ResolveBatch != nil:
 		// Only this closure holds the field, so that the others stay as small.
 		next = func(rctx context.Context) (any, error) {
 			*ctx = rctx
 			return f.ResolveBatch(rctx, ec, obj, field)
 		}
-	} else if o.readers != nil {
+	case o.readers != nil:
 		next = o.readers[f.index].resolver(ctx, obj)
-	} else {
+	default:
 		next = func(rctx context.Context) (any, error) {
 			*ctx = rctx // use context from middleware stack in children
 			var args map[string]any
