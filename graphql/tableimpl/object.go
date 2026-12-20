@@ -490,25 +490,12 @@ func (o *Object[EC]) marshal(
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
 
-		var rootCtx context.Context
 		if operation {
-			rootCtx = graphql.WithRootFieldContext(ctx, &graphql.RootFieldContext{
-				Object: field.Name,
-				Field:  field,
-			})
+			o.resolveRootField(ctx, ec, out, i, f, field)
+			continue
 		}
-
 		if !f.Concurrent {
-			if operation {
-				out.Values[i] = oc.RootResolverMiddleware(
-					rootCtx,
-					func(ctx context.Context) graphql.Marshaler {
-						return o.resolveField(ctx, ec, f, field, obj)
-					},
-				)
-			} else {
-				out.Values[i] = o.resolveField(ctx, ec, f, field, obj)
-			}
+			out.Values[i] = o.resolveField(ctx, ec, f, field, obj)
 			if f.isInvalid(out.Values[i]) {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
@@ -518,10 +505,6 @@ func (o *Object[EC]) marshal(
 		// The concurrent fields are scheduled as the functions mode schedules them.
 		resolve := func(ctx context.Context) graphql.Marshaler {
 			return o.resolveField(ctx, ec, f, field, obj)
-		}
-		if operation {
-			out.ResolveRootConcurrently(rootCtx, oc, i, !o.omitPanicHandler, f.nonNull, resolve)
-			continue
 		}
 		// The functions mode makes the group for every object; it is only needed for a
 		// deferred field, so it is made for the first.
@@ -542,6 +525,38 @@ func (o *Object[EC]) marshal(
 	}
 
 	return out
+}
+
+// resolveRootField resolves the field at i of out, a field of the root operation type,
+// inside the root field middleware with a root field context. It is apart from marshal,
+// which runs for every object of a response, so that the frame of marshal holds none of
+// its locals: the fields of an object run on the stack of a goroutine of their own, which
+// grows by copying when the frames on it get large.
+func (o *Object[EC]) resolveRootField(
+	ctx context.Context,
+	ec EC,
+	out *graphql.FieldSet,
+	i int,
+	f *field[EC],
+	field graphql.CollectedField,
+) {
+	oc := ec.OpCtx()
+	rootCtx := graphql.WithRootFieldContext(ctx, &graphql.RootFieldContext{
+		Object: field.Name,
+		Field:  field,
+	})
+	resolve := func(ctx context.Context) graphql.Marshaler {
+		return o.resolveField(ctx, ec, f, field, nil)
+	}
+	if !f.Concurrent {
+		out.Values[i] = oc.RootResolverMiddleware(rootCtx, resolve)
+		if f.isInvalid(out.Values[i]) {
+			atomic.AddUint32(&out.Invalids, 1)
+		}
+		return
+	}
+	// The concurrent fields are scheduled as the functions mode schedules them.
+	out.ResolveRootConcurrently(rootCtx, oc, i, !o.omitPanicHandler, f.nonNull, resolve)
 }
 
 // isInvalid reports whether a resolved value makes the object null: a null in a
