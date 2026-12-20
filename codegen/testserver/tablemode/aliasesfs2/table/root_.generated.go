@@ -211,11 +211,11 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.directiveRetypeInput.Init(t.schema, "retypeInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveRetypeInput.Init(t.schema, "retypeInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.RetypeInput(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.RetypeInput != nil })
-	t.directiveTag.Init(t.schema, "tag", []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Tag(ctx, directiveObj, n, directiveArgs["in"].(*model.Input))
+	t.directiveTag.Init(t.schema, "tag", []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Tag(ctx, directiveObj, n, directiveArgs[0].(*model.Input))
 	}, func(ec *executionContext) bool { return ec.Directives.Tag != nil })
 	t.initObjectQuery()
 	t.initInputAInput()

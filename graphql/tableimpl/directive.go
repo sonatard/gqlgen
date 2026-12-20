@@ -18,8 +18,11 @@ type DirectiveDef[EC Context] struct {
 	// Args unmarshal the arguments of the directive, every one that the schema declares,
 	// in the order the schema declares them. Link matches them with the schema by name.
 	Args []Arg[EC]
-	// Call calls the directive's implementation with the unmarshaled arguments.
-	Call func(ctx context.Context, ec EC, obj any, next graphql.Resolver, args map[string]any) (any, error)
+	// Call calls the directive's implementation with the unmarshaled arguments, args[i]
+	// being the value of Args[i]. The arguments are passed by position rather than in a
+	// map, as the functions mode passes them to the implementation, so that a call
+	// allocates no map.
+	Call func(ctx context.Context, ec EC, obj any, next graphql.Resolver, args []any) (any, error)
 
 	// implemented reports whether the configuration gives the directive an
 	// implementation. It is nil for the directives that gqlgen implements itself.
@@ -38,7 +41,7 @@ func (d *DirectiveDef[EC]) Init(
 	s *Schema[EC],
 	name string,
 	args []Arg[EC],
-	call func(ctx context.Context, ec EC, obj any, next graphql.Resolver, args map[string]any) (any, error),
+	call func(ctx context.Context, ec EC, obj any, next graphql.Resolver, args []any) (any, error),
 	implemented func(ec EC) bool,
 ) {
 	*d = DirectiveDef[EC]{Name: name, Args: args, Call: call, implemented: implemented}
@@ -127,14 +130,14 @@ func (d *directive[EC]) wrap(
 	failed failure,
 ) graphql.Resolver {
 	return func(ctx context.Context) (any, error) {
-		var args map[string]any
+		var args []any
 		if len(d.def.args) > 0 {
 			var err error
 			raw := d.args
 			if d.cloneArgs {
 				raw, _ = cloneValue(d.args).(map[string]any)
 			}
-			if args, err = parseArgs(ctx, ec, d.def.args, raw, false); err != nil {
+			if args, err = parseArgList(ctx, ec, d.def.args, len(d.def.Args), raw); err != nil {
 				return failed.of(ctx, err)
 			}
 		}

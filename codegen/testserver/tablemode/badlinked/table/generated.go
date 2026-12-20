@@ -253,16 +253,16 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.directiveOnField.Init(t.schema, "onField", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveOnField.Init(t.schema, "onField", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.OnField(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.OnField != nil })
-	t.directiveOnInput.Init(t.schema, "onInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveOnInput.Init(t.schema, "onInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.OnInput(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.OnInput != nil })
-	t.directiveOnObject.Init(t.schema, "onObject", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveOnObject.Init(t.schema, "onObject", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.OnObject(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.OnObject != nil })
-	t.directiveTrimArg.Init(t.schema, "trimArg", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveTrimArg.Init(t.schema, "trimArg", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.TrimArg(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.TrimArg != nil })
 	t.initObjectQuery()

@@ -17,12 +17,13 @@ func TestChain(t *testing.T) {
 	var log []string
 	tag := &DirectiveDef[*testEC]{
 		Name: "tag",
-		Call: func(ctx context.Context, ec *testEC, obj any, next graphql.Resolver, args map[string]any) (any, error) {
-			log = append(log, "before "+args["name"].(string))
+		Call: func(ctx context.Context, ec *testEC, obj any, next graphql.Resolver, args []any) (any, error) {
+			log = append(log, "before "+args[0].(string))
 			res, err := next(ctx)
-			log = append(log, "after "+args["name"].(string))
-			return fmt.Sprintf("%s(%v)", args["name"], res), err
+			log = append(log, "after "+args[0].(string))
+			return fmt.Sprintf("%s(%v)", args[0], res), err
 		},
+		Args: []Arg[*testEC]{{Name: "name"}},
 		args: []arg[*testEC]{
 			{name: "name", typ: InOf(func(_ context.Context, _ *testEC, v any) (string, error) {
 				if v == "bad" {
@@ -71,7 +72,7 @@ func TestChain(t *testing.T) {
 func TestChainNotImplemented(t *testing.T) {
 	missing := &DirectiveDef[*testEC]{
 		Name: "missing",
-		Call: func(context.Context, *testEC, any, graphql.Resolver, map[string]any) (any, error) {
+		Call: func(context.Context, *testEC, any, graphql.Resolver, []any) (any, error) {
 			t.Fatal("the directive without an implementation is called")
 			return nil, nil
 		},
@@ -97,7 +98,7 @@ func TestChainNotImplemented(t *testing.T) {
 	// they say.
 	pass := &DirectiveDef[*testEC]{
 		Name: "pass",
-		Call: func(ctx context.Context, _ *testEC, _ any, next graphql.Resolver, _ map[string]any) (any, error) {
+		Call: func(ctx context.Context, _ *testEC, _ any, next graphql.Resolver, _ []any) (any, error) {
 			return next(ctx)
 		},
 		implemented: func(*testEC) bool { return true },

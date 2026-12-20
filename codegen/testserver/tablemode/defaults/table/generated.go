@@ -224,10 +224,10 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.directiveKeep.Init(t.schema, "keep", []tableArg{{Name: "data", In: t.inUnmarshalNMap2map.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Keep(ctx, directiveObj, n, directiveArgs["data"].(map[string]any))
+	t.directiveKeep.Init(t.schema, "keep", []tableArg{{Name: "data", In: t.inUnmarshalNMap2map.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Keep(ctx, directiveObj, n, directiveArgs[0].(map[string]any))
 	}, func(ec *executionContext) bool { return ec.Directives.Keep != nil })
-	t.directivePass.Init(t.schema, "pass", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directivePass.Init(t.schema, "pass", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Pass(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Pass != nil })
 	t.initObjectQuery()

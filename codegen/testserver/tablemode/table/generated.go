@@ -1176,49 +1176,49 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.directiveArgNote.Init(t.schema, "argNote", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveArgNote.Init(t.schema, "argNote", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.ArgNote(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.ArgNote != nil })
-	t.directiveAuth.Init(t.schema, "auth", []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Auth(ctx, directiveObj, n, directiveArgs["role"].(models.Role))
+	t.directiveAuth.Init(t.schema, "auth", []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Auth(ctx, directiveObj, n, directiveArgs[0].(models.Role))
 	}, func(ec *executionContext) bool { return ec.Directives.Auth != nil })
-	t.directiveExplode.Init(t.schema, "explode", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveExplode.Init(t.schema, "explode", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Explode(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Explode != nil })
-	t.directiveLength.Init(t.schema, "length", []tableArg{{Name: "min", In: t.schema.Scalars.Int.InValue.In}, {Name: "max", In: t.schema.Scalars.Int.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Length(ctx, directiveObj, n, directiveArgs["min"].(int), directiveArgs["max"].(*int))
+	t.directiveLength.Init(t.schema, "length", []tableArg{{Name: "min", In: t.schema.Scalars.Int.InValue.In}, {Name: "max", In: t.schema.Scalars.Int.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Length(ctx, directiveObj, n, directiveArgs[0].(int), directiveArgs[1].(*int))
 	}, func(ec *executionContext) bool { return ec.Directives.Length != nil })
-	t.directiveMissing.Init(t.schema, "missing", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveMissing.Init(t.schema, "missing", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Missing(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Missing != nil })
-	t.directiveNote.Init(t.schema, "note", []tableArg{{Name: "text", In: t.schema.Scalars.String.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Note(ctx, directiveObj, n, directiveArgs["text"].(*string))
+	t.directiveNote.Init(t.schema, "note", []tableArg{{Name: "text", In: t.schema.Scalars.String.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Note(ctx, directiveObj, n, directiveArgs[0].(*string))
 	}, func(ec *executionContext) bool { return ec.Directives.Note != nil })
-	t.directiveNulled.Init(t.schema, "nulled", []tableArg{{Name: "names", In: t.unmarshalNString2ᚕstringᚄ.In}, {Name: "data", In: t.inUnmarshalNMap2map.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Nulled(ctx, directiveObj, n, directiveArgs["names"].([]string), directiveArgs["data"].(map[string]any))
+	t.directiveNulled.Init(t.schema, "nulled", []tableArg{{Name: "names", In: t.unmarshalNString2ᚕstringᚄ.In}, {Name: "data", In: t.inUnmarshalNMap2map.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Nulled(ctx, directiveObj, n, directiveArgs[0].([]string), directiveArgs[1].(map[string]any))
 	}, func(ec *executionContext) bool { return ec.Directives.Nulled != nil })
-	t.directiveNullify.Init(t.schema, "nullify", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveNullify.Init(t.schema, "nullify", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Nullify(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Nullify != nil })
-	t.directiveOrder.Init(t.schema, "order", []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Order(ctx, directiveObj, n, directiveArgs["name"].(string))
+	t.directiveOrder.Init(t.schema, "order", []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Order(ctx, directiveObj, n, directiveArgs[0].(string))
 	}, func(ec *executionContext) bool { return ec.Directives.Order != nil })
-	t.directiveProbe.Init(t.schema, "probe", []tableArg{{Name: "rawArgs", In: t.schema.Scalars.String.InPtr.In}, {Name: "asMap", In: t.schema.Scalars.String.InPtr.In}, {Name: "it", In: t.schema.Scalars.String.InPtr.In}, {Name: "nil", In: t.schema.Scalars.String.InPtr.In}, {Name: "true", In: t.schema.Scalars.Boolean.InPtr.In}, {Name: "on", In: t.schema.Scalars.Boolean.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Probe(ctx, directiveObj, n, directiveArgs["rawArgs"].(*string), directiveArgs["asMap"].(*string), directiveArgs["it"].(*string), directiveArgs["nil"].(*string), directiveArgs["true"].(*bool), directiveArgs["on"].(*bool))
+	t.directiveProbe.Init(t.schema, "probe", []tableArg{{Name: "rawArgs", In: t.schema.Scalars.String.InPtr.In}, {Name: "asMap", In: t.schema.Scalars.String.InPtr.In}, {Name: "it", In: t.schema.Scalars.String.InPtr.In}, {Name: "nil", In: t.schema.Scalars.String.InPtr.In}, {Name: "true", In: t.schema.Scalars.Boolean.InPtr.In}, {Name: "on", In: t.schema.Scalars.Boolean.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Probe(ctx, directiveObj, n, directiveArgs[0].(*string), directiveArgs[1].(*string), directiveArgs[2].(*string), directiveArgs[3].(*string), directiveArgs[4].(*bool), directiveArgs[5].(*bool))
 	}, func(ec *executionContext) bool { return ec.Directives.Probe != nil })
-	t.directiveRetype.Init(t.schema, "retype", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveRetype.Init(t.schema, "retype", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Retype(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Retype != nil })
-	t.directiveTagged.Init(t.schema, "tagged", []tableArg{{Name: "note", In: t.schema.Scalars.String.InPtr.In}, {Name: "ratio", In: t.schema.Scalars.Float.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
-		return ec.Directives.Tagged(ctx, directiveObj, n, directiveArgs["note"].(*string), directiveArgs["ratio"].(*float64))
+	t.directiveTagged.Init(t.schema, "tagged", []tableArg{{Name: "note", In: t.schema.Scalars.String.InPtr.In}, {Name: "ratio", In: t.schema.Scalars.Float.InPtr.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return ec.Directives.Tagged(ctx, directiveObj, n, directiveArgs[0].(*string), directiveArgs[1].(*float64))
 	}, func(ec *executionContext) bool { return ec.Directives.Tagged != nil })
-	t.directiveTrimArg.Init(t.schema, "trimArg", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveTrimArg.Init(t.schema, "trimArg", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.TrimArg(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.TrimArg != nil })
-	t.directiveUpper.Init(t.schema, "upper", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveUpper.Init(t.schema, "upper", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Upper(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Upper != nil })
-	t.directiveValidReview.Init(t.schema, "validReview", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveValidReview.Init(t.schema, "validReview", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.ValidReview(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.ValidReview != nil })
 	t.initObjectBag()

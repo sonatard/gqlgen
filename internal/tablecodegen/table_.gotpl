@@ -144,7 +144,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.initMarshalers{{ $i }}()
 	{{- end }}
 	{{- range $directive := .TableDirectiveDefs }}
-	t.{{ $.TableDirectiveVar $directive }}.Init(t.schema, {{ $directive.Name | quote }}, {{ $.TableDirectiveArgs $directive }}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.{{ $.TableDirectiveVar $directive }}.Init(t.schema, {{ $directive.Name | quote }}, {{ $.TableDirectiveArgs $directive }}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return {{ $directive.CallPath }}({{ $.TableCallArgs $directive }})
 	}, {{ $.TableImplemented $directive }})
 	{{- end }}
