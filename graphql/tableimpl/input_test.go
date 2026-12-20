@@ -223,7 +223,7 @@ func TestInputObjectDirectives(t *testing.T) {
 	replace := func(v any) []directive[*testEC] {
 		def := &DirectiveDef[*testEC]{
 			Name: "replace",
-			Call: func(ctx context.Context, ec *testEC, obj any, next graphql.Resolver, args map[string]any) (any, error) {
+			Call: func(ctx context.Context, ec *testEC, obj any, next graphql.Resolver, args []any) (any, error) {
 				require.IsType(t, map[string]any{}, obj)
 				got, err := next(ctx)
 				if err != nil || v == nil {
@@ -330,7 +330,7 @@ func TestInputPointerTo(t *testing.T) {
 func returning(v any, onCall func(obj any)) []directive[*testEC] {
 	def := &DirectiveDef[*testEC]{
 		Name: "returning",
-		Call: func(ctx context.Context, ec *testEC, obj any, next graphql.Resolver, args map[string]any) (any, error) {
+		Call: func(ctx context.Context, ec *testEC, obj any, next graphql.Resolver, args []any) (any, error) {
 			if onCall != nil {
 				onCall(obj)
 			}
@@ -385,7 +385,7 @@ input B {
 		s,
 		"nilout",
 		nil,
-		func(context.Context, *testEC, any, graphql.Resolver, map[string]any) (any, error) {
+		func(context.Context, *testEC, any, graphql.Resolver, []any) (any, error) {
 			return nil, nil
 		},
 		nil,

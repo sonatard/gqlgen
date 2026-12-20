@@ -196,7 +196,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.schema.ArgumentDirectivesWithNull = true
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.directiveFromContext.Init(t.schema, "fromContext", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveFromContext.Init(t.schema, "fromContext", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.FromContext(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.FromContext != nil })
 	t.initObjectQuery()

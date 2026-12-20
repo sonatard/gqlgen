@@ -319,7 +319,7 @@ func (s *Schema[EC]) args(decls ast.ArgumentDefinitionList, table []Arg[EC], of 
 		}
 	}
 	res := make([]arg[EC], 0, len(table))
-	for _, a := range table {
+	for i, a := range table {
 		decl := decls.ForName(a.Name)
 		if decl == nil {
 			s.mismatch(fmt.Sprintf("tableimpl:%s has no argument %s", of, a.Name))
@@ -339,6 +339,7 @@ func (s *Schema[EC]) args(decls ast.ArgumentDefinitionList, table []Arg[EC], of 
 		}
 		res = append(res, arg[EC]{
 			name:       decl.Name,
+			index:      i,
 			typ:        in,
 			directives: s.applied(decl.Directives, ""),
 			nilOK:      in.nilable,

@@ -274,7 +274,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.directiveUpper.Init(t.schema, "upper", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs map[string]any) (any, error) {
+	t.directiveUpper.Init(t.schema, "upper", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Upper(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Upper != nil })
 	t.initObjectMutation()

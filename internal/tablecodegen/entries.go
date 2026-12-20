@@ -16,26 +16,26 @@ import (
 )
 
 // TableCallArgs is CallArgs for the Call function of an tableimpl.DirectiveDef of the directive
-// dir, which receives the object as directiveObj and the arguments as directiveArgs: names
-// that a package of the Go types of the arguments is unlikely to have, which they would
-// hide. An argument of the empty interface type is passed as it is, since it is nil when
-// it is absent or null. An argument of another interface type is nil in the map when it is
-// absent, as the functions mode passes nil then, so it is read without a type assertion
-// that would panic on nil.
+// dir, which receives the object as directiveObj and the arguments as directiveArgs, in
+// the order of TableDirectiveArgs: names that a package of the Go types of the arguments
+// is unlikely to have, which they would hide. An argument of the empty interface type is
+// passed as it is, since it is nil when it is absent or null. An argument of another
+// interface type is nil in the slice when it is absent, as the functions mode passes nil
+// then, so it is read without a type assertion that would panic on nil.
 func (d *Data) TableCallArgs(dir *codegen.Directive) string {
 	args := []string{"ctx", "directiveObj", "n"}
-	for _, arg := range dir.Args {
+	for i, arg := range dir.Args {
 		goType := templates.CurrentImports.LookupType(arg.TypeReference.GO)
 		switch iface, ok := types.Unalias(arg.TypeReference.GO).(*types.Interface); {
 		case ok && iface.Empty():
-			args = append(args, fmt.Sprintf("directiveArgs[%q]", arg.Name))
+			args = append(args, fmt.Sprintf("directiveArgs[%d]", i))
 		case types.IsInterface(arg.TypeReference.GO):
 			args = append(args, fmt.Sprintf(
-				"func() (v %s) { v, _ = directiveArgs[%q].(%s); return v }()",
-				goType, arg.Name, goType,
+				"func() (v %s) { v, _ = directiveArgs[%d].(%s); return v }()",
+				goType, i, goType,
 			))
 		default:
-			args = append(args, fmt.Sprintf("directiveArgs[%q].(%s)", arg.Name, goType))
+			args = append(args, fmt.Sprintf("directiveArgs[%d].(%s)", i, goType))
 		}
 	}
 	return strings.Join(args, ", ")
