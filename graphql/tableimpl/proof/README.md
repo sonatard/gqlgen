@@ -6,6 +6,19 @@ complete GraphQL responses.
 
 ## What the proofs establish
 
+- [Delivery.lean](Delivery.lean) compares upfront and [lazy deferred group
+  creation](../object.go#L564). Given the same registration and emission
+  functions, complete schedules yield the same patches up to permutation.
+  The countdown covers active incremental responses with no new jobs.
+  The [stream model](../subscription.go#L183) compares finite traces with
+  [functions mode](../../resolve_field.go#L89) given identical receive
+  decisions and event marshaling. It distinguishes a null event from end
+  of stream. It does not decide races between cancellation and a ready send.
+- [Batch.lean](Batch.lean) models the [shared batch cache](../../batch.go#L115).
+  Given deterministic results per group and alias and linearized cache
+  operations, each initially absent requested alias causes one resolver
+  call. For valid result vectors, `remap_eq` preserves the original error
+  index when the group index map inverts the parent positions.
 - [FieldOrder.lean](FieldOrder.lean) models compatible field selections after
   fragment expansion. `selected` and `once` characterize inclusion and
   uniqueness under skip and include flags. Both modes share
@@ -62,6 +75,11 @@ complete GraphQL responses.
   Paths use field positions in place of response keys. The model assumes
   completed field jobs, no counter overflow and no deferred responses.
 
+[Delivery tests](../../../codegen/testserver/tablemode/delivery_test.go)
+compare event sequences, deferred payloads and batch error paths against
+expected results in both modes. [Stream tests](../subscription_test.go)
+check event context fallback, cancellation and closure in the table runtime.
+
 [TestObjectNullBubbling](../../../codegen/testserver/tablemode/null_bubbling_test.go)
 checks every nullable and required edge combination through depth five.
 It checks aliased error paths and sibling values against expected responses.
@@ -84,7 +102,7 @@ Each file prints the axioms its public theorems depend on.
 for file in graphql/tableimpl/proof/*.lean; do
   lean -DwarningAsError=true "$file" || exit 1
 done
-go test -count=1 ./graphql/tableimpl ./codegen/testserver/tablemode
+go test -race -count=1 ./graphql ./graphql/tableimpl ./codegen/testserver/tablemode
 go test -run '^$' -fuzz '^FuzzFieldSelection$' -fuzztime=10s ./codegen/testserver/tablemode
 go test -run '^$' -fuzz '^FuzzListOutput$' -fuzztime=10s ./codegen/testserver/tablemode
 ```
