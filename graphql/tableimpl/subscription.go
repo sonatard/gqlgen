@@ -1,6 +1,7 @@
 package tableimpl
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -10,6 +11,8 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 )
+
+var closeBrace = []byte{'}'}
 
 // Stream receives the events of a subscription field from the channel its resolver
 // returns. Generated code declares one per subscription field, with StreamOf or
@@ -178,17 +181,22 @@ func (o *Object[EC]) resolveStream(
 
 	if recv, ok := f.Stream.recv(res); ok {
 		fc.Result = res
+		var buf bytes.Buffer
+		buf.WriteByte('{')
+		graphql.MarshalString(field.Alias).MarshalGQL(&buf)
+		buf.WriteByte(':')
+		prefix := buf.Bytes()
+		sel := field.Selections
+		marshal := f.Out.marshal
 		return func(ctx context.Context) (context.Context, graphql.Marshaler) {
 			eventCtx, v, ok := recv(ctx)
 			if !ok {
 				return eventCtx, nil
 			}
 			return eventCtx, graphql.WriterFunc(func(w io.Writer) {
-				w.Write([]byte{'{'})
-				graphql.MarshalString(field.Alias).MarshalGQL(w)
-				w.Write([]byte{':'})
-				f.Out.marshal(ctx, ec, field.Selections, v).MarshalGQL(w)
-				w.Write([]byte{'}'})
+				_, _ = w.Write(prefix)
+				marshal(ctx, ec, sel, v).MarshalGQL(w)
+				_, _ = w.Write(closeBrace)
 			})
 		}
 	}
