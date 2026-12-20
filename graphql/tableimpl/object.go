@@ -575,6 +575,9 @@ func (o *Object[EC]) resolveRootField(
 		Field:  field,
 	})
 	resolve := func(ctx context.Context) graphql.Marshaler {
+		if f.Concurrent {
+			growStack(0)
+		}
 		return o.resolveField(ctx, ec, f, field, nil)
 	}
 	if !f.Concurrent {
@@ -764,3 +767,27 @@ func (f *field[EC]) child(ec EC) childFunc {
 		return children.childFieldContext(ctx, ec, field)
 	}
 }
+
+// growStack grows the stack of the goroutine that resolves a concurrent root field to
+// 8KB, when it is smaller, before the field resolves, so that it grows while it holds
+// a few frames. A goroutine starts with a stack of 2KB, which grows by copying when the
+// frames on it get large; the copy adjusts every frame on the stack, and costs the more
+// the deeper it happens. The resolvers of the root fields, which read databases and
+// call other services, often need more than 4KB, and their goroutine would then grow
+// twice deep inside them. The functions mode grows the same stacks early as a side
+// effect of the larger frames of its generated code.
+//
+// The frame of growStack is large enough that the check in its prologue grows the stack
+// to 8KB, and n is never negative, so that the frame is not written: on a stack that
+// is large enough, the call costs a call.
+//
+//go:noinline
+func growStack(n int) {
+	if n < 0 {
+		var frame [5 << 10]byte
+		keepFrame(frame[:])
+	}
+}
+
+//go:noinline
+func keepFrame([]byte) {}
