@@ -384,7 +384,10 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 // points to a copy, as in the functions mode, so that it is not the pointer that the
 // resolver holds. Otherwise nothing else holds it, and it is returned as it is.
 func (in *Input[EC]) pointerTo(it, replacement any) any {
-	if replacement == nil && !in.setWith {
+	if !in.setWith {
+		if replacement != nil {
+			reflect.ValueOf(it).Elem().Set(reflect.ValueOf(replacement))
+		}
 		return it
 	}
 	value := reflect.ValueOf(it).Elem()
@@ -467,16 +470,7 @@ func (in *Input[EC]) newValue(
 	if pointer {
 		want = p.Type()
 	}
-	// current goes to the directives, through calls that make it escape, so it is only
-	// made for an input that has directives.
-	var current func() any
-	if len(in.directives) > 0 {
-		current = func() any { return p.Elem().Interface() }
-		if pointer {
-			current = p.Interface
-		}
-	}
-	res, replaced, err := in.unmarshal(ctx, ec, obj, it, p.Elem(), current)
+	res, replaced, err := in.unmarshal(ctx, ec, obj, it, p.Elem(), pointer)
 	if err != nil || !replaced {
 		return it, nil, err
 	}
@@ -502,7 +496,7 @@ func (in *Input[EC]) unmarshal(
 	ec EC,
 	obj, it any,
 	elem reflect.Value,
-	current func() any,
+	pointer bool,
 ) (res any, replaced bool, err error) {
 	if obj == nil {
 		return nil, false, nil
@@ -552,9 +546,16 @@ func (in *Input[EC]) unmarshal(
 		return nil, false, nil
 	}
 
-	next := func(ctx context.Context) (any, error) { return current(), nil }
+	var next graphql.Resolver
+	var failed failure
+	if pointer {
+		next = func(context.Context) (any, error) { return it, nil }
+		failed = failure{zero: it, onPath: true}
+	} else {
+		next = func(context.Context) (any, error) { return elem.Interface(), nil }
+		failed = failure{zeroNext: next, onPath: true}
+	}
 	// A directive that cannot run returns the input as it is, as in the functions mode.
-	failed := failure{zeroOf: current, onPath: true}
 	res, err = run(ctx, ec, asMap, in.directives, next, failed)
 	if err != nil {
 		return nil, false, graphql.ErrorOnPath(ctx, err)
@@ -620,7 +621,7 @@ func (in *Input[EC]) store(
 	fv := elem.Field(f.structField)
 	if v == nil {
 		fv.SetZero()
-	} else if rv := reflect.ValueOf(v); rv.Type().AssignableTo(fv.Type()) {
+	} else if rv := reflect.ValueOf(v); rv.Type() == fv.Type() || rv.Type().AssignableTo(fv.Type()) {
 		fv.Set(rv)
 	} else {
 		return fmt.Errorf("unexpected type %T for %s.%s", v, in.Name, f.Name)
