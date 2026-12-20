@@ -42,7 +42,10 @@ func BenchmarkListModes(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				ctx := graphql.StartOperationTrace(context.Background())
-				opCtx, errs := exec.CreateOperationContext(ctx, &graphql.RawParams{Query: listQuery})
+				opCtx, errs := exec.CreateOperationContext(
+					ctx,
+					&graphql.RawParams{Query: listQuery},
+				)
 				if errs != nil {
 					b.Fatal(errs)
 				}
