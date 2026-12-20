@@ -1,6 +1,6 @@
 # Equivalence of selected table operations
 
-These Lean models cover three operations. The correspondence between each
+These Lean models cover four operations. The correspondence between each
 model and the Go code requires manual review. The proofs assume pure decoders
 and do not cover callback effects, concurrency, or complete GraphQL responses.
 
@@ -23,6 +23,18 @@ and do not cover callback effects, concurrency, or complete GraphQL responses.
   Given the same element decoder and path function, `decode_eq` proves that
   constructing paths only on failure preserves value order and the first
   error with its path.
+- [ListOutput.lean](ListOutput.lean) models [generated list output](../../../codegen/testserver/tablemode/functions/generated.go)
+  and [marshalList](../types.go#L140). Both Go loops scan for nulls.
+  `scan_eq` justifies representing one scan with `List.any`.
+  `output_eq` proves equal values and error paths for arbitrary finite list
+  nesting, widths, nil slices and nullability flags. Both sides use the same
+  leaf results and index order. The proof assumes child errors already carry
+  their paths and excludes propagation through enclosing objects.
+
+[FuzzListOutput](../../../codegen/testserver/tablemode/list_output_test.go)
+checks real responses against each other and expected JSON and error paths
+for [fleet and fleets](../../../codegen/testserver/tablemode/schema.graphql).
+These fields exercise propagation to a nullable field and to the root.
 
 [TestInputTypeNamesInErrors](../../../codegen/testserver/tablemode/equivalence_test.go#L913)
 records a limit on full equivalence. When an input object directive returns
@@ -38,6 +50,7 @@ for file in graphql/tableimpl/proof/*.lean; do
   lean -DwarningAsError=true "$file" || exit 1
 done
 go test -count=1 ./graphql/tableimpl ./codegen/testserver/tablemode
+go test -run '^$' -fuzz '^FuzzListOutput$' -fuzztime=10s ./codegen/testserver/tablemode
 ```
 
 The Go tests exercise the implementation separately. They do not establish
