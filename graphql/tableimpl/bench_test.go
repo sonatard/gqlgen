@@ -63,6 +63,8 @@ func BenchmarkLargeSchemaLink(b *testing.B) {
 	}
 }
 
+var benchComplexitySink int
+
 // BenchmarkLargeSchemaComplexity (#6b) measures Schema.Complexity on a 500-type,
 // 5,500-field schema when few (sparse) vs many (dense) complexity functions are set.
 func BenchmarkLargeSchemaComplexity(b *testing.B) {
@@ -108,11 +110,14 @@ func BenchmarkLargeSchemaComplexity(b *testing.B) {
 			c := s.ComplexitiesOf(rootVal.Interface())
 			ctx := context.Background()
 			b.ReportAllocs()
+			total := 0
 			for b.Loop() {
 				for _, p := range probes {
-					s.Complexity(ctx, nil, c, p.typ, p.field, 1, nil)
+					cval, _ := s.Complexity(ctx, nil, c, p.typ, p.field, 1, nil)
+					total += cval
 				}
 			}
+			benchComplexitySink = total
 		})
 	}
 }
