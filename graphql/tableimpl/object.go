@@ -70,6 +70,8 @@ type Object[EC Context] struct {
 
 	// resolver resolves the fields of the object by their index.
 	resolver Resolve[EC]
+	// readers is populated for objects whose non-batch fields map directly to struct fields.
+	readers []structReader
 	// complexityRoot and complexityNames name the field of the ComplexityRoot that holds
 	// the functions of the fields, and those of the fields without arguments, which
 	// Schema.ComplexitiesOf reads. complexity computes the complexity of the fields with
@@ -693,6 +695,8 @@ func (o *Object[EC]) resolve(
 			*ctx = rctx
 			return f.ResolveBatch(rctx, ec, obj, field)
 		}
+	} else if o.readers != nil {
+		next = o.readers[f.index].resolver(ctx, obj)
 	} else {
 		next = func(rctx context.Context) (any, error) {
 			*ctx = rctx // use context from middleware stack in children
