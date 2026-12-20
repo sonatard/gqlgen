@@ -15,6 +15,58 @@ import (
 	"github.com/99designs/gqlgen/graphql/executor"
 )
 
+// Lightweight directive implementations without test-recording (describeValue/fmt.Sprintf)
+// so benchmarks measure executor and directive plumbing rather than test-log formatting.
+func benchUpper(ctx context.Context, _ any, next graphql.Resolver) (any, error) {
+	v, err := next(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if s, ok := v.(string); ok {
+		return strings.ToUpper(s), nil
+	}
+	return v, nil
+}
+
+func benchAuth(ctx context.Context, obj any, next graphql.Resolver, role models.Role) (any, error) {
+	if role == models.RoleAdmin {
+		return nil, fmt.Errorf("role %s required for %T", role, obj)
+	}
+	return next(ctx)
+}
+
+func benchLength(ctx context.Context, _ any, next graphql.Resolver, minLen int, maxLen *int) (any, error) {
+	v, err := next(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if s, ok := v.(*string); ok && s != nil {
+		if len(*s) < minLen || (maxLen != nil && len(*s) > *maxLen) {
+			return nil, fmt.Errorf("length out of bounds")
+		}
+	}
+	return v, nil
+}
+
+func benchTrimArg(ctx context.Context, obj any, next graphql.Resolver) (any, error) {
+	if m, ok := obj.(map[string]any); ok {
+		for k, v := range m {
+			if s, ok := v.(string); ok {
+				m[k] = strings.TrimSpace(s)
+			}
+		}
+	}
+	return next(ctx)
+}
+
+func benchPassThrough(ctx context.Context, _ any, next graphql.Resolver) (any, error) {
+	return next(ctx)
+}
+
+func benchOrder(ctx context.Context, _ any, next graphql.Resolver, _ string) (any, error) {
+	return next(ctx)
+}
+
 // benchPair returns the functions and table schemas built with identical config, using
 // base resolvers with optional overrides for Reviews (bulk sync struct list) and Ticks
 // (longer subscription stream).
@@ -84,21 +136,21 @@ func newCustomPair(reviews []*models.Review, tickCount int) []struct {
 	fnCfg := functions.Config{
 		Resolvers: benchFunctionsResolver{q: q, s: s},
 		Directives: functions.DirectiveRoot{
-			Upper:           resolvers.Upper,
-			Auth:            resolvers.Auth,
-			Length:          resolvers.Length,
-			Nullify:         resolvers.Nullify,
-			ValidReview:     resolvers.ValidReview,
+			Upper:           benchUpper,
+			Auth:            benchAuth,
+			Length:          benchLength,
+			Nullify:         benchPassThrough,
+			ValidReview:     benchPassThrough,
 			Trace:           resolvers.Trace,
-			LogQuery:        resolvers.LogQuery,
-			LogMutation:     resolvers.LogMutation,
-			LogSubscription: resolvers.LogSubscription,
+			LogQuery:        benchPassThrough,
+			LogMutation:     benchPassThrough,
+			LogSubscription: benchPassThrough,
 			Explode:         resolvers.Explode,
-			TrimArg:         resolvers.TrimArg,
+			TrimArg:         benchTrimArg,
 			Tagged:          resolvers.Tagged,
 			ArgNote:         resolvers.ArgNote,
 			Note:            resolvers.Note,
-			Order:           resolvers.Order,
+			Order:           benchOrder,
 			Nulled:          resolvers.Nulled,
 			Probe:           resolvers.Probe,
 			Retype:          resolvers.Retype,
@@ -107,21 +159,21 @@ func newCustomPair(reviews []*models.Review, tickCount int) []struct {
 	tbCfg := table.Config{
 		Resolvers: benchTableResolver{q: q, s: s},
 		Directives: table.DirectiveRoot{
-			Upper:           resolvers.Upper,
-			Auth:            resolvers.Auth,
-			Length:          resolvers.Length,
-			Nullify:         resolvers.Nullify,
-			ValidReview:     resolvers.ValidReview,
+			Upper:           benchUpper,
+			Auth:            benchAuth,
+			Length:          benchLength,
+			Nullify:         benchPassThrough,
+			ValidReview:     benchPassThrough,
 			Trace:           resolvers.Trace,
-			LogQuery:        resolvers.LogQuery,
-			LogMutation:     resolvers.LogMutation,
-			LogSubscription: resolvers.LogSubscription,
+			LogQuery:        benchPassThrough,
+			LogMutation:     benchPassThrough,
+			LogSubscription: benchPassThrough,
 			Explode:         resolvers.Explode,
-			TrimArg:         resolvers.TrimArg,
+			TrimArg:         benchTrimArg,
 			Tagged:          resolvers.Tagged,
 			ArgNote:         resolvers.ArgNote,
 			Note:            resolvers.Note,
-			Order:           resolvers.Order,
+			Order:           benchOrder,
 			Nulled:          resolvers.Nulled,
 			Probe:           resolvers.Probe,
 			Retype:          resolvers.Retype,
@@ -243,13 +295,7 @@ func BenchmarkBulkInput(b *testing.B) {
 		Query:     `query($inputs: [ReviewInput!]) { echoReviews(inputs: $inputs) { stars } }`,
 		Variables: map[string]any{"inputs": inputs},
 	}
-	for _, mode := range []struct {
-		name   string
-		schema graphql.ExecutableSchema
-	}{
-		{"functions", functions.NewSchema()},
-		{"table", table.NewSchema()},
-	} {
+	for _, mode := range newCustomPair(nil, 0) {
 		b.Run(mode.name, func(b *testing.B) {
 			exec := executor.New(mode.schema)
 			opCtx, errs := exec.CreateOperationContext(
@@ -313,13 +359,7 @@ func BenchmarkArgsAndDirectives(b *testing.B) {
 	}
 	sb.WriteString("}\n")
 	query := sb.String()
-	for _, mode := range []struct {
-		name   string
-		schema graphql.ExecutableSchema
-	}{
-		{"functions", functions.NewSchema()},
-		{"table", table.NewSchema()},
-	} {
+	for _, mode := range newCustomPair(nil, 0) {
 		b.Run(mode.name, func(b *testing.B) {
 			exec := executor.New(mode.schema)
 			opCtx, errs := exec.CreateOperationContext(
