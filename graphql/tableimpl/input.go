@@ -379,7 +379,14 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 				}
 				f.structField = idx
 				if len(f.directives) == 0 {
-					f.setDirect = s.linkDirectInputSetter(f.Name, fd.Type, f.In, idx, fieldType, customIn)
+					f.setDirect = s.linkDirectInputSetter(
+						f.Name,
+						fd.Type,
+						f.In,
+						idx,
+						fieldType,
+						customIn,
+					)
 				}
 			}
 		})

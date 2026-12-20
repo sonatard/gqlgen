@@ -80,7 +80,12 @@ func parseFieldArgs[EC Context](
 }
 
 func parseArgsInto[EC Context](
-	ctx context.Context, ec EC, args []arg[EC], rawArgs map[string]any, withPath bool, res map[string]any,
+	ctx context.Context,
+	ec EC,
+	args []arg[EC],
+	rawArgs map[string]any,
+	withPath bool,
+	res map[string]any,
 ) (map[string]any, error) {
 	for i := range args {
 		v, err := args[i].parse(ctx, ec, rawArgs, withPath)

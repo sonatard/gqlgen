@@ -2,6 +2,7 @@ package tablemode_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -35,14 +36,20 @@ func benchAuth(ctx context.Context, obj any, next graphql.Resolver, role models.
 	return next(ctx)
 }
 
-func benchLength(ctx context.Context, _ any, next graphql.Resolver, minLen int, maxLen *int) (any, error) {
+func benchLength(
+	ctx context.Context,
+	_ any,
+	next graphql.Resolver,
+	minLen int,
+	maxLen *int,
+) (any, error) {
 	v, err := next(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if s, ok := v.(*string); ok && s != nil {
 		if len(*s) < minLen || (maxLen != nil && len(*s) > *maxLen) {
-			return nil, fmt.Errorf("length out of bounds")
+			return nil, errors.New("length out of bounds")
 		}
 	}
 	return v, nil
