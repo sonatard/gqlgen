@@ -44,6 +44,7 @@ type Schema[EC Context] struct {
 	defaultOuts  map[string]*Out[EC]
 	defaultIns   map[string]*In[EC]
 	interfaces   map[string]func(ctx context.Context, ec EC, sel ast.SelectionSet, v any) graphql.Marshaler
+	noChildren   map[string]childFunc
 	// complexityObjects are the objects that have functions in the ComplexityRoot, by
 	// their index in the Complexities, which Link sets.
 	complexityObjects []*Object[EC]
@@ -177,7 +178,7 @@ func (s *Schema[EC]) Link() {
 	// The fields hold what Link derived, which nothing looks up any more, and nothing
 	// reads the schema after Link, which may be one loaded only to link the tables.
 	s.outs, s.ins, s.schema = nil, nil, nil
-	s.defaultTypes, s.defaultOuts, s.defaultIns, s.interfaces = nil, nil, nil, nil
+	s.defaultTypes, s.defaultOuts, s.defaultIns, s.interfaces, s.noChildren = nil, nil, nil, nil, nil
 }
 
 // linkPart isolates independent entries. Only recover explicit table mismatches,
@@ -208,6 +209,26 @@ func (s *Schema[EC]) definition(name string) *ast.Definition {
 		panic("tableimpl:the schema has no type " + strconv.Quote(name))
 	}
 	return def
+}
+
+func (s *Schema[EC]) noChildFor(typ *ast.Definition) childFunc {
+	if fn := s.noChildren[typ.Name]; fn != nil {
+		return fn
+	}
+	var msg string
+	if len(typ.Fields) > 0 {
+		msg = "FieldContext.Child cannot be called on type " + string(typ.Kind)
+	} else {
+		msg = "field of type " + typ.Name + " does not have child fields"
+	}
+	fn := func(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+		return nil, errors.New(msg)
+	}
+	if s.noChildren == nil {
+		s.noChildren = make(map[string]childFunc)
+	}
+	s.noChildren[typ.Name] = fn
+	return fn
 }
 
 // isRoot reports whether def is a root operation type.
