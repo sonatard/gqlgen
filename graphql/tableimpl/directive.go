@@ -92,15 +92,18 @@ type directive[EC Context] struct {
 // path of the context when onPath is set. zeroOf, when set, returns zero instead, for a
 // value that costs an allocation and that only a failing directive needs.
 type failure struct {
-	zero   any
-	zeroOf func() any
-	onPath bool
+	zero     any
+	zeroOf   func() any
+	zeroNext graphql.Resolver
+	onPath   bool
 }
 
 func (f failure) of(ctx context.Context, err error) (any, error) {
 	zero := f.zero
 	if f.zeroOf != nil {
 		zero = f.zeroOf()
+	} else if f.zeroNext != nil {
+		zero, _ = f.zeroNext(ctx)
 	}
 	if f.onPath {
 		return zero, graphql.ErrorOnPath(ctx, err)
