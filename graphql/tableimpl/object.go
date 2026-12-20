@@ -771,7 +771,7 @@ func (o *Object[EC]) fieldContext(
 	}
 	ctx = graphql.WithFieldContext(ctx, fc)
 	rawArgs := field.ArgumentMap(oc.Variables)
-	if fc.Args, err = parseArgs(ctx, ec, f.args, rawArgs, true); err != nil {
+	if fc.Args, err = parseFieldArgs(ctx, ec, f.args, rawArgs); err != nil {
 		oc.Error(ctx, err)
 		return fc, err
 	}

@@ -60,7 +60,28 @@ func parseArgs[EC Context](
 	rawArgs map[string]any,
 	withPath bool,
 ) (map[string]any, error) {
-	res := make(map[string]any, len(args))
+	return parseArgsInto(ctx, ec, args, rawArgs, withPath, make(map[string]any, len(args)))
+}
+
+// parseFieldArgs may reuse the fresh map from Field.ArgumentMap if the keys match
+// and no argument directive needs to see the raw values of earlier arguments.
+func parseFieldArgs[EC Context](
+	ctx context.Context, ec EC, args []arg[EC], raw map[string]any,
+) (map[string]any, error) {
+	if len(raw) != len(args) {
+		return parseArgs(ctx, ec, args, raw, true)
+	}
+	for i := range args {
+		if _, ok := raw[args[i].name]; !ok || len(args[i].directives) != 0 {
+			return parseArgs(ctx, ec, args, raw, true)
+		}
+	}
+	return parseArgsInto(ctx, ec, args, raw, true, raw)
+}
+
+func parseArgsInto[EC Context](
+	ctx context.Context, ec EC, args []arg[EC], rawArgs map[string]any, withPath bool, res map[string]any,
+) (map[string]any, error) {
 	for i := range args {
 		v, err := args[i].parse(ctx, ec, rawArgs, withPath)
 		if err != nil {

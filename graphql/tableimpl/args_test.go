@@ -62,3 +62,34 @@ func TestParseArgsDirectives(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, map[string]any{"x": 8}, got)
 }
+
+func TestParseFieldArgs(t *testing.T) {
+	ctx := context.Background()
+	args := []arg[*testEC]{
+		{name: "note", typ: inString.In},
+		{name: "x", typ: inInt.In},
+	}
+	for _, raw := range []map[string]any{
+		{"note": "ok", "x": 3},
+		{"note": "ok"},
+		{"note": "ok", "ignored": 4},
+		{"note": nil, "x": 3},
+		{"note": "ok", "x": "bad"},
+	} {
+		want, wantErr := parseArgs(ctx, nil, args, raw, true)
+		got, err := parseFieldArgs(ctx, nil, args, raw)
+		require.Equal(t, wantErr, err)
+		require.Equal(t, want, got)
+	}
+	raw := map[string]any{"note": "ok", "x": 3}
+	called := false
+	args[1].directives = returning(8, func(o any) {
+		called = true
+		require.Equal(t, "ok", o.(map[string]any)["note"])
+	})
+	got, err := parseFieldArgs(ctx, nil, args, raw)
+	require.NoError(t, err)
+	require.True(t, called)
+	require.Equal(t, 8, got["x"])
+	require.Equal(t, "ok", raw["note"])
+}
