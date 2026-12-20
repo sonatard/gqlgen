@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"github.com/99designs/gqlgen/graphql"
 )
 
 // linkReader uses typed accessors to avoid copying addressable fields into
@@ -53,8 +55,7 @@ func linkReader(t reflect.Type) func(reflect.Value) any {
 
 // linkStruct maps schema indices to struct positions once, before serving requests.
 func (o *Object[EC]) linkStruct(t reflect.Type) {
-	slots := make([]int, len(o.fields))
-	readers := make([]func(reflect.Value) any, len(o.fields))
+	readers := make([]structReader, len(o.fields))
 	for i, f := range o.fields {
 		if f.ResolveBatch != nil {
 			continue
@@ -79,11 +80,28 @@ func (o *Object[EC]) linkStruct(t reflect.Type) {
 		if slot < 0 {
 			panic(fmt.Sprintf("tableimpl:missing Go field for %s.%s in %s", o.Name, f.Name, t))
 		}
-		slots[i] = slot
-		readers[i] = linkReader(t.Field(slot).Type)
+		readers[i] = structReader{slot: slot, read: linkReader(t.Field(slot).Type)}
 	}
+	o.readers = readers
 	o.resolver = func(_ context.Context, _ EC, obj any, index int, _ map[string]any) (any, error) {
-		v := reflect.ValueOf(obj).Elem().Field(slots[index])
-		return readers[index](v), nil
+		return readers[index].value(obj), nil
+	}
+}
+
+type structReader struct {
+	slot int
+	read func(reflect.Value) any
+}
+
+func (r *structReader) value(obj any) any {
+	return r.read(reflect.ValueOf(obj).Elem().Field(r.slot))
+}
+
+// A linked field needs neither the execution context nor arguments. Keep
+// both out of the closure passed to middleware for every list element.
+func (r *structReader) resolver(ctx *context.Context, obj any) graphql.Resolver {
+	return func(rctx context.Context) (any, error) {
+		*ctx = rctx
+		return r.value(obj), nil
 	}
 }
