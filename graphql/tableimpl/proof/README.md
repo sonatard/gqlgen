@@ -1,11 +1,24 @@
 # Equivalence of selected table operations
 
-The correspondence between each Lean
-model and the Go code requires manual review. The proofs assume pure decoders
-and do not cover callback effects, concurrency, or complete GraphQL responses.
+The correspondence between each Lean model and the Go code requires manual
+review. These proofs do not verify the Go scheduler, arbitrary callbacks or
+complete GraphQL responses.
 
 ## What the proofs establish
 
+- [FieldOrder.lean](FieldOrder.lean) models compatible field selections after
+  fragment expansion. `selected` and `once` characterize inclusion and
+  uniqueness under skip and include flags. Both modes share
+  [CollectFields](../../executable_schema.go#L42).
+  Given matching per-slot results and complete schedules, `slot_result`
+  and `query_eq` show that [indexed writes](../../fieldset.go#L198)
+  preserve response order regardless of completion order. This assumes a
+  valid object with distinct collected aliases and no deferred fields.
+  `mutation_eq` allows state changes and proves equal outputs and final
+  state for serial traversal given equal transitions on selected fields.
+  [Field order tests](../../../codegen/testserver/tablemode/field_order_test.go)
+  compare exact JSON, force reverse middleware completion and check serial
+  mutation traces. The fuzzer also checks merged child selection order.
 - [Readers.lean](Readers.lean) models the [struct reader](../reader.go).
   `scan_spec` characterizes success as exactly one exported field matching
   the name under case folding. The model takes that predicate as an input.
@@ -59,6 +72,7 @@ for file in graphql/tableimpl/proof/*.lean; do
   lean -DwarningAsError=true "$file" || exit 1
 done
 go test -count=1 ./graphql/tableimpl ./codegen/testserver/tablemode
+go test -run '^$' -fuzz '^FuzzFieldSelection$' -fuzztime=10s ./codegen/testserver/tablemode
 go test -run '^$' -fuzz '^FuzzListOutput$' -fuzztime=10s ./codegen/testserver/tablemode
 ```
 
