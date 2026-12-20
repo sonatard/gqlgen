@@ -379,7 +379,7 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 				}
 				f.structField = idx
 				if len(f.directives) == 0 {
-					f.setDirect = s.linkDirectInputSetter(fd.Type, f.In, idx, fieldType, customIn)
+					f.setDirect = s.linkDirectInputSetter(f.Name, fd.Type, f.In, idx, fieldType, customIn)
 				}
 			}
 		})
@@ -580,10 +580,10 @@ func (in *Input[EC]) unmarshalField(
 	elem reflect.Value,
 	raw any,
 ) error {
-	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(f.Name))
 	if f.setDirect != nil {
 		return f.setDirect(ctx, elem, raw)
 	}
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(f.Name))
 	if len(f.directives) == 0 {
 		data, err := f.In.unmarshal(ctx, ec, raw)
 		if err != nil {
@@ -674,9 +674,32 @@ func typeString(t reflect.Type) string {
 	return t.String()
 }
 
+func inputFieldError(ctx context.Context, name string, err error) error {
+	return graphql.ErrorOnPath(graphql.WithPathContext(ctx, graphql.NewPathWithField(name)), err)
+}
+
+func nullableInputSetter[T any](
+	name string, idx int, decode func(any) (T, error),
+) func(context.Context, reflect.Value, any) error {
+	return func(ctx context.Context, elem reflect.Value, raw any) error {
+		dst := elem.Field(idx).Addr().Interface().(**T)
+		if raw == nil {
+			*dst = nil
+			return nil
+		}
+		v, err := decode(raw)
+		if err != nil {
+			return inputFieldError(ctx, name, err)
+		}
+		*dst = &v
+		return nil
+	}
+}
+
 // linkDirectInputSetter returns a setter that unmarshals and stores common built-in
 // scalar and slice fields directly into elem without boxing the value into any.
 func (s *Schema[EC]) linkDirectInputSetter(
+	name string,
 	gqlType *ast.Type,
 	in *In[EC],
 	idx int,
@@ -688,7 +711,7 @@ func (s *Schema[EC]) linkDirectInputSetter(
 		return func(ctx context.Context, elem reflect.Value, raw any) error {
 			v, err := graphql.UnmarshalString(raw)
 			if err != nil {
-				return graphql.ErrorOnPath(ctx, err)
+				return inputFieldError(ctx, name, err)
 			}
 			elem.Field(idx).SetString(v)
 			return nil
@@ -697,7 +720,7 @@ func (s *Schema[EC]) linkDirectInputSetter(
 		return func(ctx context.Context, elem reflect.Value, raw any) error {
 			v, err := graphql.UnmarshalInt(raw)
 			if err != nil {
-				return graphql.ErrorOnPath(ctx, err)
+				return inputFieldError(ctx, name, err)
 			}
 			elem.Field(idx).SetInt(int64(v))
 			return nil
@@ -706,7 +729,7 @@ func (s *Schema[EC]) linkDirectInputSetter(
 		return func(ctx context.Context, elem reflect.Value, raw any) error {
 			v, err := graphql.UnmarshalInt64(raw)
 			if err != nil {
-				return graphql.ErrorOnPath(ctx, err)
+				return inputFieldError(ctx, name, err)
 			}
 			elem.Field(idx).SetInt(v)
 			return nil
@@ -715,7 +738,7 @@ func (s *Schema[EC]) linkDirectInputSetter(
 		return func(ctx context.Context, elem reflect.Value, raw any) error {
 			v, err := graphql.UnmarshalBoolean(raw)
 			if err != nil {
-				return graphql.ErrorOnPath(ctx, err)
+				return inputFieldError(ctx, name, err)
 			}
 			elem.Field(idx).SetBool(v)
 			return nil
@@ -724,13 +747,18 @@ func (s *Schema[EC]) linkDirectInputSetter(
 		return func(ctx context.Context, elem reflect.Value, raw any) error {
 			v, err := graphql.UnmarshalID(raw)
 			if err != nil {
-				return graphql.ErrorOnPath(ctx, err)
+				return inputFieldError(ctx, name, err)
 			}
 			elem.Field(idx).SetString(v)
 			return nil
 		}
+	case in == s.Scalars.String.InPtr.In && fieldType == reflect.TypeFor[*string]():
+		return nullableInputSetter(name, idx, graphql.UnmarshalString)
+	case in == s.Scalars.Int.InPtr.In && fieldType == reflect.TypeFor[*int]():
+		return nullableInputSetter(name, idx, graphql.UnmarshalInt)
 	case in == s.Scalars.Float.InValue.In && fieldType == reflect.TypeFor[float64]():
 		return func(ctx context.Context, elem reflect.Value, raw any) error {
+			ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
 			v, err := graphql.UnmarshalFloatContext(ctx, raw)
 			if err != nil {
 				return graphql.ErrorOnPath(ctx, err)
@@ -753,6 +781,7 @@ func (s *Schema[EC]) linkDirectInputSetter(
 			for i := range vSlice {
 				v, err := graphql.UnmarshalString(vSlice[i])
 				if err != nil {
+					ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
 					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 					return graphql.ErrorOnPath(pctx, err)
 				}
@@ -776,6 +805,7 @@ func (s *Schema[EC]) linkDirectInputSetter(
 			for i := range vSlice {
 				v, err := graphql.UnmarshalInt(vSlice[i])
 				if err != nil {
+					ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
 					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 					return graphql.ErrorOnPath(pctx, err)
 				}
@@ -799,6 +829,7 @@ func (s *Schema[EC]) linkDirectInputSetter(
 			for i := range vSlice {
 				v, err := graphql.UnmarshalInt64(vSlice[i])
 				if err != nil {
+					ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
 					pctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
 					return graphql.ErrorOnPath(pctx, err)
 				}
