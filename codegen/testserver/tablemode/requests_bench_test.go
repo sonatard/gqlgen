@@ -87,7 +87,11 @@ func benchParams(b *testing.B, req request) *graphql.RawParams {
 			b.Fatal(err)
 		}
 	}
-	return &graphql.RawParams{Query: req.query, Variables: variables, OperationName: req.operationName}
+	return &graphql.RawParams{
+		Query:         req.query,
+		Variables:     variables,
+		OperationName: req.operationName,
+	}
 }
 
 // panics reports whether running the request panics.
