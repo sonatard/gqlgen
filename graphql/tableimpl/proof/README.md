@@ -19,6 +19,14 @@ complete GraphQL responses.
   [Field order tests](../../../codegen/testserver/tablemode/field_order_test.go)
   compare exact JSON, force reverse middleware completion and check serial
   mutation traces. The fuzzer also checks merged child selection order.
+- [Directives.lean](Directives.lean) compares [generated closure nesting](../../../codegen/field.gotpl#L47)
+  with [chain and run](../directive.go#L115). For identical wrappers in
+  declaration order, `chain_eq` and `run_eq` show equal composition even
+  when a wrapper skips or repeats its continuation. `resolve_eq` adds the
+  object, field, query and executor layers. This assumes the same argument
+  decoding and callback semantics. [Directive tests](../../../codegen/testserver/tablemode/directive_order_test.go)
+  check context forwarding, entry and exit order, early return, repeated
+  calls and errors on an aliased field.
 - [Readers.lean](Readers.lean) models the [struct reader](../reader.go).
   `scan_spec` characterizes success as exactly one exported field matching
   the name under case folding. The model takes that predicate as an input.
