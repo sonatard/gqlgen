@@ -14,6 +14,7 @@ import (
 type Scalars[EC any] struct {
 	String, ID Scalar[EC, string]
 	Int        Scalar[EC, int]
+	Int64      Scalar[EC, int64]
 	Float      Scalar[EC, float64]
 	Boolean    Scalar[EC, bool]
 }
@@ -36,6 +37,7 @@ func newScalars[EC any]() Scalars[EC] {
 		String:  newScalar[EC]("String", graphql.MarshalString, graphql.UnmarshalString),
 		ID:      newScalar[EC]("ID", graphql.MarshalID, graphql.UnmarshalID),
 		Int:     newScalar[EC]("Int", graphql.MarshalInt, graphql.UnmarshalInt),
+		Int64:   newScalar[EC]("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
 		Boolean: newScalar[EC]("Boolean", graphql.MarshalBoolean, graphql.UnmarshalBoolean),
 		Float: Scalar[EC, float64]{
 			NonNull:      OutOf(MarshalFuncContext[EC]("Float!", graphql.MarshalFloatContext)),
