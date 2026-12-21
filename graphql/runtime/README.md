@@ -75,8 +75,11 @@ to request handling.
 
 ## Migrating a list query
 
-The [catalog example](../../_examples/zerocodegen) includes a POST handler,
-embedded schema, migration steps and an HTTP test.
+The [catalog example](../../_examples/zerocodegen) separates embedded SDL
+from typed registrations so an SDL-only edit can reuse the compiled binding
+package. It also shows how to load an external file at startup with `-schema`
+during development. Passing SDL as a parameter moves validation of the
+registration list to startup. The HTTP tests exercise both paths.
 
 Replace the single-list constructors with an explicit Object and Query.
 Use an empty struct for no arguments. For the [nested fixture](internal/nested/schema.graphql),
