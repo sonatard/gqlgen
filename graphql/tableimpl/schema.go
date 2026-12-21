@@ -136,6 +136,18 @@ func (s *Schema[EC]) RegisterInterface(
 func (s *Schema[EC]) Link() {
 	s.linkErrors = []error{}
 	s.initIntrospection()
+	// Use the registered type counts as capacity hints. A table may already
+	// have derived codecs during registration, so preserve populated caches.
+	if n := len(s.objects); n > 16 {
+		s.complexityObjects = make([]*Object[EC], 0, n)
+		if len(s.outs) == 0 {
+			s.outs = make(map[typeKey]*Out[EC], n)
+		}
+	}
+	if len(s.inputs) > 16 && len(s.ins) == 0 {
+		s.ins = make(map[typeKey]*In[EC], len(s.inputs))
+	}
+
 	// The Ins of input objects come first: the arguments and input fields of the others
 	// read them.
 	for _, x := range s.inputIns {
