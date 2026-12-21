@@ -112,8 +112,8 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	var registrations, directives, fields []registration
 	overrides := map[string]string{}
 	// A dynamic binding could provide any missing resolver.
-	complete := !c.Ellipsis.IsValid()
-	for _, arg := range c.Args[1:] {
+	args, complete := bindingList(pass, c)
+	for _, arg := range args {
 		call, ok := ast.Unparen(arg).(*ast.CallExpr)
 		if !ok {
 			complete = false

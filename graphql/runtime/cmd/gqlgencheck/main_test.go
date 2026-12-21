@@ -107,3 +107,13 @@ func TestAdvancedBindings(t *testing.T) {
 		"unknown directive @unknown",
 	}, messages)
 }
+
+func TestBindingGroups(t *testing.T) {
+	messages, files := analyze(t, "groups")
+	require.Equal(t, []string{
+		"duplicate resolver for Query.count",
+		"missing resolver for Query.total",
+		"Query.count result (String!) expects string, got int",
+	}, messages)
+	require.Equal(t, []string{"books.go", "schema.go", "books.go"}, files)
+}
