@@ -127,6 +127,9 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 	})
 }
 
+// Keep the binding closure out of each call site in large schemas.
+//
+//go:noinline
 func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, returnType reflect.Type, missing bool, resolver func([]string) tableimpl.Resolve[*execution]) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
