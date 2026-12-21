@@ -1,12 +1,14 @@
 package groups
 
 import (
+	"slices"
+
 	"github.com/99designs/gqlgen/graphql"
 	rt "github.com/99designs/gqlgen/graphql/runtime"
 )
 
 func duplicate(r resolver) graphql.ExecutableSchema {
-	bindings := append(queries(r), queries(r)...)
+	bindings := slices.Concat(queries(r), []rt.Binding{}, queries(r))
 	return rt.MustNewExecutableSchema("type Query { count:Int! }", bindings...)
 }
 func missing(r resolver) graphql.ExecutableSchema {

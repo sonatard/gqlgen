@@ -61,7 +61,7 @@ func userBindings(r *Resolvers) []runtime.Binding {
 }
 
 func newSchema(sdl string, r *Resolvers) graphql.ExecutableSchema {
-    bindings := append(userBindings(r), productBindings(r)...)
+    bindings := slices.Concat(userBindings(r), productBindings(r))
     return runtime.MustNewExecutableSchema(sdl, bindings...)
 }
 ```
@@ -69,7 +69,8 @@ func newSchema(sdl string, r *Resolvers) graphql.ExecutableSchema {
 Both checkers follow non-generic functions whose only statement
 returns a fresh `[]runtime.Binding{...}` literal. Helpers may take resolver
 arguments. Keep registration names constant inside each helper. Pass the
-slice directly, combine groups with `append(first(), second()...)`, or
+slice directly, combine groups with `slices.Concat(first(), second(), third())`
+from the standard library or `append(first(), second()...)`, or
 declare a local slice and use consecutive `bindings = append(bindings,
 group()...)` assignments immediately before returning the schema. Keep that
 sequence at the top level of the constructor and avoid other uses of the slice.
@@ -80,7 +81,8 @@ report errors at the imported helper call. Each helper must contain only
 supported registrations. The vet driver passes type information between
 packages, and the standalone command loads the helper package on demand.
 
-Conditional groups and shared mutable slices are dynamic. The standalone checker rejects them. For an unresolved slice,
+Conditional groups, shared mutable slices and `slices.Concat(groups...)`
+are dynamic. The standalone checker rejects them. For an unresolved slice,
 vet skips registration checks and startup validation still applies.
 
 ## Check registrations with go vet
@@ -358,6 +360,11 @@ for i in 1 2 3; do
     -o "$work/fixture.a" "$work/fixture.go"
 done
 ```
+
+To measure the same models with registrations split across functions,
+repeat the commands with `-group-size 64` after `./graphql/runtime/testdata/buildbench`.
+Each helper returns at most 64 bindings. The constructor combines those groups
+with `slices.Concat`. Keep the output path and compiler flags consistent.
 
 The first build warms dependencies. Varying the trim path forces each timed
 build to recompile just the fixture. Compare median elapsed time and maximum
