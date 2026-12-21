@@ -26,6 +26,20 @@ func (listRoot) Values(_ context.Context, items []*string, prefix string) ([]*st
 	}
 	return items, nil
 }
+func (listRoot) Matrix(_ context.Context, rows [][]*int) ([][]*int, error) { return rows, nil }
+
+func (r listRoot) Grid(ctx context.Context, rows [][]*model.Filter) ([][]string, error) {
+	out := make([][]string, len(rows))
+	for i, row := range rows {
+		labels, err := r.Labels(ctx, row)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = labels
+	}
+	return out, nil
+}
+
 func (listRoot) Total(_ context.Context, numbers []int) (int, error) {
 	sum := 0
 	for _, n := range numbers {
@@ -70,10 +84,20 @@ func validate(ctx context.Context, _ any, next graphql.Resolver) (any, error) {
 }
 
 func listModes() map[string]*executor.Executor {
+	return map[string]*executor.Executor{"table": newListExecutor("table"), "runtime": newListExecutor("runtime")}
+}
+func newListExecutor(mode string) *executor.Executor {
 	r := listRoot{}
+	if mode == "table" {
+		return executor.New(lists.NewExecutableSchema(lists.Config{Resolvers: r, Directives: lists.DirectiveRoot{Trim: trim, Max: maxSize, Validate: validate}}))
+	}
 	e := runtime.MustNewExecutableSchema(lists.SDL,
 		runtime.Input[model.Options]("Options"),
 		runtime.Input[model.Filter]("Filter"),
+		runtime.Query("matrix", func(ctx context.Context, a struct{ Rows [][]*int }) ([][]*int, error) { return r.Matrix(ctx, a.Rows) }),
+		runtime.Query("grid", func(ctx context.Context, a struct{ Rows [][]*model.Filter }) ([][]string, error) {
+			return r.Grid(ctx, a.Rows)
+		}),
 		runtime.Query("values", func(ctx context.Context, a struct {
 			Items  []*string
 			Prefix string
@@ -97,14 +121,14 @@ func listModes() map[string]*executor.Executor {
 			return maxSize(ctx, obj, next, a.Size)
 		}),
 	)
-	return map[string]*executor.Executor{"runtime": executor.New(e), "table": executor.New(lists.NewExecutableSchema(lists.Config{
-		Resolvers: r, Directives: lists.DirectiveRoot{Trim: trim, Max: maxSize, Validate: validate},
-	}))}
+	return executor.New(e)
 }
 
 func TestLists(t *testing.T) {
 	m := listModes()
 	for _, tc := range []struct{ query, data string }{
+		{`{matrix a:matrix(rows:[]) b:matrix(rows:[null,[],[1,null,3]])}`, `{"matrix":null,"a":[],"b":[null,[],[1,null,3]]}`},
+		{`{matrix(rows:7) grid(rows:[[{prefix:" A "}],[],[{prefix:"B",limit:3}]])}`, `{"matrix":[[7]],"grid":[["A:10"],[],["B:3"]]}`},
 		{`{values a:values(items:null) b:values(items:[])}`, `{"values":null,"a":null,"b":[]}`},
 		{`{values(items:["a",null,"b"],prefix:" x ")}`, `{"values":["xa",null,"xb"]}`},
 		{`{total(numbers:5) labels(filters:{prefix:" A "})}`, `{"total":5,"labels":["A:10"]}`},
@@ -189,4 +213,48 @@ func TestBadListBindings(t *testing.T) {
 	require.PanicsWithValue(t, "runtime: missing input directive @trim", func() {
 		runtime.MustNewExecutableSchema(lists.SDL, runtime.Input[model.Filter]("Filter"))
 	})
+}
+
+func TestNestedListInputField(t *testing.T) {
+	type box struct{ Rows [][][]*int }
+	es := runtime.MustNewExecutableSchema("input Box { rows: [[[Int]]] } type Query { echo(box: Box!): [[[Int]]] }",
+		runtime.Input[box]("Box"),
+		runtime.Query("echo", func(_ context.Context, a struct{ Box box }) ([][][]*int, error) { return a.Box.Rows, nil }))
+	resp := request(t, executor.New(es), `{echo(box:{rows:[null,[],[[1,null],[],null]]})}`)
+	require.Empty(t, resp.Errors)
+	require.JSONEq(t, `{"echo":[null,[],[[1,null],[],null]]}`, string(resp.Data))
+}
+
+func BenchmarkNestedLists(b *testing.B) {
+	modes := listModes()
+	for _, mode := range []string{"table", "runtime"} {
+		b.Run("link/mode="+mode, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = newListExecutor(mode)
+			}
+		})
+		for _, n := range []int{1, 32} {
+			rows := make([]any, n)
+			for i := range rows {
+				rows[i] = numbers(16)
+			}
+			params := graphql.RawParams{Query: `query($r:[[Int]]){matrix(rows:$r)}`, Variables: map[string]any{"r": rows}}
+			b.Run(fmt.Sprintf("rows%d/mode=%s", n, mode), func(b *testing.B) {
+				e := modes[mode]
+				b.ReportAllocs()
+				for b.Loop() {
+					ctx := graphql.StartOperationTrace(context.Background())
+					op, errs := e.CreateOperationContext(ctx, &params)
+					if len(errs) > 0 {
+						b.Fatal(errs)
+					}
+					h, ctx := e.DispatchOperation(ctx, op)
+					if resp := h(ctx); len(resp.Errors) > 0 {
+						b.Fatal(resp.Errors)
+					}
+				}
+			})
+		}
+	}
 }

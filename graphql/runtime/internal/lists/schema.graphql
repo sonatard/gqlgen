@@ -3,6 +3,8 @@ directive @trim on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
 directive @max(size: Int!) on ARGUMENT_DEFINITION
 
 type Query {
+  matrix(rows: [[Int]]): [[Int]]
+  grid(rows: [[Filter!]!]!): [[String!]!]!
   values(items: [String], prefix: String! = "" @trim): [String]
   total(numbers: [Int!]! @max(size: 1000)): Int!
   labels(filters: [Filter!]!): [String!]!

@@ -36,7 +36,12 @@ copies parsed values into a temporary struct using reflect.Value.Set and
 passes it by value to a typed function. The scratch struct is cleared before
 reuse. No resolver uses reflect.Call.
 
-Root arguments, results and input fields support one-dimensional lists.
+Root arguments, results and input fields can use nested lists. Each GraphQL
+list adds one Go slice dimension. For example, `[[Int]]` maps to `[][]*int`
+and `[[Filter!]!]!` maps to `[][]*Filter` for an input object Filter.
+The linker reuses the inner list codec and honors explicit row registrations.
+Two-dimensional built-in scalar lists use the same typed list functions as
+generated Table code. Deeper levels use reflection on the outer slices.
 Use []string for [String!] and []*string for [String]. A nullable list maps
 to a nil slice when omitted or null. An empty list maps to a non-nil empty
 slice. Input object lists use []*T for both nullable and non-null elements.
@@ -205,7 +210,7 @@ See [abstract types and directives](abstract_test.go), [batch resolution](batch_
 and [subscription tests](subscription_test.go). Directives on model objects run around fields
 returning those objects. A missing field directive fails schema construction
 unless explicitly registered with MissingDirective. Event-specific subscription
-contexts and arbitrary nested lists remain unsupported. The analyzer checks
+contexts remain unsupported. The analyzer checks
 a subset of these bindings. Use startup linking and execution tests for the
 advanced bindings and dynamically transformed schemas.
 
@@ -337,6 +342,19 @@ for mode in table runtime; do
   go tool pprof -top "/tmp/$mode.test" "/tmp/$mode.prof"
 done
 ```
+
+## Measure nested lists
+
+```sh
+go test ./graphql/runtime -run '^$' -bench '^Benchmark(NestedLists|ArgumentResolver)$' -cpu 1 -benchmem -count 8
+```
+
+The link benchmark constructs an executor and a schema per iteration.
+Table reuses initialized tables. Runtime parses the SDL and links bindings.
+Neither includes process startup. The request benchmarks reuse the executors
+and pass one or 32 rows of 16 values through the same matrix query. The
+argument microbenchmark compares direct field assignment with the pooled
+runtime decoder, including its reflective assignments.
 
 ## Measure registration build cost
 
