@@ -92,14 +92,7 @@ func modelResolver[P, A, R any](parent, name string, fn func(context.Context, *P
 			}
 			decoder := newArgumentDecoder(t, slots)
 			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, IsMethod: method, Concurrent: concurrent, IsResolver: !method, Args: args, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
-				var a A
-				if len(slots) > 0 {
-					tmp := decoder.decode(args).(*A)
-					a = *tmp
-					*tmp = *new(A)
-					decoder.pool.Put(tmp)
-				}
-				return fn(ctx, obj.(*P), a)
+				return fn(ctx, obj.(*P), decodeArguments[A](decoder, args))
 			}})
 		})
 	}

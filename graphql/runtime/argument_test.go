@@ -2,8 +2,11 @@ package runtime
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
@@ -58,5 +61,42 @@ func TestArgumentResolverClearsOmittedFields(t *testing.T) {
 		if err != nil || got != want {
 			t.Fatalf("got (%v, %v), want (%v, nil)", got, err, want)
 		}
+	}
+}
+
+func TestArgumentDecoderMixedFields(t *testing.T) {
+	type status string
+	type args struct {
+		S      string
+		I      int
+		B      bool
+		F      float64
+		PS     *string
+		PI     *int
+		PB     *bool
+		PF     *float64
+		Status status
+		List   []int
+	}
+	typ := reflect.TypeFor[args]()
+	keys := make([]string, typ.NumField())
+	for i := range keys {
+		keys[i] = typ.Field(i).Name
+	}
+	d := newArgumentDecoder(typ, keys)
+	for i := range 16 {
+		t.Run(fmt.Sprint(i), func(t *testing.T) {
+			t.Parallel()
+			s, b, f := fmt.Sprint(i), true, float64(i)
+			want := args{s, i, b, f, &s, &i, &b, &f, "ok", []int{i}}
+			m := map[string]any{}
+			for j, k := range keys {
+				m[k] = reflect.ValueOf(want).Field(j).Interface()
+			}
+			for range 100 {
+				require.Equal(t, want, decodeArguments[args](d, m))
+				require.Equal(t, args{}, decodeArguments[args](d, map[string]any{"PS": (*string)(nil), "I": nil}))
+			}
+		})
 	}
 }

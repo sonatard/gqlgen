@@ -13,6 +13,7 @@ import (
 )
 
 type builder struct {
+	rootFields     map[*ast.Definition]map[string]*ast.FieldDefinition
 	complexity     any
 	multi          map[string]multiResolver
 	values         map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution], bool)
@@ -129,7 +130,8 @@ func StoredField(parent, name string) Binding {
 func (b *builder) linkObjects() {
 	for name, zero := range b.objects {
 		def := b.e.Schema().Types[name]
-		if def == nil || def.Kind != ast.Object || reflect.TypeOf(zero).Elem().Elem().Kind() != reflect.Struct {
+		t := reflect.TypeOf(zero).Elem().Elem()
+		if def == nil || def.Kind != ast.Object || t.Kind() != reflect.Struct {
 			panic("runtime: invalid object " + name)
 		}
 		if b.entities[name] == nil && b.multi[name] == nil {
@@ -145,8 +147,8 @@ func (b *builder) linkObjects() {
 				b.checkInputDirectives(arg.Directives)
 			}
 			b.checkDirectives(def.Name, f)
-			if f.Type.Elem != nil || f.Type.String() == "String!" {
-				t := reflect.TypeOf(zero).Elem().Elem()
+			requiredString := f.Type.NonNull && f.Type.NamedType == "String"
+			if f.Type.Elem != nil || requiredString {
 				for j := range t.NumField() {
 					sf := t.Field(j)
 					if !strings.EqualFold(sf.Name, f.Name) || !sf.IsExported() {
@@ -154,7 +156,7 @@ func (b *builder) linkObjects() {
 					}
 					if f.Type.Elem != nil && sf.Type.Implements(reflect.TypeFor[graphql.Marshaler]()) {
 						overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Type: reflect.Zero(reflect.PointerTo(sf.Type)).Interface()})
-					} else if f.Type.String() == "String!" && sf.Type == reflect.TypeFor[*string]() {
+					} else if requiredString && sf.Type == reflect.TypeFor[*string]() {
 						overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Out: b.e.tables.Scalars.String.NonNullPtr.Out})
 					}
 				}
@@ -179,8 +181,7 @@ func (b *builder) linkObjects() {
 				}) {
 					continue
 				}
-				sf := reflect.TypeOf(zero).Elem().Elem()
-				if sf.Field(fieldIndex(sf, f.Name)).Type != b.goType(f.Type, false) {
+				if t.Field(fieldIndex(t, f.Name)).Type != b.goType(f.Type, false) {
 					panic("runtime: incompatible field " + name + "." + f.Name)
 				}
 			}

@@ -298,14 +298,14 @@ func InitSparseObjects[EC Context](s *Schema[EC], dst []Object[EC], specs []Spar
 func (o *Object[EC]) link(s *Schema[EC], name string) {
 	def := s.definition(name)
 	if o.sparse {
-		byName := make(map[string]Field[EC], len(o.fields))
+		byName := make(map[string]*Field[EC], len(o.fields))
 		var reservedOrder []string
 		for i := range o.fields {
-			f := o.fields[i].Field
-			byName[f.Name] = f
-			if strings.HasPrefix(f.Name, "__") {
+			f := &o.fields[i].Field
+			if strings.HasPrefix(f.Name, "__") && byName[f.Name] == nil {
 				reservedOrder = append(reservedOrder, f.Name)
 			}
+			byName[f.Name] = f
 		}
 		fs := make([]field[EC], 0, len(def.Fields))
 		for _, fd := range def.Fields {
@@ -314,7 +314,7 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			}
 			f := Field[EC]{Name: fd.Name, IsResolver: o.allResolvers}
 			if ov, ok := byName[fd.Name]; ok {
-				f = ov
+				f = *ov
 				if o.allResolvers {
 					f.IsResolver = true
 				}
@@ -323,7 +323,7 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			fs = append(fs, field[EC]{Field: f, index: len(fs)})
 		}
 		for _, rname := range reservedOrder {
-			ov := byName[rname]
+			ov := *byName[rname]
 			delete(byName, rname)
 			fs = append(fs, field[EC]{Field: ov, index: len(fs)})
 		}
