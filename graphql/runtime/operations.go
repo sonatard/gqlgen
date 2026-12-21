@@ -19,6 +19,13 @@ func MustNewExecutableSchema(sdl string, bindings ...Binding) graphql.Executable
 	return linkSchema(s, bindings)
 }
 
+// MustLinkSchema links a parsed schema, including changes made by a schema
+// mutator. Finish all changes before linking and treat the schema as immutable
+// afterwards. ValidationSchema may supply a separate source schema.
+func MustLinkSchema(s *ast.Schema, bindings ...Binding) graphql.ExecutableSchema {
+	return linkSchema(s, bindings)
+}
+
 func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	if s.Query == nil && s.Mutation == nil && s.Subscription == nil {
 		panic("runtime: expected a root operation")
@@ -60,6 +67,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 			}
 		}
 	}
+	if b.entities != nil {
+		b.linkComputedRequires()
+	}
 	b.linkObjects()
 	if s.Query != nil {
 		b.linkRoot(s.Query, &e.query)
@@ -71,6 +81,13 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		b.linkRoot(s.Subscription, &e.subscription)
 	}
 	e.tables.Link()
+	if b.complexity != nil {
+		e.complexityEC = &execution{graphql.NewExecutionContextState(nil, &e.state, e.Schema(), nil)}
+		e.complexities = e.tables.ComplexitiesOf(b.complexity)
+	}
+	if b.validation != nil {
+		e.state.SchemaData = b.validation
+	}
 	return e
 }
 
@@ -109,7 +126,10 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 			return nil, tableimpl.NoField(i)
 		}
 	}
-	obj.InitSparseResolvers(b.e.tables, def.Name, introspect, nil, fields)
+	for i := range fields {
+		fields[i].IsResolver = !fields[i].IsMethod
+	}
+	obj.InitSparse(b.e.tables, def.Name, introspect, nil, fields)
 }
 
 // Query binds a query field. A is a struct with one exported field per argument.
@@ -168,6 +188,7 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, return
 				panic("runtime: expected an argument struct for " + name)
 			}
 			slots := make([]string, t.NumField())
+			needsTypeNames := false
 			for _, arg := range f.Arguments {
 				i := fieldIndex(t, arg.Name)
 				b.checkInputDirectives(arg.Directives)
@@ -175,9 +196,21 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, return
 					panic("runtime: invalid argument " + name + "." + arg.Name)
 				}
 				slots[i] = arg.Name
+				needsTypeNames = needsTypeNames || t.Field(i).Type == reflect.TypeFor[[]byte]()
+			}
+			var args []tableimpl.Arg[*execution]
+			if needsTypeNames {
+				// Reflection spells []byte as []uint8. Keep generated directive errors stable.
+				for _, decl := range f.Arguments {
+					a := b.e.tables.DefaultArg(decl)
+					if b.goType(decl.Type, true) == reflect.TypeFor[[]byte]() {
+						a.GoType = "[]byte"
+					}
+					args = append(args, a)
+				}
 			}
 			call := resolver(slots)
-			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream})
+			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream, Args: args})
 		})
 	}
 }
@@ -201,7 +234,7 @@ func fieldIndex(t reflect.Type, name string) int {
 
 func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	if t.Elem != nil {
-		if t.Elem.Elem != nil {
+		if input && t.Elem.Elem != nil {
 			panic("runtime: unsupported list " + t.String())
 		}
 		// gqlgen binds input object lists to []*T even for non-null elements.
@@ -222,11 +255,14 @@ func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	}
 	if typ == nil {
 		if !input && b.objects[t.Name()] != nil {
+			if b.values[t.Name()] != nil && t.NonNull {
+				return reflect.TypeOf(b.objects[t.Name()]).Elem().Elem()
+			}
 			return reflect.TypeOf(b.objects[t.Name()]).Elem()
 		}
 		panic("runtime: unregistered type " + t.Name())
 	}
-	if !t.NonNull {
+	if !t.NonNull && typ.Kind() != reflect.Map && typ.Kind() != reflect.Slice {
 		return reflect.PointerTo(typ)
 	}
 	return typ

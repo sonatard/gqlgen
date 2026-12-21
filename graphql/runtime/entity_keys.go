@@ -10,6 +10,7 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/plugin/federation/fedruntime"
 )
 
 type keyPart struct {
@@ -106,7 +107,8 @@ func EntityKeys[T any](name string, lookups ...EntityLookup[T]) Binding {
 			for i, plan := range plans {
 				reasons[i] = "type not found due to " + keyFailure(plan.parts, rep) + " for " + name
 			}
-			return nil, fmt.Errorf("finding resolver for Entity %q: type not found for %s due to %s", name, name, strings.Join(reasons, "\n"))
+			err := fmt.Errorf("%w for %s due to %s", fedruntime.ErrTypeNotFound, name, strings.Join(reasons, "\n"))
+			return nil, fmt.Errorf("finding resolver for Entity %q: %w", name, err)
 		})
 	}
 }

@@ -13,6 +13,31 @@ import (
 // Batch binds an argument-free field with one result per parent. Lists of
 // parents must use non-null elements so the result indices match the list.
 func Batch[P, R any](parent, name string, fn func(context.Context, []*P) ([]R, error)) Binding {
+	return batchBinding(parent, name, nil, fn)
+}
+
+// BatchArg binds a batch resolver with one argument shared by the batch.
+func BatchArg[P, A, R any](parent, name string, fn func(context.Context, []*P, A) ([]R, error)) Binding {
+	if fn == nil {
+		panic("runtime: invalid batch resolver " + parent + "." + name)
+	}
+	return func(b *builder) {
+		def := b.e.Schema().Types[parent]
+		if def == nil || def.Fields.ForName(name) == nil || len(def.Fields.ForName(name).Arguments) != 1 {
+			panic("runtime: expected one batch argument for " + parent + "." + name)
+		}
+		key := def.Fields.ForName(name).Arguments[0].Name
+		batchBinding(parent, name, reflect.TypeFor[A](), func(ctx context.Context, objects []*P) ([]R, error) {
+			var value A
+			if fc := graphql.GetFieldContext(ctx); fc != nil && fc.Args[key] != nil {
+				value = fc.Args[key].(A)
+			}
+			return fn(ctx, objects, value)
+		})(b)
+	}
+}
+
+func batchBinding[P, R any](parent, name string, arg reflect.Type, fn func(context.Context, []*P) ([]R, error)) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			key := parent + "." + name
@@ -24,7 +49,7 @@ func Batch[P, R any](parent, name string, fn func(context.Context, []*P) ([]R, e
 				panic("runtime: invalid batch parent " + key)
 			}
 			f := def.Fields.ForName(name)
-			if f == nil || len(f.Arguments) != 0 || b.goType(f.Type, false) != reflect.TypeFor[R]() {
+			if f == nil || b.goType(f.Type, false) != reflect.TypeFor[R]() || (arg == nil && len(f.Arguments) > 0) || (arg != nil && b.goType(f.Arguments[0].Type, true) != arg) {
 				panic("runtime: invalid batch field " + key)
 			}
 			for _, prev := range b.fields[parent] {
@@ -44,6 +69,9 @@ func Batch[P, R any](parent, name string, fn func(context.Context, []*P) ([]R, e
 						return list(graphql.WithBatchParents(ctx, parent, v, nil), ec, sel, v)
 					})
 					s.RegisterOut(typ, out.Out)
+					if !nullable {
+						s.RegisterOut("["+typ+"]!", tableimpl.ListOut(out.Marshal, tableimpl.ListOptions{ElemNonNull: true}))
+					}
 				}
 			}
 			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{

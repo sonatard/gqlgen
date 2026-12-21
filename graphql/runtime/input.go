@@ -65,7 +65,7 @@ func Input[T any](name string) Binding {
 func inputBinding(name string, t reflect.Type) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
-		if b.inputs == nil || def == nil || def.Kind != ast.InputObject || t.Kind() != reflect.Struct {
+		if b.inputs == nil || def == nil || def.Kind != ast.InputObject || (t.Kind() != reflect.Struct && t != reflect.TypeFor[map[string]any]()) {
 			panic("runtime: invalid input " + name)
 		}
 		if b.inputs[name] != nil {
@@ -80,6 +80,10 @@ func inputBinding(name string, t reflect.Type) Binding {
 func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) {
 	b.checkInputDirectives(def.Directives)
 	name := def.Name
+	if t.Kind() == reflect.Map {
+		b.bindMapInput(def)
+		return
+	}
 	var fields []tableimpl.InputField[*execution]
 	var setters []func(reflect.Value, any)
 	for i, f := range def.Fields {
@@ -95,6 +99,16 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 		}
 		slot := fieldIndex(t, f.Name)
 		got := t.Field(slot).Type
+		if f.Type.Elem != nil && (reflect.PointerTo(got).Implements(reflect.TypeFor[graphql.Unmarshaler]()) || got.Implements(reflect.TypeFor[graphql.Unmarshaler]())) {
+			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, Type: reflect.Zero(reflect.PointerTo(got)).Interface()})
+			continue
+		}
+		if got == reflect.TypeFor[[]byte]() {
+			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, GoType: "[]byte"})
+		}
+		if got == reflect.TypeFor[map[string]any]() {
+			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, GoType: "map[string]interface{}"})
+		}
 		if got == want {
 			continue
 		}
@@ -168,4 +182,19 @@ func inputTypeName(t reflect.Type, aliases map[string]string) string {
 		}
 		alias = pkg + strconv.Itoa(i)
 	}
+}
+
+func (b *builder) bindMapInput(def *ast.Definition) {
+	var in tableimpl.Input[*execution]
+	in.Init(b.e.tables, tableimpl.Input[*execution]{Name: def.Name, GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: func(dst any, i int, v any) error {
+		(*dst.(*map[string]any))[def.Fields[i].Name] = v
+		return nil
+	}}, nil)
+	b.e.tables.RegisterIn(def.Name, tableimpl.InOf(func(ctx context.Context, ec *execution, v any) (map[string]any, error) {
+		if v == nil {
+			return nil, nil
+		}
+		res, err := tableimpl.InputValue[*execution, map[string]any](ctx, ec, &in, v)
+		return res, graphql.ErrorOnPath(ctx, err)
+	}).In)
 }

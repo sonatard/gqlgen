@@ -162,6 +162,9 @@ func (s *Schema[EC]) interfaceDispatchOut(
 	possible := s.schema.GetPossibleTypes(def)
 	entries := make([]implEntry[EC], 0, len(possible)*2)
 	for _, p := range possible {
+		if p.Kind != ast.Object {
+			continue
+		}
 		o := s.objects[p.Name]
 		pt := s.defaultTypes[p.Name]
 		if o == nil || pt == nil {

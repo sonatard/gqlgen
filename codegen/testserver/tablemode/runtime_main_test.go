@@ -1,15 +1,15 @@
 package tablemode_test
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
 	"slices"
+	"time"
 
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/formatter"
-	"github.com/vektah/gqlparser/v2/parser"
 
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/internal/guard"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
 	"github.com/99designs/gqlgen/graphql"
@@ -19,37 +19,222 @@ import (
 //go:embed schema.graphql
 var mainSDL string
 
-// Keep the original field definitions and defaults. Runtime requires a resolver
-// for every root field, so expose only the roots with typed bindings so far.
-func mainRuntime() graphql.ExecutableSchema {
-	doc, err := parser.ParseSchema(&ast.Source{Input: mainSDL})
-	if err != nil {
+// Apply the execution changes of the guard plugin while retaining the source
+// schema for operation validation and introspection.
+func guardedSchema(sdl string) *ast.Schema {
+	schema := gqlparser.MustLoadSchema(&ast.Source{Input: sdl})
+	if err := (guard.Plugin{}).MutateSchema(schema); err != nil {
 		panic(err)
 	}
-	for _, def := range doc.Definitions {
-		switch def.Name {
-		case "OmittableInput", "ResolvedInput":
-			// The model and typed setter below implement the @goField options.
-			for _, field := range def.Fields {
-				field.Directives = slices.DeleteFunc(field.Directives, func(d *ast.Directive) bool { return d.Name == "goField" })
-			}
-		case "Query", "Subscription":
-			def.Fields = slices.DeleteFunc(def.Fields, func(f *ast.FieldDefinition) bool {
-				switch f.Name {
-				case "echoResolved", "echoOmittable", "echoNullified", "money", "roles",
-					"withDefaults", "trimmed", "stubbed", "nulledRatio",
-					"ticks", "requiredTicks", "secretTicks", "failingStream", "panickingStream":
-					return false
-				}
-				return true
-			})
+	// These generator options are implemented by the typed bindings below.
+	for _, def := range schema.Types {
+		def.Directives = slices.DeleteFunc(def.Directives, func(d *ast.Directive) bool { return d.Name == "goModel" })
+		for _, f := range def.Fields {
+			f.Directives = slices.DeleteFunc(f.Directives, func(d *ast.Directive) bool { return d.Name == "goField" })
 		}
 	}
-	doc.Definitions = slices.DeleteFunc(doc.Definitions, func(d *ast.Definition) bool { return d.Name == "Mutation" })
-	var buf bytes.Buffer
-	formatter.NewFormatter(&buf).FormatSchemaDocument(doc)
+	return schema
+}
+
+func mainRuntime() graphql.ExecutableSchema {
+	var complexity struct {
+		Human struct {
+			Height func(int, models.LengthUnit) int
+		}
+		Droid struct{ Friends func(int) int }
+	}
+	complexity.Human.Height = resolvers.HeightComplexity
+	complexity.Droid.Friends = resolvers.FriendsComplexity
+	m, h, d, ship := resolvers.Mutation{}, resolvers.Human{}, resolvers.Droid{}, resolvers.Starship{}
 	q, s := resolvers.Query{}, resolvers.Subscription{}
-	return runtime.MustNewExecutableSchema(buf.String(),
+	return runtime.MustLinkSchema(guardedSchema(mainSDL),
+		runtime.ValidationSchema(gqlparser.MustLoadSchema(&ast.Source{Input: mainSDL})), runtime.Complexity(&complexity),
+		runtime.Interface[models.Node]("Node"), runtime.Interface[models.Character]("Character"), runtime.Union[models.SearchResult]("SearchResult"),
+		runtime.Enum[models.Mood]("Mood"), runtime.Enum[models.LengthUnit]("LengthUnit"),
+		runtime.Scalar[models.Code]("Code"), runtime.Scalar[models.Tag]("Tag"),
+		runtime.ScalarFunc("Map", graphql.MarshalMap, graphql.UnmarshalMap),
+		runtime.ScalarFunc("Time", graphql.MarshalTime, graphql.UnmarshalTime),
+		runtime.ScalarFunc("Bytes", models.MarshalBytes, models.UnmarshalBytes),
+		runtime.ScalarFunc("Fragile", models.MarshalFragile, models.UnmarshalFragile),
+		runtime.ScalarFunc("Label", graphql.MarshalString, graphql.UnmarshalString),
+		runtime.ScalarFunc("Noted", graphql.MarshalString, graphql.UnmarshalString),
+		runtime.Matrix("Int", graphql.MarshalInt),
+		runtime.MapObject[models.Bag]("Bag"),
+		runtime.Input[map[string]any]("MapInput"),
+		runtime.ExecutableDirective("logQuery", simpleDirective(resolvers.LogQuery)),
+		runtime.ExecutableDirective("logMutation", simpleDirective(resolvers.LogMutation)),
+		runtime.ExecutableDirective("logSubscription", simpleDirective(resolvers.LogSubscription)),
+		runtime.ExecutableDirective("trace", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Label *string }) (any, error) {
+			return resolvers.Trace(ctx, obj, next, a.Label)
+		}),
+		runtime.Directive("explode", simpleDirective(resolvers.Explode)),
+		runtime.Directive("retype", simpleDirective(resolvers.Retype)),
+		runtime.Directive("validReview", simpleDirective(resolvers.ValidReview)),
+		runtime.MissingDirective("missing"),
+		runtime.Directive("length", func(ctx context.Context, obj any, next graphql.Resolver, a struct {
+			Min int
+			Max *int
+		}) (any, error) {
+			return resolvers.Length(ctx, obj, next, a.Min, a.Max)
+		}),
+		runtime.Directive("order", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Name string }) (any, error) {
+			return resolvers.Order(ctx, obj, next, a.Name)
+		}),
+		runtime.Directive("note", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Text *string }) (any, error) {
+			return resolvers.Note(ctx, obj, next, a.Text)
+		}),
+		runtime.Directive("nulled", func(ctx context.Context, obj any, next graphql.Resolver, a struct {
+			Names []string
+			Data  map[string]any
+		}) (any, error) {
+			return resolvers.Nulled(ctx, obj, next, a.Names, a.Data)
+		}),
+		runtime.Directive("probe", func(ctx context.Context, obj any, next graphql.Resolver, a struct {
+			RawArgs, AsMap, It, Nil *string
+			True, On                *bool
+		}) (any, error) {
+			return resolvers.Probe(ctx, obj, next, a.RawArgs, a.AsMap, a.It, a.Nil, a.True, a.On)
+		}),
+		runtime.Resolver("Human", "friends", noFieldArgs(h.Friends)),
+		runtime.Resolver("Human", "starships", noFieldArgs(h.Starships)),
+		runtime.Resolver("Droid", "friends", noFieldArgs(d.Friends)),
+		runtime.ModelMethod("Droid", "primaryFunction", true, func(ctx context.Context, p *models.Droid, _ struct{}) (string, error) { return p.PrimaryFunction(ctx) }),
+		runtime.ModelMethod("Human", "height", false, func(_ context.Context, p *models.Human, a struct{ Unit models.LengthUnit }) (float64, error) {
+			return p.Height(a.Unit), nil
+		}),
+		runtime.ModelMethod("Starship", "length", false, func(_ context.Context, p *models.Starship, a struct{ Unit models.LengthUnit }) (float64, error) {
+			return p.Length(a.Unit)
+		}),
+		runtime.ModelMethod("Human", "greet", false, func(_ context.Context, p *models.Human, a struct{ B, A models.Money }) (string, error) {
+			return p.Greet(a.B, a.A), nil
+		}),
+		runtime.ModelMethod("Human", "greetOrder", false, func(_ context.Context, p *models.Human, a struct{ B, A string }) (string, error) {
+			return p.GreetOrder(a.B, a.A), nil
+		}),
+		runtime.OptionalString("Human", "nickname", (*models.Human).Nickname),
+		runtime.Object[models.Human]("Human"), runtime.StoredField("Human", "massIn"),
+		runtime.Batch("Droid", "lastSeen", d.LastSeen),
+		runtime.Batch("Starship", "crew", ship.Crew),
+		runtime.Batch("Starship", "miscount", ship.Miscount),
+		runtime.BatchArg("Starship", "rating", ship.Rating),
+		runtime.QueryReference[models.Query]("Summary", "query"),
+		runtime.QueryReference[*models.Query]("Starship", "query"),
+
+		runtime.Object[models.Droid]("Droid"),
+		runtime.Object[models.Starship]("Starship"),
+		runtime.Object[models.Review]("Review"),
+		runtime.Object[models.NullChain]("NullChain"),
+		runtime.Object[models.Summary]("Summary"),
+		runtime.Object[models.BagHolder]("BagHolder"),
+		runtime.Input[models.ReviewInput]("ReviewInput"),
+		runtime.Input[models.TagInput]("TagInput"),
+		runtime.Input[models.MissingInput]("MissingInput"),
+		runtime.Input[models.ProbeInput]("ProbeInput"),
+		runtime.Input[models.NoteInput]("NoteInput"),
+		runtime.Input[models.RetypeInput]("RetypeInput"),
+		runtime.Input[models.ShapesInput]("ShapesInput"),
+		runtime.Query("hero", func(ctx context.Context, a struct{ Episode *models.Episode }) (models.Character, error) {
+			return q.Hero(ctx, a.Episode)
+		}),
+		runtime.Query("human", func(ctx context.Context, a struct{ ID string }) (*models.Human, error) { return q.Human(ctx, a.ID) }),
+		runtime.Query("droid", func(ctx context.Context, a struct{ ID string }) (*models.Droid, error) { return q.Droid(ctx, a.ID) }),
+		runtime.Query("node", func(ctx context.Context, a struct{ ID string }) (models.Node, error) { return q.Node(ctx, a.ID) }),
+		runtime.Query("search", func(ctx context.Context, a struct{ Text string }) ([]models.SearchResult, error) {
+			return q.Search(ctx, a.Text)
+		}),
+		runtime.Query("starship", func(ctx context.Context, a struct{ ID string }) (*models.Starship, error) {
+			return q.Starship(ctx, a.ID)
+		}),
+		runtime.Query("reviews", func(ctx context.Context, a struct {
+			Episode models.Episode
+			Since   *time.Time
+		}) ([]*models.Review, error) {
+			return q.Reviews(ctx, a.Episode, a.Since)
+		}),
+		runtime.Query("echoReview", func(ctx context.Context, a struct{ Input models.ReviewInput }) (*models.Review, error) {
+			return q.EchoReview(ctx, a.Input)
+		}),
+		runtime.Query("echoReviews", func(ctx context.Context, a struct{ Inputs []*models.ReviewInput }) ([]*models.Review, error) {
+			return q.EchoReviews(ctx, a.Inputs)
+		}),
+		runtime.Query("echoMap", func(ctx context.Context, a struct{ Input map[string]any }) (map[string]any, error) {
+			return q.EchoMap(ctx, a.Input)
+		}),
+		runtime.Query("nullChain", withoutArgs(q.NullChain)),
+		runtime.Query("failing", withoutArgs(q.Failing)),
+		runtime.Query("failingOptional", withoutArgs(q.FailingOptional)),
+		runtime.Query("panicking", withoutArgs(q.Panicking)),
+		runtime.Query("summary", withoutArgs(q.Summary)),
+		runtime.Query("secretNumber", withoutArgs(q.SecretNumber)),
+		runtime.Query("tag", func(ctx context.Context, a struct {
+			Input models.TagInput
+			Eps   *float64
+		}) (string, error) {
+			return q.Tag(ctx, a.Input, a.Eps)
+		}),
+		runtime.Query("fragile", func(ctx context.Context, a struct{ Value string }) (*models.Fragile, error) {
+			return q.Fragile(ctx, a.Value)
+		}),
+		runtime.Query("fragileRequired", func(ctx context.Context, a struct{ Value string }) (models.Fragile, error) {
+			return q.FragileRequired(ctx, a.Value)
+		}),
+		runtime.Query("fragiles", func(ctx context.Context, a struct{ Values []string }) ([]models.Fragile, error) {
+			return q.Fragiles(ctx, a.Values)
+		}),
+		runtime.Query("special", func(ctx context.Context, a struct{ Kind string }) (*float64, error) { return q.Special(ctx, a.Kind) }),
+		runtime.Query("specialRequired", func(ctx context.Context, a struct{ Kind string }) (float64, error) {
+			return q.SpecialRequired(ctx, a.Kind)
+		}),
+		runtime.Query("exploding", withoutArgs(q.Exploding)),
+		runtime.Query("decodeInputs", func(ctx context.Context, a struct{ Raw map[string]any }) (string, error) {
+			return q.DecodeInputs(ctx, a.Raw)
+		}),
+		runtime.Query("nulledNonNull", withoutArgs(q.NulledNonNull)),
+		runtime.Query("bagHolder", withoutArgs(q.BagHolder)),
+		runtime.Query("probed", func(ctx context.Context, a struct {
+			X     *string
+			Input *models.ProbeInput
+		}) (*string, error) {
+			return q.Probed(ctx, a.X, a.Input)
+		}),
+		runtime.Query("missingField", withoutArgs(q.MissingField)),
+		runtime.Query("missingArg", func(ctx context.Context, a struct{ X *string }) (*string, error) { return q.MissingArg(ctx, a.X) }),
+		runtime.Query("missingInput", func(ctx context.Context, a struct{ Input *models.MissingInput }) (*string, error) {
+			return q.MissingInput(ctx, a.Input)
+		}),
+		runtime.Query("pluginGuarded", withoutArgs(q.PluginGuarded)),
+		runtime.Query("pluginTrimmed", func(ctx context.Context, a struct{ Text string }) (string, error) {
+			return q.PluginTrimmed(ctx, a.Text)
+		}),
+		runtime.Query("pluginRequired", withoutArgs(q.PluginRequired)),
+		runtime.Query("noted", func(ctx context.Context, a struct {
+			X     *string
+			Input *models.NoteInput
+		}) (*string, error) {
+			return q.Noted(ctx, a.X, a.Input)
+		}),
+		runtime.Query("retyped", func(ctx context.Context, a struct{ Blob []byte }) (*string, error) { return q.Retyped(ctx, a.Blob) }),
+		runtime.Query("retypedInput", func(ctx context.Context, a struct{ Input models.RetypeInput }) (*string, error) {
+			return q.RetypedInput(ctx, a.Input)
+		}),
+		runtime.Query("retypedField", withoutArgs(q.RetypedField)),
+		runtime.Query("shapes", func(ctx context.Context, a struct{ Input models.ShapesInput }) (*string, error) {
+			return q.Shapes(ctx, a.Input)
+		}),
+		runtime.Query("fleet", withoutArgs(q.Fleet)),
+		runtime.Query("fleets", withoutArgs(q.Fleets)),
+		runtime.Subscription("tickBatches", func(ctx context.Context, a struct{ Count int }) (<-chan []*models.Tick, error) {
+			return s.TickBatches(ctx, a.Count)
+		}),
+		runtime.Mutation("createReview", func(ctx context.Context, a struct {
+			Episode models.Episode
+			Review  models.ReviewInput
+		}) (*models.Review, error) {
+			return m.CreateReview(ctx, a.Episode, a.Review)
+		}),
+		runtime.Mutation("setRole", func(ctx context.Context, a struct{ Role models.Role }) (models.Role, error) {
+			return m.SetRole(ctx, a.Role)
+		}),
 		runtime.Enum[models.Role]("Role"), runtime.Enum[models.Episode]("Episode"),
 		runtime.Scalar[models.Money]("Money"), runtime.Input[models.NestedInput]("NestedInput"),
 		runtime.Directive("nullify", simpleDirective(resolvers.Nullify)),

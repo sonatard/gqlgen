@@ -190,3 +190,17 @@ func (s *Schema[EC]) DefaultArg(decl *ast.ArgumentDefinition) Arg[EC] {
 	}
 	return Arg[EC]{Name: decl.Name, In: in}
 }
+
+// WrapExecutable applies registered directives from an operation or field,
+// resolving variables from this operation rather than from the schema.
+func (s *Schema[EC]) WrapExecutable(ec EC, obj any, dirs ast.DirectiveList, next graphql.Resolver) graphql.Resolver {
+	for _, use := range dirs {
+		def := s.directives[use.Name]
+		if def == nil {
+			continue
+		}
+		d := directive[EC]{def: def, args: use.ArgumentMap(ec.OpCtx().Variables)}
+		next = d.wrap(ec, obj, next, failure{})
+	}
+	return next
+}

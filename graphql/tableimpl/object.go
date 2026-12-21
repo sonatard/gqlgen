@@ -63,6 +63,7 @@ type Object[EC Context] struct {
 	// fieldMiddleware is set when the execution context implements fieldMiddleware,
 	// which EC decides, so that Link asserts it once rather than every field.
 	fieldMiddleware bool
+	fieldDirectives *Schema[EC]
 	// directives are the directives the schema declares on the object type. They run
 	// around the resolver of every field that returns the type, inside the field's
 	// own directives, as in the functions mode.
@@ -350,6 +351,9 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			strconv.Itoa(len(o.complexityNames)) + " fields but " + strconv.Itoa(len(o.fields)))
 	}
 	o.omitPanicHandler = s.OmitPanicHandler
+	if s.FieldDirectives {
+		o.fieldDirectives = s
+	}
 	_, o.fieldMiddleware = any(*new(EC)).(fieldMiddleware)
 	o.implementors = []string{name}
 	for _, abstract := range s.schema.GetImplements(def) {
@@ -677,7 +681,7 @@ func (o *Object[EC]) resolveField(
 
 	if f.rootValue {
 		// The field returns an empty value of a root operation type, which cannot fail.
-		res, _ := o.resolver(ctx, ec, obj, f.index, nil)
+		res, _ := f.resolver(ctx, ec, obj, f.index, nil)
 		return f.marshal(ctx, ec, field.Selections, fc, res)
 	}
 
@@ -740,7 +744,9 @@ func (o *Object[EC]) resolve(
 		next = chain(ec, obj, f.children.directives, next, failed)
 	}
 	next = chain(ec, obj, f.directives, next, failed)
-	if o.fieldMiddleware {
+	if o.fieldDirectives != nil && len(field.Directives) > 0 {
+		next = o.fieldDirectives.WrapExecutable(ec, obj, field.Directives, next)
+	} else if o.fieldMiddleware {
 		next = any(ec).(fieldMiddleware).FieldMiddleware(*ctx, obj, next)
 	}
 	return ec.OpCtx().ResolverMiddleware(*ctx, next)

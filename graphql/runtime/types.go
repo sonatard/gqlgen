@@ -63,12 +63,13 @@ func leaf[T graphql.Marshaler](name string, kind ast.DefinitionKind) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[T]()
-		if b.scalars == nil || def == nil || def.Kind != kind || def.BuiltIn || len(def.Directives) != 0 || b.scalars[name] != nil || t.Kind() == reflect.Pointer || !reflect.PointerTo(t).Implements(reflect.TypeFor[graphql.Unmarshaler]()) {
+		if b.scalars == nil || def == nil || def.Kind != kind || def.BuiltIn || b.scalars[name] != nil || t.Kind() == reflect.Pointer || !reflect.PointerTo(t).Implements(reflect.TypeFor[graphql.Unmarshaler]()) {
 			if kind == ast.Enum {
 				panic("runtime: invalid enum " + name)
 			}
 			panic("runtime: invalid scalar " + name)
 		}
+		b.pending = append(b.pending, func(b *builder) { b.checkInputDirectives(def.Directives) })
 		b.scalars[name] = t
 		b.e.tables.RegisterType(name, (*T)(nil))
 	}

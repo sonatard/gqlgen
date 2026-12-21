@@ -15,13 +15,32 @@ import (
 // Directive binds a field, argument or input field directive. A has one exported field per
 // argument, or is struct{} when the directive has no arguments.
 func Directive[A any](name string, fn func(context.Context, any, graphql.Resolver, A) (any, error)) Binding {
+	return bindDirective(name, fn, false)
+}
+
+// ExecutableDirective binds directives written on operations and selected fields.
+func ExecutableDirective[A any](name string, fn func(context.Context, any, graphql.Resolver, A) (any, error)) Binding {
+	return bindDirective(name, fn, true)
+}
+
+func bindDirective[A any](name string, fn func(context.Context, any, graphql.Resolver, A) (any, error), executable bool) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Directives[name]
 		t := reflect.TypeFor[A]()
 		if b.directives == nil || def == nil || fn == nil || b.directives[name] || t.Kind() != reflect.Struct || t.NumField() != len(def.Arguments) {
 			panic("runtime: invalid directive @" + name)
 		}
-		if location := directives.Unsupported(def); location != "" {
+		if executable {
+			for _, loc := range def.Locations {
+				switch loc {
+				case ast.LocationField:
+					b.e.tables.FieldDirectives = true
+				case ast.LocationQuery, ast.LocationMutation, ast.LocationSubscription:
+				default:
+					panic("runtime: unsupported executable directive @" + name)
+				}
+			}
+		} else if location := directives.Unsupported(def); location != "" {
 			panic("runtime: unsupported directive location " + string(location) + " for @" + name)
 		}
 		b.directives[name] = true
@@ -63,7 +82,7 @@ func Directive[A any](name string, fn func(context.Context, any, graphql.Resolve
 
 func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
 	for _, d := range f.Directives {
-		if b.entities[parent] != nil && (d.Name == "requires" || d.Name == "external") {
+		if (b.entities[parent] != nil || b.multi[parent] != nil) && (d.Name == "requires" || d.Name == "external" || d.Name == "computedRequires" || d.Name == "goField") {
 			continue
 		}
 		if d.Name != "deprecated" && !b.directives[d.Name] {
@@ -84,4 +103,16 @@ func (b *builder) checkInputDirectives(dirs ast.DirectiveList) {
 // argument is absent, matching gqlgen's call_argument_directives_with_null.
 func CallArgumentDirectivesWithNull() Binding {
 	return func(b *builder) { b.e.tables.ArgumentDirectivesWithNull = true }
+}
+
+// MissingDirective explicitly preserves the generated error for an unconfigured directive.
+func MissingDirective(name string) Binding {
+	return func(b *builder) {
+		if b.e.Schema().Directives[name] == nil || b.directives[name] {
+			panic("runtime: invalid directive @" + name)
+		}
+		b.directives[name] = true
+		var d tableimpl.DirectiveDef[*execution]
+		d.Init(b.e.tables, name, nil, func(context.Context, *execution, any, graphql.Resolver, []any) (any, error) { panic("unreachable") }, func(*execution) bool { return false })
+	}
 }
