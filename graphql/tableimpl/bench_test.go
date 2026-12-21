@@ -121,3 +121,35 @@ func BenchmarkLargeSchemaComplexity(b *testing.B) {
 		})
 	}
 }
+
+// Compare the two lookup paths using different backing strings for the
+// schema and request, as they normally come from separate parsers.
+func BenchmarkFieldLookup(b *testing.B) {
+	names := []string{"id", "name", "next", "items", "count", "total", "state", "owner"}
+	for _, n := range []int{2, 4, 5, 6, 8} {
+		fields := make([]field[*testEC], n)
+		index := make(map[string]*field[*testEC], n)
+		for i := range fields {
+			fields[i].Name = strings.Clone(names[i])
+			index[fields[i].Name] = &fields[i]
+		}
+		for _, mode := range []string{"scan", "map"} {
+			o := Object[*testEC]{fields: fields}
+			if mode == "map" {
+				o.index = index
+			}
+			b.Run(fmt.Sprintf("fields=%d/%s", n, mode), func(b *testing.B) {
+				i := 0
+				for b.Loop() {
+					if o.lookupField(names[i]) != &fields[i] {
+						b.Fatal("incorrect field")
+					}
+					i++
+					if i == n {
+						i = 0
+					}
+				}
+			})
+		}
+	}
+}
