@@ -52,3 +52,28 @@ type Book { title: String! }`
 	checkFile("Dynamic", 1, "cannot verify all registrations")
 	checkFile("Conditional", 1, "cannot verify all registrations")
 }
+
+func TestImportedGroups(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "catalog.graphql")
+	const sdl = "type Query { featured: Book books(filter: Filter!): [Book!]! } input Filter { limit: Int! } type Book { title: String! }"
+	for _, tc := range []struct{ schema, want string }{
+		{sdl, ""},
+		{strings.Replace(sdl, "String!", "Int!", 1), "Book.title (Int!) expects int, got string"},
+		{strings.Replace(sdl, "limit: Int!", "limit: String!", 1), "Filter.limit (String!) expects string, got int"},
+		{sdl + " extend type Query { missing: Int! }", "missing resolver for Query.missing"},
+	} {
+		require.NoError(t, os.WriteFile(path, []byte(tc.schema), 0600))
+		var out bytes.Buffer
+		err := checkExternal(path, "./testdata/cross", "New", &out)
+		if tc.want == "" {
+			require.NoError(t, err, out.String())
+			continue
+		}
+		require.Error(t, err)
+		require.Contains(t, out.String(), tc.want)
+	}
+	// A method with the same name as a static package helper is still dynamic.
+	var output bytes.Buffer
+	require.Error(t, checkExternal(path, "./testdata/cross", "Dynamic", &output))
+	require.Contains(t, output.String(), "cannot verify all registrations")
+}

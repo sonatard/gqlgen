@@ -16,7 +16,7 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 	if input {
 		kind = gql.InputObject
 	}
-	at := reg.call.Pos()
+	at := reg.at
 	if def == nil || def.Kind != kind {
 		pass.Reportf(at, "%s registration %q does not match a GraphQL %s", reg.kind, reg.name, kind)
 		return

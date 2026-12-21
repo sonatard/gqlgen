@@ -14,7 +14,7 @@ import (
 func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete bool) {
 	seen := map[string]bool{}
 	for _, reg := range regs {
-		at := reg.call.Pos()
+		at := reg.at
 		if seen[reg.name] {
 			pass.Reportf(at, "duplicate directive @%s", reg.name)
 			continue
@@ -35,16 +35,12 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 		if location := validate(def); location != "" {
 			pass.Reportf(at, "unsupported directive location %s for @%s", location, reg.name)
 		}
-		if len(reg.call.Args) != 2 {
+		if reg.nilFn {
+			pass.Reportf(reg.fn, "nil directive @%s", reg.name)
 			continue
 		}
-		fn := reg.call.Args[1]
-		if pass.TypesInfo.Types[fn].IsNil() {
-			pass.Reportf(fn.Pos(), "nil directive @%s", reg.name)
-			continue
-		}
-		sig := pass.TypesInfo.TypeOf(reg.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
-		checkArgs(pass, fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type(), complete, false)
+		sig := reg.typ.(*types.Signature)
+		checkArgs(pass, reg.fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type(), complete, false)
 	}
 	if !complete {
 		return

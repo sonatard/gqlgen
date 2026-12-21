@@ -11,9 +11,9 @@ import (
 
 // bindingList follows fresh slices only. Keep the original expressions so
 // diagnostics and type information refer to the registration in its helper.
-func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]ast.Expr, bool) {
+func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]registration, bool) {
 	if !c.Ellipsis.IsValid() {
-		return c.Args[1:], true
+		return describeList(pass.TypesInfo, c.Args[1:])
 	}
 	info := pass.TypesInfo
 	helpers := map[types.Object]*ast.CompositeLit{}
@@ -27,14 +27,7 @@ func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]ast.Expr, bool) {
 			if fn.Pos() < c.Pos() && c.End() < fn.End() {
 				block = fn.Body.List
 			}
-			if fn.Recv != nil || fn.Type.TypeParams != nil || len(fn.Body.List) != 1 {
-				continue
-			}
-			ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
-			if !ok || len(ret.Results) != 1 {
-				continue
-			}
-			if lit, ok := ast.Unparen(ret.Results[0]).(*ast.CompositeLit); ok {
+			if lit := returnedLiteral(fn); lit != nil {
 				helpers[info.Defs[fn.Name]] = lit
 			}
 		}
@@ -48,19 +41,34 @@ func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]ast.Expr, bool) {
 			return nil, false
 		}
 	}
-	var result []ast.Expr
+	var result []registration
+	var imports map[string]*types.Package
 	var expand func(ast.Expr) bool
 	expand = func(e ast.Expr) bool {
 		switch x := ast.Unparen(e).(type) {
 		case *ast.CompositeLit:
-			result = append(result, x.Elts...)
-			return true
+			regs, ok := describeList(info, x.Elts)
+			result = append(result, regs...)
+			return ok
 		case *ast.CallExpr:
 			if isAppend(info, x) {
 				return expand(x.Args[0]) && expand(x.Args[1])
 			}
-			if lit := helpers[typeutil.StaticCallee(info, x)]; lit != nil {
+			fn := typeutil.StaticCallee(info, x)
+			if lit := helpers[fn]; lit != nil {
 				return expand(lit)
+			}
+			if fn != nil && fn.Pkg() != pass.Pkg && fn.Signature().Recv() == nil && pass.ImportObjectFact != nil {
+				var fact groupFact
+				if !pass.ImportObjectFact(fn, &fact) {
+					return false
+				}
+				if imports == nil {
+					imports = typeImports(pass.Pkg)
+				}
+				regs, ok := fact.read(imports, fn, x.Pos())
+				result = append(result, regs...)
+				return ok
 			}
 		}
 		return false

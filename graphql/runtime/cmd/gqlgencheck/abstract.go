@@ -14,7 +14,7 @@ func checkAbstract(pass *analysis.Pass, s *gql.Schema, models map[string]types.T
 	if reg.kind == "Union" {
 		kind = gql.Union
 	}
-	at := reg.call.Pos()
+	at := reg.at
 	if def == nil || def.Kind != kind {
 		pass.Reportf(at, "%s registration %q does not match a GraphQL %s", reg.kind, reg.name, kind)
 		return
@@ -65,7 +65,7 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 		kind, label = gql.Enum, "enum"
 	}
 	if def == nil || def.Kind != kind || def.BuiltIn || len(def.Directives) > 0 {
-		pass.Reportf(reg.call.Pos(), "invalid custom %s %s", label, reg.name)
+		pass.Reportf(reg.at, "invalid custom %s %s", label, reg.name)
 		return
 	}
 	if generic(t) {
@@ -76,6 +76,6 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 		types.NewTuple(types.NewVar(0, nil, "", types.Universe.Lookup("error").Type())), false))
 	iface := types.NewInterfaceType([]*types.Func{fn}, nil).Complete()
 	if !types.Implements(types.NewPointer(t), iface) {
-		pass.Reportf(reg.call.Pos(), "%s %s requires UnmarshalGQL(any) error on *%s", label, reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
+		pass.Reportf(reg.at, "%s %s requires UnmarshalGQL(any) error on *%s", label, reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
 	}
 }

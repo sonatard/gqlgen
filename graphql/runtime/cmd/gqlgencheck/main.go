@@ -17,9 +17,10 @@ import (
 )
 
 var analyzer = &analysis.Analyzer{
-	Name: "gqlgencheck",
-	Doc:  "check root resolvers, models and inputs against constant and embedded GraphQL schemas",
-	Run:  run,
+	Name:      "gqlgencheck",
+	Doc:       "check root resolvers, models and inputs against constant and embedded GraphQL schemas",
+	Run:       run,
+	FactTypes: []analysis.Fact{new(groupFact)},
 }
 
 func main() {
@@ -57,6 +58,9 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 	if !usesRuntime {
 		return nil, nil
+	}
+	if pass.ExportObjectFact != nil {
+		exportGroups(pass)
 	}
 	files := embeddings(pass)
 	visitSchemas(pass, "", func(c *ast.CallExpr) {
@@ -96,8 +100,56 @@ func visitSchemas(pass *analysis.Pass, name string, visit func(*ast.CallExpr)) {
 }
 
 type registration struct {
-	call       *ast.CallExpr
+	at, fn     token.Pos
 	kind, name string
+	typ        types.Type
+	nilFn      bool
+}
+
+func describe(info *types.Info, arg ast.Expr) (registration, bool) {
+	call, ok := ast.Unparen(arg).(*ast.CallExpr)
+	if !ok {
+		return registration{}, false
+	}
+	r := registration{at: call.Pos(), kind: callee(info, call)}
+	if r.kind == "CallArgumentDirectivesWithNull" {
+		return r, true
+	}
+	if len(call.Args) == 0 {
+		return r, false
+	}
+	r.name, ok = literal(info, call.Args[0])
+	if !ok {
+		return r, false
+	}
+	switch r.kind {
+	case "Object", "Interface", "Union", "Input", "Scalar", "Enum":
+		ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr)
+		if !ok {
+			return r, false
+		}
+		r.typ = info.TypeOf(ix.Index)
+		return r, true
+	case "InputField", "ComputedMethod", "Computed", "Field", "Method", "Batch", "BatchArg", "Resolver", "ModelMethod", "OptionalString", "StoredField":
+		field, ok := literal(info, call.Args[1])
+		if !ok {
+			return r, false
+		}
+		r.name += "." + field
+		if r.kind == "StoredField" {
+			return r, true
+		}
+	case "MissingDirective":
+		return r, true
+	case "Query", "Mutation", "Subscription", "Directive", "ExecutableDirective":
+	default:
+		return r, false
+	}
+	i := len(call.Args) - 1
+	r.fn = call.Args[i].Pos()
+	r.nilFn = info.Types[call.Args[i]].IsNil()
+	r.typ = info.TypeOf(call.Fun).(*types.Signature).Params().At(i).Type()
+	return r, true
 }
 
 // check reports registration errors and returns whether all bindings were visible.
@@ -105,66 +157,35 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	if s.Query == nil && s.Mutation == nil && s.Subscription == nil {
 		pass.Reportf(c.Pos(), "expected a root operation")
 	}
-	info := pass.TypesInfo
 	models := map[string]types.Type{}
 	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
 	var bindings []registration
 	var registrations, directives, fields []registration
 	overrides := map[string]string{}
 	// A dynamic binding could provide any missing resolver.
-	args, complete := bindingList(pass, c)
-	for _, arg := range args {
-		call, ok := ast.Unparen(arg).(*ast.CallExpr)
-		if !ok {
-			complete = false
-			continue
-		}
-		kind := callee(info, call)
-		if kind == "CallArgumentDirectivesWithNull" {
-			continue
-		}
-		if len(call.Args) == 0 {
-			complete = false
-			continue
-		}
-		name, known := literal(info, call.Args[0])
-		if !known {
-			complete = false
-			continue
-		}
-		switch kind {
+	list, complete := bindingList(pass, c)
+	for _, r := range list {
+		switch r.kind {
 		case "Query", "Mutation", "Subscription":
-			bindings = append(bindings, registration{call, kind, name})
+			bindings = append(bindings, r)
 		case "Object", "Interface", "Union", "Input", "Scalar", "Enum":
-			if ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr); ok {
-				if models[name] != nil {
-					pass.Reportf(call.Pos(), "duplicate type registration for %s", name)
-					continue
-				}
-				models[name] = info.TypeOf(ix.Index)
-				registrations = append(registrations, registration{call, kind, name})
-			}
-		case "InputField", "ComputedMethod", "Computed", "Field", "Method", "Batch", "BatchArg", "Resolver", "ModelMethod", "OptionalString", "StoredField":
-			if len(call.Args) < 2 {
-				complete = false
+			if models[r.name] != nil {
+				pass.Reportf(r.at, "duplicate type registration for %s", r.name)
 				continue
 			}
-			field, ok := literal(info, call.Args[1])
-			if !ok {
-				complete = false
-				continue
-			}
-			key := name + "." + field
-			if overrides[key] != "" {
-				pass.Reportf(call.Pos(), "duplicate resolver for %s", key)
-				continue
-			}
-			overrides[key] = kind
-			fields = append(fields, registration{call, kind, key})
+			models[r.name] = r.typ
+			registrations = append(registrations, r)
 		case "Directive", "ExecutableDirective", "MissingDirective":
-			directives = append(directives, registration{call, kind, name})
+			directives = append(directives, r)
+		case "CallArgumentDirectivesWithNull":
+			continue
 		default:
-			complete = false
+			if overrides[r.name] != "" {
+				pass.Reportf(r.at, "duplicate resolver for %s", r.name)
+				continue
+			}
+			overrides[r.name] = r.kind
+			fields = append(fields, r)
 		}
 	}
 	for _, reg := range registrations {
@@ -185,34 +206,31 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	for _, b := range bindings {
 		root := roots[b.kind]
 		if root == nil || strings.HasPrefix(b.name, "__") || root.Fields.ForName(b.name) == nil {
-			pass.Reportf(b.call.Pos(), "unknown %s field %q", b.kind, b.name)
+			pass.Reportf(b.at, "unknown %s field %q", b.kind, b.name)
 			continue
 		}
 		key := root.Name + "." + b.name
 		if seen[key] {
-			pass.Reportf(b.call.Pos(), "duplicate resolver for %s", key)
+			pass.Reportf(b.at, "duplicate resolver for %s", key)
 			continue
 		}
 		seen[key] = true
-		if len(b.call.Args) != 2 {
+		if b.nilFn {
+			pass.Reportf(b.fn, "nil resolver for %s", key)
 			continue
 		}
-		if info.Types[b.call.Args[1]].IsNil() {
-			pass.Reportf(b.call.Args[1].Pos(), "nil resolver for %s", key)
-			continue
-		}
-		sig := info.TypeOf(b.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
+		sig := b.typ.(*types.Signature)
 		f := root.Fields.ForName(b.name)
-		checkArgs(pass, b.call.Args[1], key, f.Arguments, s, models, sig.Params().At(1).Type(), complete, false)
+		checkArgs(pass, b.fn, key, f.Arguments, s, models, sig.Params().At(1).Type(), complete, false)
 		result := sig.Results().At(0).Type()
 		if b.kind == "Subscription" {
 			result = result.(*types.Chan).Elem()
 		}
 		def := s.Types[f.Type.Name()]
 		if complete && !def.BuiltIn && models[def.Name] == nil {
-			pass.Reportf(b.call.Pos(), "%s returns unregistered %s %s", key, def.Kind, def.Name)
+			pass.Reportf(b.at, "%s returns unregistered %s %s", key, def.Kind, def.Name)
 		}
-		checkType(pass, b.call.Args[1].Pos(), key+" result", s, models, f.Type, result)
+		checkType(pass, b.fn, key+" result", s, models, f.Type, result)
 	}
 	if complete {
 		for _, root := range []*gql.Definition{s.Query, s.Mutation, s.Subscription} {
@@ -230,13 +248,13 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	return complete
 }
 
-func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type, complete, method bool) {
+func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type, complete, method bool) {
 	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
 		return
 	}
 	st, ok := t.Underlying().(*types.Struct)
 	if !ok || st.NumFields() != len(args) {
-		pass.Reportf(at.Pos(), "%s expects an argument struct with %d fields", key, len(args))
+		pass.Reportf(at, "%s expects an argument struct with %d fields", key, len(args))
 		return
 	}
 	fields := map[string]types.Type{}
@@ -244,7 +262,7 @@ func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDe
 		field := st.Field(i)
 		name := strings.ToLower(field.Name())
 		if !field.Exported() || fields[name] != nil {
-			pass.Reportf(at.Pos(), "%s has an unexported or ambiguous argument field %s", key, field.Name())
+			pass.Reportf(at, "%s has an unexported or ambiguous argument field %s", key, field.Name())
 			return
 		}
 		fields[name] = field.Type()
@@ -253,12 +271,12 @@ func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDe
 		name := strings.ToLower(arg.Name)
 		got := fields[name]
 		if got == nil {
-			pass.Reportf(at.Pos(), "%s has no Go field for argument %s", key, arg.Name)
+			pass.Reportf(at, "%s has no Go field for argument %s", key, arg.Name)
 			continue
 		}
 		delete(fields, name)
 		if def := s.Types[arg.Type.Name()]; complete && !def.BuiltIn && models[def.Name] == nil {
-			pass.Reportf(at.Pos(), "%s.%s refers to unregistered GraphQL type %s", key, arg.Name, def.Name)
+			pass.Reportf(at, "%s.%s refers to unregistered GraphQL type %s", key, arg.Name, def.Name)
 			continue
 		}
 		// Model methods can consume defaulted custom scalars by value.
@@ -266,7 +284,7 @@ func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDe
 			(def.Kind == gql.Enum || def.Kind == gql.Scalar) && models[def.Name] != nil && types.Identical(models[def.Name], got) {
 			continue
 		}
-		checkType(pass, at.Pos(), key+"."+arg.Name, s, models, arg.Type, got)
+		checkType(pass, at, key+"."+arg.Name, s, models, arg.Type, got)
 	}
 }
 
