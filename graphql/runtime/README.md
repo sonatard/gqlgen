@@ -27,7 +27,7 @@ es := runtime.MustNewExecutableSchema(sdl,
 ```
 
 Register every root field in the SDL. Mutation-only schemas can omit Query. A nullable scalar argument maps to a
-pointer. For a nullable scalar inside an input object, use Omittable to
+pointer unless its Go type is a map or slice, which can already be nil. For a nullable scalar inside an input object, use Omittable to
 distinguish an absent field from an explicit null. See the
 [operation tests](operations_test.go) for a complete example.
 
@@ -117,6 +117,9 @@ nullable scalar inputs wrapped in graphql.Omittable.
   MissingDirective explicitly marks a declared directive as unconfigured.
 - Scalar checks that the pointer type implements UnmarshalGQL. The generic
   constraint checks MarshalGQL at compile time.
+- ScalarFunc checks the inferred or explicit Go type, rejects pointer types
+  and literal nil codecs, and checks overrides against the built-in Go types.
+  A codec obtained dynamically is also checked for nil at startup.
 
 Dynamic bindings suppress checks that depend on a complete registration
 list. Embedded variables that are reassigned or addressed, glob patterns,
@@ -319,6 +322,13 @@ Table parse the generated SDL at package initialization. The runtime
 fixture parses both source and execution schemas during construction.
 
 ## Reproduce the comparison
+
+To measure schema linking without parsing SDL or serving requests, use
+400 query fields and 400 mutation fields registered in reverse order.
+
+```sh
+go test ./graphql/runtime -run '^$' -bench '^BenchmarkWideRootLink$' -cpu 1 -benchmem -count=10
+```
 
 To isolate root argument conversion, compare direct type assertions with the
 runtime adapter using the same parsed ID and optional input object. Both
