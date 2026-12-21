@@ -61,7 +61,14 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 				continue
 			}
 			for _, f := range def.Fields {
-				if f.Type.Elem != nil && b.batch[f.Type.Name()] != nil && !f.Type.Elem.NonNull {
+				if f.Type.Elem == nil || b.batch[f.Type.Name()] == nil {
+					continue
+				}
+				parent := f.Type.Elem
+				for parent.Elem != nil {
+					parent = parent.Elem
+				}
+				if !parent.NonNull {
 					panic("runtime: nullable batch parent in " + def.Name + "." + f.Name)
 				}
 			}
@@ -239,11 +246,8 @@ func fieldIndex(t reflect.Type, name string) int {
 
 func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	if t.Elem != nil {
-		if input && t.Elem.Elem != nil {
-			panic("runtime: unsupported list " + t.String())
-		}
 		// gqlgen binds input object lists to []*T even for non-null elements.
-		if input && b.inputs[t.Name()] != nil {
+		if input && t.Elem.Elem == nil && b.inputs[t.Name()] != nil {
 			return reflect.SliceOf(reflect.PointerTo(b.inputs[t.Name()]))
 		}
 		return reflect.SliceOf(b.goType(t.Elem, input))

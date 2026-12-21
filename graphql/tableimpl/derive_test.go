@@ -70,7 +70,9 @@ func TestDerivedOut(t *testing.T) {
 
 	require.Panics(t, func() { s.derivedOut(typeOf("Dog"), reflect.TypeFor[dog]()) })
 	require.Panics(t, func() { s.derivedOut(typeOf("Point"), reflect.TypeFor[*point]()) })
-	require.Panics(t, func() { s.derivedOut(typeOf("[[Shout]]"), reflect.TypeFor[[][]*shout]()) })
+	matrix := s.derivedOut(typeOf("[[Shout]]"), reflect.TypeFor[[][]*shout]())
+	require.Equal(t, `[["hey",null],null,[]]`, render(matrix.marshal(responseCtx(), nil, nil, [][]*shout{{&v, nil}, nil, {}})))
+	require.Panics(t, func() { s.derivedOut(typeOf("[[Shout]]"), reflect.TypeFor[[]int]()) })
 	require.Panics(t, func() { s.derivedOut(typeOf("[Dog]"), reflect.TypeFor[*dog]()) })
 
 	// A type that marshals itself is bound to a list as a whole, as in the functions mode.
@@ -539,4 +541,33 @@ func TestAbstractBatchSelections(t *testing.T) {
 			require.Equal(t, tc.needed, plan.needed(doc.Operations[0].SelectionSet))
 		})
 	}
+}
+
+func TestNestedListDefaults(t *testing.T) {
+	s := deriveTestSchema()
+	typ := typeOf("[[Int!]!]")
+	in, out := s.defaultIn(typ), s.defaultOut(typ)
+	require.Same(t, in, s.derivedIn(typ, reflect.TypeFor[[][]int]()))
+	require.Same(t, out, s.derivedOut(typ, reflect.TypeFor[[][]int]()))
+	require.NotSame(t, in, s.defaultIn(typeOf("[[Int!]]")))
+	require.NotSame(t, out, s.defaultOut(typeOf("[[Int!]]")))
+	ctx := responseCtx()
+	rows, err := in.unmarshal(ctx, nil, []any{[]any{1, 2}, 3})
+	require.NoError(t, err)
+	require.Equal(t, [][]int{{1, 2}, {3}}, rows)
+	require.Equal(t, `[[1,2],[3]]`, render(out.marshal(ctx, nil, nil, rows)))
+}
+
+func TestNestedListUsesRegisteredRow(t *testing.T) {
+	s := deriveTestSchema()
+	typ := typeOf("[[Int!]]")
+	s.RegisterIn("[Int!]", InOf(func(context.Context, *testEC, any) ([]int, error) { return []int{7}, nil }).In)
+	s.RegisterOut("[Int!]", OutOf(func(context.Context, *testEC, ast.SelectionSet, []int) graphql.Marshaler {
+		return graphql.MarshalInt(8)
+	}).Out)
+	ctx := responseCtx()
+	rows, err := s.defaultIn(typ).unmarshal(ctx, nil, []any{1, 2})
+	require.NoError(t, err)
+	require.Equal(t, [][]int{{7}, {7}}, rows)
+	require.Equal(t, `[8,8]`, render(s.defaultOut(typ).marshal(ctx, nil, nil, rows)))
 }

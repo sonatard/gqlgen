@@ -47,13 +47,17 @@ type DirectiveRoot struct {
 type ComplexityRoot struct {
 	Query struct {
 		Echo   func(childComplexity int, options model.Options) int
+		Grid   func(childComplexity int, rows [][]*model.Filter) int
 		Labels func(childComplexity int, filters []*model.Filter) int
+		Matrix func(childComplexity int, rows [][]*int) int
 		Total  func(childComplexity int, numbers []int) int
 		Values func(childComplexity int, items []*string, prefix string) int
 	}
 }
 
 type QueryResolver interface {
+	Matrix(ctx context.Context, rows [][]*int) ([][]*int, error)
+	Grid(ctx context.Context, rows [][]*model.Filter) ([][]string, error)
 	Values(ctx context.Context, items []*string, prefix string) ([]*string, error)
 	Total(ctx context.Context, numbers []int) (int, error)
 	Labels(ctx context.Context, filters []*model.Filter) ([]string, error)
@@ -206,11 +210,21 @@ type tables struct {
 
 	directiveMax, directiveTrim, directiveValidate tableimpl.DirectiveDef[*executionContext]
 
-	unmarshalNInt2ᚕintᚄ, unmarshalNString2ᚕstringᚄ, unmarshalOString2ᚕᚖstring tableIn
+	marshalOInt2ᚕᚖint   tableimpl.OutFor[*executionContext, []*int]
+	unmarshalOInt2ᚕᚖint tableimpl.InFor[*executionContext, []*int]
+
+	marshalNString2ᚕstringᚄ   tableimpl.OutFor[*executionContext, []string]
+	unmarshalNString2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ tableimpl.InFor[*executionContext, []*model.Filter]
+
+	unmarshalNInt2ᚕintᚄ, unmarshalOInt2ᚕᚕᚖint, unmarshalOString2ᚕᚖstring, unmarshalNString2ᚕᚕstringᚄ, unmarshalNFilter2ᚖmodelᚐFilter, unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ tableIn
+
+	marshalOInt2ᚕᚕᚖint, marshalNString2ᚕᚕstringᚄ tableOut
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
-	if tableimpl.FieldOrder(schemaToLink) != 16989576856493774597 {
+	if tableimpl.FieldOrder(schemaToLink) != 2721750562174683956 {
 		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
 	}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
@@ -233,9 +247,20 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initMarshalers0() {
+	t.unmarshalNFilter2ᚖmodelᚐFilter = tableimpl.InputPtrIn(t.schema, false, &t.inputs[0])
+	t.marshalNString2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.schema.Scalars.String.NonNull.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
+	t.marshalOInt2ᚕᚖint = tableimpl.OutOf(tableimpl.MarshalList(t.schema.Scalars.Int.NullablePtr.Marshal, tableimpl.ListOptions{Nullable: true, Leaf: true}))
+	t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ = tableimpl.InOf(tableimpl.UnmarshalListOf[*model.Filter](false, t.unmarshalNFilter2ᚖmodelᚐFilter))
 	t.unmarshalNInt2ᚕintᚄ = tableimpl.ListIn(false, t.schema.Scalars.Int.InValue.Unmarshal)
-	t.unmarshalNString2ᚕstringᚄ = tableimpl.ListIn(false, t.schema.Scalars.String.InValue.Unmarshal)
+	t.unmarshalNString2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.schema.Scalars.String.InValue.Unmarshal))
+	t.unmarshalOInt2ᚕᚖint = tableimpl.InOf(tableimpl.UnmarshalList(true, t.schema.Scalars.Int.InPtr.Unmarshal))
 	t.unmarshalOString2ᚕᚖstring = tableimpl.ListIn(true, t.schema.Scalars.String.InPtr.Unmarshal)
+	t.marshalNString2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNString2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
+	t.marshalOInt2ᚕᚕᚖint = tableimpl.ListOut(t.marshalOInt2ᚕᚖint.Marshal, tableimpl.ListOptions{Nullable: true, Leaf: true})
+	t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ = tableimpl.ListIn(false, t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ.Unmarshal)
+	t.unmarshalNString2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNString2ᚕstringᚄ.Unmarshal)
+	t.unmarshalOInt2ᚕᚕᚖint = tableimpl.ListIn(true, t.unmarshalOInt2ᚕᚖint.Unmarshal)
+	t.schema.RegisterIn("[Filter!]!", t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ.In)
 }
 
 // UnmarshalFilter unmarshals raw into the Filter input type, using the
@@ -264,6 +289,8 @@ func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
 
 func (t *tables) initObjectQuery() {
 	t.objects[0].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "matrix", Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
+		{Name: "grid", Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
@@ -276,16 +303,20 @@ func (t *tables) initObjectQuery() {
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
 	switch fieldIndex {
 	case 0:
-		return ec.Resolvers.Query().Values(ctx, fieldArgs["items"].([]*string), fieldArgs["prefix"].(string))
+		return ec.Resolvers.Query().Matrix(ctx, fieldArgs["rows"].([][]*int))
 	case 1:
-		return ec.Resolvers.Query().Total(ctx, fieldArgs["numbers"].([]int))
+		return ec.Resolvers.Query().Grid(ctx, fieldArgs["rows"].([][]*model.Filter))
 	case 2:
-		return ec.Resolvers.Query().Labels(ctx, fieldArgs["filters"].([]*model.Filter))
+		return ec.Resolvers.Query().Values(ctx, fieldArgs["items"].([]*string), fieldArgs["prefix"].(string))
 	case 3:
-		return ec.Resolvers.Query().Echo(ctx, fieldArgs["options"].(model.Options))
+		return ec.Resolvers.Query().Total(ctx, fieldArgs["numbers"].([]int))
 	case 4:
-		return ec.IntrospectType(fieldArgs["name"].(string))
+		return ec.Resolvers.Query().Labels(ctx, fieldArgs["filters"].([]*model.Filter))
 	case 5:
+		return ec.Resolvers.Query().Echo(ctx, fieldArgs["options"].(model.Options))
+	case 6:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case 7:
 		return ec.IntrospectSchema()
 	}
 	return nil, tableimpl.NoField(fieldIndex)

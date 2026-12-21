@@ -23,7 +23,7 @@ import (
 // Go type of its values. Link derives them for named types and lists of named types,
 // which the key describes without formatting the GraphQL type, as the tables of a large
 // schema look up thousands of them when the schema is created, and for the lists of lists
-// bound to a type that marshals itself, whose key holds the formatted type.
+// whose keys hold the formatted type, including nullability at each level.
 type typeKey struct {
 	name                    string
 	nonNull, list, elemNull bool
@@ -34,9 +34,7 @@ func keyOf(typ *ast.Type, t reflect.Type) typeKey {
 	if typ.Elem == nil {
 		return typeKey{name: typ.NamedType, nonNull: typ.NonNull, goType: t}
 	}
-	// A list of lists has no name, but the Out of a type that marshals itself bound to it
-	// writes the GraphQL type in its errors: the key holds the whole type, which no name
-	// can be.
+	// Keep every list and element nullability marker in the cache key.
 	if typ.Elem.Elem != nil {
 		return typeKey{name: typ.String(), goType: t}
 	}
@@ -87,10 +85,15 @@ func (s *Schema[EC]) newOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 			}
 			return selfOut[EC](name, t)
 		}
-		if typ.Elem.Elem != nil || t.Kind() != reflect.Slice {
+		if t.Kind() != reflect.Slice {
 			panic("tableimpl:no Out to derive for " + t.String() + " as " + name)
 		}
-		return s.listOut(typ, t)
+		if typ.Elem.Elem != nil {
+			if codec := s.defaultOut(typ); codec != nil && reflect.TypeOf(codec.zero) == t {
+				return codec
+			}
+		}
+		return s.listOut(typ, t, s.derivedOut(typ.Elem, t.Elem()))
 	}
 	def := s.definition(typ.NamedType)
 	switch def.Kind {
@@ -234,7 +237,7 @@ func (s *Schema[EC]) interfaceDispatchOut(
 }
 
 // defaultOut returns the Out of typ when it matches a registered default Out, a default
-// built-in scalar, or a registered default Go type (or 1D slice thereof).
+// built-in scalar, or a registered default Go type, including lists of these types.
 func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 	if len(s.defaultOuts) > 0 {
 		if o := s.defaultOuts[typ.String()]; o != nil {
@@ -244,6 +247,20 @@ func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 	if o := s.defaultBuiltinOut(typ); o != nil {
 		return o
 	}
+	// Compose outer dimensions around the registered or typed inner list.
+	if typ.Elem != nil && typ.Elem.Elem != nil {
+		key := keyOf(typ, nil)
+		if cached := s.outs[key]; cached != nil {
+			return cached
+		}
+		elem := s.defaultOut(typ.Elem)
+		if elem == nil {
+			return nil
+		}
+		list := s.listOut(typ, reflect.SliceOf(reflect.TypeOf(elem.zero)), elem)
+		s.outs[key] = list
+		return list
+	}
 	if t := s.defaultGoType(typ); t != nil {
 		return s.derivedOut(typ, t)
 	}
@@ -251,7 +268,7 @@ func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 }
 
 // defaultIn returns the In of typ when it matches a registered default In, a default
-// built-in scalar, or a registered default Go type (or 1D slice thereof).
+// built-in scalar, or a registered default Go type, including lists of these types.
 func (s *Schema[EC]) defaultIn(typ *ast.Type) *In[EC] {
 	if len(s.defaultIns) > 0 {
 		if in := s.defaultIns[typ.String()]; in != nil {
@@ -260,6 +277,20 @@ func (s *Schema[EC]) defaultIn(typ *ast.Type) *In[EC] {
 	}
 	if in := s.defaultBuiltinIn(typ); in != nil {
 		return in
+	}
+	// Compose outer dimensions around the registered or typed inner list.
+	if typ.Elem != nil && typ.Elem.Elem != nil {
+		key := keyOf(typ, nil)
+		if cached := s.ins[key]; cached != nil {
+			return cached
+		}
+		elem := s.defaultIn(typ.Elem)
+		if elem == nil {
+			return nil
+		}
+		list := s.listIn(typ, reflect.SliceOf(elem.goType), elem)
+		s.ins[key] = list
+		return list
 	}
 	if t := s.defaultGoType(typ); t != nil {
 		return s.derivedIn(typ, t)
@@ -397,8 +428,7 @@ func withAbstractBatchParents(ctx context.Context, list reflect.Value, names map
 
 // listOut returns the Out of the slices of type t for the list type typ, whose elements
 // are marshaled by their derived Out. It marshals as marshalList does, through reflect.
-func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
-	elem := s.derivedOut(typ.Elem, t.Elem())
+func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type, elem *Out[EC]) *Out[EC] {
 	def := s.definition(typ.Elem.Name())
 	var batches *abstractBatchPlan
 	abstract := typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Interface &&
@@ -483,10 +513,15 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 		if reflect.PointerTo(t).Implements(unmarshalerType) {
 			return gqlIn[EC](nullable, t)
 		}
-		if typ.Elem.Elem != nil || t.Kind() != reflect.Slice {
+		if t.Kind() != reflect.Slice {
 			panic("tableimpl:no In to derive for " + t.String() + " as " + name)
 		}
-		return s.listIn(typ, t)
+		if typ.Elem.Elem != nil {
+			if codec := s.defaultIn(typ); codec != nil && codec.goType == t {
+				return codec
+			}
+		}
+		return s.listIn(typ, t, s.derivedIn(typ.Elem, t.Elem()))
 	}
 	def := s.definition(typ.NamedType)
 	switch def.Kind {
@@ -521,8 +556,7 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 // listIn returns the In of the slices of type t for the list type typ, whose elements
 // are unmarshaled by their derived In. It unmarshals as unmarshalList does, through
 // reflect.
-func (s *Schema[EC]) listIn(typ *ast.Type, t reflect.Type) *In[EC] {
-	elem := s.derivedIn(typ.Elem, t.Elem())
+func (s *Schema[EC]) listIn(typ *ast.Type, t reflect.Type, elem *In[EC]) *In[EC] {
 	nullable := !typ.NonNull
 	elemType := t.Elem()
 	zero := reflect.Zero(t).Interface()

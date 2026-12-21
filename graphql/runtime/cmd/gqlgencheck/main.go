@@ -289,10 +289,6 @@ func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentD
 }
 
 func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
-	if t.Elem != nil && t.Elem.Elem != nil {
-		pass.Reportf(at, "%s uses unsupported nested list %s", key, t)
-		return
-	}
 	name := t.Name()
 	want := models[name]
 	switch name {
@@ -309,8 +305,8 @@ func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, mod
 		return
 	}
 	elem := t
-	if t.Elem != nil {
-		elem = t.Elem
+	for elem.Elem != nil {
+		elem = elem.Elem
 	}
 	switch s.Types[name].Kind {
 	case gql.Interface, gql.Union:
@@ -321,7 +317,7 @@ func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, mod
 			want = types.NewPointer(want)
 		}
 	}
-	if t.Elem != nil {
+	for level := t; level.Elem != nil; level = level.Elem {
 		want = types.NewSlice(want)
 	}
 	if !generic(got) && !generic(want) && !types.Identical(got, want) {
