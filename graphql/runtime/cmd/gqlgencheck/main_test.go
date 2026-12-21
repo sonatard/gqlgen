@@ -59,3 +59,28 @@ func TestEmbeddedModels(t *testing.T) {
 	}, messages)
 	require.Equal(t, []string{"models.go", "register.go", "models.go", "models.go", "models.go", "register.go", "register.go"}, files)
 }
+
+func TestAbstractTypesAndDirectives(t *testing.T) {
+	messages, _ := analyze(t, "types")
+	require.ElementsMatch(t, []string{
+		"Node is missing an Object registration for Book",
+		"Author (*invalid) does not implement Node",
+		"Result is missing an Object registration for Book",
+		"Author (*invalid) does not implement Result",
+		"scalar Code requires UnmarshalGQL(any) error on *invalidCode",
+		"@validate.limit (Int!) expects int, got *int",
+		"@validate.tags ([String!]) expects []string, got []*string",
+		"duplicate directive @validate",
+		"unknown directive @absent",
+		"Result cannot distinguish Book and Author with the same Go model",
+		"missing directive @validate used on Filter",
+		"unsupported directive location FIELD for @deny",
+		"Book.label parent expects *book, got *author",
+		"Book.label.prefix (String!) expects string, got int",
+		"Book.title result (String!) expects string, got *string",
+		"Book.names result ([String!]!) expects []string, got string",
+		"missing directive @guard used on Query.n",
+		"missing directive @limit used on Query.n.x",
+		"Query.node returns unregistered INTERFACE Node",
+	}, messages)
+}
