@@ -11,6 +11,8 @@ import (
 
 type builder struct {
 	e       *executable
+	inputs  map[string]reflect.Type
+	roots   []func(*builder)
 	objects map[string]any
 	fields  map[string][]tableimpl.Field[*execution]
 }

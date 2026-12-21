@@ -1,0 +1,19 @@
+type Query {
+  user(id: ID!): User
+  users(prefix: String, limit: Int! = 10): [User!]!
+  count: Int!
+}
+
+type Mutation {
+  updateUser(id: ID!, patch: Patch!): User!
+  clear: Boolean!
+}
+
+input Patch {
+  name: String
+}
+
+type User {
+  id: ID!
+  name: String!
+}

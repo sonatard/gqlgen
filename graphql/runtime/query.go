@@ -22,9 +22,10 @@ func (e *execution) OpCtx() *graphql.OperationContext { return e.OperationContex
 func (e *execution) AddDeferred(n int32)              { atomic.AddInt32(&e.Deferred, n) }
 
 type executable struct {
-	tables *tableimpl.Schema[*execution]
-	state  graphql.ExecutableSchemaState[empty, empty, empty]
-	query  tableimpl.Object[*execution]
+	tables   *tableimpl.Schema[*execution]
+	state    graphql.ExecutableSchemaState[empty, empty, empty]
+	mutation tableimpl.Object[*execution]
+	query    tableimpl.Object[*execution]
 }
 
 // MustListQuery binds a single argument-free query returning [T!]!.
@@ -74,6 +75,9 @@ func build[T any](sdl, name string, bind func(*executable, *ast.FieldDefinition)
 	for _, register := range bindings {
 		register(&b)
 	}
+	if len(b.roots) > 0 {
+		panic("runtime: use MustNewExecutableSchema to register root fields")
+	}
 	obj := b.linkObjects(typ.Name())
 	elem := tableimpl.MarshalObjectPtr[*execution, *T](typ.Elem.String(), obj)
 	out := tableimpl.ListOut(elem, tableimpl.ListOptions{ElemNonNull: true})
@@ -113,7 +117,11 @@ func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 			ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, func() *graphql.InputUnmarshalerIndex {
 				return graphql.NewInputUnmarshalerIndex(e.tables.InputUnmarshalers(ec)...)
 			})
-			data = e.query.MarshalOperation(ctx, ec, op.Operation.SelectionSet)
+			root := &e.query
+			if op.Operation.Operation == ast.Mutation {
+				root = &e.mutation
+			}
+			data = root.MarshalOperation(ctx, ec, op.Operation.SelectionSet)
 		} else {
 			result, ok := ec.NextDeferredResult(ctx)
 			if !ok {
