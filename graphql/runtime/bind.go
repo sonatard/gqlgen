@@ -31,6 +31,9 @@ func Object[T any](name string) Binding {
 	return objectBinding(name, (**T)(nil))
 }
 
+// Keep the binding closure out of each call site in large schemas.
+//
+//go:noinline
 func objectBinding(name string, zero any) Binding {
 	return func(b *builder) {
 		if b.objects[name] != nil {
@@ -79,6 +82,10 @@ func Field[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R,
 }
 
 // StoredField explicitly serves a model field independently of its arguments.
+//
+// Keep the binding closure out of each call site in large schemas.
+//
+//go:noinline
 func StoredField(parent, name string) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[parent]

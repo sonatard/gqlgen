@@ -15,6 +15,9 @@ func Input[T any](name string) Binding {
 	return inputBinding(name, reflect.TypeFor[T]())
 }
 
+// Keep the binding closure out of each call site in large schemas.
+//
+//go:noinline
 func inputBinding(name string, t reflect.Type) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]

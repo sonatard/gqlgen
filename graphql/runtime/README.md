@@ -190,3 +190,30 @@ for mode in table runtime; do
   go tool pprof -top "/tmp/$mode.test" "/tmp/$mode.prof"
 done
 ```
+
+## Measure registration build cost
+
+Large schemas can put thousands of binding calls in a single function.
+Inlining the closure constructors at each call site increases compiler work.
+The non-generic helpers for Object, Input, StoredField and root fields use
+`//go:noinline` during registration. Resolver execution is unchanged.
+
+The following macOS example builds a **compile-only test fixture** with
+1,600 objects, 1,100 inputs, 400 queries and 275 mutations. It includes model
+declarations in the measured package and requires no SDL. Use it to compare
+compiler changes on the same machine. Application code does not run this tool.
+
+```sh
+work=$(mktemp -d)
+go run ./graphql/runtime/testdata/buildbench > "$work/fixture.go"
+go build -o "$work/fixture.a" "$work/fixture.go"
+for i in 1 2 3; do
+  /usr/bin/time -l go build \
+    "-gcflags=command-line-arguments=-trimpath=$work/run-$i" \
+    -o "$work/fixture.a" "$work/fixture.go"
+done
+```
+
+The first build warms dependencies. Varying the trim path forces each timed
+build to recompile just the fixture. Compare median elapsed time and maximum
+resident set size. On Linux use `/usr/bin/time -v` and check the RSS units.
