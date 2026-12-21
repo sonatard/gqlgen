@@ -17,6 +17,15 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		return
 	}
 	f := def.Fields.ForName(name)
+	if reg.kind == "StoredField" {
+		if len(f.Arguments) == 0 {
+			pass.Reportf(at, "StoredField %s requires GraphQL arguments", reg.name)
+		}
+		if complete && models[parent] == nil {
+			pass.Reportf(at, "%s requires an Object registration for %s", reg.name, parent)
+		}
+		return
+	}
 	fn := reg.call.Args[2]
 	if pass.TypesInfo.Types[fn].IsNil() {
 		pass.Reportf(fn.Pos(), "nil resolver for %s", reg.name)

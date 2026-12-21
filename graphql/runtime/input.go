@@ -12,8 +12,11 @@ import (
 // Input registers an input object. Use *T for nullable scalars, or
 // graphql.Omittable[*T] to distinguish explicit null from an absent field.
 func Input[T any](name string) Binding {
+	return inputBinding(name, reflect.TypeFor[T]())
+}
+
+func inputBinding(name string, t reflect.Type) Binding {
 	return func(b *builder) {
-		t := reflect.TypeFor[T]()
 		def := b.e.Schema().Types[name]
 		if b.inputs == nil || def == nil || def.Kind != ast.InputObject || t.Kind() != reflect.Struct {
 			panic("runtime: invalid input " + name)

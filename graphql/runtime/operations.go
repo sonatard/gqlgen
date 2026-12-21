@@ -53,7 +53,7 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 			}
 		}
 	}
-	b.linkObjects("")
+	b.linkObjects()
 	b.linkRoot(s.Query, &e.query)
 	if s.Mutation != nil {
 		b.linkRoot(s.Mutation, &e.mutation)
@@ -121,10 +121,17 @@ func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, 
 }
 
 func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error), stream *tableimpl.Stream) Binding {
+	// Keep schema validation shared across resolver signatures.
+	return bindRoot(op, name, stream, reflect.TypeFor[A](), reflect.TypeFor[R](), fn == nil, func(slots []string) tableimpl.Resolve[*execution] {
+		return argumentResolver(slots, fn)
+	})
+}
+
+func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, returnType reflect.Type, missing bool, resolver func([]string) tableimpl.Resolve[*execution]) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Query
-			result := reflect.TypeFor[R]()
+			result := returnType
 			if op == ast.Subscription {
 				def = b.e.Schema().Subscription
 				result = result.Elem()
@@ -132,7 +139,7 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 			if op == ast.Mutation {
 				def = b.e.Schema().Mutation
 			}
-			if def == nil || fn == nil || strings.HasPrefix(name, "__") {
+			if def == nil || missing || strings.HasPrefix(name, "__") {
 				panic("runtime: invalid root resolver " + name)
 			}
 			f := def.Fields.ForName(name)
@@ -144,7 +151,7 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 					panic("runtime: duplicate resolver " + name)
 				}
 			}
-			t := reflect.TypeFor[A]()
+
 			if t.Kind() != reflect.Struct || t.NumField() != len(f.Arguments) {
 				panic("runtime: expected an argument struct for " + name)
 			}
@@ -157,7 +164,7 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 				}
 				slots[i] = arg.Name
 			}
-			call := argumentResolver(slots, fn)
+			call := resolver(slots)
 			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream})
 		})
 	}

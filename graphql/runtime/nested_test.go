@@ -53,7 +53,10 @@ func nestedModes(n int) map[string]*executor.Executor {
 	}
 	return map[string]*executor.Executor{
 		"table": executor.New(nested.NewExecutableSchema(nested.Config{Resolvers: r})),
-		"runtime": executor.New(runtime.MustListQueryWithArg(nested.SDL, "users", r.Users,
+		"runtime": executor.New(runtime.MustNewExecutableSchema(nested.SDL, runtime.Object[model.User]("User"), runtime.Input[model.Filter]("Filter"),
+			runtime.Query("users", func(ctx context.Context, a struct{ Filter model.Filter }) ([]*model.User, error) {
+				return r.Users(ctx, a.Filter)
+			}),
 			runtime.Object[model.Profile]("Profile"),
 			runtime.Field("User", "label", r.Label))),
 	}
@@ -106,22 +109,25 @@ func BenchmarkNested(b *testing.B) {
 }
 
 func TestScalarArgument(t *testing.T) {
-	const sdl = "type Query { users(limit: Int!): [User!]! } type User { id: ID! }"
-	resolve := func(_ context.Context, limit int) ([]*model.User, error) {
-		return []*model.User{{ID: fmt.Sprint(limit)}}, nil
+	sdl := "type Query { users(limit: Int!): [User!]! } type User { id: ID! }"
+	resolve := func(_ context.Context, a struct{ Limit int }) ([]*model.User, error) {
+		return []*model.User{{ID: fmt.Sprint(a.Limit)}}, nil
 	}
-	e := executor.New(runtime.MustListQueryWithArg(sdl, "users", resolve))
+	e := executor.New(runtime.MustNewExecutableSchema(sdl, runtime.Object[model.User]("User"), runtime.Query("users", resolve)))
 	resp := request(t, e, "{ users(limit: 7) { id } }")
 	require.Empty(t, resp.Errors)
 	require.JSONEq(t, `{"users":[{"id":"7"}]}`, string(resp.Data))
 	require.Panics(t, func() {
-		runtime.MustListQueryWithArg(sdl, "users", func(context.Context, string) ([]*model.User, error) { return nil, nil })
+		runtime.MustNewExecutableSchema(sdl, runtime.Object[model.User]("User"), runtime.Query("users", func(context.Context, struct{ Limit string }) ([]*model.User, error) { return nil, nil }))
 	})
 }
 
 func TestMissingFieldResolver(t *testing.T) {
 	r := &nestedRoot{}
 	require.PanicsWithValue(t, "runtime: missing resolver User.label", func() {
-		runtime.MustListQueryWithArg(nested.SDL, "users", r.Users, runtime.Object[model.Profile]("Profile"))
+		runtime.MustNewExecutableSchema(nested.SDL, runtime.Object[model.User]("User"), runtime.Input[model.Filter]("Filter"),
+			runtime.Query("users", func(ctx context.Context, a struct{ Filter model.Filter }) ([]*model.User, error) {
+				return r.Users(ctx, a.Filter)
+			}), runtime.Object[model.Profile]("Profile"))
 	})
 }

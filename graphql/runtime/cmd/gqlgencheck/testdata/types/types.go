@@ -100,3 +100,11 @@ func missing() {
 	rt.MustNewExecutableSchema("directive @limit on ARGUMENT_DEFINITION type Query { n(x:Int! @limit):Int! }", rt.Query("n", func(context.Context, struct{ X int }) (int, error) { return 1, nil }))
 	rt.MustNewExecutableSchema("type Query { node:Node } interface Node{id:ID!} type Book implements Node{id:ID!}", rt.Query("node", func(context.Context, struct{}) (node, error) { return nil, nil }))
 }
+
+func stored() {
+	const sdl = "enum State { OPEN } type Query { count:Int! } type Ticket { state(at:Int): State! }"
+	type ticket struct{ State code }
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count), rt.Enum[code]("State"), rt.Object[ticket]("Ticket"), rt.StoredField("Ticket", "state"))
+	type wrongTicket struct{ State string }
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count), rt.Enum[invalidCode]("State"), rt.Object[wrongTicket]("Ticket"), rt.StoredField("Ticket", "state"))
+}
