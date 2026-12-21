@@ -24,7 +24,12 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 	o.InitSparse(s, "User", nil, (**user)(nil), nil)
 	s.Link()
 	obj := &user{Name: "Alice", ID: "7"}
-	read := func(name string) any { return o.index[name].reader.value(obj) }
+	read := func(name string) any {
+		t.Helper()
+		v, err := o.resolver(t.Context(), nil, obj, o.lookupField(name).index, nil)
+		require.NoError(t, err)
+		return v
+	}
 	require.Equal(t, "7", read("id"))
 	require.Equal(t, "Alice", read("name"))
 	obj.Name = "Bob"
@@ -32,7 +37,7 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 
 	// Middleware can change the context and the object before calling next.
 	ctx := t.Context()
-	next := o.index["name"].reader.resolver(&ctx, obj)
+	next := o.readers[o.lookupField("name").index].resolver(&ctx, obj)
 	child, cancel := context.WithCancel(ctx)
 	defer cancel()
 	obj.Name = "Carol"
@@ -105,5 +110,27 @@ func TestLinkedReaderPreservesType(t *testing.T) {
 		v := reflect.New(reflect.TypeOf(want)).Elem()
 		v.Set(reflect.ValueOf(want))
 		require.Equal(t, want, linkReader(v.Type())(v))
+	}
+}
+
+func TestSparseFieldLookup(t *testing.T) {
+	schema := gqlparser.MustLoadSchema(&ast.Source{Input: `
+ type Query { small: Small, large: Large }
+ type Small { a: Int b: Int c: Int d: Int e: Int f: Int }
+ type Large { a: Int b: Int c: Int d: Int e: Int f: Int g: Int }
+ `})
+	s := NewSchema[*testEC](schema)
+	type model struct{ A, B, C, D, E, F, G *int }
+	var query, small, large Object[*testEC]
+	query.InitSparse(s, "Query", nil, nil, nil)
+	small.InitSparse(s, "Small", nil, (**model)(nil), nil)
+	large.InitSparse(s, "Large", nil, (**model)(nil), nil)
+	s.Link()
+	for _, o := range []*Object[*testEC]{&small, &large} {
+		for i, def := range schema.Types[o.Name].Fields {
+			require.Same(t, &o.fields[i], o.lookupField(def.Name))
+		}
+		require.Nil(t, o.lookupField("A"))
+		require.Nil(t, o.lookupField("missing"))
 	}
 }

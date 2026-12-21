@@ -346,9 +346,19 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
 		}
 		o.fields = fs
-		o.index = make(map[string]*field[EC], len(fs))
-		for i := range fs {
-			o.index[fs[i].Name] = &fs[i]
+		if o.resolver == nil && len(parts) == 0 {
+			if t := s.defaultTypes[name]; t != nil && t.Kind() == reflect.Pointer &&
+				t.Elem().Kind() == reflect.Struct {
+				o.linkStruct(t.Elem())
+			}
+		}
+		// Small sparse objects already store the names in schema order.
+		// Avoid a separate map and its backing storage for each one.
+		if len(fs) > 6 {
+			o.index = make(map[string]*field[EC], len(fs))
+			for i := range fs {
+				o.index[fs[i].Name] = &fs[i]
+			}
 		}
 		o.linkParts(parts)
 	}
@@ -519,6 +529,18 @@ func (f *field[EC]) link(s *Schema[EC], fd *ast.FieldDefinition, sequential, spa
 	}
 }
 
+func (o *Object[EC]) lookupField(name string) *field[EC] {
+	if o.index != nil {
+		return o.index[name]
+	}
+	for i := range o.fields {
+		if o.fields[i].Name == name {
+			return &o.fields[i]
+		}
+	}
+	return nil
+}
+
 // childFieldContext returns the field context of field, selected under this object. It
 // backs FieldContext.Child for fields that return this object.
 func (o *Object[EC]) childFieldContext(
@@ -526,7 +548,7 @@ func (o *Object[EC]) childFieldContext(
 	ec EC,
 	field graphql.CollectedField,
 ) (*graphql.FieldContext, error) {
-	f := o.index[field.Name]
+	f := o.lookupField(field.Name)
 	if f == nil {
 		return nil, fmt.Errorf("no field named %q was found under type %s", field.Name, o.Name)
 	}
@@ -583,7 +605,7 @@ func (o *Object[EC]) marshal(
 			out.Values[i] = graphql.MarshalString(o.Name)
 			continue
 		}
-		f := o.index[name]
+		f := o.lookupField(name)
 		if f == nil {
 			unknownField(name)
 		}

@@ -458,7 +458,7 @@ type Query {
 	InitTables(s, []Table[*opTestEC]{{Name: "Node", Zero: (*testNode)(nil)}})
 	s.Link()
 
-	out := query.index["node"].Out
+	out := query.lookupField("node").Out
 	require.NotNil(t, out)
 	require.False(t, out.accept(nil))
 	require.True(t, out.accept(&nodePtr{ID: "p1"}))
@@ -480,7 +480,7 @@ type Query {
 	require.Equal(t, `"raw"`, render(out.marshal(ctx, ec, sel, nodeRaw{})))
 	require.Panics(t, func() { out.marshal(ctx, ec, sel, nodeBad{}) })
 
-	listOut := query.index["nodes"].Out
+	listOut := query.lookupField("nodes").Out
 	require.NotNil(t, listOut)
 	require.JSONEq(
 		t,
@@ -508,6 +508,6 @@ type Query { node: Node }
 	require.Equal(
 		t,
 		`"custom"`,
-		render(q2.index["node"].Out.marshal(ctx, ec, sel, &nodePtr{ID: "p1"})),
+		render(q2.lookupField("node").Out.marshal(ctx, ec, sel, &nodePtr{ID: "p1"})),
 	)
 }

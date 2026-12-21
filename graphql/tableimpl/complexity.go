@@ -367,7 +367,7 @@ func (s *Schema[EC]) Complexity(
 	if o == nil || o.complexity == nil {
 		return 0, false
 	}
-	f := o.index[field]
+	f := o.lookupField(field)
 	if f == nil {
 		return 0, false
 	}
@@ -386,7 +386,7 @@ func (s *Schema[EC]) callArgComplexity(
 	if o == nil {
 		return 0, false
 	}
-	f := o.index[field]
+	f := o.lookupField(field)
 	if f == nil {
 		return 0, false
 	}

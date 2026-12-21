@@ -131,7 +131,7 @@ func (o *Object[EC]) subscribedField(
 		graphql.AddErrorf(ctx, "must subscribe to exactly one stream")
 		return ctx, nil, graphql.CollectedField{}, false
 	}
-	f := o.index[fields[0].Name]
+	f := o.lookupField(fields[0].Name)
 	if f == nil {
 		panic("unknown field " + strconv.Quote(fields[0].Name))
 	}
