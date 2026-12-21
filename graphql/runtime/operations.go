@@ -13,11 +13,15 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-// MustNewExecutableSchema links all query and mutation fields before serving requests.
+// MustNewExecutableSchema links all root fields before serving requests.
 func MustNewExecutableSchema(sdl string, bindings ...Binding) graphql.ExecutableSchema {
 	s := gqlparser.MustLoadSchema(&ast.Source{Input: sdl})
-	if s.Query == nil || s.Subscription != nil {
-		panic("runtime: expected a query schema without subscriptions")
+	return linkSchema(s, bindings)
+}
+
+func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
+	if s.Query == nil {
+		panic("runtime: expected a query root")
 	}
 	e := &executable{tables: tableimpl.NewSchema[*execution](s)}
 	e.state.SchemaData = s
@@ -50,6 +54,9 @@ func MustNewExecutableSchema(sdl string, bindings ...Binding) graphql.Executable
 	b.linkRoot(s.Query, &e.query)
 	if s.Mutation != nil {
 		b.linkRoot(s.Mutation, &e.mutation)
+	}
+	if s.Subscription != nil {
+		b.linkRoot(s.Subscription, &e.subscription)
 	}
 	e.tables.Link()
 	return e
@@ -96,18 +103,29 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 // Query binds a query field. A is a struct with one exported field per argument.
 // Use struct{} for a field without arguments.
 func Query[A, R any](name string, fn func(context.Context, A) (R, error)) Binding {
-	return rootBinding(ast.Query, name, fn)
+	return rootBinding(ast.Query, name, fn, nil)
 }
 
 // Mutation binds a mutation field using the same argument convention as Query.
 func Mutation[A, R any](name string, fn func(context.Context, A) (R, error)) Binding {
-	return rootBinding(ast.Mutation, name, fn)
+	return rootBinding(ast.Mutation, name, fn, nil)
 }
 
-func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error)) Binding {
+// Subscription binds a root field that streams values until its channel closes
+// or the request is canceled.
+func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, error)) Binding {
+	return rootBinding(ast.Subscription, name, fn, tableimpl.StreamOf[R]())
+}
+
+func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error), stream *tableimpl.Stream) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Query
+			result := reflect.TypeFor[R]()
+			if op == ast.Subscription {
+				def = b.e.Schema().Subscription
+				result = result.Elem()
+			}
 			if op == ast.Mutation {
 				def = b.e.Schema().Mutation
 			}
@@ -115,7 +133,7 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 				panic("runtime: invalid root resolver " + name)
 			}
 			f := def.Fields.ForName(name)
-			if f == nil || b.goType(f.Type, false) != reflect.TypeFor[R]() {
+			if f == nil || b.goType(f.Type, false) != result {
 				panic("runtime: invalid result for " + def.Name + "." + name)
 			}
 			for _, prev := range b.fields[def.Name] {
@@ -136,7 +154,7 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 				slots[i] = arg.Name
 			}
 			call := argumentResolver(slots, fn)
-			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call})
+			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream})
 		})
 	}
 }

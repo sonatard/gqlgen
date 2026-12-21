@@ -10,6 +10,7 @@ import (
 )
 
 type builder struct {
+	entities   map[string]entityResolver
 	e          *executable
 	inputs     map[string]reflect.Type
 	abstract   map[string]reflect.Type
@@ -93,7 +94,7 @@ func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
 	var result *tableimpl.Object[*execution]
 	for name, zero := range b.objects {
 		def := b.e.Schema().Types[name]
-		if def == nil || def.Kind != ast.Object || len(def.Directives) != 0 || reflect.TypeOf(zero).Elem().Elem().Kind() != reflect.Struct {
+		if def == nil || def.Kind != ast.Object || (len(def.Directives) != 0 && b.entities[name] == nil) || reflect.TypeOf(zero).Elem().Elem().Kind() != reflect.Struct {
 			panic("runtime: invalid object " + name)
 		}
 		overrides := b.fields[name]

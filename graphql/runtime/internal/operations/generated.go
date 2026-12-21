@@ -37,6 +37,7 @@ type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 type ResolverRoot interface {
 	Mutation() MutationResolver
 	Query() QueryResolver
+	Subscription() SubscriptionResolver
 }
 
 type DirectiveRoot struct {
@@ -54,6 +55,10 @@ type ComplexityRoot struct {
 		Users func(childComplexity int, prefix *string, limit int) int
 	}
 
+	Subscription struct {
+		Ticks func(childComplexity int, count int) int
+	}
+
 	User struct {
 		ID   func(childComplexity int) int
 		Name func(childComplexity int) int
@@ -68,6 +73,9 @@ type QueryResolver interface {
 	User(ctx context.Context, id string) (*model.User, error)
 	Users(ctx context.Context, prefix *string, limit int) ([]*model.User, error)
 	Count(ctx context.Context) (int, error)
+}
+type SubscriptionResolver interface {
+	Ticks(ctx context.Context, count int) (<-chan int, error)
 }
 
 type executableSchema struct {
@@ -141,6 +149,23 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
 			data := ec.tables.objects[0].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			var buf bytes.Buffer
+			data.MarshalGQL(&buf)
+
+			return &graphql.Response{
+				Data: buf.Bytes(),
+			}
+		}
+	case ast.Subscription:
+		next := _Subscription(ctx, ec, opCtx.Operation.SelectionSet)
+
+		var buf bytes.Buffer
+		return func(ctx context.Context) *graphql.Response {
+			buf.Reset()
+			data := next(ctx)
+
+			if data == nil {
+				return nil
+			}
 			data.MarshalGQL(&buf)
 
 			return &graphql.Response{
@@ -227,11 +252,11 @@ type (
 type tables struct {
 	schema  *tableimpl.Schema[*executionContext]
 	inputs  [1]tableimpl.Input[*executionContext]
-	objects [3]tableimpl.Object[*executionContext]
+	objects [4]tableimpl.Object[*executionContext]
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
-	if tableimpl.FieldOrder(schemaToLink) != 4672928082951931639 {
+	if tableimpl.FieldOrder(schemaToLink) != 15558014070924746395 {
 		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
 	}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
@@ -261,7 +286,10 @@ func (t *tables) initObjectMutation() {
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[2].InitSparse(t.schema, "User", nil, (**model.User)(nil), nil)
+	t.objects[2].Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
+		{Name: "ticks", IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[int]()},
+	})
+	t.objects[3].InitSparse(t.schema, "User", nil, (**model.User)(nil), nil)
 	t.inputs[0].Init(t.schema, tableimpl.Input[*executionContext]{Name: "Patch", Zero: (*model.Patch)(nil), Sparse: true, Set: _Patch_set}, nil)
 }
 
@@ -290,6 +318,14 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex
 	}
 	return nil, tableimpl.NoField(fieldIndex)
 }
+
+func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+	switch fieldIndex {
+	case 0:
+		return ec.Resolvers.Subscription().Ticks(ctx, fieldArgs["count"].(int))
+	}
+	return nil, tableimpl.NoField(fieldIndex)
+}
 func _() {
 	var obj *model.User
 	var _ string = obj.ID
@@ -307,4 +343,8 @@ func _Patch_set(inputValue any, fieldIndex int, v any) error {
 		p.Name = graphql.OmittableOf(x)
 	}
 	return nil
+}
+
+func _Subscription(ctx context.Context, ec *executionContext, sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {
+	return ec.tables.objects[2].Subscribe(ctx, ec, sel)
 }

@@ -69,18 +69,55 @@ es := runtime.MustListQueryWithArg(sdl, "users", r.Users,
 
 The root element type is inferred. Register other objects before their field
 resolvers. Field currently takes one required built-in scalar and returns a
-non-null scalar. Invalid registrations can panic at startup. Subscriptions, list arguments,
-custom directives and complexity callbacks remain outside the experiment.
+non-null scalar. Invalid registrations can panic at startup.
+
+## Additional bindings
+
+Use these with MustNewExecutableSchema. The generated code in the test
+fixtures is used only as a reference for response and cost comparisons.
+
+| API | Supported behavior |
+| --- | --- |
+| Interface[I], Union[I] | Register a Go interface and use Object for each concrete model. Every possible type must have a distinct model and implement I. |
+| Scalar[T] | T implements graphql.Marshaler and *T implements graphql.Unmarshaler. Nullable references use *T. |
+| Directive | Bind a FIELD_DEFINITION directive. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
+| Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. |
+| Subscription | Use the same argument struct convention as Query. The resolver returns a receive-only channel and error. |
+
+See [abstract types and directives](abstract_test.go), [batch resolution](batch_test.go)
+and [subscription tests](subscription_test.go). A missing field directive
+implementation fails schema construction. The prototype does not support
+operation directives, event-specific subscription contexts, batch remapping
+through abstract lists, general list arguments or custom complexity functions.
+
+## Federation experiment
+
+MustNewFederatedSchema supports a Federation 1 subset. Define a Query type and
+register each entity with Entity, which also registers its object model.
+
+```go
+es := runtime.MustNewFederatedSchema(sdl,
+    runtime.Entity("Product", r.FindProductByID),
+    runtime.Query("count", r.Count),
+)
+```
+
+Each entity uses one required ID or String key. Lookups receive the decoded
+key as a string. The service exposes the application SDL when introspection
+is enabled. Entity lookups run concurrently, one goroutine per representation,
+and preserve result order. Compound keys, multiple keys, @requires, multi-entity
+resolvers and Federation 2 are outside this experiment.
+See [the federation fixture](internal/federation/schema.graphql) and
+[response comparisons](federation_test.go).
 
 ## Reproduce the comparison
 
-The generated baselines live in internal/table, internal/nested and internal/operations and are only imported by tests.
-Both modes use the same SDL, the same User model, resolver method, in-memory data
-and query. Each iteration includes operation creation, dispatch and response
+The tests use the generated baselines in internal/ and the batchglobal test server.
+Both modes use the same application SDL, models, in-memory data and requests. Each iteration includes operation creation, dispatch and response
 serialization. Schema construction is outside the timer.
 
 ```sh
-go test ./graphql/runtime -bench 'Benchmark(List|Nested|Operations)' -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
+go test ./graphql/runtime -bench 'Benchmark(List|Nested|Operations|Abstract|Batch|Subscription|Entities)' -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
 benchstat -col /mode /tmp/list.txt
 for mode in table runtime; do
   go test ./graphql/runtime -bench "BenchmarkList/1000/mode=$mode" -benchtime=5s \

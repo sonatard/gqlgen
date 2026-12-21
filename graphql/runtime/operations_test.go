@@ -57,6 +57,7 @@ func operationModes() map[string]*executor.Executor {
 	es := runtime.MustNewExecutableSchema(operations.SDL,
 		runtime.Object[model.User]("User"),
 		runtime.Input[model.Patch]("Patch"),
+		runtime.Subscription("ticks", func(ctx context.Context, a struct{ Count int }) (<-chan int, error) { return r.Ticks(ctx, a.Count) }),
 		runtime.Query("count", func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) }),
 		runtime.Query("users", func(ctx context.Context, a listArgs) ([]*model.User, error) { return r.Users(ctx, a.Prefix, a.Limit) }),
 		runtime.Query("user", func(ctx context.Context, a struct{ ID string }) (*model.User, error) { return r.User(ctx, a.ID) }),

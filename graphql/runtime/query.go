@@ -22,10 +22,11 @@ func (e *execution) OpCtx() *graphql.OperationContext { return e.OperationContex
 func (e *execution) AddDeferred(n int32)              { atomic.AddInt32(&e.Deferred, n) }
 
 type executable struct {
-	tables   *tableimpl.Schema[*execution]
-	state    graphql.ExecutableSchemaState[empty, empty, empty]
-	mutation tableimpl.Object[*execution]
-	query    tableimpl.Object[*execution]
+	subscription tableimpl.Object[*execution]
+	tables       *tableimpl.Schema[*execution]
+	state        graphql.ExecutableSchemaState[empty, empty, empty]
+	mutation     tableimpl.Object[*execution]
+	query        tableimpl.Object[*execution]
 }
 
 // MustListQuery binds a single argument-free query returning [T!]!.
@@ -107,6 +108,22 @@ func (e *executable) Complexity(context.Context, string, string, int, map[string
 func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 	op := graphql.GetOperationContext(ctx)
 	ec := &execution{graphql.NewExecutionContextState(op, &e.state, e.Schema(), nil)}
+	if op.Operation.Operation == ast.Subscription {
+		next := e.subscription.Subscribe(ctx, ec, op.Operation.SelectionSet)
+		if next == nil {
+			return func(context.Context) *graphql.Response { return nil }
+		}
+		var buf bytes.Buffer
+		return func(ctx context.Context) *graphql.Response {
+			m := next(ctx)
+			if m == nil {
+				return nil
+			}
+			buf.Reset()
+			m.MarshalGQL(&buf)
+			return &graphql.Response{Data: buf.Bytes()}
+		}
+	}
 	ec.BindDeferred(ctx)
 	first := true
 	return func(ctx context.Context) *graphql.Response {
