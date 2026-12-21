@@ -1,10 +1,8 @@
 # Zero-codegen experiment
 
-Build the same execution tables as table mode from SDL, Go models and typed
-resolver registrations at startup. Keep the experiment scoped to queries
-returning lists of objects with scalar fields. Compare response bytes and
-request costs with table mode, excluding schema construction. Check whether
-additional allocations grow with the list length.
+Build execution tables from SDL, Go models and typed resolver registrations at
+startup. The application needs no generated files. The root query returns a
+non-null list of non-null objects.
 
 ```go
 type User struct{ ID, Name string }
@@ -18,20 +16,34 @@ es := runtime.MustListQuery(
 )
 ```
 
-The constructor panics on invalid bindings. This prototype only covers one
-argument-free root field returning a non-null list of non-null objects with
-direct scalar fields. Custom directives and complexity callbacks are outside
-the experiment.
+For a query with one required argument, use MustListQueryWithArg. The
+argument can be a built-in scalar or a flat input struct. For example,
+given the [nested fixture](internal/nested/schema.graphql) and methods
+Users(context.Context, Filter) ([]*User, error) and
+Label(context.Context, *User, string) (string, error), register the models
+and field resolver once.
+
+```go
+es := runtime.MustListQueryWithArg(sdl, "users", r.Users,
+    runtime.Object[Profile]("Profile"),
+    runtime.Field("User", "label", r.Label),
+)
+```
+
+The root element type is inferred. Register other objects before their field
+resolvers. Field currently takes one required built-in scalar and returns a
+non-null scalar. Invalid registrations can panic at startup. Multiple root
+fields, custom directives and complexity callbacks remain outside the experiment.
 
 ## Reproduce the comparison
 
-The generated baseline lives in internal/table and is only imported by tests.
-Both modes use its SDL, the same User model, resolver method, in-memory data
+The generated baselines live in internal/table and internal/nested and are only imported by tests.
+Both modes use the same SDL, the same User model, resolver method, in-memory data
 and query. Each iteration includes operation creation, dispatch and response
 serialization. Schema construction is outside the timer.
 
 ```sh
-go test ./graphql/runtime -bench BenchmarkList -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
+go test ./graphql/runtime -bench 'Benchmark(List|Nested)' -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
 benchstat -col /mode /tmp/list.txt
 for mode in table runtime; do
   go test ./graphql/runtime -bench "BenchmarkList/1000/mode=$mode" -benchtime=5s \

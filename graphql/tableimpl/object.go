@@ -107,11 +107,8 @@ type Field[EC Context] struct {
 	// IsMethod is set for fields read by calling a method, besides the resolvers.
 	IsMethod   bool
 	IsResolver bool
-	// Case is what the Resolve of the object knows the field by, from 1. Generated code
-	// names it with a constant, so that a merge cannot tie a field to the case of another.
-	// It is 0 for the fields that Link reads from the struct of the object, and for those
-	// with a ResolveBatch.
-	Case int
+	// Resolve overrides the object resolver for an individually bound field.
+	Resolve Resolve[EC]
 	// Args unmarshal the field's arguments, every one that the schema declares, in the
 	// order the functions mode unmarshals them: the order the schema declares them, or
 	// for a field bound to a method, the order of its parameters. Link matches them with
@@ -402,8 +399,11 @@ func (s *Schema[EC]) linkObjectField(
 		}
 	}()
 	f := &o.fields[i]
-	if f.resolver == nil {
-		f.resolver = o.resolver
+	if f.Resolve != nil {
+		f.resolver, f.resolveIndex = f.Resolve, f.index
+		f.IsResolver = true
+	} else if f.resolver == nil {
+		f.resolver, f.resolveIndex = o.resolver, f.index
 	}
 	var fd *ast.FieldDefinition
 	if defFields != nil {
@@ -763,8 +763,8 @@ func (o *Object[EC]) resolve(
 			*ctx = rctx
 			return f.ResolveBatch(rctx, ec, obj, field)
 		}
-	case f.reader.read != nil:
-		next = f.reader.resolver(ctx, obj)
+	case o.readers != nil && f.Resolve == nil:
+		next = o.readers[f.index].resolver(ctx, obj)
 	default:
 		next = func(rctx context.Context) (any, error) {
 			*ctx = rctx // use context from middleware stack in children

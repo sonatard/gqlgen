@@ -1,0 +1,11 @@
+schema: schema.graphql
+exec:
+  mode: table
+  filename: generated.go
+  package: nested
+model:
+  filename: models_gen.go
+  package: nested
+autobind:
+  - github.com/99designs/gqlgen/graphql/runtime/internal/model
+skip_mod_tidy: true

@@ -65,21 +65,28 @@ func linkReader(t reflect.Type) func(reflect.Value) any {
 	}
 }
 
-// structSlots holds the positions of the exported fields of a struct by their names in lower
-// case, by which Link finds the fields of an object once, before serving requests. The
-// position is -1 for a name that several fields have.
-type structSlots struct {
-	typ    reflect.Type
-	byName map[string]int
-}
-
-func newStructSlots(t reflect.Type) *structSlots {
-	s := &structSlots{t, make(map[string]int, t.NumField())}
-	for i := range t.NumField() {
-		if sf := t.Field(i); sf.IsExported() {
-			name := strings.ToLower(sf.Name)
-			if _, ok := s.byName[name]; ok {
-				i = -1
+// linkStruct maps schema indices to struct positions once, before serving requests.
+func (o *Object[EC]) linkStruct(t reflect.Type) {
+	readers := make([]structReader, len(o.fields))
+	for i, f := range o.fields {
+		if f.ResolveBatch != nil || f.Resolve != nil {
+			continue
+		}
+		slot := -1
+		for j := range t.NumField() {
+			sf := t.Field(j)
+			if sf.IsExported() && strings.EqualFold(sf.Name, f.Name) {
+				if slot >= 0 {
+					panic(
+						fmt.Sprintf(
+							"tableimpl:ambiguous Go field for %s.%s in %s",
+							o.Name,
+							f.Name,
+							t,
+						),
+					)
+				}
+				slot = j
 			}
 			s.byName[name] = i
 		}

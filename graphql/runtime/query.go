@@ -28,10 +28,28 @@ type executable struct {
 }
 
 // MustListQuery binds a single argument-free query returning [T!]!.
-// T must be a struct with directly readable scalar fields.
-func MustListQuery[T any](sdl, name string, resolve func(context.Context) ([]*T, error)) graphql.ExecutableSchema {
+func MustListQuery[T any](sdl, name string, resolve func(context.Context) ([]*T, error), bindings ...Binding) graphql.ExecutableSchema {
+	if resolve == nil {
+		panic("runtime: missing resolver")
+	}
+	return build[T](sdl, name, nil, func(ctx context.Context, _ map[string]any) ([]*T, error) { return resolve(ctx) }, bindings)
+}
+
+// MustListQueryWithArg binds a list query with one required scalar or input object.
+func MustListQueryWithArg[T, A any](sdl, name string, resolve func(context.Context, A) ([]*T, error), bindings ...Binding) graphql.ExecutableSchema {
+	if resolve == nil {
+		panic("runtime: missing resolver")
+	}
+	var arg string
+	bind := func(e *executable, f *ast.FieldDefinition) {
+		arg = bindArgument[A](e, f)
+	}
+	return build[T](sdl, name, bind, func(ctx context.Context, args map[string]any) ([]*T, error) { return resolve(ctx, args[arg].(A)) }, bindings)
+}
+
+func build[T any](sdl, name string, bind func(*executable, *ast.FieldDefinition), resolve func(context.Context, map[string]any) ([]*T, error), bindings []Binding) graphql.ExecutableSchema {
 	s := gqlparser.MustLoadSchema(&ast.Source{Input: sdl})
-	if s.Query == nil || s.Mutation != nil || s.Subscription != nil || resolve == nil {
+	if s.Query == nil || s.Mutation != nil || s.Subscription != nil {
 		panic("runtime: expected a query and a resolver")
 	}
 	f := s.Query.Fields.ForName(name)
@@ -41,25 +59,28 @@ func MustListQuery[T any](sdl, name string, resolve func(context.Context) ([]*T,
 	}
 
 	typ := f.Type
-	if len(f.Arguments) != 0 || !typ.NonNull || typ.Elem == nil || !typ.Elem.NonNull || typ.Elem.Elem != nil || s.Types[typ.Name()].Kind != ast.Object || len(s.Types[typ.Name()].Directives) != 0 || len(s.Query.Directives) != 0 {
-		panic("runtime: expected an argument-free [Object!]! field")
-	}
-	for _, field := range s.Types[typ.Name()].Fields {
-		if len(field.Directives) != 0 || len(field.Arguments) != 0 || field.Type.Elem != nil || s.Types[field.Type.Name()].Kind != ast.Scalar {
-			panic("runtime: expected a scalar field " + field.Name)
-		}
+	if !typ.NonNull || typ.Elem == nil || !typ.Elem.NonNull || typ.Elem.Elem != nil || s.Types[typ.Name()].Kind != ast.Object || len(s.Types[typ.Name()].Directives) != 0 || len(s.Query.Directives) != 0 {
+		panic("runtime: expected a [Object!]! field")
 	}
 	tables := tableimpl.NewSchema[*execution](s)
-	var obj tableimpl.Object[*execution]
-	obj.InitSparse(tables, typ.Name(), nil, (**T)(nil), nil)
-	elem := tableimpl.MarshalObjectPtr[*execution, *T](typ.Elem.String(), &obj)
-	out := tableimpl.ListOut(elem, tableimpl.ListOptions{ElemNonNull: true})
 	e := &executable{tables: tables}
 	e.state.SchemaData = s
+	if bind != nil {
+		bind(e, f)
+	} else if len(f.Arguments) != 0 {
+		panic("runtime: unexpected arguments")
+	}
+	b := builder{e: e, objects: map[string]any{typ.Name(): (**T)(nil)}, fields: make(map[string][]tableimpl.Field[*execution])}
+	for _, register := range bindings {
+		register(&b)
+	}
+	obj := b.linkObjects(typ.Name())
+	elem := tableimpl.MarshalObjectPtr[*execution, *T](typ.Elem.String(), obj)
+	out := tableimpl.ListOut(elem, tableimpl.ListOptions{ElemNonNull: true})
 	call := func(ctx context.Context, ec *execution, _ any, index int, args map[string]any) (any, error) {
 		switch index {
 		case 0:
-			return resolve(ctx)
+			return resolve(ctx, args)
 		case 1:
 			return ec.IntrospectType(args["name"].(string))
 		case 2:
