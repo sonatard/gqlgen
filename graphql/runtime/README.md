@@ -197,7 +197,7 @@ original models and resolver methods.
 The [shared test suite](../../codegen/testserver/tablemode/equivalence_test.go)
 compares Functions and Table. Selected fixtures also run with
 [runtime registrations](../../codegen/testserver/tablemode/runtime_test.go).
-They use the same SDL, resolver implementations, middleware recorder and
+They use shared SDL definitions, resolver implementations, middleware recorder and
 response checks. A runtime subtest compares the complete recording against
 Functions, including errors, paths, complexity and batch calls.
 
@@ -213,11 +213,16 @@ Functions, including errors, paths, complexity and batch calls.
 | Introspection directives and custom built-in scalar bindings | 5 | Pending |
 | Router federation requests | 9 | Pending |
 | Product connections and value-slice batching | 3 | Pending |
-| Main test server | 82 | Pending |
+| Main test server | 82 | 9 pass, 73 pending |
 
 This snapshot counts the 82 entries in TestTableModeMatchesFunctionsMode
-and 34 individual requests in TestOtherSchemas. The 12 runtime comparisons
-cover 7 of the 14 TestOtherSchemas fixtures. Pending rows have no runtime
+and 34 individual requests in TestOtherSchemas. Runtime covers 21 of 116 requests, including
+12 from 7 of the 14 TestOtherSchemas fixtures. The [main runtime fixture](../../codegen/testserver/tablemode/runtime_main_test.go)
+selects the supported query and subscription fields from the shared SDL.
+The Go model already represents the omittable input metadata. These nine
+requests exercise defaults, omission and null, scalars and enums, directives,
+subscription errors and root type names. Full schema introspection and
+plugin transformations remain untested in this fixture. Pending rows have no runtime
 comparison in these two suites. Separate runtime tests, randomized inputs
 and generator tests are outside this count.
 

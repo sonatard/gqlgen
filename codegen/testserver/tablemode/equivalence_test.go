@@ -67,9 +67,10 @@ import (
 )
 
 type request struct {
-	name      string
-	query     string
-	variables map[string]any
+	compareRuntime bool
+	name           string
+	query          string
+	variables      map[string]any
 	// operationName selects the operation of a document that has several.
 	operationName string
 	// contains lists strings the response must contain, so that two executors that
@@ -194,14 +195,16 @@ var requests = []request{
 		contains: []string{`shout must not be empty`},
 	},
 	{
-		name:     "omittable input fields",
-		query:    `{ a: echoOmittable(input: { value: null }) b: echoOmittable(input: { count: 3 }) c: echoOmittable(input: {}) }`,
-		contains: []string{`"nil,unset"`, `"unset,3"`, `"unset,unset"`},
+		name:           "omittable input fields",
+		compareRuntime: true,
+		query:          `{ a: echoOmittable(input: { value: null }) b: echoOmittable(input: { count: 3 }) c: echoOmittable(input: {}) }`,
+		contains:       []string{`"nil,unset"`, `"unset,3"`, `"unset,unset"`},
 	},
 	{
-		name:     "argument directive returning nil",
-		query:    `{ echoNullified(value: "x") }`,
-		contains: []string{`"nil"`},
+		name:           "argument directive returning nil",
+		compareRuntime: true,
+		query:          `{ echoNullified(value: "x") }`,
+		contains:       []string{`"nil"`},
 	},
 	{
 		name:     "argument directive error",
@@ -220,14 +223,16 @@ var requests = []request{
 		contains: []string{`code must be a non-empty string`},
 	},
 	{
-		name:     "scalars and enums",
-		query:    `{ money(amount: "2.50") roles }`,
-		contains: []string{`"5.00"`, `"GUEST"`},
+		name:           "scalars and enums",
+		compareRuntime: true,
+		query:          `{ money(amount: "2.50") roles }`,
+		contains:       []string{`"5.00"`, `"GUEST"`},
 	},
 	{
-		name:     "argument defaults",
-		query:    `{ a: withDefaults b: withDefaults(a: 5, b: "y", c: [JEDI, NEWHOPE], d: { value: "w" }) c: withDefaults(a: null, c: null) }`,
-		contains: []string{`"1|x|[EMPIRE]|v|[1 2]"`},
+		name:           "argument defaults",
+		compareRuntime: true,
+		query:          `{ a: withDefaults b: withDefaults(a: 5, b: "y", c: [JEDI, NEWHOPE], d: { value: "w" }) c: withDefaults(a: null, c: null) }`,
+		contains:       []string{`"1|x|[EMPIRE]|v|[1 2]"`},
 	},
 	{
 		name:  "null propagation",
@@ -343,9 +348,10 @@ var requests = []request{
 		contains: []string{`"TICK 2"`, `logSubscription`},
 	},
 	{
-		name:     "subscription that fails",
-		query:    `subscription { failingStream }`,
-		contains: []string{`stream fails`},
+		name:           "subscription that fails",
+		compareRuntime: true,
+		query:          `subscription { failingStream }`,
+		contains:       []string{`stream fails`},
 	},
 	{
 		name:     "subscription field directive error",
@@ -389,9 +395,10 @@ var requests = []request{
 		contains: []string{`droid has no function`},
 	},
 	{
-		name:     "argument directive that changes the raw arguments",
-		query:    `{ trimmed(text: "  hi  ") }`,
-		contains: []string{`directive trimArg`},
+		name:           "argument directive that changes the raw arguments",
+		compareRuntime: true,
+		query:          `{ trimmed(text: "  hi  ") }`,
+		contains:       []string{`directive trimArg`},
 	},
 	{
 		name:     "null for a directive argument with a default",
@@ -507,9 +514,10 @@ var requests = []request{
 		contains: []string{`"fragiles":null`, `"path":["fragiles",1]`},
 	},
 	{
-		name:     "resolver error like that of a directive without an implementation, inside a directive",
-		query:    `{ stubbed }`,
-		contains: []string{`stub:`},
+		name:           "resolver error like that of a directive without an implementation, inside a directive",
+		compareRuntime: true,
+		query:          `{ stubbed }`,
+		contains:       []string{`stub:`},
 	},
 	{
 		name:     "field that a plugin made non-null",
@@ -522,9 +530,10 @@ var requests = []request{
 		contains: []string{`unknown field`},
 	},
 	{
-		name:     "subscription whose resolver panics",
-		query:    `subscription { panickingStream }`,
-		contains: []string{`errors`},
+		name:           "subscription whose resolver panics",
+		compareRuntime: true,
+		query:          `subscription { panickingStream }`,
+		contains:       []string{`errors`},
 	},
 	{
 		name:     "directives that a plugin put on a field and an argument",
@@ -532,9 +541,10 @@ var requests = []request{
 		contains: []string{`role ADMIN required`, `directive trimArg`},
 	},
 	{
-		name:     "typename on the root",
-		query:    `{ __typename }`,
-		contains: []string{`"Query"`},
+		name:           "typename on the root",
+		compareRuntime: true,
+		query:          `{ __typename }`,
+		contains:       []string{`"Query"`},
 	},
 	{
 		name: "batch resolvers",
@@ -578,11 +588,15 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 	functionsSchema := functions.NewSchema()
 	tableSchema := table.NewSchema()
 
+	runtimeSchema := mainRuntime()
 	for _, req := range requests {
 		t.Run(req.name, func(t *testing.T) {
 			want := runOrPanic(t, functionsSchema, req)
 			got := runOrPanic(t, tableSchema, req)
 			require.Equal(t, want, got)
+			if req.compareRuntime {
+				t.Run("runtime", func(t *testing.T) { require.Equal(t, want, runOrPanic(t, runtimeSchema, req)) })
+			}
 			for _, s := range req.contains {
 				require.Contains(t, want, s)
 			}
