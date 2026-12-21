@@ -1,0 +1,119 @@
+package runtime
+
+import (
+	"context"
+	"reflect"
+
+	"github.com/vektah/gqlparser/v2/ast"
+
+	"github.com/99designs/gqlgen/graphql/tableimpl"
+)
+
+type builder struct {
+	e       *executable
+	objects map[string]any
+	fields  map[string][]tableimpl.Field[*execution]
+}
+
+// Binding registers a model or a typed field resolver during schema construction.
+type Binding func(*builder)
+
+// Object binds a nested GraphQL object to a Go struct accessed through *T.
+func Object[T any](name string) Binding {
+	return func(b *builder) {
+		if b.objects[name] != nil {
+			panic("runtime: duplicate object " + name)
+		}
+		b.objects[name] = (**T)(nil)
+	}
+}
+
+var scalarTypes = map[string]reflect.Type{"String": reflect.TypeFor[string](), "ID": reflect.TypeFor[string](), "Int": reflect.TypeFor[int](), "Boolean": reflect.TypeFor[bool](), "Float": reflect.TypeFor[float64]()}
+
+// Field binds a field with one required scalar argument to a typed resolver.
+func Field[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R, error)) Binding {
+	return func(b *builder) {
+		def := b.e.Schema().Types[parent]
+		if def == nil || fn == nil {
+			panic("runtime: invalid resolver " + parent + "." + name)
+		}
+		f := def.Fields.ForName(name)
+		if f == nil || len(f.Arguments) != 1 || b.e.Schema().Types[f.Arguments[0].Type.Name()].Kind != ast.Scalar {
+			panic("runtime: expected one scalar argument for " + parent + "." + name)
+		}
+		if !f.Type.NonNull || f.Type.Elem != nil || scalarTypes[f.Type.Name()] != reflect.TypeFor[R]() {
+			panic("runtime: expected a matching non-null scalar result for " + parent + "." + name)
+		}
+		arg := bindArgument[A](b.e, f)
+		if _, ok := b.objects[parent].(**P); !ok {
+			panic("runtime: register matching parent before field " + parent + "." + name)
+		}
+		for _, prev := range b.fields[parent] {
+			if prev.Name == name {
+				panic("runtime: duplicate field " + name)
+			}
+		}
+		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
+			Name: name, IsResolver: true,
+			Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
+				return fn(ctx, obj.(*P), args[arg].(A))
+			},
+		})
+	}
+}
+
+func bindArgument[A any](e *executable, f *ast.FieldDefinition) string {
+	if len(f.Arguments) != 1 {
+		panic("runtime: expected one argument for " + f.Name)
+	}
+	arg := f.Arguments[0]
+	t := arg.Type
+	if !t.NonNull || t.Elem != nil || len(arg.Directives) != 0 {
+		panic("runtime: expected a required argument for " + f.Name)
+	}
+	def := e.Schema().Types[t.Name()]
+	if def.Kind == ast.InputObject && reflect.TypeFor[A]().Kind() == reflect.Struct {
+		var input tableimpl.Input[*execution]
+		input.InitSparse(e.tables, def.Name, (*A)(nil), nil)
+	} else {
+		if scalarTypes[def.Name] != reflect.TypeFor[A]() {
+			panic("runtime: incompatible argument " + arg.Name)
+		}
+	}
+	return arg.Name
+}
+
+func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
+	var result *tableimpl.Object[*execution]
+	for name, zero := range b.objects {
+		def := b.e.Schema().Types[name]
+		if def == nil || def.Kind != ast.Object || len(def.Directives) != 0 || reflect.TypeOf(zero).Elem().Elem().Kind() != reflect.Struct {
+			panic("runtime: invalid object " + name)
+		}
+		overrides := b.fields[name]
+		for _, f := range def.Fields {
+			if len(f.Directives) != 0 {
+				panic("runtime: unsupported directive on " + f.Name)
+			}
+			if len(f.Arguments) == 0 {
+				continue
+			}
+			found := false
+			for _, ov := range overrides {
+				if ov.Name == f.Name {
+					found = true
+					break
+				}
+			}
+			if !found {
+				panic("runtime: missing resolver " + name + "." + f.Name)
+			}
+		}
+		var obj tableimpl.Object[*execution]
+		obj.InitSparse(b.e.tables, name, nil, zero, overrides)
+		if name == root {
+			result = &obj
+		}
+	}
+	return result
+}

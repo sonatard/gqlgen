@@ -57,7 +57,7 @@ func linkReader(t reflect.Type) func(reflect.Value) any {
 func (o *Object[EC]) linkStruct(t reflect.Type) {
 	readers := make([]structReader, len(o.fields))
 	for i, f := range o.fields {
-		if f.ResolveBatch != nil {
+		if f.ResolveBatch != nil || f.Resolve != nil {
 			continue
 		}
 		slot := -1
