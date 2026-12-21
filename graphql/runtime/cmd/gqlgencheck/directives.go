@@ -39,7 +39,7 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 			continue
 		}
 		sig := pass.TypesInfo.TypeOf(reg.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
-		checkArgs(pass, fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type())
+		checkArgs(pass, fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type(), complete)
 	}
 	if !complete {
 		return

@@ -1,4 +1,4 @@
-// Command gqlgencheck checks direct runtime schema registrations with go vet.
+// Command gqlgencheck checks direct runtime schema registrations with go vet or an explicit SDL file.
 package main
 
 import (
@@ -6,6 +6,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"os"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2"
@@ -21,7 +22,12 @@ var analyzer = &analysis.Analyzer{
 	Run:  run,
 }
 
-func main() { unitchecker.Main(analyzer) }
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "check" {
+		os.Exit(checkCommand(os.Args[2:], os.Stderr))
+	}
+	unitchecker.Main(analyzer)
+}
 
 const runtimePath = "github.com/99designs/gqlgen/graphql/runtime"
 
@@ -53,26 +59,40 @@ func run(pass *analysis.Pass) (any, error) {
 		return nil, nil
 	}
 	files := embeddings(pass)
-	for _, file := range pass.Files {
-		ast.Inspect(file, func(n ast.Node) bool {
-			c, ok := n.(*ast.CallExpr)
-			if !ok || len(c.Args) == 0 || callee(pass.TypesInfo, c) != "MustNewExecutableSchema" {
-				return true
-			}
-			source := schemaSource(pass, c.Args[0], files)
-			if source == nil {
-				return true
-			}
-			schema, err := gqlparser.LoadSchema(source)
-			if err != nil {
-				pass.Reportf(c.Args[0].Pos(), "invalid GraphQL schema: %s", err)
-				return true
-			}
-			check(pass, c, schema)
-			return true
-		})
-	}
+	visitSchemas(pass, "", func(c *ast.CallExpr) {
+		source := schemaSource(pass, c.Args[0], files)
+		if source == nil {
+			return
+		}
+		schema, err := gqlparser.LoadSchema(source)
+		if err != nil {
+			pass.Reportf(c.Args[0].Pos(), "invalid GraphQL schema: %s", err)
+			return
+		}
+		check(pass, c, schema)
+	})
 	return nil, nil
+}
+
+// An empty function name includes package-level initializers.
+func visitSchemas(pass *analysis.Pass, name string, visit func(*ast.CallExpr)) {
+	for _, file := range pass.Files {
+		for _, decl := range file.Decls {
+			if name != "" {
+				fn, ok := decl.(*ast.FuncDecl)
+				if !ok || fn.Name.Name != name {
+					continue
+				}
+			}
+			ast.Inspect(decl, func(n ast.Node) bool {
+				c, ok := n.(*ast.CallExpr)
+				if ok && len(c.Args) > 0 && callee(pass.TypesInfo, c) == "MustNewExecutableSchema" {
+					visit(c)
+				}
+				return true
+			})
+		}
+	}
 }
 
 type registration struct {
@@ -80,7 +100,11 @@ type registration struct {
 	kind, name string
 }
 
-func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
+// check reports registration errors and returns whether all bindings were visible.
+func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
+	if s.Query == nil {
+		pass.Reportf(c.Pos(), "expected a query root")
+	}
 	info := pass.TypesInfo
 	models := map[string]types.Type{}
 	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
@@ -172,13 +196,13 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 		}
 		sig := info.TypeOf(b.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
 		f := root.Fields.ForName(b.name)
-		checkArgs(pass, b.call.Args[1], key, f.Arguments, s, models, sig.Params().At(1).Type())
+		checkArgs(pass, b.call.Args[1], key, f.Arguments, s, models, sig.Params().At(1).Type(), complete)
 		result := sig.Results().At(0).Type()
 		if b.kind == "Subscription" {
 			result = result.(*types.Chan).Elem()
 		}
 		def := s.Types[f.Type.Name()]
-		if complete && (def.Kind == gql.Interface || def.Kind == gql.Union) && models[def.Name] == nil {
+		if complete && !def.BuiltIn && models[def.Name] == nil {
 			pass.Reportf(b.call.Pos(), "%s returns unregistered %s %s", key, def.Kind, def.Name)
 		}
 		checkType(pass, b.call.Args[1].Pos(), key+" result", s, models, f.Type, result)
@@ -196,9 +220,10 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 			}
 		}
 	}
+	return complete
 }
 
-func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type) {
+func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type, complete bool) {
 	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
 		return
 	}
@@ -225,6 +250,10 @@ func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDe
 			continue
 		}
 		delete(fields, name)
+		if def := s.Types[arg.Type.Name()]; complete && !def.BuiltIn && models[def.Name] == nil {
+			pass.Reportf(at.Pos(), "%s.%s refers to unregistered GraphQL type %s", key, arg.Name, def.Name)
+			continue
+		}
 		checkType(pass, at.Pos(), key+"."+arg.Name, s, models, arg.Type, got)
 	}
 }

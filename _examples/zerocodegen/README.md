@@ -41,9 +41,22 @@ Omit `-schema` to use the SDL embedded in the binary. The main package owns
 models and typed registrations. After an SDL-only edit, Go can reuse the compiled
 catalog package when rebuilding the binary.
 
-Because the constructor receives SDL through a parameter, `gqlgencheck` cannot
-inspect it statically. Run `go test ./zerocodegen/...` to exercise the embedded
-schema and the file override through HTTP.
+## Check the schema before startup
+
+Build the checker from the repository root, then run it in this module:
+
+```sh
+go build -o /tmp/gqlgencheck ./graphql/runtime/cmd/gqlgencheck
+cd _examples
+/tmp/gqlgencheck check -schema zerocodegen/schema.graphql ./zerocodegen/internal/catalog
+go test ./zerocodegen/...
+```
+
+For the development copy, use `-schema "$work/dev.graphql"` instead.
+The checker reads that file on every run. It reports mismatches at the Go
+source location and exits with an error. The HTTP tests exercise both startup
+paths. The automatic vet analyzer alone cannot infer which SDL the main
+package passes to the catalog constructor.
 
 ## Migrate an existing list resolver
 
