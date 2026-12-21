@@ -1,0 +1,236 @@
+// Command gqlgencheck checks direct runtime schema registrations with go vet.
+package main
+
+import (
+	"go/ast"
+	"go/constant"
+	"go/types"
+	"strings"
+
+	"github.com/vektah/gqlparser/v2"
+	gql "github.com/vektah/gqlparser/v2/ast"
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/unitchecker"
+	"golang.org/x/tools/go/types/typeutil"
+)
+
+var analyzer = &analysis.Analyzer{
+	Name: "gqlgencheck",
+	Doc:  "check zero-codegen root resolver bindings against constant GraphQL schemas",
+	Run:  run,
+}
+
+func main() { unitchecker.Main(analyzer) }
+
+const runtimePath = "github.com/99designs/gqlgen/graphql/runtime"
+
+func callee(info *types.Info, c *ast.CallExpr) string {
+	f := typeutil.StaticCallee(info, c)
+	if f == nil || f.Pkg() == nil || f.Pkg().Path() != runtimePath {
+		return ""
+	}
+	return f.Name()
+}
+
+func literal(info *types.Info, e ast.Expr) (string, bool) {
+	v := info.Types[e].Value
+	if v == nil || v.Kind() != constant.String {
+		return "", false
+	}
+	return constant.StringVal(v), true
+}
+
+func run(pass *analysis.Pass) (any, error) {
+	for _, file := range pass.Files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			c, ok := n.(*ast.CallExpr)
+			if !ok || len(c.Args) == 0 || callee(pass.TypesInfo, c) != "MustNewExecutableSchema" {
+				return true
+			}
+			sdl, ok := literal(pass.TypesInfo, c.Args[0])
+			if !ok {
+				return true
+			}
+			schema, err := gqlparser.LoadSchema(&gql.Source{Input: sdl})
+			if err != nil {
+				pass.Reportf(c.Args[0].Pos(), "invalid GraphQL schema: %s", err)
+				return true
+			}
+			check(pass, c, schema)
+			return true
+		})
+	}
+	return nil, nil
+}
+
+type rootBinding struct {
+	call       *ast.CallExpr
+	kind, name string
+}
+
+func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
+	info := pass.TypesInfo
+	models := map[string]types.Type{}
+	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
+	var bindings []rootBinding
+	// A dynamic binding could provide any missing resolver.
+	complete := !c.Ellipsis.IsValid()
+	for _, arg := range c.Args[1:] {
+		call, ok := ast.Unparen(arg).(*ast.CallExpr)
+		if !ok || len(call.Args) == 0 {
+			complete = false
+			continue
+		}
+		kind := callee(info, call)
+		name, known := literal(info, call.Args[0])
+		if !known {
+			complete = false
+			continue
+		}
+		switch kind {
+		case "Query", "Mutation", "Subscription":
+			bindings = append(bindings, rootBinding{call, kind, name})
+		case "Object", "Interface", "Union", "Input", "Scalar":
+			if ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr); ok {
+				models[name] = info.TypeOf(ix.Index)
+			}
+		case "Directive", "Computed", "Field", "Batch":
+		default:
+			complete = false
+		}
+	}
+	seen := map[string]bool{}
+	for _, b := range bindings {
+		root := roots[b.kind]
+		if root == nil || strings.HasPrefix(b.name, "__") || root.Fields.ForName(b.name) == nil {
+			pass.Reportf(b.call.Pos(), "unknown %s field %q", b.kind, b.name)
+			continue
+		}
+		key := root.Name + "." + b.name
+		if seen[key] {
+			pass.Reportf(b.call.Pos(), "duplicate resolver for %s", key)
+			continue
+		}
+		seen[key] = true
+		if len(b.call.Args) != 2 {
+			continue
+		}
+		if info.Types[b.call.Args[1]].IsNil() {
+			pass.Reportf(b.call.Args[1].Pos(), "nil resolver for %s", key)
+			continue
+		}
+		sig := info.TypeOf(b.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
+		f := root.Fields.ForName(b.name)
+		checkArgs(pass, b.call.Args[1], key, f, s, models, sig.Params().At(1).Type())
+		result := sig.Results().At(0).Type()
+		if b.kind == "Subscription" {
+			result = result.(*types.Chan).Elem()
+		}
+		checkType(pass, b.call.Args[1], key+" result", s, models, f.Type, result)
+	}
+	if complete {
+		for _, root := range []*gql.Definition{s.Query, s.Mutation, s.Subscription} {
+			if root == nil {
+				continue
+			}
+			for _, f := range root.Fields {
+				key := root.Name + "." + f.Name
+				if !strings.HasPrefix(f.Name, "__") && !seen[key] {
+					pass.Reportf(c.Pos(), "missing resolver for %s", key)
+				}
+			}
+		}
+	}
+}
+
+func checkArgs(pass *analysis.Pass, at ast.Expr, key string, f *gql.FieldDefinition, s *gql.Schema, models map[string]types.Type, t types.Type) {
+	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
+		return
+	}
+	st, ok := t.Underlying().(*types.Struct)
+	if !ok || st.NumFields() != len(f.Arguments) {
+		pass.Reportf(at.Pos(), "%s expects an argument struct with %d fields", key, len(f.Arguments))
+		return
+	}
+	fields := map[string]types.Type{}
+	for i := range st.NumFields() {
+		field := st.Field(i)
+		name := strings.ToLower(field.Name())
+		if !field.Exported() || fields[name] != nil {
+			pass.Reportf(at.Pos(), "%s has an unexported or ambiguous argument field %s", key, field.Name())
+			return
+		}
+		fields[name] = field.Type()
+	}
+	for _, arg := range f.Arguments {
+		name := strings.ToLower(arg.Name)
+		got := fields[name]
+		if got == nil {
+			pass.Reportf(at.Pos(), "%s has no Go field for argument %s", key, arg.Name)
+			continue
+		}
+		delete(fields, name)
+		checkType(pass, at, key+"."+arg.Name, s, models, arg.Type, got)
+	}
+}
+
+func checkType(pass *analysis.Pass, at ast.Expr, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
+	if t.Elem != nil && t.Elem.Elem != nil {
+		pass.Reportf(at.Pos(), "%s uses unsupported nested list %s", key, t)
+		return
+	}
+	name := t.Name()
+	want := models[name]
+	switch name {
+	case "String", "ID":
+		want = types.Typ[types.String]
+	case "Int":
+		want = types.Typ[types.Int]
+	case "Boolean":
+		want = types.Typ[types.Bool]
+	case "Float":
+		want = types.Typ[types.Float64]
+	}
+	if want == nil {
+		return
+	}
+	elem := t
+	if t.Elem != nil {
+		elem = t.Elem
+	}
+	switch s.Types[name].Kind {
+	case gql.Interface, gql.Union:
+	case gql.Object:
+		want = types.NewPointer(want)
+	default:
+		if !elem.NonNull || (t.Elem != nil && s.Types[name].Kind == gql.InputObject) {
+			want = types.NewPointer(want)
+		}
+	}
+	if t.Elem != nil {
+		want = types.NewSlice(want)
+	}
+	if !generic(got) && !generic(want) && !types.Identical(got, want) {
+		q := types.RelativeTo(pass.Pkg)
+		pass.Reportf(at.Pos(), "%s (%s) expects %s, got %s", key, t, types.TypeString(want, q), types.TypeString(got, q))
+	}
+}
+
+// A generic helper can be instantiated with a matching concrete type.
+func generic(t types.Type) bool {
+	switch x := types.Unalias(t).(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Pointer:
+		return generic(x.Elem())
+	case *types.Slice:
+		return generic(x.Elem())
+	case *types.Named:
+		for i := range x.TypeArgs().Len() {
+			if generic(x.TypeArgs().At(i)) {
+				return true
+			}
+		}
+	}
+	return false
+}
