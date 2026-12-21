@@ -140,7 +140,7 @@ fixtures is used only as a reference for response and cost comparisons.
 | Enum[T] | Same Go interfaces as Scalar. The implementation must validate enum values. |
 | Scalar[T] | T implements graphql.Marshaler and *T implements graphql.Unmarshaler. Nullable references use *T. |
 | Directive | Bind a directive on FIELD_DEFINITION, ARGUMENT_DEFINITION, INPUT_FIELD_DEFINITION or INPUT_OBJECT. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
-| Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. Derived interface and union lists group batch parents by concrete type and preserve original response indices. |
+| Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. Derived interface and union lists group batch parents by concrete type and preserve original response indices. When the selection cannot include a batch field, the runtime skips creating those groups. Named fragment spreads conservatively retain grouping. |
 | Resolver, ModelMethod | Bind fields with typed argument structs. ModelMethod uses Go parameter order and preserves method metadata. |
 | OptionalString | Bind a method returning (string, bool) to a nullable string. |
 | ValueObject[T] | Use T for non-null objects and []T for lists of non-null objects. |
