@@ -126,7 +126,9 @@ func BenchmarkAbstract(b *testing.B) {
 
 func TestAbstractRegistrationErrors(t *testing.T) {
 	require.PanicsWithValue(t, "runtime: missing field directive @guard", func() {
-		runtime.MustNewExecutableSchema("directive @guard on FIELD_DEFINITION type Query { n: Int! @guard }",
+		// Exercise startup validation for an SDL supplied dynamically.
+		sdl := "directive @guard on FIELD_DEFINITION type Query { n: Int! @guard }"
+		runtime.MustNewExecutableSchema(sdl,
 			runtime.Query("n", func(context.Context, struct{}) (int, error) { return 1, nil }))
 	})
 	require.PanicsWithValue(t, "runtime: Author must implement Node", func() {

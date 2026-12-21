@@ -1,0 +1,81 @@
+package main
+
+import (
+	"go/ast"
+	"go/types"
+	"slices"
+
+	gql "github.com/vektah/gqlparser/v2/ast"
+	"golang.org/x/tools/go/analysis"
+)
+
+func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete bool) {
+	seen := map[string]bool{}
+	for _, reg := range regs {
+		at := reg.call.Pos()
+		if seen[reg.name] {
+			pass.Reportf(at, "duplicate directive @%s", reg.name)
+			continue
+		}
+		seen[reg.name] = true
+		def := s.Directives[reg.name]
+		if def == nil {
+			pass.Reportf(at, "unknown directive @%s", reg.name)
+			continue
+		}
+		for _, location := range def.Locations {
+			switch location {
+			case gql.LocationFieldDefinition, gql.LocationArgumentDefinition, gql.LocationInputFieldDefinition, gql.LocationInputObject:
+			default:
+				pass.Reportf(at, "unsupported directive location %s for @%s", location, reg.name)
+			}
+		}
+		if len(reg.call.Args) != 2 {
+			continue
+		}
+		fn := reg.call.Args[1]
+		if pass.TypesInfo.Types[fn].IsNil() {
+			pass.Reportf(fn.Pos(), "nil directive @%s", reg.name)
+			continue
+		}
+		sig := pass.TypesInfo.TypeOf(reg.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
+		checkArgs(pass, fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type())
+	}
+	if !complete {
+		return
+	}
+	// Only applied directives need an implementation. Match the locations
+	// visited by the runtime and report each missing registration once.
+	missing := func(dirs gql.DirectiveList, where string) {
+		for _, d := range dirs {
+			if d.Name == "deprecated" || seen[d.Name] {
+				continue
+			}
+			seen[d.Name] = true
+			pass.Reportf(c.Pos(), "missing directive @%s used on %s", d.Name, where)
+		}
+	}
+	var names []string
+	for name, def := range s.Types {
+		if def.BuiltIn || def.Kind != gql.Object && def.Kind != gql.InputObject {
+			continue
+		}
+		if def == s.Query || def == s.Mutation || def == s.Subscription || models[name] != nil {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		def := s.Types[name]
+		if def.Kind == gql.InputObject {
+			missing(def.Directives, name)
+		}
+		for _, f := range def.Fields {
+			key := name + "." + f.Name
+			missing(f.Directives, key)
+			for _, arg := range f.Arguments {
+				missing(arg.Directives, key+"."+arg.Name)
+			}
+		}
+	}
+}

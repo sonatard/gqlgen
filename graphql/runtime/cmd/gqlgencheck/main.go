@@ -85,7 +85,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 	models := map[string]types.Type{}
 	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
 	var bindings []registration
-	var structs []registration
+	var registrations, directives, fields []registration
 	overrides := map[string]bool{}
 	// A dynamic binding could provide any missing resolver.
 	complete := !c.Ellipsis.IsValid()
@@ -106,10 +106,12 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 			bindings = append(bindings, registration{call, kind, name})
 		case "Object", "Interface", "Union", "Input", "Scalar":
 			if ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr); ok {
-				models[name] = info.TypeOf(ix.Index)
-				if kind == "Object" || kind == "Input" {
-					structs = append(structs, registration{call, kind, name})
+				if models[name] != nil {
+					pass.Reportf(call.Pos(), "duplicate type registration for %s", name)
+					continue
 				}
+				models[name] = info.TypeOf(ix.Index)
+				registrations = append(registrations, registration{call, kind, name})
 			}
 		case "Computed", "Field", "Batch":
 			if len(call.Args) < 2 {
@@ -121,15 +123,33 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 				complete = false
 				continue
 			}
-			overrides[name+"."+field] = true
+			key := name + "." + field
+			if overrides[key] {
+				pass.Reportf(call.Pos(), "duplicate resolver for %s", key)
+				continue
+			}
+			overrides[key] = true
+			fields = append(fields, registration{call, kind, key})
 		case "Directive":
+			directives = append(directives, registration{call, kind, name})
 		default:
 			complete = false
 		}
 	}
-	for _, reg := range structs {
-		checkModel(pass, s, models, reg, overrides, complete)
+	for _, reg := range registrations {
+		switch reg.kind {
+		case "Object", "Input":
+			checkModel(pass, s, models, reg, overrides, complete)
+		case "Interface", "Union":
+			checkAbstract(pass, s, models, reg, complete)
+		case "Scalar":
+			checkScalar(pass, s, reg, models[reg.name])
+		}
 	}
+	for _, field := range fields {
+		checkField(pass, s, models, field, complete)
+	}
+	checkDirectives(pass, s, c, models, directives, complete)
 	seen := map[string]bool{}
 	for _, b := range bindings {
 		root := roots[b.kind]
@@ -152,10 +172,14 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 		}
 		sig := info.TypeOf(b.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
 		f := root.Fields.ForName(b.name)
-		checkArgs(pass, b.call.Args[1], key, f, s, models, sig.Params().At(1).Type())
+		checkArgs(pass, b.call.Args[1], key, f.Arguments, s, models, sig.Params().At(1).Type())
 		result := sig.Results().At(0).Type()
 		if b.kind == "Subscription" {
 			result = result.(*types.Chan).Elem()
+		}
+		def := s.Types[f.Type.Name()]
+		if complete && (def.Kind == gql.Interface || def.Kind == gql.Union) && models[def.Name] == nil {
+			pass.Reportf(b.call.Pos(), "%s returns unregistered %s %s", key, def.Kind, def.Name)
 		}
 		checkType(pass, b.call.Args[1].Pos(), key+" result", s, models, f.Type, result)
 	}
@@ -174,13 +198,13 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 	}
 }
 
-func checkArgs(pass *analysis.Pass, at ast.Expr, key string, f *gql.FieldDefinition, s *gql.Schema, models map[string]types.Type, t types.Type) {
+func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type) {
 	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
 		return
 	}
 	st, ok := t.Underlying().(*types.Struct)
-	if !ok || st.NumFields() != len(f.Arguments) {
-		pass.Reportf(at.Pos(), "%s expects an argument struct with %d fields", key, len(f.Arguments))
+	if !ok || st.NumFields() != len(args) {
+		pass.Reportf(at.Pos(), "%s expects an argument struct with %d fields", key, len(args))
 		return
 	}
 	fields := map[string]types.Type{}
@@ -193,7 +217,7 @@ func checkArgs(pass *analysis.Pass, at ast.Expr, key string, f *gql.FieldDefinit
 		}
 		fields[name] = field.Type()
 	}
-	for _, arg := range f.Arguments {
+	for _, arg := range args {
 		name := strings.ToLower(arg.Name)
 		got := fields[name]
 		if got == nil {

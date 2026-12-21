@@ -56,8 +56,16 @@ Pass constant SDL or a package-local string declared with a single literal
 `//go:embed` file path directly to MustNewExecutableSchema. The checker
 validates root names, argument structs, results, and exported fields of
 Object and Input registrations. It checks pointers, list elements and
-nullable scalar inputs wrapped in graphql.Omittable. Explicit Field,
-Computed and Batch resolvers replace direct object field reads.
+nullable scalar inputs wrapped in graphql.Omittable.
+
+- Interface and Union require registered models that implement the Go
+  interface. Each member must have a distinct concrete Go type.
+- Field, Computed and Batch check the parent and result types. Batch uses
+  the result per parent. Field also checks its scalar argument.
+- Directive checks registration, supported SDL locations and argument
+  types. Only applied directives require a binding.
+- Scalar checks that the pointer type implements UnmarshalGQL. The generic
+  constraint checks MarshalGQL at compile time.
 
 Dynamic bindings suppress checks that depend on a complete registration
 list. Embedded variables that are reassigned or addressed, glob patterns,
