@@ -35,8 +35,8 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		bind(&b)
 	}
 	b.validateAbstractTypes()
-	for _, bind := range b.inputBindings {
-		bind(&b)
+	for _, def := range b.inputDefs {
+		b.bindInput(def, b.inputs[def.Name])
 	}
 	for _, link := range b.pending {
 		link(&b)
@@ -220,8 +220,6 @@ func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	return typ
 }
 
-// The addressable struct used by reflect.Set escapes. Copy its value before
-// invoking the resolver and clear the scratch space so it retains no request data.
 func argumentResolver[A, R any](slots []string, fn func(context.Context, A) (R, error)) tableimpl.Resolve[*execution] {
 	var zero A
 	if len(slots) == 0 {
@@ -229,18 +227,34 @@ func argumentResolver[A, R any](slots []string, fn func(context.Context, A) (R, 
 			return fn(ctx, zero)
 		}
 	}
-	pool := sync.Pool{New: func() any { return new(A) }}
+	decoder := newArgumentDecoder(reflect.TypeFor[A](), slots)
 	return func(ctx context.Context, _ *execution, _ any, _ int, args map[string]any) (any, error) {
-		tmp := pool.Get().(*A)
-		v := reflect.ValueOf(tmp).Elem()
-		for i, key := range slots {
-			if x := args[key]; x != nil {
-				v.Field(i).Set(reflect.ValueOf(x))
-			}
-		}
+		tmp := decoder.decode(args).(*A)
 		a := *tmp
 		*tmp = zero
-		pool.Put(tmp)
+		decoder.pool.Put(tmp)
 		return fn(ctx, a)
 	}
+}
+
+// Share reflection and pool setup across all resolver signatures. The caller
+// copies the decoded struct and clears it before returning it to the pool.
+type argumentDecoder struct {
+	slots []string
+	pool  sync.Pool
+}
+
+func newArgumentDecoder(t reflect.Type, slots []string) *argumentDecoder {
+	return &argumentDecoder{slots: slots, pool: sync.Pool{New: func() any { return reflect.New(t).Interface() }}}
+}
+
+func (d *argumentDecoder) decode(args map[string]any) any {
+	tmp := d.pool.Get()
+	v := reflect.ValueOf(tmp).Elem()
+	for i, key := range d.slots {
+		if x := args[key]; x != nil {
+			v.Field(i).Set(reflect.ValueOf(x))
+		}
+	}
+	return tmp
 }

@@ -168,6 +168,15 @@ original models and resolver methods.
 
 ## Reproduce the comparison
 
+To isolate root argument conversion, compare direct type assertions with the
+runtime adapter using the same parsed ID and optional input object. Both
+paths call the same typed resolver. This excludes parsing, input coercion,
+execution middleware and serialization.
+
+```sh
+go test ./graphql/runtime -run '^$' -bench '^BenchmarkArgumentResolver$' -benchmem -count=10
+```
+
 The tests use the generated baselines in internal/ and the batchglobal test server.
 Both modes use the same models, in-memory data and requests. Each iteration includes operation creation, dispatch and response
 serialization. Schema construction is outside the timer.

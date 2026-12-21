@@ -25,7 +25,7 @@ func inputBinding(name string, t reflect.Type) Binding {
 			panic("runtime: duplicate input " + name)
 		}
 		b.inputs[name] = t
-		b.inputBindings = append(b.inputBindings, func(b *builder) { b.bindInput(def, t) })
+		b.inputDefs = append(b.inputDefs, def)
 	}
 }
 
@@ -33,22 +33,18 @@ func inputBinding(name string, t reflect.Type) Binding {
 func (b *builder) bindInput(def *ast.Definition, t reflect.Type) {
 	b.checkInputDirectives(def.Directives)
 	name := def.Name
-	setters := make([]func(reflect.Value, any), len(def.Fields))
-	custom := false
+	var setters []func(reflect.Value, any)
 	for i, f := range def.Fields {
 		slot := fieldIndex(t, f.Name)
 		b.checkInputDirectives(f.Directives)
 		want := b.goType(f.Type, true)
 		got := t.Field(slot).Type
 		if got == want {
-			setters[i] = func(dst reflect.Value, x any) {
-				if x != nil {
-					dst.Field(slot).Set(reflect.ValueOf(x))
-				}
-			}
 			continue
 		}
-		custom = true
+		if setters == nil {
+			setters = make([]func(reflect.Value, any), len(def.Fields))
+		}
 		if !f.Type.NonNull && f.Type.Elem == nil {
 			switch f.Type.Name() {
 			case "String", "ID":
@@ -66,7 +62,19 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type) {
 		}
 	}
 	spec := tableimpl.Input[*execution]{Name: name, Type: t, Sparse: true}
-	if custom {
+	if setters != nil {
+		// Only mixed inputs need explicit setters for their regular fields.
+		for i, f := range def.Fields {
+			if setters[i] != nil {
+				continue
+			}
+			slot := fieldIndex(t, f.Name)
+			setters[i] = func(dst reflect.Value, x any) {
+				if x != nil {
+					dst.Field(slot).Set(reflect.ValueOf(x))
+				}
+			}
+		}
 		spec.Set = func(dst any, i int, x any) error { setters[i](reflect.ValueOf(dst).Elem(), x); return nil }
 	}
 	var in tableimpl.Input[*execution]
