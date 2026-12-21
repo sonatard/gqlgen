@@ -62,8 +62,12 @@ nullable scalar inputs wrapped in graphql.Omittable.
   interface. Each member must have a distinct concrete Go type.
 - Field, Computed and Batch check the parent and result types. Batch uses
   the result per parent. Field and Method also check their scalar argument.
+- Resolver and ModelMethod check the argument struct against the field.
+  BatchArg checks one shared argument and the result per parent.
+  OptionalString requires a nullable String field without arguments.
 - Directive checks registration, supported SDL locations and argument
-  types. Only applied directives require a binding.
+  types. ExecutableDirective accepts FIELD, QUERY, MUTATION and SUBSCRIPTION.
+  MissingDirective explicitly marks a declared directive as unconfigured.
 - Scalar checks that the pointer type implements UnmarshalGQL. The generic
   constraint checks MarshalGQL at compile time.
 

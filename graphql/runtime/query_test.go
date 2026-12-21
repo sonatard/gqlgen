@@ -83,3 +83,16 @@ func BenchmarkList(b *testing.B) {
 		}
 	}
 }
+
+func TestOptionalStringRejectsArguments(t *testing.T) {
+	type item struct{}
+	require.PanicsWithValue(t, "runtime: invalid optional method Item.label", func() {
+		// Exercise startup validation for SDL supplied at runtime.
+		sdl := "type Query { item: Item } type Item { label(lang: String): String }"
+		runtime.MustNewExecutableSchema(sdl,
+			runtime.Object[item]("Item"),
+			runtime.Query("item", func(context.Context, struct{}) (*item, error) { return nil, nil }),
+			runtime.OptionalString("Item", "label", func(*item) (string, bool) { return "", false }),
+		)
+	})
+}

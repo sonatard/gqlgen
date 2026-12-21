@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"reflect"
+	"slices"
 	"sync"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -31,14 +32,11 @@ func bindDirective[A any](name string, fn func(context.Context, any, graphql.Res
 			panic("runtime: invalid directive @" + name)
 		}
 		if executable {
-			for _, loc := range def.Locations {
-				switch loc {
-				case ast.LocationField:
-					b.e.tables.FieldDirectives = true
-				case ast.LocationQuery, ast.LocationMutation, ast.LocationSubscription:
-				default:
-					panic("runtime: unsupported executable directive @" + name)
-				}
+			if directives.UnsupportedExecutable(def) != "" {
+				panic("runtime: unsupported executable directive @" + name)
+			}
+			if slices.Contains(def.Locations, ast.LocationField) {
+				b.e.tables.FieldDirectives = true
 			}
 		} else if location := directives.Unsupported(def); location != "" {
 			panic("runtime: unsupported directive location " + string(location) + " for @" + name)

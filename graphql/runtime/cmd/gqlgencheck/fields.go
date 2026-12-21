@@ -30,19 +30,20 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		}
 		return
 	}
-	fn := reg.call.Args[2]
+	index := len(reg.call.Args) - 1
+	fn := reg.call.Args[index]
 	if pass.TypesInfo.Types[fn].IsNil() {
 		pass.Reportf(fn.Pos(), "nil resolver for %s", reg.name)
 		return
 	}
-	sig := pass.TypesInfo.TypeOf(reg.call.Fun).(*types.Signature).Params().At(2).Type().(*types.Signature)
+	sig := pass.TypesInfo.TypeOf(reg.call.Fun).(*types.Signature).Params().At(index).Type().(*types.Signature)
 	parentIndex := 1
-	if reg.kind == "Method" || reg.kind == "ComputedMethod" {
+	if reg.kind == "Method" || reg.kind == "ComputedMethod" || reg.kind == "OptionalString" {
 		parentIndex = 0
 	}
 	receiver := sig.Params().At(parentIndex).Type()
 	result := sig.Results().At(0).Type()
-	if reg.kind == "Batch" {
+	if reg.kind == "Batch" || reg.kind == "BatchArg" {
 		// Compare each parent's result with the GraphQL field, not the whole batch.
 		receiver = receiver.(*types.Slice).Elem()
 		result = result.(*types.Slice).Elem()
@@ -60,15 +61,32 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		checkType(pass, fn.Pos(), reg.name+" value", s, models, f.Type, sig.Params().At(2).Type())
 		return
 	}
-	if reg.kind == "Field" || reg.kind == "Method" {
+	switch reg.kind {
+	case "OptionalString":
+		if f.Type.String() != "String" || len(f.Arguments) != 0 {
+			pass.Reportf(at, "OptionalString %s requires a nullable String without arguments", reg.name)
+		}
+		return
+	case "Resolver", "ModelMethod":
+		checkArgs(pass, fn, reg.name, f.Arguments, s, models, sig.Params().At(2).Type(), complete, reg.kind == "ModelMethod")
+	case "BatchArg":
+		if len(f.Arguments) != 1 {
+			pass.Reportf(at, "BatchArg %s requires one argument", reg.name)
+			return
+		}
+		arg := f.Arguments[0]
+		checkType(pass, fn.Pos(), reg.name+"."+arg.Name, s, models, arg.Type, sig.Params().At(2).Type())
+	case "Field", "Method":
 		if len(f.Arguments) != 1 || !requiredScalar(s, f.Arguments[0].Type) || !requiredScalar(s, f.Type) {
 			pass.Reportf(at, "%s %s requires one non-null built-in scalar argument and a non-null built-in scalar result", reg.kind, reg.name)
 			return
 		}
 		arg := f.Arguments[0]
 		checkType(pass, fn.Pos(), reg.name+"."+arg.Name, s, models, arg.Type, sig.Params().At(parentIndex+1).Type())
-	} else if len(f.Arguments) != 0 {
-		pass.Reportf(at, "%s resolver for %s cannot accept GraphQL arguments", reg.kind, reg.name)
+	default:
+		if len(f.Arguments) != 0 {
+			pass.Reportf(at, "%s resolver for %s cannot accept GraphQL arguments", reg.kind, reg.name)
+		}
 	}
 	checkType(pass, fn.Pos(), reg.name+" result", s, models, f.Type, result)
 }

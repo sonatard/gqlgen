@@ -25,7 +25,14 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 			pass.Reportf(at, "unknown directive @%s", reg.name)
 			continue
 		}
-		if location := directives.Unsupported(def); location != "" {
+		if reg.kind == "MissingDirective" {
+			continue
+		}
+		validate := directives.Unsupported
+		if reg.kind == "ExecutableDirective" {
+			validate = directives.UnsupportedExecutable
+		}
+		if location := validate(def); location != "" {
 			pass.Reportf(at, "unsupported directive location %s for @%s", location, reg.name)
 		}
 		if len(reg.call.Args) != 2 {
@@ -37,7 +44,7 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 			continue
 		}
 		sig := pass.TypesInfo.TypeOf(reg.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
-		checkArgs(pass, fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type(), complete)
+		checkArgs(pass, fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type(), complete, false)
 	}
 	if !complete {
 		return
