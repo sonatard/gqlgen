@@ -1,0 +1,20 @@
+directive @validate on INPUT_OBJECT
+directive @trim on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
+directive @max(size: Int!) on ARGUMENT_DEFINITION
+
+type Query {
+  values(items: [String], prefix: String! = "" @trim): [String]
+  total(numbers: [Int!]! @max(size: 1000)): Int!
+  labels(filters: [Filter!]!): [String!]!
+  echo(options: Options!): [String!]!
+}
+
+input Filter {
+  prefix: String! @trim
+  limit: Int! = 10
+}
+
+input Options @validate {
+  tags: [String!]!
+  filters: [Filter!]!
+}

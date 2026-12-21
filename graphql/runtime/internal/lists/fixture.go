@@ -1,0 +1,9 @@
+// Package lists supplies the generated baseline for runtime benchmarks.
+package lists
+
+import _ "embed"
+
+//go:generate go run -tags gqlgen_table ../../../../codegen/testserver/tablemode/gen -config gqlgen.yml
+
+//go:embed schema.graphql
+var SDL string

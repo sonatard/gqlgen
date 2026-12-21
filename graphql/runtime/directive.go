@@ -11,14 +11,21 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-// Directive binds a schema field directive. A has one exported field per
+// Directive binds a field, argument or input field directive. A has one exported field per
 // argument, or is struct{} when the directive has no arguments.
 func Directive[A any](name string, fn func(context.Context, any, graphql.Resolver, A) (any, error)) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Directives[name]
 		t := reflect.TypeFor[A]()
-		if b.directives == nil || def == nil || fn == nil || b.directives[name] || t.Kind() != reflect.Struct || t.NumField() != len(def.Arguments) || len(def.Locations) != 1 || def.Locations[0] != ast.LocationFieldDefinition {
-			panic("runtime: invalid field directive @" + name)
+		if b.directives == nil || def == nil || fn == nil || b.directives[name] || t.Kind() != reflect.Struct || t.NumField() != len(def.Arguments) {
+			panic("runtime: invalid directive @" + name)
+		}
+		for _, location := range def.Locations {
+			switch location {
+			case ast.LocationFieldDefinition, ast.LocationArgumentDefinition, ast.LocationInputFieldDefinition, ast.LocationInputObject:
+			default:
+				panic("runtime: unsupported directive location " + string(location) + " for @" + name)
+			}
 		}
 		b.directives[name] = true
 		b.pending = append(b.pending, func(b *builder) {
@@ -64,6 +71,14 @@ func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
 		}
 		if d.Name != "deprecated" && !b.directives[d.Name] {
 			panic("runtime: missing field directive @" + d.Name)
+		}
+	}
+}
+
+func (b *builder) checkInputDirectives(dirs ast.DirectiveList) {
+	for _, d := range dirs {
+		if d.Name != "deprecated" && !b.directives[d.Name] {
+			panic("runtime: missing input directive @" + d.Name)
 		}
 	}
 }
