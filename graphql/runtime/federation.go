@@ -20,11 +20,14 @@ type service struct{ SDL *string }
 
 const federationKey = `
 scalar _FieldSet
-directive @key(fields: _FieldSet!) on OBJECT
+directive @external on FIELD_DEFINITION
+directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
+directive @link(import: [String!], url: String!) repeatable on SCHEMA
+directive @key(fields: _FieldSet!, resolvable: Boolean = true) repeatable on OBJECT
 `
 
-// MustNewFederatedSchema adds Federation 1 service and entity queries for
-// objects with a single required ID or String key. The SDL must define Query.
+// MustNewFederatedSchema adds service and entity queries. The SDL must define
+// Query. Federation 2 schemas can import @key through @link.
 func MustNewFederatedSchema(sdl string, bindings ...Binding) graphql.ExecutableSchema {
 	source := &ast.Source{Input: sdl}
 	key := &ast.Source{Input: federationKey, BuiltIn: true}
@@ -35,6 +38,14 @@ func MustNewFederatedSchema(sdl string, bindings ...Binding) graphql.ExecutableS
 	var names []string
 	for name, def := range schema.Types {
 		if def.Directives.ForName("key") != nil {
+			for _, d := range def.Directives {
+				if d.Name != "key" {
+					panic("runtime: unsupported entity directive @" + d.Name)
+				}
+				if arg := d.Arguments.ForName("resolvable"); arg != nil && arg.Value.Raw != "true" {
+					panic("runtime: non-resolvable key on " + name)
+				}
+			}
 			names = append(names, name)
 		}
 	}
@@ -88,8 +99,7 @@ func Entity[T any](name string, lookup func(context.Context, string) (*T, error)
 		if field.Type.Name() == "String" {
 			decode = graphql.UnmarshalString
 		}
-		Object[T](name)(b)
-		b.entities[name] = func(ctx context.Context, rep map[string]any) (any, error) {
+		registerEntity[T](b, def, func(ctx context.Context, rep map[string]any) (any, error) {
 			if raw, ok := rep[key]; !ok || raw == nil {
 				reason := "all null value KeyFields"
 				if !ok {
@@ -106,7 +116,7 @@ func Entity[T any](name string, lookup func(context.Context, string) (*T, error)
 				return nil, fmt.Errorf("resolving Entity %q: %w", name, err)
 			}
 			return result, nil
-		}
+		})
 	}
 }
 

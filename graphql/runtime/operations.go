@@ -69,7 +69,7 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 		if strings.HasPrefix(f.Name, "__") {
 			continue
 		}
-		b.checkDirectives(f)
+		b.checkDirectives(def.Name, f)
 		if len(def.Directives) > 0 {
 			panic("runtime: unsupported directive on " + def.Name + "." + f.Name)
 		}

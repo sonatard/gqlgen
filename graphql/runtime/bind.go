@@ -105,7 +105,7 @@ func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
 					panic("runtime: incompatible field " + name + "." + f.Name)
 				}
 			}
-			b.checkDirectives(f)
+			b.checkDirectives(def.Name, f)
 			if len(f.Arguments) == 0 {
 				continue
 			}
