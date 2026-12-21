@@ -10,11 +10,15 @@ import (
 )
 
 type builder struct {
-	e       *executable
-	inputs  map[string]reflect.Type
-	roots   []func(*builder)
-	objects map[string]any
-	fields  map[string][]tableimpl.Field[*execution]
+	e          *executable
+	inputs     map[string]reflect.Type
+	abstract   map[string]reflect.Type
+	scalars    map[string]reflect.Type
+	directives map[string]bool
+	pending    []func(*builder)
+	batch      map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])
+	objects    map[string]any
+	fields     map[string][]tableimpl.Field[*execution]
 }
 
 // Binding registers a model or a typed field resolver during schema construction.
@@ -94,9 +98,13 @@ func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
 		}
 		overrides := b.fields[name]
 		for _, f := range def.Fields {
-			if len(f.Directives) != 0 {
-				panic("runtime: unsupported directive on " + f.Name)
+			if b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil {
+				sf := reflect.TypeOf(zero).Elem().Elem()
+				if sf.Field(fieldIndex(sf, f.Name)).Type != b.goType(f.Type, false) {
+					panic("runtime: incompatible field " + name + "." + f.Name)
+				}
 			}
+			b.checkDirectives(f)
 			if len(f.Arguments) == 0 {
 				continue
 			}
@@ -113,6 +121,9 @@ func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
 		}
 		var obj tableimpl.Object[*execution]
 		obj.InitSparse(b.e.tables, name, nil, zero, overrides)
+		if register := b.batch[name]; register != nil {
+			register(b.e.tables, &obj)
+		}
 		if name == root {
 			result = &obj
 		}

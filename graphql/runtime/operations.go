@@ -21,12 +21,30 @@ func MustNewExecutableSchema(sdl string, bindings ...Binding) graphql.Executable
 	}
 	e := &executable{tables: tableimpl.NewSchema[*execution](s)}
 	e.state.SchemaData = s
-	b := builder{e: e, inputs: map[string]reflect.Type{}, objects: map[string]any{}, fields: map[string][]tableimpl.Field[*execution]{}}
+	b := builder{
+		batch: make(map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])),
+		e:     e, inputs: map[string]reflect.Type{}, objects: map[string]any{},
+		fields: map[string][]tableimpl.Field[*execution]{}, abstract: map[string]reflect.Type{},
+		scalars: map[string]reflect.Type{}, directives: map[string]bool{},
+	}
 	for _, bind := range bindings {
 		bind(&b)
 	}
-	for _, link := range b.roots {
+	b.validateAbstractTypes()
+	for _, link := range b.pending {
 		link(&b)
+	}
+	if len(b.batch) > 0 {
+		for _, def := range s.Types {
+			if def.Kind != ast.Object {
+				continue
+			}
+			for _, f := range def.Fields {
+				if f.Type.Elem != nil && b.batch[f.Type.Name()] != nil && !f.Type.Elem.NonNull {
+					panic("runtime: nullable batch parent in " + def.Name + "." + f.Name)
+				}
+			}
+		}
 	}
 	b.linkObjects("")
 	b.linkRoot(s.Query, &e.query)
@@ -44,7 +62,8 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 		if strings.HasPrefix(f.Name, "__") {
 			continue
 		}
-		if len(f.Directives) > 0 || len(def.Directives) > 0 {
+		b.checkDirectives(f)
+		if len(def.Directives) > 0 {
 			panic("runtime: unsupported directive on " + def.Name + "." + f.Name)
 		}
 		found := false
@@ -87,7 +106,7 @@ func Mutation[A, R any](name string, fn func(context.Context, A) (R, error)) Bin
 
 func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error)) Binding {
 	return func(b *builder) {
-		b.roots = append(b.roots, func(b *builder) {
+		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Query
 			if op == ast.Mutation {
 				def = b.e.Schema().Mutation
@@ -141,12 +160,18 @@ func fieldIndex(t reflect.Type, name string) int {
 
 func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	if t.Elem != nil {
-		if input || t.Elem.Elem != nil || b.objects[t.Name()] == nil {
+		if input || t.Elem.Elem != nil || (b.objects[t.Name()] == nil && b.abstract[t.Name()] == nil) {
 			panic("runtime: unsupported list " + t.String())
 		}
 		return reflect.SliceOf(b.goType(t.Elem, false))
 	}
+	if !input && b.abstract[t.Name()] != nil {
+		return b.abstract[t.Name()]
+	}
 	typ := scalarTypes[t.Name()]
+	if typ == nil {
+		typ = b.scalars[t.Name()]
+	}
 	if input && typ == nil {
 		typ = b.inputs[t.Name()]
 	}
