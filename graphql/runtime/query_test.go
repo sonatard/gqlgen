@@ -1,0 +1,74 @@
+package runtime_test
+
+import (
+"context"
+"fmt"
+"testing"
+
+"github.com/stretchr/testify/require"
+
+"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchglobal/model"
+"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchglobal/table"
+"github.com/99designs/gqlgen/graphql"
+"github.com/99designs/gqlgen/graphql/executor"
+"github.com/99designs/gqlgen/graphql/runtime"
+)
+
+const schema = "type Query { users: [User!]! } type User { id: ID! name: String! }"
+
+type root struct {
+ table.Resolver
+ users []*model.User
+}
+func(r root) Query() table.QueryResolver{return r}
+func(r root) Users(context.Context)([]*model.User,error){return r.users,nil}
+
+func modes(users []*model.User) map[string]*executor.Executor {
+ r:=root{users:users}
+ return map[string]*executor.Executor{
+ "table":executor.New(table.NewExecutableSchema(table.Config{Resolvers:r})),
+ "runtime":executor.New(runtime.MustListQuery(schema,"users",r.Users)),
+ }
+}
+
+func request(t testing.TB,e *executor.Executor,q string)*graphql.Response{
+ ctx:=graphql.StartOperationTrace(context.Background())
+ op,errs:=e.CreateOperationContext(ctx,&graphql.RawParams{Query:q})
+ if len(errs)>0 {t.Fatal(errs)}
+ h,ctx:=e.DispatchOperation(ctx,op)
+ return h(ctx)
+}
+
+const query="{ users { id name } }"
+func TestList(t *testing.T){
+ for _,users:=range [][]*model.User{nil,{{ID:"1",Name:"Alice"}},{nil}}{
+ m:=modes(users)
+ for _,q:=range []string{query,"{ people: users { __typename name } }","{ __type(name: \"User\") { name } }"}{
+ want:=request(t,m["table"],q)
+ got:=request(t,m["runtime"],q)
+ require.Equal(t,want.Data,got.Data)
+ require.Equal(t,want.Errors.Error(),got.Errors.Error())
+ }
+ }
+}
+func TestInvalidBinding(t *testing.T){
+ require.Panics(t,func(){runtime.MustListQuery(schema,"missing",root{}.Users)})
+ require.Panics(t,func(){runtime.MustListQuery("type Query { users: User } type User { id: ID! }","users",root{}.Users)})
+}
+
+func BenchmarkList(b *testing.B){
+ for _,n:=range []int{1,100,1000}{
+ users:=make([]*model.User,n)
+ for i:=range users{users[i]=&model.User{ID:"1",Name:"Alice"}}
+ m:=modes(users)
+ for _,name:=range []string{"table","runtime"}{
+ b.Run(fmt.Sprintf("%d/%s",n,name),func(b *testing.B){
+ e:=m[name]
+ b.ReportAllocs()
+ for b.Loop(){
+ if resp:=request(b,e,query);len(resp.Errors)>0{b.Fatal(resp.Errors)}
+ }
+ })
+ }
+ }
+}
