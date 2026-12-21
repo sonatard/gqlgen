@@ -3,10 +3,14 @@ package tablemode_test
 import (
 	"context"
 	_ "embed"
+	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	amodel "github.com/99designs/gqlgen/codegen/testserver/tablemode/aliases/a/model"
 	bmodel "github.com/99designs/gqlgen/codegen/testserver/tablemode/aliases/b/model"
 	aliases "github.com/99designs/gqlgen/codegen/testserver/tablemode/aliases/functions"
+	batchfs "github.com/99designs/gqlgen/codegen/testserver/tablemode/batchfs/functions"
 	animal "github.com/99designs/gqlgen/codegen/testserver/tablemode/batchfs/model"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchglobal/model"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchresolvers"
@@ -105,4 +109,17 @@ func batchfsRuntime() graphql.ExecutableSchema {
 		}),
 		runtime.Batch("Dog", "batchProp", batchresolvers.FSDog{}.BatchProp),
 		runtime.Batch("Cat", "batchProp", batchresolvers.FSCat{}.BatchProp))
+}
+
+func TestRuntimeAbstractBatchFragments(t *testing.T) {
+	want, got := batchfs.NewSchema(), batchfsRuntime()
+	for _, query := range []string{
+		`{ animals { ... on Dog { result: batchProp } } }`,
+		`{ animals { ...DogFields } } fragment DogFields on Dog { result: batchProp }`,
+	} {
+		req := request{query: query}
+		expected := run(t, want, req)
+		require.Contains(t, expected, "batch Dog.batchProp [d1 d2 d3]")
+		require.Equal(t, expected, run(t, got, req))
+	}
 }

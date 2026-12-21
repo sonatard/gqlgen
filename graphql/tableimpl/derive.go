@@ -314,8 +314,13 @@ func (s *Schema[EC]) defaultGoType(typ *ast.Type) reflect.Type {
 // A derived interface or union list can contain both pointers and values.
 // Only collect parents for implementations that actually have batch fields.
 // ResolveBatch is present on the sparse overrides even before an object links.
-func (s *Schema[EC]) abstractBatches(def *ast.Definition) map[reflect.Type]string {
-	var names map[reflect.Type]string
+type abstractBatchPlan struct {
+	names  map[reflect.Type]string
+	fields map[string]bool
+}
+
+func (s *Schema[EC]) abstractBatches(def *ast.Definition) *abstractBatchPlan {
+	var plan *abstractBatchPlan
 	for _, impl := range s.schema.GetPossibleTypes(def) {
 		obj, t := s.objects[impl.Name], s.defaultTypes[impl.Name]
 		if obj == nil || t == nil || t.Kind() != reflect.Pointer {
@@ -323,16 +328,37 @@ func (s *Schema[EC]) abstractBatches(def *ast.Definition) map[reflect.Type]strin
 		}
 		for i := range obj.fields {
 			if obj.fields[i].ResolveBatch != nil {
-				if names == nil {
-					names = make(map[reflect.Type]string)
+				if plan == nil {
+					plan = &abstractBatchPlan{names: make(map[reflect.Type]string), fields: make(map[string]bool)}
 				}
-				names[t] = impl.Name
-				names[t.Elem()] = impl.Name
-				break
+				plan.names[t] = impl.Name
+				plan.names[t.Elem()] = impl.Name
+				plan.fields[obj.fields[i].Name] = true
 			}
 		}
 	}
-	return names
+	return plan
+}
+
+// Check only the current object level. Aliases preserve Field.Name. Named
+// fragments may contain batch fields, so keep the normal grouping path for
+// them without walking a potentially shared fragment graph.
+func (p *abstractBatchPlan) needed(sel ast.SelectionSet) bool {
+	for _, selection := range sel {
+		switch f := selection.(type) {
+		case *ast.Field:
+			if p.fields[f.Name] {
+				return true
+			}
+		case *ast.InlineFragment:
+			if p.needed(f.SelectionSet) {
+				return true
+			}
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 func withAbstractBatchParents(ctx context.Context, list reflect.Value, names map[reflect.Type]string) context.Context {
@@ -374,8 +400,10 @@ func withAbstractBatchParents(ctx context.Context, list reflect.Value, names map
 func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 	elem := s.derivedOut(typ.Elem, t.Elem())
 	def := s.definition(typ.Elem.Name())
-	var batches map[reflect.Type]string
-	if typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Interface && (def.Kind == ast.Interface || def.Kind == ast.Union) && s.interfaces[def.Name] == nil {
+	var batches *abstractBatchPlan
+	abstract := typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Interface &&
+		(def.Kind == ast.Interface || def.Kind == ast.Union) && s.interfaces[def.Name] == nil
+	if abstract {
 		batches = s.abstractBatches(def)
 	}
 	o := ListOptions{
@@ -397,8 +425,8 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 			if o.Nullable && rv.IsNil() {
 				return graphql.Null
 			}
-			if batches != nil {
-				ctx = withAbstractBatchParents(ctx, rv, batches)
+			if batches != nil && batches.needed(sel) {
+				ctx = withAbstractBatchParents(ctx, rv, batches.names)
 			}
 			var ret graphql.Array
 			if o.Leaf {
@@ -408,6 +436,11 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 					})
 			} else {
 				marshal := func(ctx context.Context, i int) graphql.Marshaler {
+					// Abstract dispatch adds frames before the concrete object runs.
+					// Grow new element goroutines early, as for concurrent root fields.
+					if abstract && rv.Len() > 1 {
+						growStack(0)
+					}
 					e := rv.Index(i)
 					fc := graphql.GetFieldContext(ctx)
 					fc.Result = e.Addr().Interface()

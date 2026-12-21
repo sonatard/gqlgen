@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 
 	"github.com/99designs/gqlgen/graphql"
 )
@@ -510,4 +511,26 @@ type Query { node: Node }
 		`"custom"`,
 		render(q2.lookupField("node").Out.marshal(ctx, ec, sel, &nodePtr{ID: "p1"})),
 	)
+}
+
+func TestAbstractBatchSelections(t *testing.T) {
+	plan := abstractBatchPlan{fields: map[string]bool{"batchProp": true}}
+	for _, tc := range []struct {
+		selection string
+		needed    bool
+	}{
+		{"id", false},
+		{"batchProp: id", false},
+		{"child { batchProp }", false},
+		{"... on Dog { id }", false},
+		{"... on Animal { ... on Dog { alias: batchProp } }", true},
+		{"... on Cat { batchProp @skip(if: true) }", true},
+		{"...DogFields", true},
+	} {
+		t.Run(tc.selection, func(t *testing.T) {
+			doc, err := parser.ParseQuery(&ast.Source{Input: "{" + tc.selection + "}"})
+			require.NoError(t, err)
+			require.Equal(t, tc.needed, plan.needed(doc.Operations[0].SelectionSet))
+		})
+	}
 }
