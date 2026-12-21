@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -10,19 +11,28 @@ import (
 
 // Load the real runtime API so changes to generic signatures also exercise
 // the analyzer. The fixture is type-checked without executing its bad calls.
-func TestAnalyzer(t *testing.T) {
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax}, "./testdata/sample")
+func analyze(t *testing.T, fixture string) ([]string, []string) {
+	t.Helper()
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax}, "./testdata/"+fixture)
 	require.NoError(t, err)
 	require.Len(t, pkgs, 1)
 	p := pkgs[0]
 	require.Empty(t, p.Errors)
-	var messages []string
+	var messages, files []string
 	pass := &analysis.Pass{
 		Analyzer: analyzer, Fset: p.Fset, Files: p.Syntax, Pkg: p.Types, TypesInfo: p.TypesInfo,
-		Report: func(d analysis.Diagnostic) { messages = append(messages, d.Message) },
+		Report: func(d analysis.Diagnostic) {
+			messages = append(messages, d.Message)
+			files = append(files, filepath.Base(p.Fset.Position(d.Pos).Filename))
+		},
 	}
 	_, err = analyzer.Run(pass)
 	require.NoError(t, err)
+	return messages, files
+}
+
+func TestAnalyzer(t *testing.T) {
+	messages, _ := analyze(t, "sample")
 	require.Len(t, messages, 8)
 	require.Equal(t, []string{
 		"missing resolver for Root.user",
@@ -34,4 +44,18 @@ func TestAnalyzer(t *testing.T) {
 		"Query.count result (Int!) expects int, got string",
 	}, messages[:7])
 	require.Contains(t, messages[7], "invalid GraphQL schema")
+}
+
+func TestEmbeddedModels(t *testing.T) {
+	messages, files := analyze(t, "embedded")
+	require.Equal(t, []string{
+		"User.name (String!) expects string, got *string",
+		"User.email has no matching exported Go field (schemas/user schema.graphqls:5)",
+		"User.friends ([User!]!) expects []*User, got []User",
+		"Filter.limit (Int) expects *int, got int",
+		"Filter.tags ([String!]!) expects []string, got []*string",
+		"missing resolver for Query.user (schemas/user schema.graphqls:1)",
+		"User.id matches multiple exported Go fields",
+	}, messages)
+	require.Equal(t, []string{"models.go", "register.go", "models.go", "models.go", "models.go", "register.go", "register.go"}, files)
 }

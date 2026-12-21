@@ -1,0 +1,13 @@
+type Query { user(filter: Filter!): User }
+type User {
+  id: ID!
+  name: String!
+  email: String
+  friends: [User!]!
+  label: String!
+}
+input Filter {
+  limit: Int
+  active: Boolean
+  tags: [String!]!
+}

@@ -52,12 +52,18 @@ go build -o /tmp/gqlgencheck github.com/99designs/gqlgen/graphql/runtime/cmd/gql
 go vet -vettool=/tmp/gqlgencheck ./...
 ```
 
-The checker reads constant SDL passed directly to MustNewExecutableSchema.
-It checks root names, duplicates, argument structs, nullability, list element
-types and return types. It reports missing resolvers only when all bindings
-are visible. It skips dynamic schemas, including go:embed variables, and
-does not check object field mappings or Federation. Startup validation still
-applies. The analyzer adds no dependency to request handling.
+Pass constant SDL or a package-local string declared with a single literal
+`//go:embed` file path directly to MustNewExecutableSchema. The checker
+validates root names, argument structs, results, and exported fields of
+Object and Input registrations. It checks pointers, list elements and
+nullable scalar inputs wrapped in graphql.Omittable. Explicit Field,
+Computed and Batch resolvers replace direct object field reads.
+
+Dynamic bindings suppress checks that depend on a complete registration
+list. Embedded variables that are reassigned or addressed, glob patterns,
+imported SDL variables, dynamic schemas and Federation are outside the
+checker. Startup validation still applies. The analyzer adds no dependency
+to request handling.
 
 ## Single list query
 
