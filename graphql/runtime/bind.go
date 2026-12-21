@@ -47,6 +47,19 @@ var scalarTypes = map[string]reflect.Type{"String": reflect.TypeFor[string](), "
 
 // Field binds a field with one required scalar argument to a typed resolver.
 func Field[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R, error)) Binding {
+	return scalarField(parent, name, fn, false)
+}
+
+// Method binds a model method with one required scalar argument and result.
+// Middleware sees IsMethod set and IsResolver clear.
+func Method[P, A, R any](parent, name string, fn func(*P, A) R) Binding {
+	if fn == nil {
+		panic("runtime: invalid method " + parent + "." + name)
+	}
+	return scalarField(parent, name, func(_ context.Context, p *P, a A) (R, error) { return fn(p, a), nil }, true)
+}
+
+func scalarField[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R, error), method bool) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[parent]
 		if def == nil || fn == nil {
@@ -73,7 +86,7 @@ func Field[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R,
 			}
 		}
 		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
-			Name: name, IsResolver: true,
+			Name: name, IsResolver: !method, IsMethod: method,
 			Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
 				return fn(ctx, obj.(*P), args[arg].(A))
 			},

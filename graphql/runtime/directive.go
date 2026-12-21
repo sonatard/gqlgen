@@ -82,3 +82,9 @@ func (b *builder) checkInputDirectives(dirs ast.DirectiveList) {
 		}
 	}
 }
+
+// CallArgumentDirectivesWithNull runs argument directives even when an
+// argument is absent, matching gqlgen's call_argument_directives_with_null.
+func CallArgumentDirectivesWithNull() Binding {
+	return func(b *builder) { b.e.tables.ArgumentDirectivesWithNull = true }
+}

@@ -108,3 +108,11 @@ func stored() {
 	type wrongTicket struct{ State string }
 	rt.MustNewExecutableSchema(sdl, rt.Query("count", count), rt.Enum[invalidCode]("State"), rt.Object[wrongTicket]("Ticket"), rt.StoredField("Ticket", "state"))
 }
+
+func methods() {
+	const schema = "type Mutation { ping: Int } type Book { label(prefix: String!): String! }"
+	rt.MustNewExecutableSchema(schema, rt.CallArgumentDirectivesWithNull(),
+		rt.Mutation("ping", func(context.Context, struct{}) (*int, error) { return nil, nil }),
+		rt.Object[book]("Book"),
+		rt.Method("Book", "label", func(*book, int) string { return "" }))
+}

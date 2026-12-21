@@ -86,5 +86,6 @@ func TestAbstractTypesAndDirectives(t *testing.T) {
 		"Query.node returns unregistered INTERFACE Node",
 		"enum State requires UnmarshalGQL(any) error on *invalidCode",
 		"Ticket.state (State!) expects invalidCode, got string",
+		"Book.label.prefix (String!) expects string, got int",
 	}, messages)
 }

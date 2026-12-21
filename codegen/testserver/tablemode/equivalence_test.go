@@ -720,21 +720,24 @@ func TestOtherSchemas(t *testing.T) {
 	for _, tc := range []struct {
 		name             string
 		functions, table func() graphql.ExecutableSchema
+		runtimeSchema    func() graphql.ExecutableSchema
 		requests         []request
 	}{
 		{
-			name:      "without a query type",
-			functions: noqueryfunctions.NewSchema,
-			table:     noquerytable.NewSchema,
+			name:          "without a query type",
+			functions:     noqueryfunctions.NewSchema,
+			table:         noquerytable.NewSchema,
+			runtimeSchema: noqueryRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
 				{name: "query", query: `{ __typename }`, contains: []string{`does not support operation type`}},
 			},
 		},
 		{
-			name:      "a type called Query that is not the query type",
-			functions: querytypefunctions.NewSchema,
-			table:     querytypetable.NewSchema,
+			name:          "a type called Query that is not the query type",
+			functions:     querytypefunctions.NewSchema,
+			table:         querytypetable.NewSchema,
+			runtimeSchema: querytypeRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
 				{name: "query", query: `{ __typename }`, contains: []string{`does not support operation type`}},
@@ -751,17 +754,19 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "a method whose parameters take the same argument",
-			functions: caseargsfunctions.NewSchema,
-			table:     caseargstable.NewSchema,
+			name:          "a method whose parameters take the same argument",
+			functions:     caseargsfunctions.NewSchema,
+			table:         caseargstable.NewSchema,
+			runtimeSchema: caseargsRuntime,
 			requests: []request{
 				{name: "both parameters", query: `{ caseArgs { f(id: "x") } }`, contains: []string{`x,x`}},
 			},
 		},
 		{
-			name:      "inputs bound to the types of two packages with the same name",
-			functions: aliasesfunctions.NewSchema,
-			table:     aliasestable.NewSchema,
+			name:          "inputs bound to the types of two packages with the same name",
+			functions:     aliasesfunctions.NewSchema,
+			table:         aliasestable.NewSchema,
+			runtimeSchema: aliasesRuntime,
 			requests: []request{
 				{name: "INPUT_OBJECT directives that return another type", query: `{ a(in: { x: 1 }) b(in: { y: 2 }) }`, contains: []string{`should be`}},
 			},
@@ -816,9 +821,10 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "call_argument_directives_with_null",
-			functions: withnullfunctions.NewSchema,
-			table:     withnulltable.NewSchema,
+			name:          "call_argument_directives_with_null",
+			functions:     withnullfunctions.NewSchema,
+			table:         withnulltable.NewSchema,
+			runtimeSchema: withnullRuntime,
 			requests: []request{
 				{name: "absent argument that a directive sets", query: `{ posts }`, contains: []string{`u1`}},
 				{name: "argument", query: `{ posts(authorID: "x") }`, contains: []string{`x`}},
@@ -828,9 +834,10 @@ func TestOtherSchemas(t *testing.T) {
 		// record the parents of each call, so that a mode that does not collect the parents
 		// of a list into one call differs from the functions mode.
 		{
-			name:      "batch resolvers from resolver.batch",
-			functions: batchglobalfunctions.NewSchema,
-			table:     batchglobaltable.NewSchema,
+			name:          "batch resolvers from resolver.batch",
+			functions:     batchglobalfunctions.NewSchema,
+			table:         batchglobaltable.NewSchema,
+			runtimeSchema: batchglobalRuntime,
 			requests: []request{
 				{
 					name:  "a batch resolver configured as a resolver and one forced by the model",
@@ -862,9 +869,10 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "batch resolvers of implementations declared in another file, in the follow-schema layout",
-			functions: batchfsfunctions.NewSchema,
-			table:     batchfstable.NewSchema,
+			name:          "batch resolvers of implementations declared in another file, in the follow-schema layout",
+			functions:     batchfsfunctions.NewSchema,
+			table:         batchfstable.NewSchema,
+			runtimeSchema: batchfsRuntime,
 			requests: []request{
 				{
 					name:  "both implementations",
@@ -888,11 +896,18 @@ func TestOtherSchemas(t *testing.T) {
 			var functionsSchema, tableSchema graphql.ExecutableSchema
 			require.NotPanics(t, func() { functionsSchema = tc.functions() })
 			require.NotPanics(t, func() { tableSchema = tc.table() })
+			var runtimeSchema graphql.ExecutableSchema
+			if tc.runtimeSchema != nil {
+				runtimeSchema = tc.runtimeSchema()
+			}
 			for _, req := range tc.requests {
 				t.Run(req.name, func(t *testing.T) {
 					want := run(t, functionsSchema, req)
 					got := run(t, tableSchema, req)
 					require.Equal(t, want, got)
+					if runtimeSchema != nil {
+						t.Run("runtime", func(t *testing.T) { require.Equal(t, want, run(t, runtimeSchema, req)) })
+					}
 					for _, s := range req.contains {
 						require.Contains(t, want, s)
 					}

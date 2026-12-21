@@ -411,7 +411,9 @@ func (s *Schema[EC]) linkObjectField(
 	f := &o.fields[i]
 	if f.Resolve != nil {
 		f.resolver, f.resolveIndex = f.Resolve, f.index
-		f.IsResolver = true
+		if !f.IsMethod {
+			f.IsResolver = true
+		}
 	} else if f.resolver == nil {
 		f.resolver, f.resolveIndex = o.resolver, f.index
 	}

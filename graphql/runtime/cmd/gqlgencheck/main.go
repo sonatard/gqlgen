@@ -102,8 +102,8 @@ type registration struct {
 
 // check reports registration errors and returns whether all bindings were visible.
 func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
-	if s.Query == nil {
-		pass.Reportf(c.Pos(), "expected a query root")
+	if s.Query == nil && s.Mutation == nil && s.Subscription == nil {
+		pass.Reportf(c.Pos(), "expected a root operation")
 	}
 	info := pass.TypesInfo
 	models := map[string]types.Type{}
@@ -115,11 +115,18 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	complete := !c.Ellipsis.IsValid()
 	for _, arg := range c.Args[1:] {
 		call, ok := ast.Unparen(arg).(*ast.CallExpr)
-		if !ok || len(call.Args) == 0 {
+		if !ok {
 			complete = false
 			continue
 		}
 		kind := callee(info, call)
+		if kind == "CallArgumentDirectivesWithNull" {
+			continue
+		}
+		if len(call.Args) == 0 {
+			complete = false
+			continue
+		}
 		name, known := literal(info, call.Args[0])
 		if !known {
 			complete = false
@@ -137,7 +144,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 				models[name] = info.TypeOf(ix.Index)
 				registrations = append(registrations, registration{call, kind, name})
 			}
-		case "Computed", "Field", "Batch", "StoredField":
+		case "Computed", "Field", "Method", "Batch", "StoredField":
 			if len(call.Args) < 2 {
 				complete = false
 				continue

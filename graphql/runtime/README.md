@@ -26,7 +26,7 @@ es := runtime.MustNewExecutableSchema(sdl,
 )
 ```
 
-Register every root field in the SDL. A nullable scalar argument maps to a
+Register every root field in the SDL. Mutation-only schemas can omit Query. A nullable scalar argument maps to a
 pointer. For a nullable scalar inside an input object, use Omittable to
 distinguish an absent field from an explicit null. See the
 [operation tests](operations_test.go) for a complete example.
@@ -61,7 +61,7 @@ nullable scalar inputs wrapped in graphql.Omittable.
 - Interface and Union require registered models that implement the Go
   interface. Each member must have a distinct concrete Go type.
 - Field, Computed and Batch check the parent and result types. Batch uses
-  the result per parent. Field also checks its scalar argument.
+  the result per parent. Field and Method also check their scalar argument.
 - Directive checks registration, supported SDL locations and argument
   types. Only applied directives require a binding.
 - Scalar checks that the pointer type implements UnmarshalGQL. The generic
@@ -132,11 +132,13 @@ fixtures is used only as a reference for response and cost comparisons.
 | API | Supported behavior |
 | --- | --- |
 | Interface[I], Union[I] | Register a Go interface and use Object for each concrete model. Every possible type must have a distinct model and implement I. |
+| Method | Bind a model method with signature func(*Parent, A) R. A and R must be non-null built-in scalars. Field middleware sees IsMethod set and IsResolver clear. |
+| CallArgumentDirectivesWithNull() | Run argument directives on absent arguments, matching the generator option of the same name. |
 | StoredField(parent, name) | Explicitly read a model field with GraphQL arguments. Arguments do not affect the returned value. |
 | Enum[T] | Same Go interfaces as Scalar. The implementation must validate enum values. |
 | Scalar[T] | T implements graphql.Marshaler and *T implements graphql.Unmarshaler. Nullable references use *T. |
 | Directive | Bind a directive on FIELD_DEFINITION, ARGUMENT_DEFINITION, INPUT_FIELD_DEFINITION or INPUT_OBJECT. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
-| Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. |
+| Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. Derived interface and union lists group batch parents by concrete type and preserve original response indices. |
 | Subscription | Use the same argument struct convention as Query. The resolver returns a receive-only channel and error. |
 
 See [abstract types and directives](abstract_test.go), [batch resolution](batch_test.go)
@@ -189,6 +191,39 @@ batched entity lookups and directive aliases remain unsupported. See the
 [single-key tests](federation_test.go) and [Federation 2 tests](entity_keys_test.go).
 The latter compare a subset of the generated server's schema with its
 original models and resolver methods.
+
+## Three-mode request coverage
+
+The [shared test suite](../../codegen/testserver/tablemode/equivalence_test.go)
+compares Functions and Table. Selected fixtures also run with
+[runtime registrations](../../codegen/testserver/tablemode/runtime_test.go).
+They use the same SDL, resolver implementations, middleware recorder and
+response checks. A runtime subtest compares the complete recording against
+Functions, including errors, paths, complexity and batch calls.
+
+| Fixture | Requests | Runtime comparison |
+| --- | ---: | --- |
+| Mutation only, including a non-root type called Query | 4 | Pass |
+| Method using the same argument twice | 1 | Pass |
+| Input directive errors with colliding package names | 1 | Pass |
+| Argument directives on missing and present arguments | 2 | Pass |
+| Nested batch fields | 2 | Pass |
+| Mixed concrete batch parents from two SDL files | 2 | Pass |
+| Schema override and plugin-modified schema | 5 | Pending |
+| Introspection directives and custom built-in scalar bindings | 5 | Pending |
+| Router federation requests | 9 | Pending |
+| Product connections and value-slice batching | 3 | Pending |
+| Main test server | 82 | Pending |
+
+This snapshot counts the 82 entries in TestTableModeMatchesFunctionsMode
+and 34 individual requests in TestOtherSchemas. The 12 runtime comparisons
+cover 7 of the 14 TestOtherSchemas fixtures. Pending rows have no runtime
+comparison in these two suites. Separate runtime tests, randomized inputs
+and generator tests are outside this count.
+
+```sh
+go test -v -count=1 ./codegen/testserver/tablemode -run '^Test(OtherSchemas|TableModeMatchesFunctionsMode)$'
+```
 
 ## Reproduce the comparison
 

@@ -20,8 +20,8 @@ func MustNewExecutableSchema(sdl string, bindings ...Binding) graphql.Executable
 }
 
 func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
-	if s.Query == nil {
-		panic("runtime: expected a query root")
+	if s.Query == nil && s.Mutation == nil && s.Subscription == nil {
+		panic("runtime: expected a root operation")
 	}
 	e := &executable{tables: tableimpl.NewSchema[*execution](s)}
 	e.state.SchemaData = s
@@ -35,8 +35,10 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		bind(&b)
 	}
 	b.validateAbstractTypes()
+	aliases := make(map[string]string)
 	for _, def := range b.inputDefs {
-		b.bindInput(def, b.inputs[def.Name])
+		t := b.inputs[def.Name]
+		b.bindInput(def, t, inputTypeName(t, aliases))
 	}
 	for _, link := range b.pending {
 		link(&b)
@@ -54,7 +56,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		}
 	}
 	b.linkObjects()
-	b.linkRoot(s.Query, &e.query)
+	if s.Query != nil {
+		b.linkRoot(s.Query, &e.query)
+	}
 	if s.Mutation != nil {
 		b.linkRoot(s.Mutation, &e.mutation)
 	}
