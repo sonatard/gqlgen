@@ -12,8 +12,12 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 	parent, name, _ := strings.Cut(reg.name, ".")
 	def := s.Types[parent]
 	at := reg.call.Pos()
-	if def == nil || def.Kind != gql.Object || def.Fields.ForName(name) == nil {
-		pass.Reportf(at, "unknown object field %s", reg.name)
+	kind, label, registration := gql.Object, "object", "an Object"
+	if reg.kind == "InputField" {
+		kind, label, registration = gql.InputObject, "input", "an Input"
+	}
+	if def == nil || def.Kind != kind || def.Fields.ForName(name) == nil {
+		pass.Reportf(at, "unknown %s field %s", label, reg.name)
 		return
 	}
 	f := def.Fields.ForName(name)
@@ -22,7 +26,7 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 			pass.Reportf(at, "StoredField %s requires GraphQL arguments", reg.name)
 		}
 		if complete && models[parent] == nil {
-			pass.Reportf(at, "%s requires an Object registration for %s", reg.name, parent)
+			pass.Reportf(at, "%s requires %s registration for %s", reg.name, registration, parent)
 		}
 		return
 	}
@@ -33,7 +37,7 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 	}
 	sig := pass.TypesInfo.TypeOf(reg.call.Fun).(*types.Signature).Params().At(2).Type().(*types.Signature)
 	parentIndex := 1
-	if reg.kind == "Method" {
+	if reg.kind == "Method" || reg.kind == "ComputedMethod" {
 		parentIndex = 0
 	}
 	receiver := sig.Params().At(parentIndex).Type()
@@ -50,7 +54,11 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 			pass.Reportf(fn.Pos(), "%s parent expects %s, got %s", reg.name, types.TypeString(want, q), types.TypeString(receiver, q))
 		}
 	} else if complete {
-		pass.Reportf(at, "%s requires an Object registration for %s", reg.name, parent)
+		pass.Reportf(at, "%s requires %s registration for %s", reg.name, registration, parent)
+	}
+	if reg.kind == "InputField" {
+		checkType(pass, fn.Pos(), reg.name+" value", s, models, f.Type, sig.Params().At(2).Type())
+		return
 	}
 	if reg.kind == "Field" || reg.kind == "Method" {
 		if len(f.Arguments) != 1 || !requiredScalar(s, f.Arguments[0].Type) || !requiredScalar(s, f.Type) {

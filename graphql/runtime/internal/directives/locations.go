@@ -1,0 +1,24 @@
+// Package directives shares binding validation between runtime and gqlgencheck.
+package directives
+
+import "github.com/vektah/gqlparser/v2/ast"
+
+// Unsupported returns the first unsupported location. A directive used on a
+// field or input may also declare type locations. Applications on those types
+// are checked separately when linking models.
+func Unsupported(def *ast.DirectiveDefinition) ast.DirectiveLocation {
+	supported := false
+	for _, loc := range def.Locations {
+		switch loc {
+		case ast.LocationFieldDefinition, ast.LocationArgumentDefinition, ast.LocationInputFieldDefinition, ast.LocationInputObject:
+			supported = true
+		case ast.LocationObject, ast.LocationScalar, ast.LocationEnum:
+		default:
+			return loc
+		}
+	}
+	if !supported && len(def.Locations) > 0 {
+		return def.Locations[0]
+	}
+	return ""
+}

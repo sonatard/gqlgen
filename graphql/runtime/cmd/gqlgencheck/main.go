@@ -144,7 +144,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 				models[name] = info.TypeOf(ix.Index)
 				registrations = append(registrations, registration{call, kind, name})
 			}
-		case "Computed", "Field", "Method", "Batch", "StoredField":
+		case "InputField", "ComputedMethod", "Computed", "Field", "Method", "Batch", "StoredField":
 			if len(call.Args) < 2 {
 				complete = false
 				continue

@@ -46,6 +46,9 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 	for _, f := range def.Fields {
 		key := reg.name + "." + f.Name
 		override := overrides[key]
+		if input && override == "InputField" {
+			continue
+		}
 		if !input && (!complete || (override != "" && override != "StoredField")) {
 			continue
 		}

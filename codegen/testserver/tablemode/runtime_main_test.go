@@ -28,15 +28,17 @@ func mainRuntime() graphql.ExecutableSchema {
 	}
 	for _, def := range doc.Definitions {
 		switch def.Name {
-		case "OmittableInput":
-			// The shared Go model already encodes @goField(omittable: true).
+		case "OmittableInput", "ResolvedInput":
+			// The model and typed setter below implement the @goField options.
 			for _, field := range def.Fields {
 				field.Directives = slices.DeleteFunc(field.Directives, func(d *ast.Directive) bool { return d.Name == "goField" })
 			}
 		case "Query", "Subscription":
 			def.Fields = slices.DeleteFunc(def.Fields, func(f *ast.FieldDefinition) bool {
 				switch f.Name {
-				case "echoOmittable", "echoNullified", "money", "roles", "withDefaults", "trimmed", "stubbed", "failingStream", "panickingStream":
+				case "echoResolved", "echoOmittable", "echoNullified", "money", "roles",
+					"withDefaults", "trimmed", "stubbed", "nulledRatio",
+					"ticks", "requiredTicks", "secretTicks", "failingStream", "panickingStream":
 					return false
 				}
 				return true
@@ -53,6 +55,11 @@ func mainRuntime() graphql.ExecutableSchema {
 		runtime.Directive("nullify", simpleDirective(resolvers.Nullify)),
 		runtime.Directive("trimArg", simpleDirective(resolvers.TrimArg)),
 		runtime.Directive("upper", simpleDirective(resolvers.Upper)),
+		runtime.Input[models.ResolvedInput]("ResolvedInput"),
+		runtime.InputField("ResolvedInput", "shout", resolvers.ResolvedInput{}.Shout),
+		runtime.Query("echoResolved", func(ctx context.Context, a struct{ Input models.ResolvedInput }) (string, error) {
+			return q.EchoResolved(ctx, a.Input)
+		}),
 		runtime.Input[models.OmittableInput]("OmittableInput"),
 		runtime.Query("echoOmittable", func(ctx context.Context, a struct{ Input models.OmittableInput }) (string, error) {
 			return q.EchoOmittable(ctx, a.Input)
@@ -74,6 +81,32 @@ func mainRuntime() graphql.ExecutableSchema {
 		}),
 		runtime.Query("trimmed", func(ctx context.Context, a struct{ Text string }) (string, error) { return q.Trimmed(ctx, a.Text) }),
 		runtime.Query("stubbed", withoutArgs(q.Stubbed)),
+		runtime.Directive("auth", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Role models.Role }) (any, error) {
+			return resolvers.Auth(ctx, obj, next, a.Role)
+		}),
+		runtime.Directive("argNote", simpleDirective(resolvers.ArgNote)),
+		runtime.Directive("tagged", func(ctx context.Context, obj any, next graphql.Resolver, a struct {
+			Note  *string
+			Ratio *float64
+		}) (any, error) {
+			return resolvers.Tagged(ctx, obj, next, a.Note, a.Ratio)
+		}),
+		runtime.Query("nulledRatio", withoutArgs(q.NulledRatio)),
+		runtime.Subscription("secretTicks", withoutArgs(s.SecretTicks)),
+		runtime.Object[models.Tick]("Tick"),
+		runtime.ComputedMethod("Tick", "fail", (*models.Tick).Fail),
+		runtime.Subscription("ticks", func(ctx context.Context, a struct {
+			Count          int
+			FailAt, NullAt *int
+		}) (<-chan *models.Tick, error) {
+			return s.Ticks(ctx, a.Count, a.FailAt, a.NullAt)
+		}),
+		runtime.Subscription("requiredTicks", func(ctx context.Context, a struct {
+			Count  int
+			NullAt *int
+		}) (<-chan *models.Tick, error) {
+			return s.RequiredTicks(ctx, a.Count, a.NullAt)
+		}),
 		runtime.Subscription("failingStream", withoutArgs(s.FailingStream)),
 		runtime.Subscription("panickingStream", withoutArgs(s.PanickingStream)),
 	)

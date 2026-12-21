@@ -12,6 +12,18 @@ import (
 
 // Computed binds an argument-free object field to a typed function.
 func Computed[P, R any](parent, name string, fn func(context.Context, *P) (R, error)) Binding {
+	return computedField(parent, name, fn, false)
+}
+
+// ComputedMethod binds an argument-free model method returning a value and an error.
+func ComputedMethod[P, R any](parent, name string, fn func(*P) (R, error)) Binding {
+	if fn == nil {
+		panic("runtime: invalid method " + parent + "." + name)
+	}
+	return computedField(parent, name, func(_ context.Context, p *P) (R, error) { return fn(p) }, true)
+}
+
+func computedField[P, R any](parent, name string, fn func(context.Context, *P) (R, error), method bool) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Types[parent]
@@ -28,7 +40,7 @@ func Computed[P, R any](parent, name string, fn func(context.Context, *P) (R, er
 				}
 			}
 			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
-				Name: name, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
+				Name: name, IsMethod: method, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
 					return fn(ctx, obj.(*P))
 				},
 			})

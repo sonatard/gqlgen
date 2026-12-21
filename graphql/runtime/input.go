@@ -1,6 +1,8 @@
 package runtime
 
 import (
+	"context"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -10,6 +12,46 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
+
+type inputResolver struct {
+	name          string
+	parent, value reflect.Type
+	field         tableimpl.InputField[*execution]
+}
+
+// InputField binds a setter for a field of Input[P]. V is the decoded
+// GraphQL value, which may differ from the field stored on P.
+func InputField[P, V any](parent, name string, fn func(context.Context, *P, V) error) Binding {
+	return func(b *builder) {
+		def := b.e.Schema().Types[parent]
+		key := parent + "." + name
+		if fn == nil || def == nil || def.Kind != ast.InputObject || def.Fields.ForName(name) == nil {
+			panic("runtime: invalid input resolver " + key)
+		}
+		f := def.Fields.ForName(name)
+		if b.inputResolvers == nil {
+			b.inputResolvers = make(map[*ast.FieldDefinition]inputResolver)
+		}
+		if _, ok := b.inputResolvers[f]; ok {
+			panic("runtime: duplicate input resolver " + key)
+		}
+		b.inputResolvers[f] = inputResolver{
+			name:   parent,
+			parent: reflect.TypeFor[P](),
+			value:  reflect.TypeFor[V](),
+			field: tableimpl.InputField[*execution]{
+				Name: name,
+				SetWith: func(ctx context.Context, _ *execution, dst, raw any) error {
+					v, ok := raw.(V)
+					if !ok && raw != nil {
+						return fmt.Errorf("unexpected type %T for %s", raw, key)
+					}
+					return fn(ctx, dst.(*P), v)
+				},
+			},
+		}
+	}
+}
 
 // Input registers an input object. Use *T for nullable scalars, or
 // graphql.Omittable[*T] to distinguish explicit null from an absent field.
@@ -38,11 +80,20 @@ func inputBinding(name string, t reflect.Type) Binding {
 func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) {
 	b.checkInputDirectives(def.Directives)
 	name := def.Name
+	var fields []tableimpl.InputField[*execution]
 	var setters []func(reflect.Value, any)
 	for i, f := range def.Fields {
-		slot := fieldIndex(t, f.Name)
 		b.checkInputDirectives(f.Directives)
 		want := b.goType(f.Type, true)
+		if r, ok := b.inputResolvers[f]; ok {
+			if r.parent != t || r.value != want {
+				panic("runtime: incompatible input resolver " + name + "." + f.Name)
+			}
+			fields = append(fields, r.field)
+
+			continue
+		}
+		slot := fieldIndex(t, f.Name)
 		got := t.Field(slot).Type
 		if got == want {
 			continue
@@ -70,7 +121,7 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 	if setters != nil {
 		// Only mixed inputs need explicit setters for their regular fields.
 		for i, f := range def.Fields {
-			if setters[i] != nil {
+			if setters[i] != nil || b.inputResolvers[f].field.SetWith != nil {
 				continue
 			}
 			slot := fieldIndex(t, f.Name)
@@ -83,7 +134,7 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 		spec.Set = func(dst any, i int, x any) error { setters[i](reflect.ValueOf(dst).Elem(), x); return nil }
 	}
 	var in tableimpl.Input[*execution]
-	in.Init(b.e.tables, spec, nil)
+	in.Init(b.e.tables, spec, fields)
 }
 
 func omittableSetter[T any](slot int, t reflect.Type) func(reflect.Value, any) {
