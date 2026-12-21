@@ -69,17 +69,38 @@ nullable scalar inputs wrapped in graphql.Omittable.
 
 Dynamic bindings suppress checks that depend on a complete registration
 list. Embedded variables that are reassigned or addressed, glob patterns,
-imported SDL variables, dynamic schemas and Federation are outside the
-checker. Startup validation still applies. The analyzer adds no dependency
-to request handling.
+imported SDL variables and dynamic schemas are outside the automatic vet
+check. Neither checker supports Federation. Startup validation still applies.
+The analyzer adds no dependency to request handling.
+
+## Check SDL supplied by another package or a file
+
+When a constructor takes SDL as a parameter, pass the file and the package
+containing the direct `runtime.MustNewExecutableSchema` call to the standalone
+checker. For the catalog example, run from the repository root:
+
+```sh
+go build -o /tmp/gqlgencheck ./graphql/runtime/cmd/gqlgencheck
+cd _examples
+/tmp/gqlgencheck check -schema zerocodegen/schema.graphql ./zerocodegen/internal/catalog
+```
+
+The command reads the SDL on each invocation, even when the Go package is
+cached. It uses the same type checks as the vet analyzer without running the
+server. It checks the file you specify, so pass the exact SDL used at startup.
+
+Specify one package. If it contains multiple constructors, use
+`-func NewSchema` before the package argument to select one. A missing or
+ambiguous call, invalid SDL, incompatible registrations or dynamic binding
+lists produce a nonzero exit status. Use direct binding calls and constant
+names. This command does not follow registration helpers across packages.
 
 ## Migrating a list query
 
 The [catalog example](../../_examples/zerocodegen) separates embedded SDL
 from typed registrations so an SDL-only edit can reuse the compiled binding
 package. It also shows how to load an external file at startup with `-schema`
-during development. Passing SDL as a parameter moves validation of the
-registration list to startup. The HTTP tests exercise both paths.
+during development. The HTTP tests exercise both paths.
 
 Replace the single-list constructors with an explicit Object and Query.
 Use an empty struct for no arguments. For the [nested fixture](internal/nested/schema.graphql),

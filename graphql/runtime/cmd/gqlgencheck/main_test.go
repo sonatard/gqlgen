@@ -33,17 +33,19 @@ func analyze(t *testing.T, fixture string) ([]string, []string) {
 
 func TestAnalyzer(t *testing.T) {
 	messages, _ := analyze(t, "sample")
-	require.Len(t, messages, 8)
+	require.Len(t, messages, 10)
 	require.Equal(t, []string{
 		"missing resolver for Root.user",
+		"Root.user returns unregistered OBJECT User",
 		"duplicate resolver for Root.user",
 		"unknown Query field \"another\"",
+		"Root.user returns unregistered OBJECT User",
 		"Root.user.id (ID!) expects string, got int",
 		"Root.user result (User) expects *user, got user",
 		"Query.count.limit (Int) expects *int, got int",
 		"Query.count result (Int!) expects int, got string",
-	}, messages[:7])
-	require.Contains(t, messages[7], "invalid GraphQL schema")
+	}, messages[:9])
+	require.Contains(t, messages[9], "invalid GraphQL schema")
 }
 
 func TestEmbeddedModels(t *testing.T) {
