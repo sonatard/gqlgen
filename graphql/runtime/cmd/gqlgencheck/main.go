@@ -4,6 +4,7 @@ package main
 import (
 	"go/ast"
 	"go/constant"
+	"go/token"
 	"go/types"
 	"strings"
 
@@ -16,7 +17,7 @@ import (
 
 var analyzer = &analysis.Analyzer{
 	Name: "gqlgencheck",
-	Doc:  "check zero-codegen root resolver bindings against constant GraphQL schemas",
+	Doc:  "check root resolvers, models and inputs against constant and embedded GraphQL schemas",
 	Run:  run,
 }
 
@@ -41,17 +42,28 @@ func literal(info *types.Info, e ast.Expr) (string, bool) {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	usesRuntime := false
+	for _, pkg := range pass.Pkg.Imports() {
+		if pkg.Path() == runtimePath {
+			usesRuntime = true
+			break
+		}
+	}
+	if !usesRuntime {
+		return nil, nil
+	}
+	files := embeddings(pass)
 	for _, file := range pass.Files {
 		ast.Inspect(file, func(n ast.Node) bool {
 			c, ok := n.(*ast.CallExpr)
 			if !ok || len(c.Args) == 0 || callee(pass.TypesInfo, c) != "MustNewExecutableSchema" {
 				return true
 			}
-			sdl, ok := literal(pass.TypesInfo, c.Args[0])
-			if !ok {
+			source := schemaSource(pass, c.Args[0], files)
+			if source == nil {
 				return true
 			}
-			schema, err := gqlparser.LoadSchema(&gql.Source{Input: sdl})
+			schema, err := gqlparser.LoadSchema(source)
 			if err != nil {
 				pass.Reportf(c.Args[0].Pos(), "invalid GraphQL schema: %s", err)
 				return true
@@ -63,7 +75,7 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-type rootBinding struct {
+type registration struct {
 	call       *ast.CallExpr
 	kind, name string
 }
@@ -72,7 +84,9 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 	info := pass.TypesInfo
 	models := map[string]types.Type{}
 	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
-	var bindings []rootBinding
+	var bindings []registration
+	var structs []registration
+	overrides := map[string]bool{}
 	// A dynamic binding could provide any missing resolver.
 	complete := !c.Ellipsis.IsValid()
 	for _, arg := range c.Args[1:] {
@@ -89,15 +103,32 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 		}
 		switch kind {
 		case "Query", "Mutation", "Subscription":
-			bindings = append(bindings, rootBinding{call, kind, name})
+			bindings = append(bindings, registration{call, kind, name})
 		case "Object", "Interface", "Union", "Input", "Scalar":
 			if ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr); ok {
 				models[name] = info.TypeOf(ix.Index)
+				if kind == "Object" || kind == "Input" {
+					structs = append(structs, registration{call, kind, name})
+				}
 			}
-		case "Directive", "Computed", "Field", "Batch":
+		case "Computed", "Field", "Batch":
+			if len(call.Args) < 2 {
+				complete = false
+				continue
+			}
+			field, ok := literal(info, call.Args[1])
+			if !ok {
+				complete = false
+				continue
+			}
+			overrides[name+"."+field] = true
+		case "Directive":
 		default:
 			complete = false
 		}
+	}
+	for _, reg := range structs {
+		checkModel(pass, s, models, reg, overrides, complete)
 	}
 	seen := map[string]bool{}
 	for _, b := range bindings {
@@ -126,7 +157,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 		if b.kind == "Subscription" {
 			result = result.(*types.Chan).Elem()
 		}
-		checkType(pass, b.call.Args[1], key+" result", s, models, f.Type, result)
+		checkType(pass, b.call.Args[1].Pos(), key+" result", s, models, f.Type, result)
 	}
 	if complete {
 		for _, root := range []*gql.Definition{s.Query, s.Mutation, s.Subscription} {
@@ -136,7 +167,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 			for _, f := range root.Fields {
 				key := root.Name + "." + f.Name
 				if !strings.HasPrefix(f.Name, "__") && !seen[key] {
-					pass.Reportf(c.Pos(), "missing resolver for %s", key)
+					pass.Reportf(c.Pos(), "missing resolver for %s%s", key, schemaLocation(f))
 				}
 			}
 		}
@@ -170,13 +201,13 @@ func checkArgs(pass *analysis.Pass, at ast.Expr, key string, f *gql.FieldDefinit
 			continue
 		}
 		delete(fields, name)
-		checkType(pass, at, key+"."+arg.Name, s, models, arg.Type, got)
+		checkType(pass, at.Pos(), key+"."+arg.Name, s, models, arg.Type, got)
 	}
 }
 
-func checkType(pass *analysis.Pass, at ast.Expr, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
+func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
 	if t.Elem != nil && t.Elem.Elem != nil {
-		pass.Reportf(at.Pos(), "%s uses unsupported nested list %s", key, t)
+		pass.Reportf(at, "%s uses unsupported nested list %s", key, t)
 		return
 	}
 	name := t.Name()
@@ -212,7 +243,7 @@ func checkType(pass *analysis.Pass, at ast.Expr, key string, s *gql.Schema, mode
 	}
 	if !generic(got) && !generic(want) && !types.Identical(got, want) {
 		q := types.RelativeTo(pass.Pkg)
-		pass.Reportf(at.Pos(), "%s (%s) expects %s, got %s", key, t, types.TypeString(want, q), types.TypeString(got, q))
+		pass.Reportf(at, "%s (%s) expects %s, got %s", key, t, types.TypeString(want, q), types.TypeString(got, q))
 	}
 }
 
