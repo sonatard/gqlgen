@@ -35,11 +35,9 @@ func federationRuntime() graphql.ExecutableSchema {
 		runtime.InterfaceEntity("Node", e.FindNodeByID),
 		runtime.Entity("Item", e.FindItemByID),
 		runtime.Resolver("Product", "tax", func(ctx context.Context, obj *model.Product, _ struct{}) (*int, error) {
-			requires, err := graphql.FederationRequiresForBatch(ctx, 1, nil)
-			if err != nil {
-				return nil, err
-			}
-			return p.Tax(ctx, obj, requires[0])
+			// The argument directive already selected this representation.
+			requires, _ := graphql.GetFieldContext(ctx).Args["_federationRequires"].(map[string]any)
+			return p.Tax(ctx, obj, requires)
 		}),
 		runtime.Batch("Product", "discount", func(ctx context.Context, objs []*model.Product) ([]*int, error) {
 			var indices map[int]int

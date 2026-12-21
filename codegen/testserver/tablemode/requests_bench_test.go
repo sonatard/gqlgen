@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"math"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -117,6 +120,96 @@ func benchRequest(exec *executor.Executor, params *graphql.RawParams) {
 	for resp := handler(ctx); resp != nil; resp = handler(ctx) {
 		if resp.HasNext == nil || !*resp.HasNext {
 			return
+		}
+	}
+}
+
+// BenchmarkSharedRequests measures all requests in the two equivalence suites.
+// It includes parsing, validation, complexity, execution and draining the stream.
+// Schema setup, JSON decoding and the equivalence recorder are outside the timer.
+func BenchmarkSharedRequests(b *testing.B) {
+	suites := append([]requestSuite{{
+		name: "main", functions: functions.NewSchema, table: table.NewSchema, runtimeSchema: mainRuntime, requests: requests,
+	}}, otherSchemas(b)...)
+	for _, suite := range suites {
+		b.Run(suite.name, func(b *testing.B) {
+			modes := []struct {
+				name   string
+				schema graphql.ExecutableSchema
+			}{
+				{"functions", suite.functions()}, {"table", suite.table()}, {"runtime", suite.runtimeSchema()},
+			}
+			// Rotate the starting mode across runs to balance order effects.
+			switch os.Getenv("GQLGEN_BENCH_FIRST") {
+			case "", "functions":
+			case "table":
+				modes[0], modes[1], modes[2] = modes[1], modes[2], modes[0]
+			case "runtime":
+				modes[0], modes[1], modes[2] = modes[2], modes[0], modes[1]
+			default:
+				b.Fatal("GQLGEN_BENCH_FIRST must be functions, table or runtime")
+			}
+			for _, req := range suite.requests {
+				b.Run(req.name, func(b *testing.B) {
+					for _, mode := range modes {
+						b.Run(mode.name, func(b *testing.B) {
+							benchmarkSharedRequest(b, mode.schema, req)
+						})
+					}
+				})
+			}
+		})
+	}
+}
+
+// The plugin removes a field that is still present in the validation schema.
+func benchRemovedField(b *testing.B, exec *executor.Executor, params *graphql.RawParams) {
+	defer func() {
+		if v := recover(); v == nil || !strings.Contains(fmt.Sprint(v), "unknown field") {
+			b.Fatalf("expected unknown field panic, got %v", v)
+		}
+	}()
+	benchAllResponses(exec, params)
+}
+
+func benchAllResponses(exec *executor.Executor, params *graphql.RawParams) {
+	ctx := graphql.StartOperationTrace(context.Background())
+	op, errs := exec.CreateOperationContext(ctx, params)
+	if errs != nil {
+		exec.DispatchError(graphql.WithOperationContext(ctx, op), errs)
+		return
+	}
+	handler, ctx := exec.DispatchOperation(ctx, op)
+	for handler(ctx) != nil {
+	}
+}
+
+func benchmarkSharedRequest(b *testing.B, schema graphql.ExecutableSchema, req request) {
+	exec := executor.New(schema)
+	if !req.noIntrospection {
+		exec.Use(extension.Introspection{})
+	}
+	limit := req.complexityLimit
+	if limit == 0 {
+		limit = math.MaxInt32
+	}
+	exec.Use(extension.FixedComplexityLimit(limit))
+	exec.SetRecoverFunc(func(context.Context, any) error { return gqlerror.Errorf("internal system error") })
+	if req.withoutFieldContext != "" {
+		exec.AroundFields(func(ctx context.Context, next graphql.Resolver) (any, error) {
+			if graphql.GetFieldContext(ctx).Field.Name == req.withoutFieldContext {
+				ctx = graphql.WithResponseContext(graphql.WithOperationContext(context.Background(), graphql.GetOperationContext(ctx)), graphql.DefaultErrorPresenter, graphql.DefaultRecover)
+			}
+			return next(ctx)
+		})
+	}
+	params := benchParams(b, req)
+	b.ReportAllocs()
+	for b.Loop() {
+		if req.name == "field that a plugin removed" {
+			benchRemovedField(b, exec, params)
+		} else {
+			benchAllResponses(exec, params)
 		}
 	}
 }

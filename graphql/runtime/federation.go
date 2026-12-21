@@ -180,7 +180,7 @@ func resolveEntities(ctx context.Context, ec *execution, entities map[string]ent
 		})
 	}
 	for name, indices := range groups {
-		group.Go(func() {
+		resolveGroup := func() {
 			defer func() {
 				if v := recover(); v != nil {
 					ec.Error(ctx, ec.Recover(ctx, v))
@@ -189,7 +189,14 @@ func resolveEntities(ctx context.Context, ec *execution, entities map[string]ent
 			if err := multi[name](ctx, ec, reps, indices, out); err != nil {
 				ec.Error(ctx, err)
 			}
-		})
+		}
+		// A single batch can run on this goroutine while any individual
+		// lookups already dispatched above finish in parallel.
+		if len(groups) == 1 {
+			resolveGroup()
+		} else {
+			group.Go(resolveGroup)
+		}
 	}
 	group.Wait()
 	return out

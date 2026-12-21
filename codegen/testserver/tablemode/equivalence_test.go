@@ -709,22 +709,15 @@ var federationRequests = []request{
 	},
 }
 
-// TestOtherSchemas compares the modes on schemas and configs that the schema of this test
-// server cannot have: a schema without a query type, to which gqlgen adds an empty one
-// while it generates the code, alone or with a schema in the Config that has one, a
-// schema with a type called Query that is not its query type, which gqlgen replaces with
-// an empty one, a method whose parameters take the same argument, inputs bound to types
-// of two packages with the same name, a schema linked to the schema that a plugin
-// changed, directives on the types of introspection, String and Boolean bound to
-// marshalers that the values of introspection pass through, federation,
-// call_argument_directives_with_null and batch resolvers.
-func TestOtherSchemas(t *testing.T) {
-	for _, tc := range []struct {
-		name             string
-		functions, table func() graphql.ExecutableSchema
-		runtimeSchema    func() graphql.ExecutableSchema
-		requests         []request
-	}{
+type requestSuite struct {
+	name             string
+	functions, table func() graphql.ExecutableSchema
+	runtimeSchema    func() graphql.ExecutableSchema
+	requests         []request
+}
+
+func otherSchemas(t testing.TB) []requestSuite {
+	return []requestSuite{
 		{
 			name:          "without a query type",
 			functions:     noqueryfunctions.NewSchema,
@@ -900,7 +893,20 @@ func TestOtherSchemas(t *testing.T) {
 				},
 			},
 		},
-	} {
+	}
+}
+
+// TestOtherSchemas compares the modes on schemas and configs that the schema of this test
+// server cannot have: a schema without a query type, to which gqlgen adds an empty one
+// while it generates the code, alone or with a schema in the Config that has one, a
+// schema with a type called Query that is not its query type, which gqlgen replaces with
+// an empty one, a method whose parameters take the same argument, inputs bound to types
+// of two packages with the same name, a schema linked to the schema that a plugin
+// changed, directives on the types of introspection, String and Boolean bound to
+// marshalers that the values of introspection pass through, federation,
+// call_argument_directives_with_null and batch resolvers.
+func TestOtherSchemas(t *testing.T) {
+	for _, tc := range otherSchemas(t) {
 		t.Run(tc.name, func(t *testing.T) {
 			var functionsSchema, tableSchema graphql.ExecutableSchema
 			require.NotPanics(t, func() { functionsSchema = tc.functions() })
@@ -1012,7 +1018,7 @@ func TestSchemaChangedLater(t *testing.T) {
 }
 
 // withQuery returns the schema of the noquery test server with a query type added.
-func withQuery(t *testing.T) *ast.Schema {
+func withQuery(t testing.TB) *ast.Schema {
 	t.Helper()
 	src, err := os.ReadFile("noquery/schema.graphql")
 	require.NoError(t, err)
@@ -1463,7 +1469,8 @@ func marshal(t *testing.T, responses []*graphql.Response, subscription bool) str
 }
 
 // BenchmarkNewExecutableSchema includes table linking on every first-call
-// iteration. Functions mode has no package-level constructor cache.
+// iteration. Runtime parses the execution and validation schemas and links the
+// bindings on every call. Functions and Table already have parsed SDL at init.
 func BenchmarkNewExecutableSchema(b *testing.B) {
 	for _, mode := range []struct {
 		name              string
@@ -1471,6 +1478,7 @@ func BenchmarkNewExecutableSchema(b *testing.B) {
 	}{
 		{"functions", functions.NewSchema, functions.NewSchema},
 		{"table", table.NewColdSchema, table.NewSchema},
+		{"runtime", mainRuntime, mainRuntime},
 	} {
 		b.Run(mode.name+"/first", func(b *testing.B) {
 			b.ReportAllocs()

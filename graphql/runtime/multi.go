@@ -114,11 +114,7 @@ func (b *builder) linkComputedRequires() {
 	s.RegisterIn("_RequiresMap", tableimpl.InOf(tableimpl.UnmarshalFunc[*execution](graphql.UnmarshalMap)).In)
 	var d tableimpl.DirectiveDef[*execution]
 	d.Init(s, "populateFromRepresentations", nil, func(ctx context.Context, _ *execution, _ any, _ graphql.Resolver, _ []any) (any, error) {
-		reps, err := graphql.FederationRequiresForBatch(ctx, 1, nil)
-		if err != nil {
-			return nil, err
-		}
-		return reps[0], nil
+		return graphql.FederationRequires(ctx)
 	}, nil)
 	for _, f := range fields {
 		f.Arguments = append(f.Arguments, &ast.ArgumentDefinition{Name: "_federationRequires", Type: ast.NamedType("_RequiresMap", nil), Directives: ast.DirectiveList{&ast.Directive{Name: "populateFromRepresentations", Definition: b.e.Schema().Directives["populateFromRepresentations"]}}})
