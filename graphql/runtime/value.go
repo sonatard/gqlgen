@@ -127,7 +127,10 @@ func OptionalString[P any](parent, name string, fn func(*P) (string, bool)) Bind
 // Matrix binds a non-null list of non-null lists of scalar values.
 func Matrix[T any](name string, m func(T) graphql.Marshaler) Binding {
 	return func(b *builder) {
-		row := tableimpl.MarshalList(tableimpl.MarshalFunc[*execution](name+"!", m), tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
-		b.e.tables.RegisterOut("[["+name+"!]!]!", tableimpl.ListOut(row, tableimpl.ListOptions{ElemNonNull: true}))
+		// Both levels contain only scalar data. Match the generated marshaler
+		// and avoid creating a field context and a goroutine per row.
+		opts := tableimpl.ListOptions{ElemNonNull: true, Leaf: true}
+		row := tableimpl.MarshalList(tableimpl.MarshalFunc[*execution](name+"!", m), opts)
+		b.e.tables.RegisterOut("[["+name+"!]!]!", tableimpl.ListOut(row, opts))
 	}
 }

@@ -241,6 +241,32 @@ randomized inputs, generator tests and performance benchmarks.
 go test -v -count=1 ./codegen/testserver/tablemode -run '^Test(OtherSchemas|TableModeMatchesFunctionsMode)$'
 ```
 
+## Measure the shared requests
+
+BenchmarkSharedRequests uses the same 116 cases as the equivalence tests.
+It times operation creation, validation, complexity checks, dispatch and
+all responses, including subscription events and deferred fragments.
+The timer excludes schema construction, transport decoding and the test
+recorder. Expected errors and the removed-field panic stay in the suite.
+For each run, rotate which mode starts each request.
+
+```sh
+for first in functions table runtime; do
+  GQLGEN_BENCH_FIRST="$first" go test ./codegen/testserver/tablemode \
+    -run '^$' -bench '^BenchmarkSharedRequests$' -benchmem -cpu 4 \
+    -benchtime=50ms > "/tmp/requests-$first.txt"
+done
+go test ./codegen/testserver/tablemode -run '^$' \
+  -bench '^BenchmarkNewExecutableSchema$' -benchmem -cpu 4
+```
+
+Use the short runs to find cases to profile. Repeat individual requests
+with longer samples before drawing timing conclusions. Compare allocated
+bytes and allocation counts per operation separately from resident memory.
+The constructor benchmark excludes package initialization. Functions and
+Table parse the generated SDL at package initialization. The runtime
+fixture parses both source and execution schemas during construction.
+
 ## Reproduce the comparison
 
 To isolate root argument conversion, compare direct type assertions with the
