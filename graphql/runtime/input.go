@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"reflect"
+	"strconv"
+	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
 
@@ -33,7 +35,7 @@ func inputBinding(name string, t reflect.Type) Binding {
 }
 
 // All input types are registered before checking references between them.
-func (b *builder) bindInput(def *ast.Definition, t reflect.Type) {
+func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) {
 	b.checkInputDirectives(def.Directives)
 	name := def.Name
 	var setters []func(reflect.Value, any)
@@ -64,7 +66,7 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type) {
 			panic("runtime: invalid input field " + name + "." + f.Name)
 		}
 	}
-	spec := tableimpl.Input[*execution]{Name: name, Type: t, Sparse: true}
+	spec := tableimpl.Input[*execution]{Name: name, Type: t, GoType: goType, Sparse: true}
 	if setters != nil {
 		// Only mixed inputs need explicit setters for their regular fields.
 		for i, f := range def.Fields {
@@ -94,5 +96,25 @@ func omittableSetter[T any](slot int, t reflect.Type) func(reflect.Value, any) {
 			v = x.(*T)
 		}
 		*dst.Field(slot).Addr().Interface().(*graphql.Omittable[*T]) = graphql.OmittableOf(v)
+	}
+}
+
+// Disambiguate package names in input directive errors in registration order.
+// reflect.Type.String alone cannot distinguish two packages named model.
+func inputTypeName(t reflect.Type, aliases map[string]string) string {
+	if t.PkgPath() == "" {
+		return t.String()
+	}
+	pkg := strings.TrimSuffix(t.String(), "."+t.Name())
+	alias := pkg
+	for i := 1; ; i++ {
+		if path, used := aliases[alias]; !used || path == t.PkgPath() {
+			aliases[alias] = t.PkgPath()
+			if alias == pkg {
+				return t.String()
+			}
+			return alias + "." + t.Name()
+		}
+		alias = pkg + strconv.Itoa(i)
 	}
 }

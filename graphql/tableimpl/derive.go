@@ -308,15 +308,78 @@ func (s *Schema[EC]) defaultGoType(typ *ast.Type) reflect.Type {
 	return nil
 }
 
+// A derived interface or union list can contain both pointers and values.
+// Only collect parents for implementations that actually have batch fields.
+// ResolveBatch is present on the sparse overrides even before an object links.
+func (s *Schema[EC]) abstractBatches(def *ast.Definition) map[reflect.Type]string {
+	var names map[reflect.Type]string
+	for _, impl := range s.schema.GetPossibleTypes(def) {
+		obj, t := s.objects[impl.Name], s.defaultTypes[impl.Name]
+		if obj == nil || t == nil || t.Kind() != reflect.Pointer {
+			continue
+		}
+		for i := range obj.fields {
+			if obj.fields[i].ResolveBatch != nil {
+				if names == nil {
+					names = make(map[reflect.Type]string)
+				}
+				names[t] = impl.Name
+				names[t.Elem()] = impl.Name
+				break
+			}
+		}
+	}
+	return names
+}
+
+func withAbstractBatchParents(ctx context.Context, list reflect.Value, names map[reflect.Type]string) context.Context {
+	type group struct {
+		parents reflect.Value
+		indices map[int]int
+	}
+	groups := make(map[string]*group)
+	for i := 0; i < list.Len(); i++ {
+		v := list.Index(i).Elem()
+		if !v.IsValid() {
+			continue
+		}
+		name, ok := names[v.Type()]
+		if !ok {
+			continue
+		}
+		if v.Kind() != reflect.Pointer {
+			p := reflect.New(v.Type())
+			p.Elem().Set(v)
+			v = p
+		}
+		g := groups[name]
+		if g == nil {
+			g = &group{parents: reflect.Zero(reflect.SliceOf(v.Type())), indices: make(map[int]int)}
+			groups[name] = g
+		}
+		g.indices[i] = g.parents.Len()
+		g.parents = reflect.Append(g.parents, v)
+	}
+	for name, g := range groups {
+		ctx = graphql.WithBatchParents(ctx, name, g.parents.Interface(), g.indices)
+	}
+	return ctx
+}
+
 // listOut returns the Out of the slices of type t for the list type typ, whose elements
 // are marshaled by their derived Out. It marshals as marshalList does, through reflect.
 func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 	elem := s.derivedOut(typ.Elem, t.Elem())
+	def := s.definition(typ.Elem.Name())
+	var batches map[reflect.Type]string
+	if typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Interface && (def.Kind == ast.Interface || def.Kind == ast.Union) && s.interfaces[def.Name] == nil {
+		batches = s.abstractBatches(def)
+	}
 	o := ListOptions{
 		Nullable:    !typ.NonNull,
 		ElemNonNull: typ.Elem.NonNull,
 		// Only scalars count as leaves, as in the generator, not enums.
-		Leaf:             s.definition(typ.Elem.Name()).Kind == ast.Scalar,
+		Leaf:             def.Kind == ast.Scalar,
 		WorkerLimit:      s.WorkerLimit,
 		OmitPanicHandler: s.OmitPanicHandler,
 	}
@@ -330,6 +393,9 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 			}
 			if o.Nullable && rv.IsNil() {
 				return graphql.Null
+			}
+			if batches != nil {
+				ctx = withAbstractBatchParents(ctx, rv, batches)
 			}
 			var ret graphql.Array
 			if o.Leaf {
