@@ -141,14 +141,27 @@ fixtures is used only as a reference for response and cost comparisons.
 | Scalar[T] | T implements graphql.Marshaler and *T implements graphql.Unmarshaler. Nullable references use *T. |
 | Directive | Bind a directive on FIELD_DEFINITION, ARGUMENT_DEFINITION, INPUT_FIELD_DEFINITION or INPUT_OBJECT. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
 | Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. Derived interface and union lists group batch parents by concrete type and preserve original response indices. |
+| Resolver, ModelMethod | Bind fields with typed argument structs. ModelMethod uses Go parameter order and preserves method metadata. |
+| OptionalString | Bind a method returning (string, bool) to a nullable string. |
+| ValueObject[T] | Use T for non-null objects and []T for lists of non-null objects. |
+| MapObject[M] | Read nullable string fields from a named map with string keys and any values. |
+| QueryReference[T] | Execute a nested selection on the query root. |
+| ScalarFunc | Register marshal and unmarshal functions for custom scalars or override built-in scalar codecs, including introspection. |
+| Matrix | Register a non-null two-dimensional scalar list with non-null rows and elements. |
+| BatchArg | Bind a batch resolver with one typed argument shared by the batch. |
+| ExecutableDirective | Bind a directive on FIELD, QUERY, MUTATION or SUBSCRIPTION. |
+| MissingDirective | Preserve execution-time errors for an explicitly unimplemented directive. |
+| Complexity | Supply a pointer to a struct containing per-object field complexity functions. |
+| MustLinkSchema, ValidationSchema | Link a parsed execution schema after applying a schema mutator. Use a separate source schema for validation and introspection. |
 | Subscription | Use the same argument struct convention as Query. The resolver returns a receive-only channel and error. |
 
 See [abstract types and directives](abstract_test.go), [batch resolution](batch_test.go)
-and [subscription tests](subscription_test.go). A field directive can also declare OBJECT, SCALAR or ENUM locations.
-Applying it to those types remains unsupported. A missing field directive
-implementation fails schema construction. The prototype does not support
-operation directives, event-specific subscription contexts, batch remapping
-through abstract lists, nested lists or custom complexity functions.
+and [subscription tests](subscription_test.go). Directives on model objects run around fields
+returning those objects. A missing field directive fails schema construction
+unless explicitly registered with MissingDirective. Event-specific subscription
+contexts and arbitrary nested lists remain unsupported. The analyzer checks
+a subset of these bindings. Use startup linking and execution tests for the
+advanced bindings and dynamically transformed schemas.
 
 ## Federation experiment
 
@@ -187,19 +200,18 @@ must be non-null built-in scalars. For @requires, direct non-null scalar
 fields marked @external are copied from the representation onto a shallow
 copy of the model. Computed binds an argument-free resolver to that copy.
 
-The service exposes the original SDL when introspection is enabled. Entity
-lookups run concurrently, one goroutine per representation, and preserve
-result order. Non-resolvable keys, interface entities, nested @requires,
-batched entity lookups and directive aliases remain unsupported. See the
-[single-key tests](federation_test.go) and [Federation 2 tests](entity_keys_test.go).
-The latter compare a subset of the generated server's schema with its
-original models and resolver methods.
+The service exposes the original SDL when introspection is enabled.
+EntityBatch groups representations by type and maps individual errors to
+the original list indices. InterfaceEntity accepts a single ID key.
+MustNewFederatedSchemaFor selects the entity interface visible to middleware.
+See the [router fixture](../../codegen/testserver/tablemode/runtime_federation_test.go)
+for preloaded and computed requirements. Non-resolvable keys, nested
+@requires and directive aliases remain unsupported.
 
 ## Three-mode request coverage
 
 The [shared test suite](../../codegen/testserver/tablemode/equivalence_test.go)
-compares Functions and Table. Selected fixtures also run with
-[runtime registrations](../../codegen/testserver/tablemode/runtime_test.go).
+runs every request in Functions, Table and runtime modes.
 They use shared SDL definitions, resolver implementations, middleware recorder and
 response checks. A runtime subtest compares the complete recording against
 Functions, including errors, paths, complexity and batch calls.
@@ -212,23 +224,18 @@ Functions, including errors, paths, complexity and batch calls.
 | Argument directives on missing and present arguments | 2 | Pass |
 | Nested batch fields | 2 | Pass |
 | Mixed concrete batch parents from two SDL files | 2 | Pass |
-| Schema override and plugin-modified schema | 5 | Pending |
-| Introspection directives and custom built-in scalar bindings | 5 | Pending |
-| Router federation requests | 9 | Pending |
-| Product connections and value-slice batching | 3 | Pending |
-| Main test server | 82 | 17 pass, 65 pending |
+| Schema override and plugin-modified schema | 5 | Pass |
+| Introspection directives and custom built-in scalar bindings | 5 | Pass |
+| Router federation requests | 9 | Pass |
+| Product connections and value-slice batching | 3 | Pass |
+| Main test server | 82 | Pass |
 
-This snapshot counts the 82 entries in TestTableModeMatchesFunctionsMode
-and 34 individual requests in TestOtherSchemas. Runtime covers 29 of 116 requests, including
-12 from 7 of the 14 TestOtherSchemas fixtures. The [main runtime fixture](../../codegen/testserver/tablemode/runtime_main_test.go)
-selects the supported query and subscription fields from the shared SDL.
-The Go model and setter implement the input field options. These 17
-requests exercise defaults, omission and null, scalars and enums, directives,
-typed input setters, subscription events and errors, disabled introspection
-and root type names. Full schema introspection and
-plugin transformations remain untested in this fixture. Pending rows have no runtime
-comparison in these two suites. Separate runtime tests, randomized inputs
-and generator tests are outside this count.
+All 116 requests passed. TestTableModeMatchesFunctionsMode covers 82
+requests on the [main server](../../codegen/testserver/tablemode/runtime_main_test.go).
+It runs the same guard plugin as the generator and implements @goField and
+@goModel options through explicit Go registrations. TestOtherSchemas covers
+34 requests across 14 fixtures. The count excludes separate runtime tests,
+randomized inputs, generator tests and performance benchmarks.
 
 ```sh
 go test -v -count=1 ./codegen/testserver/tablemode -run '^Test(OtherSchemas|TableModeMatchesFunctionsMode)$'

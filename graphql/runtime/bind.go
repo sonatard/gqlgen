@@ -3,13 +3,20 @@ package runtime
 import (
 	"context"
 	"reflect"
+	"slices"
+	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
 type builder struct {
+	complexity     any
+	multi          map[string]multiResolver
+	values         map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution], bool)
+	validation     *ast.Schema
 	inputResolvers map[*ast.FieldDefinition]inputResolver
 	entities       map[string]entityResolver
 	e              *executable
@@ -122,8 +129,15 @@ func StoredField(parent, name string) Binding {
 func (b *builder) linkObjects() {
 	for name, zero := range b.objects {
 		def := b.e.Schema().Types[name]
-		if def == nil || def.Kind != ast.Object || (len(def.Directives) != 0 && b.entities[name] == nil) || reflect.TypeOf(zero).Elem().Elem().Kind() != reflect.Struct {
+		if def == nil || def.Kind != ast.Object || reflect.TypeOf(zero).Elem().Elem().Kind() != reflect.Struct {
 			panic("runtime: invalid object " + name)
+		}
+		if b.entities[name] == nil && b.multi[name] == nil {
+			for _, d := range def.Directives {
+				if !b.directives[d.Name] {
+					panic("runtime: missing object directive @" + d.Name)
+				}
+			}
 		}
 		overrides := b.fields[name]
 		for _, f := range def.Fields {
@@ -131,6 +145,20 @@ func (b *builder) linkObjects() {
 				b.checkInputDirectives(arg.Directives)
 			}
 			b.checkDirectives(def.Name, f)
+			if f.Type.Elem != nil || f.Type.String() == "String!" {
+				t := reflect.TypeOf(zero).Elem().Elem()
+				for j := range t.NumField() {
+					sf := t.Field(j)
+					if !strings.EqualFold(sf.Name, f.Name) || !sf.IsExported() {
+						continue
+					}
+					if f.Type.Elem != nil && sf.Type.Implements(reflect.TypeFor[graphql.Marshaler]()) {
+						overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Type: reflect.Zero(reflect.PointerTo(sf.Type)).Interface()})
+					} else if f.Type.String() == "String!" && sf.Type == reflect.TypeFor[*string]() {
+						overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Out: b.e.tables.Scalars.String.NonNullPtr.Out})
+					}
+				}
+			}
 			stored := false
 			if len(f.Arguments) > 0 {
 				found := false
@@ -146,6 +174,11 @@ func (b *builder) linkObjects() {
 				}
 			}
 			if stored || b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil {
+				if slices.ContainsFunc(overrides, func(o tableimpl.Field[*execution]) bool {
+					return o.Name == f.Name && (o.Resolve != nil || o.ResolveBatch != nil || o.Type != nil)
+				}) {
+					continue
+				}
 				sf := reflect.TypeOf(zero).Elem().Elem()
 				if sf.Field(fieldIndex(sf, f.Name)).Type != b.goType(f.Type, false) {
 					panic("runtime: incompatible field " + name + "." + f.Name)
@@ -154,7 +187,9 @@ func (b *builder) linkObjects() {
 		}
 		var obj tableimpl.Object[*execution]
 		obj.InitSparse(b.e.tables, name, nil, zero, overrides)
-		if register := b.batch[name]; register != nil {
+		if register := b.values[name]; register != nil {
+			register(b.e.tables, &obj, b.batch[name] != nil)
+		} else if register := b.batch[name]; register != nil {
 			register(b.e.tables, &obj)
 		}
 	}

@@ -34,11 +34,11 @@ type Scalar[EC, V any] struct {
 // newScalars returns the Scalars that NewSchema gives a Schema.
 func newScalars[EC any]() Scalars[EC] {
 	return Scalars[EC]{
-		String:  newScalar[EC]("String", graphql.MarshalString, graphql.UnmarshalString),
-		ID:      newScalar[EC]("ID", graphql.MarshalID, graphql.UnmarshalID),
-		Int:     newScalar[EC]("Int", graphql.MarshalInt, graphql.UnmarshalInt),
-		Int64:   newScalar[EC]("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
-		Boolean: newScalar[EC]("Boolean", graphql.MarshalBoolean, graphql.UnmarshalBoolean),
+		String:  NewScalar[EC]("String", graphql.MarshalString, graphql.UnmarshalString),
+		ID:      NewScalar[EC]("ID", graphql.MarshalID, graphql.UnmarshalID),
+		Int:     NewScalar[EC]("Int", graphql.MarshalInt, graphql.UnmarshalInt),
+		Int64:   NewScalar[EC]("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
+		Boolean: NewScalar[EC]("Boolean", graphql.MarshalBoolean, graphql.UnmarshalBoolean),
 		Float: Scalar[EC, float64]{
 			NonNull:      OutOf(MarshalFuncContext[EC]("Float!", graphql.MarshalFloatContext)),
 			Nullable:     OutOf(MarshalFuncContext[EC]("Float", graphql.MarshalFloatContext)),
@@ -51,9 +51,9 @@ func newScalars[EC any]() Scalars[EC] {
 	}
 }
 
-// newScalar returns the Scalar of the built-in scalar called name, which m marshals and u
+// NewScalar returns the Scalar of the built-in scalar called name, which m marshals and u
 // unmarshals.
-func newScalar[EC, V any](
+func NewScalar[EC, V any](
 	name string,
 	m func(V) graphql.Marshaler,
 	u func(any) (V, error),

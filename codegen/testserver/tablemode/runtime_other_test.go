@@ -1,0 +1,114 @@
+package tablemode_test
+
+import (
+	"context"
+	_ "embed"
+
+	"github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2/ast"
+
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchresolvers"
+	values "github.com/99designs/gqlgen/codegen/testserver/tablemode/batchvalues/model"
+	introspected "github.com/99designs/gqlgen/codegen/testserver/tablemode/introspected/functions"
+	linked "github.com/99designs/gqlgen/codegen/testserver/tablemode/linked/functions"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/linked/model"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench"
+	product "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/model"
+	noquery "github.com/99designs/gqlgen/codegen/testserver/tablemode/noquery/functions"
+	rebound "github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/functions"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/scalars"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
+	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime"
+)
+
+func overrideRuntime(schema *ast.Schema) graphql.ExecutableSchema {
+	// The generator synthesizes an empty query root when only Mutation exists.
+	execution := gqlparser.MustLoadSchema(&ast.Source{Input: noquerySDL})
+	execution.Query = &ast.Definition{Kind: ast.Object, Name: "Query"}
+	execution.Query.Fields = ast.FieldList{schema.Query.Fields.ForName("__schema"), schema.Query.Fields.ForName("__type")}
+	execution.Types["Query"] = execution.Query
+	return runtime.MustLinkSchema(execution, runtime.ValidationSchema(schema),
+
+		runtime.Mutation("ping", withoutArgs(noquery.Resolver{}.Ping)))
+}
+
+//go:embed linked/schema.graphql
+var linkedSDL string
+
+func linkedRuntime() graphql.ExecutableSchema {
+	r := linked.Resolver{}
+	return runtime.MustLinkSchema(guardedSchema(linkedSDL),
+		runtime.ValidationSchema(gqlparser.MustLoadSchema(&ast.Source{Input: linkedSDL})),
+		runtime.Directive("upper", simpleDirective(resolvers.Upper)),
+		runtime.Object[model.Subscription]("Subscription"),
+		runtime.ComputedMethod("Subscription", "fail", (*model.Subscription).Fail),
+		runtime.Query("pluginRequired", withoutArgs(r.PluginRequired)),
+		runtime.Query("name", withoutArgs(r.Name)),
+		runtime.Query("plan", func(ctx context.Context, a struct{ ID string }) (*model.Subscription, error) {
+			return r.Plan(ctx, a.ID)
+		}),
+		runtime.Mutation("ping", withoutArgs(r.Ping)))
+}
+
+//go:embed introspected/schema.graphql
+var introspectedSDL string
+
+func introspectedRuntime() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(introspectedSDL, runtime.Directive("seen", simpleDirective(resolvers.Seen)), runtime.Query("a", withoutArgs(introspected.Resolver{}.A)))
+}
+
+//go:embed rebound/schema.graphql
+var reboundSDL string
+
+func reboundRuntime() graphql.ExecutableSchema {
+	r := rebound.Resolver{}
+	return runtime.MustNewExecutableSchema(reboundSDL,
+		runtime.ScalarFunc("String", scalars.MarshalString, scalars.UnmarshalString),
+		runtime.ScalarFunc("Boolean", scalars.MarshalBoolean, scalars.UnmarshalBoolean),
+		runtime.Query("name", withoutArgs(r.Name)), runtime.Query("old", withoutArgs(r.Old)),
+		runtime.Query("flag", func(ctx context.Context, a struct{ On *bool }) (*bool, error) { return r.Flag(ctx, a.On) }))
+}
+
+//go:embed batchvalues/schema.graphql
+var batchvaluesSDL string
+
+func batchvaluesRuntime() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(batchvaluesSDL,
+		runtime.ValueObject[values.User]("User"), runtime.ValueObject[values.Post]("Post"), runtime.Object[values.Author]("Author"),
+		runtime.Query("users", withoutArgs(batchresolvers.ValuesQuery{}.Users)), runtime.Batch("Post", "author", batchresolvers.ValuesPost{}.Author))
+}
+
+//go:embed listbench/schema.graphql
+var listbenchSDL string
+
+func listbenchRuntime() graphql.ExecutableSchema {
+	type first struct{ First int }
+	q, p, v := listbench.Query{}, listbench.Product{}, listbench.Variant{}
+	return runtime.MustNewExecutableSchema(listbenchSDL,
+		runtime.Object[product.ProductConnection]("ProductConnection"), runtime.Object[product.Product]("Product"),
+		runtime.Object[product.VariantConnection]("VariantConnection"), runtime.Object[product.Variant]("Variant"),
+		runtime.Object[product.PageInfo]("PageInfo"), runtime.ValueObject[product.Money]("Money"),
+		runtime.Enum[product.Status]("Status"), runtime.Enum[product.CurrencyCode]("CurrencyCode"),
+		runtime.Directive("hasRole", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Roles []string }) (any, error) {
+			return listbench.HasRole(ctx, obj, next, a.Roles)
+		}),
+		runtime.Query("products", func(ctx context.Context, a first) (*product.ProductConnection, error) {
+			return q.Products(ctx, a.First)
+		}),
+		runtime.Resolver("Product", "variants", func(ctx context.Context, obj *product.Product, a first) (*product.VariantConnection, error) {
+			return p.Variants(ctx, obj, a.First)
+		}),
+		runtime.Resolver("Product", "title", noFieldArgs(p.Title)),
+		runtime.Resolver("Product", "description", noFieldArgs(p.Description)),
+		runtime.Resolver("Product", "vendor", noFieldArgs(p.Vendor)),
+		runtime.Resolver("Product", "tags", noFieldArgs(p.Tags)),
+		runtime.Resolver("Product", "totalVariants", noFieldArgs(p.TotalVariants)),
+		runtime.Resolver("Variant", "title", noFieldArgs(v.Title)),
+		runtime.Resolver("Variant", "barcode", noFieldArgs(v.Barcode)),
+		runtime.Resolver("Variant", "stock", noFieldArgs(v.Stock)))
+}
+
+func noFieldArgs[P, R any](fn func(context.Context, *P) (R, error)) func(context.Context, *P, struct{}) (R, error) {
+	return func(ctx context.Context, p *P, _ struct{}) (R, error) { return fn(ctx, p) }
+}

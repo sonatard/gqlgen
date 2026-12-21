@@ -26,10 +26,12 @@ import (
 // created, registers its tables with Init and calls Link once. The executable schemas of
 // the package share it.
 type Schema[EC Context] struct {
-	schema     *ast.Schema
-	objects    map[string]*Object[EC]
-	inputs     map[string]*Input[EC]
-	directives map[string]*DirectiveDef[EC]
+	// FieldDirectives enables dynamically registered directives on selected fields.
+	FieldDirectives bool
+	schema          *ast.Schema
+	objects         map[string]*Object[EC]
+	inputs          map[string]*Input[EC]
+	directives      map[string]*DirectiveDef[EC]
 	// parts holds what ExtendObject registered, by the name of the object.
 	parts map[string][]objectPart[EC]
 	// inputIns are the Ins that InputIn returned, which Link completes from the Go types

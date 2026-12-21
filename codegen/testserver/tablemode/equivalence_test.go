@@ -67,10 +67,9 @@ import (
 )
 
 type request struct {
-	compareRuntime bool
-	name           string
-	query          string
-	variables      map[string]any
+	name      string
+	query     string
+	variables map[string]any
 	// operationName selects the operation of a document that has several.
 	operationName string
 	// contains lists strings the response must contain, so that two executors that
@@ -185,28 +184,24 @@ var requests = []request{
 		contains: []string{`unnamed`, `USER`},
 	},
 	{
-		name:           "input field set by a resolver",
-		compareRuntime: true,
-		query:          `{ a: echoResolved(input: { label: "l", shout: "hey" }) b: echoResolved(input: { label: "l" }) }`,
-		contains:       []string{`"l/HEY"`},
+		name:     "input field set by a resolver",
+		query:    `{ a: echoResolved(input: { label: "l", shout: "hey" }) b: echoResolved(input: { label: "l" }) }`,
+		contains: []string{`"l/HEY"`},
 	},
 	{
-		name:           "input field resolver error",
-		compareRuntime: true,
-		query:          `{ echoResolved(input: { label: "l", shout: "" }) }`,
-		contains:       []string{`shout must not be empty`},
+		name:     "input field resolver error",
+		query:    `{ echoResolved(input: { label: "l", shout: "" }) }`,
+		contains: []string{`shout must not be empty`},
 	},
 	{
-		name:           "omittable input fields",
-		compareRuntime: true,
-		query:          `{ a: echoOmittable(input: { value: null }) b: echoOmittable(input: { count: 3 }) c: echoOmittable(input: {}) }`,
-		contains:       []string{`"nil,unset"`, `"unset,3"`, `"unset,unset"`},
+		name:     "omittable input fields",
+		query:    `{ a: echoOmittable(input: { value: null }) b: echoOmittable(input: { count: 3 }) c: echoOmittable(input: {}) }`,
+		contains: []string{`"nil,unset"`, `"unset,3"`, `"unset,unset"`},
 	},
 	{
-		name:           "argument directive returning nil",
-		compareRuntime: true,
-		query:          `{ echoNullified(value: "x") }`,
-		contains:       []string{`"nil"`},
+		name:     "argument directive returning nil",
+		query:    `{ echoNullified(value: "x") }`,
+		contains: []string{`"nil"`},
 	},
 	{
 		name:     "argument directive error",
@@ -225,16 +220,14 @@ var requests = []request{
 		contains: []string{`code must be a non-empty string`},
 	},
 	{
-		name:           "scalars and enums",
-		compareRuntime: true,
-		query:          `{ money(amount: "2.50") roles }`,
-		contains:       []string{`"5.00"`, `"GUEST"`},
+		name:     "scalars and enums",
+		query:    `{ money(amount: "2.50") roles }`,
+		contains: []string{`"5.00"`, `"GUEST"`},
 	},
 	{
-		name:           "argument defaults",
-		compareRuntime: true,
-		query:          `{ a: withDefaults b: withDefaults(a: 5, b: "y", c: [JEDI, NEWHOPE], d: { value: "w" }) c: withDefaults(a: null, c: null) }`,
-		contains:       []string{`"1|x|[EMPIRE]|v|[1 2]"`},
+		name:     "argument defaults",
+		query:    `{ a: withDefaults b: withDefaults(a: 5, b: "y", c: [JEDI, NEWHOPE], d: { value: "w" }) c: withDefaults(a: null, c: null) }`,
+		contains: []string{`"1|x|[EMPIRE]|v|[1 2]"`},
 	},
 	{
 		name:  "null propagation",
@@ -330,22 +323,19 @@ var requests = []request{
 	},
 	{
 		name:            "schema introspection when introspection is disabled",
-		compareRuntime:  true,
 		query:           `{ __schema { queryType { name } } roles }`,
 		noIntrospection: true,
 		contains:        []string{`introspection disabled`, `"ADMIN"`},
 	},
 	{
-		name:           "subscription events with field errors and nulls",
-		compareRuntime: true,
-		query:          `subscription { ticks(count: 4, failAt: 2, nullAt: 3) { n label fail } }`,
-		contains:       []string{`tick 2 fails`, `"TICK 1"`},
+		name:     "subscription events with field errors and nulls",
+		query:    `subscription { ticks(count: 4, failAt: 2, nullAt: 3) { n label fail } }`,
+		contains: []string{`tick 2 fails`, `"TICK 1"`},
 	},
 	{
-		name:           "subscription event that is null in a non-null position",
-		compareRuntime: true,
-		query:          `subscription { requiredTicks(count: 3, nullAt: 2) { n } }`,
-		contains:       []string{`"n":1`, `"n":3`},
+		name:     "subscription event that is null in a non-null position",
+		query:    `subscription { requiredTicks(count: 3, nullAt: 2) { n } }`,
+		contains: []string{`"n":1`, `"n":3`},
 	},
 	{
 		name:     "subscription of lists with an operation directive",
@@ -353,22 +343,19 @@ var requests = []request{
 		contains: []string{`"TICK 2"`, `logSubscription`},
 	},
 	{
-		name:           "subscription that fails",
-		compareRuntime: true,
-		query:          `subscription { failingStream }`,
-		contains:       []string{`stream fails`},
+		name:     "subscription that fails",
+		query:    `subscription { failingStream }`,
+		contains: []string{`stream fails`},
 	},
 	{
-		name:           "subscription field directive error",
-		compareRuntime: true,
-		query:          `subscription { secretTicks }`,
-		contains:       []string{`role ADMIN required`},
+		name:     "subscription field directive error",
+		query:    `subscription { secretTicks }`,
+		contains: []string{`role ADMIN required`},
 	},
 	{
-		name:           "subscription of several fields",
-		compareRuntime: true,
-		query:          `subscription { a: ticks(count: 1) { n } b: secretTicks }`,
-		contains:       []string{`only one top level field`},
+		name:     "subscription of several fields",
+		query:    `subscription { a: ticks(count: 1) { n } b: secretTicks }`,
+		contains: []string{`only one top level field`},
 	},
 	{
 		name: "marshalers and directives that fail or panic",
@@ -402,16 +389,14 @@ var requests = []request{
 		contains: []string{`droid has no function`},
 	},
 	{
-		name:           "argument directive that changes the raw arguments",
-		compareRuntime: true,
-		query:          `{ trimmed(text: "  hi  ") }`,
-		contains:       []string{`directive trimArg`},
+		name:     "argument directive that changes the raw arguments",
+		query:    `{ trimmed(text: "  hi  ") }`,
+		contains: []string{`directive trimArg`},
 	},
 	{
-		name:           "null for a directive argument with a default",
-		compareRuntime: true,
-		query:          `{ nulledRatio }`,
-		contains:       []string{`null ratio`},
+		name:     "null for a directive argument with a default",
+		query:    `{ nulledRatio }`,
+		contains: []string{`null ratio`},
 	},
 	{
 		name:  "null for non-null directive arguments with defaults",
@@ -522,10 +507,9 @@ var requests = []request{
 		contains: []string{`"fragiles":null`, `"path":["fragiles",1]`},
 	},
 	{
-		name:           "resolver error like that of a directive without an implementation, inside a directive",
-		compareRuntime: true,
-		query:          `{ stubbed }`,
-		contains:       []string{`stub:`},
+		name:     "resolver error like that of a directive without an implementation, inside a directive",
+		query:    `{ stubbed }`,
+		contains: []string{`stub:`},
 	},
 	{
 		name:     "field that a plugin made non-null",
@@ -538,10 +522,9 @@ var requests = []request{
 		contains: []string{`unknown field`},
 	},
 	{
-		name:           "subscription whose resolver panics",
-		compareRuntime: true,
-		query:          `subscription { panickingStream }`,
-		contains:       []string{`errors`},
+		name:     "subscription whose resolver panics",
+		query:    `subscription { panickingStream }`,
+		contains: []string{`errors`},
 	},
 	{
 		name:     "directives that a plugin put on a field and an argument",
@@ -549,10 +532,9 @@ var requests = []request{
 		contains: []string{`role ADMIN required`, `directive trimArg`},
 	},
 	{
-		name:           "typename on the root",
-		compareRuntime: true,
-		query:          `{ __typename }`,
-		contains:       []string{`"Query"`},
+		name:     "typename on the root",
+		query:    `{ __typename }`,
+		contains: []string{`"Query"`},
 	},
 	{
 		name: "batch resolvers",
@@ -602,9 +584,7 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 			want := runOrPanic(t, functionsSchema, req)
 			got := runOrPanic(t, tableSchema, req)
 			require.Equal(t, want, got)
-			if req.compareRuntime {
-				t.Run("runtime", func(t *testing.T) { require.Equal(t, want, runOrPanic(t, runtimeSchema, req)) })
-			}
+			t.Run("runtime", func(t *testing.T) { require.Equal(t, want, runOrPanic(t, runtimeSchema, req)) })
 			for _, s := range req.contains {
 				require.Contains(t, want, s)
 			}
@@ -770,7 +750,8 @@ func TestOtherSchemas(t *testing.T) {
 			functions: func() graphql.ExecutableSchema {
 				return noqueryfunctions.NewSchemaFor(withQuery(t))
 			},
-			table: func() graphql.ExecutableSchema { return noquerytable.NewSchemaFor(withQuery(t)) },
+			table:         func() graphql.ExecutableSchema { return noquerytable.NewSchemaFor(withQuery(t)) },
+			runtimeSchema: func() graphql.ExecutableSchema { return overrideRuntime(withQuery(t)) },
 			requests: []request{
 				{name: "introspection", query: `{ __schema { queryType { name } } }`, contains: []string{`Query`}},
 			},
@@ -794,9 +775,10 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "a schema linked to the changed schema, with a non-root type called Subscription and directives on String",
-			functions: linkedfunctions.NewSchema,
-			table:     linkedtable.NewSchema,
+			name:          "a schema linked to the changed schema, with a non-root type called Subscription and directives on String",
+			functions:     linkedfunctions.NewSchema,
+			table:         linkedtable.NewSchema,
+			runtimeSchema: linkedRuntime,
 			requests: []request{
 				{name: "fields of the ordinary type", query: `{ plan(id: "1") { name fail } }`, contains: []string{`plan fails`}},
 				{name: "a field of the type that fails", query: `{ plan(id: "x") { name } }`, contains: []string{`no plan`}},
@@ -805,18 +787,20 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "directives on types of introspection",
-			functions: introspectedfunctions.NewSchema,
-			table:     introspectedtable.NewSchema,
+			name:          "directives on types of introspection",
+			functions:     introspectedfunctions.NewSchema,
+			table:         introspectedtable.NewSchema,
+			runtimeSchema: introspectedRuntime,
 			requests: []request{
 				{name: "schema", query: `{ __schema { queryType { name } } }`, contains: []string{`directive seen`}},
 				{name: "type", query: `{ __type(name: "Query") { name fields { type { name } } } }`, contains: []string{`directive seen`}},
 			},
 		},
 		{
-			name:      "String and Boolean bound to other marshalers",
-			functions: reboundfunctions.NewSchema,
-			table:     reboundtable.NewSchema,
+			name:          "String and Boolean bound to other marshalers",
+			functions:     reboundfunctions.NewSchema,
+			table:         reboundtable.NewSchema,
+			runtimeSchema: reboundRuntime,
 			requests: []request{
 				{name: "fields", query: `{ name flag(on: true) }`, contains: []string{`"[name]"`, `"no"`}},
 				{name: "type introspection", query: `{ __type(name: "Query") { name fields(includeDeprecated: false) { name isDeprecated deprecationReason } } }`, contains: []string{`"[Query]"`, `"[use name]"`, `"yes"`}},
@@ -824,15 +808,17 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "federation",
-			functions: federationfunctions.NewSchema,
-			table:     federationtable.NewSchema,
-			requests:  federationRequests,
+			name:          "federation",
+			functions:     federationfunctions.NewSchema,
+			table:         federationtable.NewSchema,
+			runtimeSchema: federationRuntime,
+			requests:      federationRequests,
 		},
 		{
-			name:      "large list of BenchmarkListModes",
-			functions: listbenchfunctions.NewSchema,
-			table:     listbenchtable.NewSchema,
+			name:          "large list of BenchmarkListModes",
+			functions:     listbenchfunctions.NewSchema,
+			table:         listbenchtable.NewSchema,
+			runtimeSchema: listbenchRuntime,
 			requests: []request{
 				{name: "products with variants", query: listQuery, contains: []string{`"p99-v9"`, `"SKU-0-0"`}},
 				{
@@ -879,9 +865,10 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "batch resolvers of the values of a slice, with omit_slice_element_pointers",
-			functions: batchvaluesfunctions.NewSchema,
-			table:     batchvaluestable.NewSchema,
+			name:          "batch resolvers of the values of a slice, with omit_slice_element_pointers",
+			functions:     batchvaluesfunctions.NewSchema,
+			table:         batchvaluestable.NewSchema,
+			runtimeSchema: batchvaluesRuntime,
 			requests: []request{
 				{
 					name:     "parents of a value slice",
@@ -918,18 +905,13 @@ func TestOtherSchemas(t *testing.T) {
 			var functionsSchema, tableSchema graphql.ExecutableSchema
 			require.NotPanics(t, func() { functionsSchema = tc.functions() })
 			require.NotPanics(t, func() { tableSchema = tc.table() })
-			var runtimeSchema graphql.ExecutableSchema
-			if tc.runtimeSchema != nil {
-				runtimeSchema = tc.runtimeSchema()
-			}
+			runtimeSchema := tc.runtimeSchema()
 			for _, req := range tc.requests {
 				t.Run(req.name, func(t *testing.T) {
 					want := run(t, functionsSchema, req)
 					got := run(t, tableSchema, req)
 					require.Equal(t, want, got)
-					if runtimeSchema != nil {
-						t.Run("runtime", func(t *testing.T) { require.Equal(t, want, run(t, runtimeSchema, req)) })
-					}
+					t.Run("runtime", func(t *testing.T) { require.Equal(t, want, run(t, runtimeSchema, req)) })
 					for _, s := range req.contains {
 						require.Contains(t, want, s)
 					}

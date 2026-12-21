@@ -21,6 +21,8 @@ func (e *execution) OpCtx() *graphql.OperationContext { return e.OperationContex
 func (e *execution) AddDeferred(n int32)              { atomic.AddInt32(&e.Deferred, n) }
 
 type executable struct {
+	complexities tableimpl.Complexities
+	complexityEC *execution
 	subscription tableimpl.Object[*execution]
 	tables       *tableimpl.Schema[*execution]
 	state        graphql.ExecutableSchemaState[empty, empty, empty]
@@ -29,14 +31,31 @@ type executable struct {
 }
 
 func (e *executable) Schema() *ast.Schema { return e.state.SchemaData }
-func (e *executable) Complexity(context.Context, string, string, int, map[string]any) (int, bool) {
+
+// Complexity registers a pointer to the struct of per-type field complexity functions.
+func Complexity(root any) Binding {
+	return func(b *builder) {
+		b.complexity = root
+	}
+}
+func (e *executable) Complexity(ctx context.Context, parent, name string, child int, args map[string]any) (int, bool) {
+	if e.complexityEC != nil {
+		return e.tables.Complexity(ctx, e.complexityEC, e.complexities, parent, name, child, args)
+	}
 	return 0, false
 }
 func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 	op := graphql.GetOperationContext(ctx)
 	ec := &execution{graphql.NewExecutionContextState(op, &e.state, e.Schema(), nil)}
 	if op.Operation.Operation == ast.Subscription {
-		next := e.subscription.Subscribe(ctx, ec, op.Operation.SelectionSet)
+		var next func(context.Context) graphql.Marshaler
+		if len(op.Operation.Directives) == 0 {
+			next = e.subscription.Subscribe(ctx, ec, op.Operation.SelectionSet)
+		} else {
+			next = applyOperation(ctx, e, ec, func(ctx context.Context) func(context.Context) graphql.Marshaler {
+				return e.subscription.Subscribe(ctx, ec, op.Operation.SelectionSet)
+			}, graphql.NullStream())
+		}
 		if next == nil {
 			return func(context.Context) *graphql.Response { return nil }
 		}
@@ -65,7 +84,13 @@ func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 			if op.Operation.Operation == ast.Mutation {
 				root = &e.mutation
 			}
-			data = root.MarshalOperation(ctx, ec, op.Operation.SelectionSet)
+			if len(op.Operation.Directives) == 0 {
+				data = root.MarshalOperation(ctx, ec, op.Operation.SelectionSet)
+			} else {
+				data = applyOperation(ctx, e, ec, func(ctx context.Context) graphql.Marshaler {
+					return root.MarshalOperation(ctx, ec, op.Operation.SelectionSet)
+				}, graphql.Marshaler(graphql.Null))
+			}
 		} else {
 			result, ok := ec.NextDeferredResult(ctx)
 			if !ok {
@@ -83,4 +108,20 @@ func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 		}
 		return &r
 	}
+}
+
+func applyOperation[T any](ctx context.Context, e *executable, ec *execution, resolve func(context.Context) T, fallback T) T {
+	op := ec.OpCtx().Operation
+	next := e.tables.WrapExecutable(ec, op, op.Directives, func(ctx context.Context) (any, error) { return resolve(ctx), nil })
+	v, err := next(ctx)
+	if err != nil {
+		ec.Error(ctx, err)
+		return fallback
+	}
+	data, ok := v.(T)
+	if !ok {
+		graphql.AddErrorf(ctx, "unexpected type %T from directive, should be graphql.Marshaler", v)
+		return fallback
+	}
+	return data
 }
