@@ -1,0 +1,99 @@
+package runtime_test
+
+import (
+	"context"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/executor"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/operations"
+)
+
+func (r *operationsRoot) Subscription() operations.SubscriptionResolver { return r }
+func (r *operationsRoot) Ticks(_ context.Context, count int) (<-chan int, error) {
+	if count == -2 {
+		return nil, fmt.Errorf("subscription failed")
+	}
+	if count < 0 {
+		return make(chan int), nil
+	}
+	ch := make(chan int, count)
+	for i := range count {
+		ch <- i
+	}
+	close(ch)
+	return ch, nil
+}
+
+func subscribe(t testing.TB, e *executor.Executor, count int) (graphql.ResponseHandler, context.Context) {
+	ctx := graphql.StartOperationTrace(context.Background())
+	op, errs := e.CreateOperationContext(ctx, &graphql.RawParams{Query: fmt.Sprintf("subscription { n:ticks(count:%d) }", count)})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	return e.DispatchOperation(ctx, op)
+}
+
+func TestSubscription(t *testing.T) {
+	for mode, e := range operationModes() {
+		t.Run(mode, func(t *testing.T) {
+			next, ctx := subscribe(t, e, 3)
+			for i := range 3 {
+				resp := next(ctx)
+				require.NotNil(t, resp)
+				require.Empty(t, resp.Errors)
+				require.JSONEq(t, fmt.Sprintf(`{"n":%d}`, i), string(resp.Data))
+			}
+			require.Nil(t, next(ctx))
+			next, ctx = subscribe(t, e, 0)
+			require.Nil(t, next(ctx))
+			next, ctx = subscribe(t, e, -1)
+			ctx, cancel := context.WithCancel(ctx)
+			cancel()
+			done := make(chan *graphql.Response, 1)
+			go func() { done <- next(ctx) }()
+			select {
+			case resp := <-done:
+				require.Nil(t, resp)
+			case <-time.After(time.Second):
+				t.Fatal("subscription ignored cancellation")
+			}
+		})
+	}
+}
+
+func BenchmarkSubscription(b *testing.B) {
+	m := operationModes()
+	for _, mode := range []string{"table", "runtime"} {
+		b.Run("mode="+mode, func(b *testing.B) {
+			e := m[mode]
+			b.ReportAllocs()
+			for b.Loop() {
+				next, ctx := subscribe(b, e, 100)
+				for range 100 {
+					if resp := next(ctx); resp == nil || len(resp.Errors) > 0 {
+						b.Fatal(resp)
+					}
+				}
+				if next(ctx) != nil {
+					b.Fatal("unexpected event")
+				}
+			}
+		})
+	}
+}
+
+func TestSubscriptionFailure(t *testing.T) {
+	for mode, e := range operationModes() {
+		t.Run(mode, func(t *testing.T) {
+			next, ctx := subscribe(t, e, -2)
+			resp := next(ctx)
+			require.NotNil(t, resp)
+			require.Contains(t, resp.Errors.Error(), "subscription failed")
+		})
+	}
+}
