@@ -22,8 +22,9 @@ func (e *execution) OpCtx() *graphql.OperationContext { return e.OperationContex
 func (e *execution) AddDeferred(n int32)              { atomic.AddInt32(&e.Deferred, n) }
 
 type executable struct {
-	state graphql.ExecutableSchemaState[empty, empty, empty]
-	query tableimpl.Object[*execution]
+	tables *tableimpl.Schema[*execution]
+	state  graphql.ExecutableSchemaState[empty, empty, empty]
+	query  tableimpl.Object[*execution]
 }
 
 // MustListQuery binds a single argument-free query returning [T!]!.
@@ -34,8 +35,8 @@ func MustListQuery[T any](sdl, name string, resolve func(context.Context) ([]*T,
 		panic("runtime: expected a query and a resolver")
 	}
 	f := s.Query.Fields.ForName(name)
- // gqlparser adds __type and __schema to the query root.
- if f == nil || len(s.Query.Fields) != 3 || len(f.Directives) != 0 {
+	// gqlparser adds __type and __schema to the query root.
+	if f == nil || len(s.Query.Fields) != 3 || len(f.Directives) != 0 {
 		panic("runtime: expected a single field " + name)
 	}
 
@@ -53,17 +54,18 @@ func MustListQuery[T any](sdl, name string, resolve func(context.Context) ([]*T,
 	obj.InitSparse(tables, typ.Name(), nil, (**T)(nil), nil)
 	elem := tableimpl.MarshalObjectPtr[*execution, *T](typ.Elem.String(), &obj)
 	out := tableimpl.ListOut(elem, tableimpl.ListOptions{ElemNonNull: true})
-	e := &executable{}
+	e := &executable{tables: tables}
 	e.state.SchemaData = s
 	call := func(ctx context.Context, ec *execution, _ any, index int, args map[string]any) (any, error) {
 		switch index {
- case 0: return resolve(ctx)
+		case 0:
+			return resolve(ctx)
 		case 1:
 			return ec.IntrospectType(args["name"].(string))
 		case 2:
 			return ec.IntrospectSchema()
 		default:
- return nil,tableimpl.NoField(index)
+			return nil, tableimpl.NoField(index)
 		}
 	}
 	e.query.InitSparseResolvers(tables, s.Query.Name, call, nil, []tableimpl.Field[*execution]{
@@ -87,6 +89,9 @@ func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 		var data graphql.Marshaler
 		if first {
 			first = false
+			ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, func() *graphql.InputUnmarshalerIndex {
+				return graphql.NewInputUnmarshalerIndex(e.tables.InputUnmarshalers(ec)...)
+			})
 			data = e.query.MarshalOperation(ctx, ec, op.Operation.SelectionSet)
 		} else {
 			result, ok := ec.NextDeferredResult(ctx)

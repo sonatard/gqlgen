@@ -23,7 +23,19 @@ argument-free root field returning a non-null list of non-null objects with
 direct scalar fields. Custom directives and complexity callbacks are outside
 the experiment.
 
-Run `go test ./graphql/runtime -bench BenchmarkList -benchmem -count=5`.
-Both executors receive the same in-memory users and selection. The generated
-batchglobal fixture also prepares batch parents for an unselected posts
-field, so the benchmark cannot isolate resolver dispatch overhead.
+## Reproduce the comparison
+
+The generated baseline lives in internal/table and is only imported by tests.
+Both modes use its SDL, the same User model, resolver method, in-memory data
+and query. Each iteration includes operation creation, dispatch and response
+serialization. Schema construction is outside the timer.
+
+```sh
+go test ./graphql/runtime -bench BenchmarkList -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
+benchstat -col /mode /tmp/list.txt
+for mode in table runtime; do
+  go test ./graphql/runtime -bench "BenchmarkList/1000/mode=$mode" -benchtime=5s \
+    -o "/tmp/$mode.test" -cpuprofile "/tmp/$mode.prof"
+  go tool pprof -top "/tmp/$mode.test" "/tmp/$mode.prof"
+done
+```

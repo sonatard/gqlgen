@@ -1,0 +1,11 @@
+schema: schema.graphql
+exec:
+  mode: table
+  filename: generated.go
+  package: table
+model:
+  filename: models_gen.go
+  package: table
+autobind:
+  - github.com/99designs/gqlgen/codegen/testserver/tablemode/batchglobal/model
+skip_mod_tidy: true
