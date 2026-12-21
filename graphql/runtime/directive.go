@@ -57,8 +57,11 @@ func Directive[A any](name string, fn func(context.Context, any, graphql.Resolve
 	}
 }
 
-func (b *builder) checkDirectives(f *ast.FieldDefinition) {
+func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
 	for _, d := range f.Directives {
+		if b.entities[parent] != nil && (d.Name == "requires" || d.Name == "external") {
+			continue
+		}
 		if d.Name != "deprecated" && !b.directives[d.Name] {
 			panic("runtime: missing field directive @" + d.Name)
 		}

@@ -92,8 +92,8 @@ through abstract lists, general list arguments or custom complexity functions.
 
 ## Federation experiment
 
-MustNewFederatedSchema supports a Federation 1 subset. Define a Query type and
-register each entity with Entity, which also registers its object model.
+MustNewFederatedSchema accepts a Query type and object entities. Use Entity
+for one required ID or String key. The binding also registers the model.
 
 ```go
 es := runtime.MustNewFederatedSchema(sdl,
@@ -102,22 +102,47 @@ es := runtime.MustNewFederatedSchema(sdl,
 )
 ```
 
-Each entity uses one required ID or String key. Lookups receive the decoded
-key as a string. The service exposes the application SDL when introspection
-is enabled. Entity lookups run concurrently, one goroutine per representation,
-and preserve result order. Compound keys, multiple keys, @requires, multi-entity
-resolvers and Federation 2 are outside this experiment.
-See [the federation fixture](internal/federation/schema.graphql) and
-[response comparisons](federation_test.go).
+For multiple or compound keys, register one typed lookup per @key. The
+first complete key in SDL order wins. Nested paths map to a Go field by
+concatenating the names, ignoring case. For example, given
+`@key(fields: "hello { name } foo") @key(fields: "bar")`:
+
+```go
+type Compound struct { HelloName, Foo string }
+type ByBar struct { Bar int }
+
+world := runtime.EntityKeys("World",
+    runtime.Key("bar", func(ctx context.Context, k ByBar) (*World, error) {
+        return r.FindWorldByBar(ctx, k.Bar)
+    }),
+    runtime.Key("hello { name } foo", func(ctx context.Context, k Compound) (*World, error) {
+        return r.FindWorldByHelloNameAndFoo(ctx, k.HelloName, k.Foo)
+    }),
+)
+```
+
+Pass world to MustNewFederatedSchema. The prototype accepts Federation 2
+@link declarations with string imports and unaliased directives. Key leaves
+must be non-null built-in scalars. For @requires, direct non-null scalar
+fields marked @external are copied from the representation onto a shallow
+copy of the model. Computed binds an argument-free resolver to that copy.
+
+The service exposes the original SDL when introspection is enabled. Entity
+lookups run concurrently, one goroutine per representation, and preserve
+result order. Non-resolvable keys, interface entities, nested @requires,
+batched entity lookups and directive aliases remain unsupported. See the
+[single-key tests](federation_test.go) and [Federation 2 tests](entity_keys_test.go).
+The latter compare a subset of the generated server's schema with its
+original models and resolver methods.
 
 ## Reproduce the comparison
 
 The tests use the generated baselines in internal/ and the batchglobal test server.
-Both modes use the same application SDL, models, in-memory data and requests. Each iteration includes operation creation, dispatch and response
+Both modes use the same models, in-memory data and requests. Each iteration includes operation creation, dispatch and response
 serialization. Schema construction is outside the timer.
 
 ```sh
-go test ./graphql/runtime -bench 'Benchmark(List|Nested|Operations|Abstract|Batch|Subscription|Entities)' -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
+go test ./graphql/runtime -bench 'Benchmark(List|Nested|Operations|Abstract|Batch|Subscription|Entities|EntityKeys)' -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
 benchstat -col /mode /tmp/list.txt
 for mode in table runtime; do
   go test ./graphql/runtime -bench "BenchmarkList/1000/mode=$mode" -benchtime=5s \
