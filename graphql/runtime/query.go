@@ -75,7 +75,7 @@ func build[T any](sdl, name string, bind func(*executable, *ast.FieldDefinition)
 	for _, register := range bindings {
 		register(&b)
 	}
-	if len(b.roots) > 0 {
+	if len(b.pending) > 0 {
 		panic("runtime: use MustNewExecutableSchema to register root fields")
 	}
 	obj := b.linkObjects(typ.Name())

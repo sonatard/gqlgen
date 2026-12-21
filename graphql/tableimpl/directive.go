@@ -181,3 +181,12 @@ func (d *directive[EC]) call(
 	}
 	return d.def.Call(ctx, ec, obj, next, args)
 }
+
+// DefaultArg builds a directive argument with the same binding as a sparse field.
+func (s *Schema[EC]) DefaultArg(decl *ast.ArgumentDefinition) Arg[EC] {
+	in := s.defaultIn(decl.Type)
+	if in == nil {
+		panic("tableimpl:no default In for directive argument " + decl.Name)
+	}
+	return Arg[EC]{Name: decl.Name, In: in}
+}
