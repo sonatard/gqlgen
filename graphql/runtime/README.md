@@ -66,7 +66,7 @@ func newSchema(sdl string, r *Resolvers) graphql.ExecutableSchema {
 }
 ```
 
-Both checkers follow same-package, non-generic functions whose only statement
+Both checkers follow non-generic functions whose only statement
 returns a fresh `[]runtime.Binding{...}` literal. Helpers may take resolver
 arguments. Keep registration names constant inside each helper. Pass the
 slice directly, combine groups with `append(first(), second()...)`, or
@@ -74,8 +74,13 @@ declare a local slice and use consecutive `bindings = append(bindings,
 group()...)` assignments immediately before returning the schema. Keep that
 sequence at the top level of the constructor and avoid other uses of the slice.
 
-Conditional groups, shared mutable slices and helpers from other packages
-are dynamic. The standalone checker rejects them. For an unresolved slice,
+For a helper in another package, export the function and call it directly,
+for example `append(catalog.Models(), catalog.Queries()...)`. Both checkers
+report errors at the imported helper call. Each helper must contain only
+supported registrations. The vet driver passes type information between
+packages, and the standalone command loads the helper package on demand.
+
+Conditional groups and shared mutable slices are dynamic. The standalone checker rejects them. For an unresolved slice,
 vet skips registration checks and startup validation still applies.
 
 ## Check registrations with go vet
@@ -132,7 +137,7 @@ Specify one package. If it contains multiple constructors, use
 `-func NewSchema` before the package argument to select one. A missing or
 ambiguous call, invalid SDL, incompatible registrations or dynamic binding
 lists produce a nonzero exit status. Use constant names and either direct
-bindings or [same-package registration groups](#organize-large-schemas).
+bindings or [registration groups](#organize-large-schemas).
 
 ## Migrating a list query
 

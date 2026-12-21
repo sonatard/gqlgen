@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/types"
 	"io"
 	"os"
 
@@ -64,6 +65,7 @@ func checkExternal(path, pattern, name string, stderr io.Writer) error {
 	count := 0
 	pass := &analysis.Pass{
 		Analyzer: analyzer, Fset: p.Fset, Files: p.Syntax, Pkg: p.Types, TypesInfo: p.TypesInfo,
+		ImportObjectFact: externalGroups(),
 		Report: func(d analysis.Diagnostic) {
 			count++
 			fmt.Fprintf(stderr, "%s: %s\n", p.Fset.Position(d.Pos), d.Message)
@@ -75,10 +77,41 @@ func checkExternal(path, pattern, name string, stderr io.Writer) error {
 		return fmt.Errorf("expected one runtime.MustNewExecutableSchema call in %s, found %d (select the registration function with -func)", p.PkgPath, len(calls))
 	}
 	if !check(pass, calls[0], schema) {
-		pass.Reportf(calls[0].Pos(), "cannot verify all registrations: use direct bindings or static same-package groups with constant names")
+		pass.Reportf(calls[0].Pos(), "cannot verify all registrations: use direct bindings or static registration groups with constant names")
 	}
 	if count > 0 {
 		return fmt.Errorf("schema check failed for %s (%d errors)", path, count)
 	}
 	return nil
+}
+
+// The standalone command has no vet driver. Load only the helper packages
+// referenced by the selected constructor and reuse the same fact format.
+func externalGroups() func(types.Object, analysis.Fact) bool {
+	cache := map[string]map[string]*groupFact{}
+	return func(obj types.Object, dst analysis.Fact) bool {
+		if obj.Pkg() == nil {
+			return false
+		}
+		path := obj.Pkg().Path()
+		groups, loaded := cache[path]
+		if !loaded {
+			groups = map[string]*groupFact{}
+			cache[path] = groups
+			pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax}, path)
+			if err != nil || len(pkgs) != 1 || len(pkgs[0].Errors) != 0 {
+				return false
+			}
+			p := pkgs[0]
+			exportGroups(&analysis.Pass{Fset: p.Fset, Files: p.Syntax, TypesInfo: p.TypesInfo, ExportObjectFact: func(fn types.Object, fact analysis.Fact) {
+				groups[fn.Name()] = fact.(*groupFact)
+			}})
+		}
+		fact := groups[obj.Name()]
+		if fact == nil {
+			return false
+		}
+		*dst.(*groupFact) = *fact
+		return true
+	}
 }
