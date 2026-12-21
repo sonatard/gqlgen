@@ -66,10 +66,17 @@ func newSchema(sdl string, r *Resolvers) graphql.ExecutableSchema {
 }
 ```
 
-The typed signatures and startup checks still apply. The vet analyzer cannot
-inspect registrations returned by these helpers, and the standalone checker
-rejects dynamic lists. Keep direct registrations when you need full static
-checking of supported bindings.
+Both checkers follow same-package, non-generic functions whose only statement
+returns a fresh `[]runtime.Binding{...}` literal. Helpers may take resolver
+arguments. Keep registration names constant inside each helper. Pass the
+slice directly, combine groups with `append(first(), second()...)`, or
+declare a local slice and use consecutive `bindings = append(bindings,
+group()...)` assignments immediately before returning the schema. Keep that
+sequence at the top level of the constructor and avoid other uses of the slice.
+
+Conditional groups, shared mutable slices and helpers from other packages
+are dynamic. The standalone checker rejects them. For an unresolved slice,
+vet skips registration checks and startup validation still applies.
 
 ## Check registrations with go vet
 
@@ -124,8 +131,8 @@ server. It checks the file you specify, so pass the exact SDL used at startup.
 Specify one package. If it contains multiple constructors, use
 `-func NewSchema` before the package argument to select one. A missing or
 ambiguous call, invalid SDL, incompatible registrations or dynamic binding
-lists produce a nonzero exit status. Use direct binding calls and constant
-names. This command does not follow registration helpers across packages.
+lists produce a nonzero exit status. Use constant names and either direct
+bindings or [same-package registration groups](#organize-large-schemas).
 
 ## Migrating a list query
 

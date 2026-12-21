@@ -38,13 +38,17 @@ type Book { title: String! }`
 	checkFile("NewSchema", 1, path)
 	write(sdl)
 	checkFile("NewSchema", 0)
+	checkFile("Split", 0)
 	// Only the external file changes. A cached Go package must still be rechecked.
 	write(strings.Replace(sdl, "String!", "Int!", 1))
 	checkFile("NewSchema", 1, "catalog.go:", "Book.title (Int!) expects int, got string")
+	checkFile("Split", 1, "Book.title (Int!) expects int, got string")
 	write(sdl)
 	checkFile("NewSchema", 0)
-	checkFile("", 1, "found 3")
+	checkFile("Split", 0)
+	checkFile("", 1, "found 5")
 	checkFile("Unknown", 1, "found 0")
 	checkFile("Missing", 1, "Query.books.filter refers to unregistered GraphQL type Filter", "Query.books returns unregistered OBJECT Book")
 	checkFile("Dynamic", 1, "cannot verify all registrations")
+	checkFile("Conditional", 1, "cannot verify all registrations")
 }

@@ -75,7 +75,7 @@ func checkExternal(path, pattern, name string, stderr io.Writer) error {
 		return fmt.Errorf("expected one runtime.MustNewExecutableSchema call in %s, found %d (select the registration function with -func)", p.PkgPath, len(calls))
 	}
 	if !check(pass, calls[0], schema) {
-		pass.Reportf(calls[0].Pos(), "cannot verify all registrations: use direct binding calls with constant names")
+		pass.Reportf(calls[0].Pos(), "cannot verify all registrations: use direct bindings or static same-package groups with constant names")
 	}
 	if count > 0 {
 		return fmt.Errorf("schema check failed for %s (%d errors)", path, count)
