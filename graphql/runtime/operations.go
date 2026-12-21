@@ -151,7 +151,7 @@ func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, 
 
 func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error), stream *tableimpl.Stream) Binding {
 	// Keep schema validation shared across resolver signatures.
-	return bindRoot(op, name, stream, reflect.TypeFor[A](), reflect.TypeFor[R](), fn == nil, func(decoder *argumentDecoder) tableimpl.Resolve[*execution] {
+	return bindRoot(op, name, stream, fn, func(decoder *argumentDecoder) tableimpl.Resolve[*execution] {
 		return argumentResolver(decoder, fn)
 	})
 }
@@ -159,7 +159,11 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
-func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, returnType reflect.Type, missing bool, resolver func(*argumentDecoder) tableimpl.Resolve[*execution]) Binding {
+func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, resolver func(*argumentDecoder) tableimpl.Resolve[*execution]) Binding {
+	// rootBinding guarantees func(context.Context, A) (R, error). Inspect
+	// that signature once, keeping the request path statically typed.
+	v := reflect.ValueOf(fn)
+	t, returnType, missing := v.Type().In(1), v.Type().Out(0), v.IsNil()
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Query

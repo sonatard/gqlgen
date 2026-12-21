@@ -165,3 +165,11 @@ func TestMixedInputSetters(t *testing.T) {
 	require.Empty(t, resp.Errors)
 	require.JSONEq(t, `{"a":"1/Alice/2","b":"3/null/4","c":"5/absent/6"}`, string(resp.Data))
 }
+
+func TestTypedNilRootResolver(t *testing.T) {
+	var count func(context.Context, struct{}) (int, error)
+	binding := runtime.Query("count", count)
+	require.PanicsWithValue(t, "runtime: invalid root resolver count", func() {
+		runtime.MustNewExecutableSchema("type Query { count: Int! }", binding)
+	})
+}
