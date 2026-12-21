@@ -1,0 +1,188 @@
+package runtime
+
+import (
+	"context"
+	"reflect"
+	"strings"
+	"sync"
+
+	"github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2/ast"
+
+	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/tableimpl"
+)
+
+// MustNewExecutableSchema links all query and mutation fields before serving requests.
+func MustNewExecutableSchema(sdl string, bindings ...Binding) graphql.ExecutableSchema {
+	s := gqlparser.MustLoadSchema(&ast.Source{Input: sdl})
+	if s.Query == nil || s.Subscription != nil {
+		panic("runtime: expected a query schema without subscriptions")
+	}
+	e := &executable{tables: tableimpl.NewSchema[*execution](s)}
+	e.state.SchemaData = s
+	b := builder{e: e, inputs: map[string]reflect.Type{}, objects: map[string]any{}, fields: map[string][]tableimpl.Field[*execution]{}}
+	for _, bind := range bindings {
+		bind(&b)
+	}
+	for _, link := range b.roots {
+		link(&b)
+	}
+	b.linkObjects("")
+	b.linkRoot(s.Query, &e.query)
+	if s.Mutation != nil {
+		b.linkRoot(s.Mutation, &e.mutation)
+	}
+	e.tables.Link()
+	return e
+}
+
+func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution]) {
+	fields := b.fields[def.Name]
+	n := len(fields)
+	for _, f := range def.Fields {
+		if strings.HasPrefix(f.Name, "__") {
+			continue
+		}
+		if len(f.Directives) > 0 || len(def.Directives) > 0 {
+			panic("runtime: unsupported directive on " + def.Name + "." + f.Name)
+		}
+		found := false
+		for _, field := range fields {
+			if field.Name == f.Name {
+				found = true
+				break
+			}
+		}
+		if !found {
+			panic("runtime: missing resolver " + def.Name + "." + f.Name)
+		}
+	}
+	var introspect tableimpl.Resolve[*execution]
+	if def == b.e.Schema().Query {
+		fields = append(fields, tableimpl.Field[*execution]{Name: "__type", IsMethod: true}, tableimpl.Field[*execution]{Name: "__schema", IsMethod: true})
+		introspect = func(ctx context.Context, ec *execution, _ any, i int, args map[string]any) (any, error) {
+			switch i {
+			case n:
+				return ec.IntrospectType(args["name"].(string))
+			case n + 1:
+				return ec.IntrospectSchema()
+			}
+			return nil, tableimpl.NoField(i)
+		}
+	}
+	obj.InitSparseResolvers(b.e.tables, def.Name, introspect, nil, fields)
+}
+
+// Query binds a query field. A is a struct with one exported field per argument.
+// Use struct{} for a field without arguments.
+func Query[A, R any](name string, fn func(context.Context, A) (R, error)) Binding {
+	return rootBinding(ast.Query, name, fn)
+}
+
+// Mutation binds a mutation field using the same argument convention as Query.
+func Mutation[A, R any](name string, fn func(context.Context, A) (R, error)) Binding {
+	return rootBinding(ast.Mutation, name, fn)
+}
+
+func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error)) Binding {
+	return func(b *builder) {
+		b.roots = append(b.roots, func(b *builder) {
+			def := b.e.Schema().Query
+			if op == ast.Mutation {
+				def = b.e.Schema().Mutation
+			}
+			if def == nil || fn == nil || strings.HasPrefix(name, "__") {
+				panic("runtime: invalid root resolver " + name)
+			}
+			f := def.Fields.ForName(name)
+			if f == nil || b.goType(f.Type, false) != reflect.TypeFor[R]() {
+				panic("runtime: invalid result for " + def.Name + "." + name)
+			}
+			for _, prev := range b.fields[def.Name] {
+				if prev.Name == name {
+					panic("runtime: duplicate resolver " + name)
+				}
+			}
+			t := reflect.TypeFor[A]()
+			if t.Kind() != reflect.Struct || t.NumField() != len(f.Arguments) {
+				panic("runtime: expected an argument struct for " + name)
+			}
+			slots := make([]string, t.NumField())
+			for _, arg := range f.Arguments {
+				i := fieldIndex(t, arg.Name)
+				if slots[i] != "" || len(arg.Directives) > 0 || t.Field(i).Type != b.goType(arg.Type, true) {
+					panic("runtime: invalid argument " + name + "." + arg.Name)
+				}
+				slots[i] = arg.Name
+			}
+			call := argumentResolver(slots, fn)
+			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call})
+		})
+	}
+}
+
+func fieldIndex(t reflect.Type, name string) int {
+	slot := -1
+	for i := range t.NumField() {
+		sf := t.Field(i)
+		if sf.IsExported() && strings.EqualFold(sf.Name, name) {
+			if slot >= 0 {
+				panic("runtime: ambiguous field " + name)
+			}
+			slot = i
+		}
+	}
+	if slot < 0 {
+		panic("runtime: missing field " + name + " on " + t.String())
+	}
+	return slot
+}
+
+func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
+	if t.Elem != nil {
+		if input || t.Elem.Elem != nil || b.objects[t.Name()] == nil {
+			panic("runtime: unsupported list " + t.String())
+		}
+		return reflect.SliceOf(b.goType(t.Elem, false))
+	}
+	typ := scalarTypes[t.Name()]
+	if input && typ == nil {
+		typ = b.inputs[t.Name()]
+	}
+	if typ == nil {
+		if !input && b.objects[t.Name()] != nil {
+			return reflect.TypeOf(b.objects[t.Name()]).Elem()
+		}
+		panic("runtime: unregistered type " + t.Name())
+	}
+	if !t.NonNull {
+		return reflect.PointerTo(typ)
+	}
+	return typ
+}
+
+// The addressable struct used by reflect.Set escapes. Copy its value before
+// invoking the resolver and clear the scratch space so it retains no request data.
+func argumentResolver[A, R any](slots []string, fn func(context.Context, A) (R, error)) tableimpl.Resolve[*execution] {
+	var zero A
+	if len(slots) == 0 {
+		return func(ctx context.Context, _ *execution, _ any, _ int, _ map[string]any) (any, error) {
+			return fn(ctx, zero)
+		}
+	}
+	pool := sync.Pool{New: func() any { return new(A) }}
+	return func(ctx context.Context, _ *execution, _ any, _ int, args map[string]any) (any, error) {
+		tmp := pool.Get().(*A)
+		v := reflect.ValueOf(tmp).Elem()
+		for i, key := range slots {
+			if x := args[key]; x != nil {
+				v.Field(i).Set(reflect.ValueOf(x))
+			}
+		}
+		a := *tmp
+		*tmp = zero
+		pool.Put(tmp)
+		return fn(ctx, a)
+	}
+}
