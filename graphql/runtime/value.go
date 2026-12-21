@@ -110,7 +110,7 @@ func OptionalString[P any](parent, name string, fn func(*P) (string, bool)) Bind
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Types[parent]
-			if _, ok := b.objects[parent].(**P); !ok || fn == nil || def == nil || def.Fields.ForName(name) == nil || def.Fields.ForName(name).Type.String() != "String" {
+			if _, ok := b.objects[parent].(**P); !ok || fn == nil || def == nil || def.Fields.ForName(name) == nil || def.Fields.ForName(name).Type.String() != "String" || len(def.Fields.ForName(name).Arguments) != 0 {
 				panic("runtime: invalid optional method " + parent + "." + name)
 			}
 			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, IsMethod: true, Out: b.e.tables.Scalars.String.Nullable.Out, Resolve: func(_ context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {

@@ -95,3 +95,15 @@ func TestInputField(t *testing.T) {
 	require.Len(t, messages, 1)
 	require.Contains(t, messages[0], "Form.text value")
 }
+
+func TestAdvancedBindings(t *testing.T) {
+	messages, _ := analyze(t, "advanced")
+	require.ElementsMatch(t, []string{
+		"Item.a.count (String!) expects string, got int",
+		"Item.b result (Int!) expects int, got string",
+		"Item.c.count (Boolean!) expects bool, got int",
+		"OptionalString Item.d requires a nullable String without arguments",
+		"unsupported directive location FIELD_DEFINITION for @log",
+		"unknown directive @unknown",
+	}, messages)
+}

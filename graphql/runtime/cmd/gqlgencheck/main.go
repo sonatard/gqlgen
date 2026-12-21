@@ -144,7 +144,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 				models[name] = info.TypeOf(ix.Index)
 				registrations = append(registrations, registration{call, kind, name})
 			}
-		case "InputField", "ComputedMethod", "Computed", "Field", "Method", "Batch", "StoredField":
+		case "InputField", "ComputedMethod", "Computed", "Field", "Method", "Batch", "BatchArg", "Resolver", "ModelMethod", "OptionalString", "StoredField":
 			if len(call.Args) < 2 {
 				complete = false
 				continue
@@ -161,7 +161,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			}
 			overrides[key] = kind
 			fields = append(fields, registration{call, kind, key})
-		case "Directive":
+		case "Directive", "ExecutableDirective", "MissingDirective":
 			directives = append(directives, registration{call, kind, name})
 		default:
 			complete = false
@@ -203,7 +203,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		}
 		sig := info.TypeOf(b.call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
 		f := root.Fields.ForName(b.name)
-		checkArgs(pass, b.call.Args[1], key, f.Arguments, s, models, sig.Params().At(1).Type(), complete)
+		checkArgs(pass, b.call.Args[1], key, f.Arguments, s, models, sig.Params().At(1).Type(), complete, false)
 		result := sig.Results().At(0).Type()
 		if b.kind == "Subscription" {
 			result = result.(*types.Chan).Elem()
@@ -230,7 +230,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	return complete
 }
 
-func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type, complete bool) {
+func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type, complete, method bool) {
 	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
 		return
 	}
@@ -259,6 +259,11 @@ func checkArgs(pass *analysis.Pass, at ast.Expr, key string, args gql.ArgumentDe
 		delete(fields, name)
 		if def := s.Types[arg.Type.Name()]; complete && !def.BuiltIn && models[def.Name] == nil {
 			pass.Reportf(at.Pos(), "%s.%s refers to unregistered GraphQL type %s", key, arg.Name, def.Name)
+			continue
+		}
+		// Model methods can consume defaulted custom scalars by value.
+		if def := s.Types[arg.Type.Name()]; method && arg.DefaultValue != nil && arg.Type.Elem == nil &&
+			(def.Kind == gql.Enum || def.Kind == gql.Scalar) && models[def.Name] != nil && types.Identical(models[def.Name], got) {
 			continue
 		}
 		checkType(pass, at.Pos(), key+"."+arg.Name, s, models, arg.Type, got)

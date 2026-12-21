@@ -22,3 +22,15 @@ func Unsupported(def *ast.DirectiveDefinition) ast.DirectiveLocation {
 	}
 	return ""
 }
+
+// UnsupportedExecutable returns the first location without an execution hook.
+func UnsupportedExecutable(def *ast.DirectiveDefinition) ast.DirectiveLocation {
+	for _, loc := range def.Locations {
+		switch loc {
+		case ast.LocationField, ast.LocationQuery, ast.LocationMutation, ast.LocationSubscription:
+		default:
+			return loc
+		}
+	}
+	return ""
+}
