@@ -181,7 +181,8 @@ func TestInputObjectDirective(t *testing.T) {
 }
 
 func TestBadListBindings(t *testing.T) {
-	const sdl = "type Query { names(items:[String]): [String!]! }"
+	// A dynamically supplied schema still needs startup validation.
+	sdl := "type Query { names(items:[String]): [String!]! }"
 	require.PanicsWithValue(t, "runtime: invalid argument names.items", func() {
 		runtime.MustNewExecutableSchema(sdl, runtime.Query("names", func(context.Context, struct{ Items []string }) ([]string, error) { return nil, nil }))
 	})

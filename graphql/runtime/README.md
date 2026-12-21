@@ -43,6 +43,22 @@ slice. Input object lists use []*T for both nullable and non-null elements.
 Register each input type once with Input. Registration order does not matter.
 See [the list and directive tests](lists_test.go).
 
+## Check registrations with go vet
+
+Build the experimental analyzer once and run it in the application module.
+
+```sh
+go build -o /tmp/gqlgencheck github.com/99designs/gqlgen/graphql/runtime/cmd/gqlgencheck
+go vet -vettool=/tmp/gqlgencheck ./...
+```
+
+The checker reads constant SDL passed directly to MustNewExecutableSchema.
+It checks root names, duplicates, argument structs, nullability, list element
+types and return types. It reports missing resolvers only when all bindings
+are visible. It skips dynamic schemas, including go:embed variables, and
+does not check object field mappings or Federation. Startup validation still
+applies. The analyzer adds no dependency to request handling.
+
 ## Single list query
 
 The original convenience constructors infer the element type of a single
