@@ -56,13 +56,15 @@ func InputField[P, V any](parent, name string, fn func(context.Context, *P, V) e
 // Input registers an input object. Use *T for nullable scalars, or
 // graphql.Omittable[*T] to distinguish explicit null from an absent field.
 func Input[T any](name string) Binding {
-	return inputBinding(name, reflect.TypeFor[T]())
+	return inputBinding(name, (*T)(nil))
 }
 
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
-func inputBinding(name string, t reflect.Type) Binding {
+func inputBinding(name string, ptr any) Binding {
+	// Resolve the type once in shared code for all input models.
+	t := reflect.TypeOf(ptr).Elem()
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		if b.inputs == nil || def == nil || def.Kind != ast.InputObject || (t.Kind() != reflect.Struct && t != reflect.TypeFor[map[string]any]()) {
