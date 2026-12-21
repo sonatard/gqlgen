@@ -315,31 +315,33 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 		}
 	}
 	if o.sparse {
-		byName := make(map[string]Field[EC], len(o.fields))
+		byName := make(map[string]*Field[EC], len(o.fields))
 		var reservedOrder []string
 		for i := range o.fields {
-			f := o.fields[i].Field
-			if _, ok := byName[f.Name]; ok {
+			f := &o.fields[i].Field
+			if byName[f.Name] != nil {
 				s.mismatch(fmt.Sprintf("tableimpl:%s.%s registered twice", name, f.Name))
 				continue
 			}
-			byName[f.Name] = f
 			if strings.HasPrefix(f.Name, "__") {
 				reservedOrder = append(reservedOrder, f.Name)
 			}
+			byName[f.Name] = f
 		}
 		fs := make([]field[EC], 0, len(def.Fields))
 		for _, fd := range def.Fields {
 			if strings.HasPrefix(fd.Name, "__") {
 				continue
 			}
-			f := byName[fd.Name]
-			f.Name = fd.Name
-			delete(byName, fd.Name)
+			f := Field[EC]{Name: fd.Name}
+			if ov, ok := byName[fd.Name]; ok {
+				f = *ov
+				delete(byName, fd.Name)
+			}
 			fs = append(fs, field[EC]{Field: f, index: len(fs)})
 		}
 		for _, rname := range reservedOrder {
-			ov := byName[rname]
+			ov := *byName[rname]
 			delete(byName, rname)
 			fs = append(fs, field[EC]{Field: ov, index: len(fs)})
 		}

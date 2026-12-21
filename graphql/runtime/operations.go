@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 
@@ -110,10 +111,14 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 			panic("runtime: unsupported directive on " + def.Name + "." + f.Name)
 		}
 		found := false
-		for _, field := range fields {
-			if field.Name == f.Name {
-				found = true
-				break
+		if index := b.rootFields[def]; index != nil {
+			found = index[f.Name] == nil
+		} else {
+			for i := range fields {
+				if fields[i].Name == f.Name {
+					found = true
+					break
+				}
 			}
 		}
 		if !found {
@@ -160,6 +165,44 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 	return bindRoot(op, name, stream, fn, argumentResolver(fn))
 }
 
+// Index large roots once for lookup, duplicate detection and completeness.
+// A nil entry means the field already has a resolver.
+func (b *builder) bindRootField(def *ast.Definition, name string) *ast.FieldDefinition {
+	fields := b.fields[def.Name]
+	if len(def.Fields) <= 8 {
+		for i := range fields {
+			if fields[i].Name == name {
+				panic("runtime: duplicate resolver " + name)
+			}
+		}
+		return def.Fields.ForName(name)
+	}
+	index := b.rootFields[def]
+	if index == nil {
+		if b.rootFields == nil {
+			b.rootFields = make(map[*ast.Definition]map[string]*ast.FieldDefinition)
+		}
+		index = make(map[string]*ast.FieldDefinition, len(def.Fields))
+		for _, f := range def.Fields {
+			index[f.Name] = f
+		}
+		// Federation may have installed resolvers before the user bindings.
+		for i := range fields {
+			index[fields[i].Name] = nil
+		}
+		b.rootFields[def] = index
+		b.fields[def.Name] = slices.Grow(fields, max(0, len(def.Fields)-len(fields)))
+	}
+	f, ok := index[name]
+	if ok {
+		if f == nil {
+			panic("runtime: duplicate resolver " + name)
+		}
+		index[name] = nil
+	}
+	return f
+}
+
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
@@ -182,16 +225,10 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, r
 			if def == nil || missing || strings.HasPrefix(name, "__") {
 				panic("runtime: invalid root resolver " + name)
 			}
-			f := def.Fields.ForName(name)
+			f := b.bindRootField(def, name)
 			if f == nil || b.goType(f.Type, false) != result {
 				panic("runtime: invalid result for " + def.Name + "." + name)
 			}
-			for _, prev := range b.fields[def.Name] {
-				if prev.Name == name {
-					panic("runtime: duplicate resolver " + name)
-				}
-			}
-
 			if t.Kind() != reflect.Struct || t.NumField() != len(f.Arguments) {
 				panic("runtime: expected an argument struct for " + name)
 			}
@@ -217,10 +254,7 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, r
 					args = append(args, a)
 				}
 			}
-			var decoder *argumentDecoder
-			if len(slots) != 0 {
-				decoder = newArgumentDecoder(t, slots)
-			}
+			decoder := newArgumentDecoder(t, slots)
 			call := resolver.resolve(decoder)
 			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream, Args: args})
 		})
@@ -289,36 +323,72 @@ func (call rootCall) resolve(decoder *argumentDecoder) tableimpl.Resolve[*execut
 
 func argumentResolver[A, R any](fn func(context.Context, A) (R, error)) rootCall {
 	return func(ctx context.Context, decoder *argumentDecoder, args map[string]any) (any, error) {
-		var a A
-		if decoder != nil {
-			tmp := decoder.decode(args).(*A)
-			a = *tmp
-			var zero A
-			*tmp = zero
-			decoder.pool.Put(tmp)
-		}
-		return fn(ctx, a)
+		return fn(ctx, decodeArguments[A](decoder, args))
 	}
 }
 
-// Share reflection and pool setup across all resolver signatures. The caller
-// copies the decoded struct and clears it before returning it to the pool.
 type argumentDecoder struct {
 	slots []string
 	pool  sync.Pool
 }
 
-func newArgumentDecoder(t reflect.Type, slots []string) *argumentDecoder {
-	return &argumentDecoder{slots: slots, pool: sync.Pool{New: func() any { return reflect.New(t).Interface() }}}
+// Each setter refers only to fields of its own pooled argument struct.
+type argumentFrame struct {
+	ptr any
+	set []func(any)
 }
 
-func (d *argumentDecoder) decode(args map[string]any) any {
-	tmp := d.pool.Get()
-	v := reflect.ValueOf(tmp).Elem()
+func newArgumentDecoder(t reflect.Type, slots []string) *argumentDecoder {
+	if len(slots) == 0 {
+		return nil
+	}
+	return &argumentDecoder{slots: slots, pool: sync.Pool{New: func() any {
+		ptr := reflect.New(t)
+		frame := &argumentFrame{ptr: ptr.Interface(), set: make([]func(any), len(slots))}
+		for i := range slots {
+			frame.set[i] = argumentSetter(ptr.Elem().Field(i))
+		}
+		return frame
+	}}}
+}
+
+func argumentSetter(v reflect.Value) func(any) {
+	switch dst := v.Addr().Interface().(type) {
+	case *string:
+		return func(x any) { *dst = x.(string) }
+	case *int:
+		return func(x any) { *dst = x.(int) }
+	case *bool:
+		return func(x any) { *dst = x.(bool) }
+	case *float64:
+		return func(x any) { *dst = x.(float64) }
+	case **string:
+		return func(x any) { *dst = x.(*string) }
+	case **int:
+		return func(x any) { *dst = x.(*int) }
+	case **bool:
+		return func(x any) { *dst = x.(*bool) }
+	case **float64:
+		return func(x any) { *dst = x.(*float64) }
+	default:
+		return func(x any) { v.Set(reflect.ValueOf(x)) }
+	}
+}
+
+func decodeArguments[A any](d *argumentDecoder, args map[string]any) A {
+	var zero A
+	if d == nil {
+		return zero
+	}
+	frame := d.pool.Get().(*argumentFrame)
 	for i, key := range d.slots {
 		if x := args[key]; x != nil {
-			v.Field(i).Set(reflect.ValueOf(x))
+			frame.set[i](x)
 		}
 	}
-	return tmp
+	ptr := frame.ptr.(*A)
+	a := *ptr
+	*ptr = zero
+	d.pool.Put(frame)
+	return a
 }
