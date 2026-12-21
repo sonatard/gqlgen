@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/executor"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/99designs/gqlgen/graphql/runtime"
@@ -131,4 +132,36 @@ func TestInvalidOperations(t *testing.T) {
 	for _, bindings := range [][]runtime.Binding{nil, {good, good}, {bad}} {
 		require.Panics(t, func() { runtime.MustNewExecutableSchema(sdl, bindings...) })
 	}
+}
+
+func TestMixedInputSetters(t *testing.T) {
+	const schema = `
+ input Patch { id: ID!, name: String, count: Int! }
+ type Query { describe(patch: Patch!): String! }`
+	type patch struct {
+		Count int
+		Name  graphql.Omittable[*string]
+		ID    string
+	}
+	type args struct{ Patch patch }
+	es := runtime.MustNewExecutableSchema(schema,
+		runtime.Input[patch]("Patch"),
+		runtime.Query("describe", func(_ context.Context, a args) (string, error) {
+			p := a.Patch
+			name := "absent"
+			if p.Name.IsSet() {
+				name = "null"
+				if v := p.Name.Value(); v != nil {
+					name = *v
+				}
+			}
+			return fmt.Sprintf("%s/%s/%d", p.ID, name, p.Count), nil
+		}))
+	resp := request(t, executor.New(es), `{
+ a: describe(patch:{id:"1", name:"Alice", count:2})
+ b: describe(patch:{id:"3", name:null, count:4})
+ c: describe(patch:{id:"5", count:6})
+ }`)
+	require.Empty(t, resp.Errors)
+	require.JSONEq(t, `{"a":"1/Alice/2","b":"3/null/4","c":"5/absent/6"}`, string(resp.Data))
 }

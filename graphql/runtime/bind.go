@@ -10,17 +10,17 @@ import (
 )
 
 type builder struct {
-	entities      map[string]entityResolver
-	e             *executable
-	inputs        map[string]reflect.Type
-	abstract      map[string]reflect.Type
-	scalars       map[string]reflect.Type
-	directives    map[string]bool
-	inputBindings []func(*builder)
-	pending       []func(*builder)
-	batch         map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])
-	objects       map[string]any
-	fields        map[string][]tableimpl.Field[*execution]
+	entities   map[string]entityResolver
+	e          *executable
+	inputs     map[string]reflect.Type
+	abstract   map[string]reflect.Type
+	scalars    map[string]reflect.Type
+	directives map[string]bool
+	inputDefs  []*ast.Definition
+	pending    []func(*builder)
+	batch      map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])
+	objects    map[string]any
+	fields     map[string][]tableimpl.Field[*execution]
 }
 
 // Binding registers a model or a typed field resolver during schema construction.
