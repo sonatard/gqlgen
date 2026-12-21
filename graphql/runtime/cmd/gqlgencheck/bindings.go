@@ -55,6 +55,15 @@ func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]registration, bool) {
 				return expand(x.Args[0]) && expand(x.Args[1])
 			}
 			fn := typeutil.StaticCallee(info, x)
+			// A variadic expansion of a slice of groups may be dynamic.
+			if fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "slices" && fn.Name() == "Concat" && !x.Ellipsis.IsValid() {
+				for _, group := range x.Args {
+					if !expand(group) {
+						return false
+					}
+				}
+				return true
+			}
 			if lit := helpers[fn]; lit != nil {
 				return expand(lit)
 			}

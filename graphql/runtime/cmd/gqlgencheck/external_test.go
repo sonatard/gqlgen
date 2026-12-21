@@ -46,10 +46,11 @@ type Book { title: String! }`
 	write(sdl)
 	checkFile("NewSchema", 0)
 	checkFile("Split", 0)
-	checkFile("", 1, "found 5")
+	checkFile("", 1, "found 6")
 	checkFile("Unknown", 1, "found 0")
 	checkFile("Missing", 1, "Query.books.filter refers to unregistered GraphQL type Filter", "Query.books returns unregistered OBJECT Book")
 	checkFile("Dynamic", 1, "cannot verify all registrations")
+	checkFile("DynamicConcat", 1, "cannot verify all registrations")
 	checkFile("Conditional", 1, "cannot verify all registrations")
 }
 

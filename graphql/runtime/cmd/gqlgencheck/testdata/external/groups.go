@@ -1,6 +1,8 @@
 package external
 
 import (
+	"slices"
+
 	"github.com/99designs/gqlgen/graphql"
 	rt "github.com/99designs/gqlgen/graphql/runtime"
 )
@@ -26,4 +28,8 @@ func Conditional(sdl string, enabled bool) graphql.ExecutableSchema {
 		bindings = append(bindings, queries()...)
 	}
 	return rt.MustNewExecutableSchema(sdl, bindings...)
+}
+
+func DynamicConcat(sdl string, groups [][]rt.Binding) graphql.ExecutableSchema {
+	return rt.MustNewExecutableSchema(sdl, slices.Concat(groups...)...)
 }
