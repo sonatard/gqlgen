@@ -7,6 +7,8 @@ import (
 
 	gql "github.com/vektah/gqlparser/v2/ast"
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 )
 
 func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete bool) {
@@ -23,12 +25,8 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 			pass.Reportf(at, "unknown directive @%s", reg.name)
 			continue
 		}
-		for _, location := range def.Locations {
-			switch location {
-			case gql.LocationFieldDefinition, gql.LocationArgumentDefinition, gql.LocationInputFieldDefinition, gql.LocationInputObject:
-			default:
-				pass.Reportf(at, "unsupported directive location %s for @%s", location, reg.name)
-			}
+		if location := directives.Unsupported(def); location != "" {
+			pass.Reportf(at, "unsupported directive location %s for @%s", location, reg.name)
 		}
 		if len(reg.call.Args) != 2 {
 			continue

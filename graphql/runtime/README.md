@@ -132,6 +132,8 @@ fixtures is used only as a reference for response and cost comparisons.
 | API | Supported behavior |
 | --- | --- |
 | Interface[I], Union[I] | Register a Go interface and use Object for each concrete model. Every possible type must have a distinct model and implement I. |
+| InputField | Register a setter with signature func(context.Context, *Parent, V) error alongside Input[Parent]. V is the decoded input field type. The model can store a different representation. |
+| ComputedMethod | Bind an argument-free model method with signature func(*Parent) (R, error). Field middleware sees IsMethod set. |
 | Method | Bind a model method with signature func(*Parent, A) R. A and R must be non-null built-in scalars. Field middleware sees IsMethod set and IsResolver clear. |
 | CallArgumentDirectivesWithNull() | Run argument directives on absent arguments, matching the generator option of the same name. |
 | StoredField(parent, name) | Explicitly read a model field with GraphQL arguments. Arguments do not affect the returned value. |
@@ -142,7 +144,8 @@ fixtures is used only as a reference for response and cost comparisons.
 | Subscription | Use the same argument struct convention as Query. The resolver returns a receive-only channel and error. |
 
 See [abstract types and directives](abstract_test.go), [batch resolution](batch_test.go)
-and [subscription tests](subscription_test.go). A missing field directive
+and [subscription tests](subscription_test.go). A field directive can also declare OBJECT, SCALAR or ENUM locations.
+Applying it to those types remains unsupported. A missing field directive
 implementation fails schema construction. The prototype does not support
 operation directives, event-specific subscription contexts, batch remapping
 through abstract lists, nested lists or custom complexity functions.
@@ -213,15 +216,16 @@ Functions, including errors, paths, complexity and batch calls.
 | Introspection directives and custom built-in scalar bindings | 5 | Pending |
 | Router federation requests | 9 | Pending |
 | Product connections and value-slice batching | 3 | Pending |
-| Main test server | 82 | 9 pass, 73 pending |
+| Main test server | 82 | 17 pass, 65 pending |
 
 This snapshot counts the 82 entries in TestTableModeMatchesFunctionsMode
-and 34 individual requests in TestOtherSchemas. Runtime covers 21 of 116 requests, including
+and 34 individual requests in TestOtherSchemas. Runtime covers 29 of 116 requests, including
 12 from 7 of the 14 TestOtherSchemas fixtures. The [main runtime fixture](../../codegen/testserver/tablemode/runtime_main_test.go)
 selects the supported query and subscription fields from the shared SDL.
-The Go model already represents the omittable input metadata. These nine
+The Go model and setter implement the input field options. These 17
 requests exercise defaults, omission and null, scalars and enums, directives,
-subscription errors and root type names. Full schema introspection and
+typed input setters, subscription events and errors, disabled introspection
+and root type names. Full schema introspection and
 plugin transformations remain untested in this fixture. Pending rows have no runtime
 comparison in these two suites. Separate runtime tests, randomized inputs
 and generator tests are outside this count.

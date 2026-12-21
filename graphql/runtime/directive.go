@@ -8,6 +8,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
@@ -20,12 +21,8 @@ func Directive[A any](name string, fn func(context.Context, any, graphql.Resolve
 		if b.directives == nil || def == nil || fn == nil || b.directives[name] || t.Kind() != reflect.Struct || t.NumField() != len(def.Arguments) {
 			panic("runtime: invalid directive @" + name)
 		}
-		for _, location := range def.Locations {
-			switch location {
-			case ast.LocationFieldDefinition, ast.LocationArgumentDefinition, ast.LocationInputFieldDefinition, ast.LocationInputObject:
-			default:
-				panic("runtime: unsupported directive location " + string(location) + " for @" + name)
-			}
+		if location := directives.Unsupported(def); location != "" {
+			panic("runtime: unsupported directive location " + string(location) + " for @" + name)
 		}
 		b.directives[name] = true
 		b.pending = append(b.pending, func(b *builder) {

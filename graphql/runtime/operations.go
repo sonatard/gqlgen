@@ -40,6 +40,11 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		t := b.inputs[def.Name]
 		b.bindInput(def, t, inputTypeName(t, aliases))
 	}
+	for _, r := range b.inputResolvers {
+		if b.inputs[r.name] == nil {
+			panic("runtime: input resolver requires Input registration for " + r.name)
+		}
+	}
 	for _, link := range b.pending {
 		link(&b)
 	}

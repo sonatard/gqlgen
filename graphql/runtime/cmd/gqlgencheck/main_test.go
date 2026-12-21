@@ -89,3 +89,9 @@ func TestAbstractTypesAndDirectives(t *testing.T) {
 		"Book.label.prefix (String!) expects string, got int",
 	}, messages)
 }
+
+func TestInputField(t *testing.T) {
+	messages, _ := analyze(t, "setters")
+	require.Len(t, messages, 1)
+	require.Contains(t, messages[0], "Form.text value")
+}
