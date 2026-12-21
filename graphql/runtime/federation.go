@@ -145,6 +145,20 @@ func Entity[T any](name string, lookup func(context.Context, string) (*T, error)
 
 func resolveEntities(ctx context.Context, ec *execution, entities map[string]entityResolver, multi map[string]multiResolver, reps []map[string]any) []any {
 	out := make([]any, len(reps))
+	// A homogeneous batch needs neither a grouping map nor worker coordination.
+	if len(reps) != 0 && len(multi) != 0 {
+		name, _ := reps[0]["__typename"].(string)
+		if resolve := multi[name]; resolve != nil && !slices.ContainsFunc(reps[1:], func(rep map[string]any) bool {
+			return rep["__typename"] != name
+		}) {
+			indices := make([]int, len(reps))
+			for i := range indices {
+				indices[i] = i
+			}
+			resolve.run(ctx, ec, reps, indices, out)
+			return out
+		}
+	}
 	var group sync.WaitGroup
 	var groups map[string][]int
 	for i, rep := range reps {
@@ -180,24 +194,25 @@ func resolveEntities(ctx context.Context, ec *execution, entities map[string]ent
 		})
 	}
 	for name, indices := range groups {
-		resolveGroup := func() {
-			defer func() {
-				if v := recover(); v != nil {
-					ec.Error(ctx, ec.Recover(ctx, v))
-				}
-			}()
-			if err := multi[name](ctx, ec, reps, indices, out); err != nil {
-				ec.Error(ctx, err)
-			}
-		}
 		// A single batch can run on this goroutine while any individual
 		// lookups already dispatched above finish in parallel.
 		if len(groups) == 1 {
-			resolveGroup()
+			multi[name].run(ctx, ec, reps, indices, out)
 		} else {
-			group.Go(resolveGroup)
+			group.Go(func() { multi[name].run(ctx, ec, reps, indices, out) })
 		}
 	}
 	group.Wait()
 	return out
+}
+
+func (resolve multiResolver) run(ctx context.Context, ec *execution, reps []map[string]any, indices []int, out []any) {
+	defer func() {
+		if v := recover(); v != nil {
+			ec.Error(ctx, ec.Recover(ctx, v))
+		}
+	}()
+	if err := resolve(ctx, ec, reps, indices, out); err != nil {
+		ec.Error(ctx, err)
+	}
 }
