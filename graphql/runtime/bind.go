@@ -28,11 +28,15 @@ type Binding func(*builder)
 
 // Object binds a nested GraphQL object to a Go struct accessed through *T.
 func Object[T any](name string) Binding {
+	return objectBinding(name, (**T)(nil))
+}
+
+func objectBinding(name string, zero any) Binding {
 	return func(b *builder) {
 		if b.objects[name] != nil {
 			panic("runtime: duplicate object " + name)
 		}
-		b.objects[name] = (**T)(nil)
+		b.objects[name] = zero
 	}
 }
 
@@ -52,7 +56,11 @@ func Field[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R,
 		if !f.Type.NonNull || f.Type.Elem != nil || scalarTypes[f.Type.Name()] != reflect.TypeFor[R]() {
 			panic("runtime: expected a matching non-null scalar result for " + parent + "." + name)
 		}
-		arg := bindArgument[A](b.e, f)
+		a := f.Arguments[0]
+		if !a.Type.NonNull || a.Type.Elem != nil || scalarTypes[a.Type.Name()] != reflect.TypeFor[A]() {
+			panic("runtime: incompatible argument " + a.Name)
+		}
+		arg := a.Name
 		if _, ok := b.objects[parent].(**P); !ok {
 			panic("runtime: register matching parent before field " + parent + "." + name)
 		}
@@ -70,29 +78,27 @@ func Field[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R,
 	}
 }
 
-func bindArgument[A any](e *executable, f *ast.FieldDefinition) string {
-	if len(f.Arguments) != 1 {
-		panic("runtime: expected one argument for " + f.Name)
-	}
-	arg := f.Arguments[0]
-	t := arg.Type
-	if !t.NonNull || t.Elem != nil {
-		panic("runtime: expected a required argument for " + f.Name)
-	}
-	def := e.Schema().Types[t.Name()]
-	if def.Kind == ast.InputObject && reflect.TypeFor[A]().Kind() == reflect.Struct {
-		var input tableimpl.Input[*execution]
-		input.InitSparse(e.tables, def.Name, (*A)(nil), nil)
-	} else {
-		if scalarTypes[def.Name] != reflect.TypeFor[A]() {
-			panic("runtime: incompatible argument " + arg.Name)
+// StoredField explicitly serves a model field independently of its arguments.
+func StoredField(parent, name string) Binding {
+	return func(b *builder) {
+		def := b.e.Schema().Types[parent]
+		if b.objects[parent] == nil || def == nil {
+			panic("runtime: register object before stored field " + parent + "." + name)
 		}
+		f := def.Fields.ForName(name)
+		if f == nil || len(f.Arguments) == 0 {
+			panic("runtime: expected field with arguments " + parent + "." + name)
+		}
+		for _, prev := range b.fields[parent] {
+			if prev.Name == name {
+				panic("runtime: duplicate field " + name)
+			}
+		}
+		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name})
 	}
-	return arg.Name
 }
 
-func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
-	var result *tableimpl.Object[*execution]
+func (b *builder) linkObjects() {
 	for name, zero := range b.objects {
 		def := b.e.Schema().Types[name]
 		if def == nil || def.Kind != ast.Object || (len(def.Directives) != 0 && b.entities[name] == nil) || reflect.TypeOf(zero).Elem().Elem().Kind() != reflect.Struct {
@@ -103,25 +109,26 @@ func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
 			for _, arg := range f.Arguments {
 				b.checkInputDirectives(arg.Directives)
 			}
-			if b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil {
+			b.checkDirectives(def.Name, f)
+			stored := false
+			if len(f.Arguments) > 0 {
+				found := false
+				for _, ov := range overrides {
+					if ov.Name == f.Name {
+						found = true
+						stored = ov.Resolve == nil && ov.ResolveBatch == nil
+						break
+					}
+				}
+				if !found {
+					panic("runtime: missing resolver " + name + "." + f.Name)
+				}
+			}
+			if stored || b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil {
 				sf := reflect.TypeOf(zero).Elem().Elem()
 				if sf.Field(fieldIndex(sf, f.Name)).Type != b.goType(f.Type, false) {
 					panic("runtime: incompatible field " + name + "." + f.Name)
 				}
-			}
-			b.checkDirectives(def.Name, f)
-			if len(f.Arguments) == 0 {
-				continue
-			}
-			found := false
-			for _, ov := range overrides {
-				if ov.Name == f.Name {
-					found = true
-					break
-				}
-			}
-			if !found {
-				panic("runtime: missing resolver " + name + "." + f.Name)
 			}
 		}
 		var obj tableimpl.Object[*execution]
@@ -129,9 +136,5 @@ func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
 		if register := b.batch[name]; register != nil {
 			register(b.e.tables, &obj)
 		}
-		if name == root {
-			result = &obj
-		}
 	}
-	return result
 }

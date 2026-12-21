@@ -21,11 +21,15 @@ type root struct {
 func (r root) Query() table.QueryResolver                   { return r }
 func (r root) Users(context.Context) ([]*model.User, error) { return r.users, nil }
 
+func listSchema(sdl, name string, r root) graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(sdl, runtime.Object[model.User]("User"), runtime.Query(name, func(ctx context.Context, _ struct{}) ([]*model.User, error) { return r.Users(ctx) }))
+}
+
 func modes(users []*model.User) map[string]*executor.Executor {
 	r := root{users: users}
 	return map[string]*executor.Executor{
 		"table":   executor.New(table.NewExecutableSchema(table.Config{Resolvers: r})),
-		"runtime": executor.New(runtime.MustListQuery(table.SDL, "users", r.Users)),
+		"runtime": executor.New(listSchema(table.SDL, "users", r)),
 	}
 }
 
@@ -53,9 +57,9 @@ func TestList(t *testing.T) {
 	}
 }
 func TestInvalidBinding(t *testing.T) {
-	require.Panics(t, func() { runtime.MustListQuery(table.SDL, "missing", root{}.Users) })
+	require.Panics(t, func() { listSchema(table.SDL, "missing", root{}) })
 	require.Panics(t, func() {
-		runtime.MustListQuery("type Query { users: User } type User { id: ID! }", "users", root{}.Users)
+		listSchema("type Query { users: User } type User { id: ID! }", "users", root{})
 	})
 }
 

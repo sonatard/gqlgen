@@ -50,10 +50,23 @@ func (b *builder) validateAbstractTypes() {
 // Scalar binds a custom scalar whose value marshals itself and whose pointer
 // implements graphql.Unmarshaler. Nullable references use *T.
 func Scalar[T graphql.Marshaler](name string) Binding {
+	return leaf[T](name, ast.Scalar)
+}
+
+// Enum binds a GraphQL enum to a self-marshaling value. Its pointer must
+// implement graphql.Unmarshaler and reject unknown enum values.
+func Enum[T graphql.Marshaler](name string) Binding {
+	return leaf[T](name, ast.Enum)
+}
+
+func leaf[T graphql.Marshaler](name string, kind ast.DefinitionKind) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[T]()
-		if b.scalars == nil || def == nil || def.Kind != ast.Scalar || def.BuiltIn || len(def.Directives) != 0 || b.scalars[name] != nil || t.Kind() == reflect.Pointer || !reflect.PointerTo(t).Implements(reflect.TypeFor[graphql.Unmarshaler]()) {
+		if b.scalars == nil || def == nil || def.Kind != kind || def.BuiltIn || len(def.Directives) != 0 || b.scalars[name] != nil || t.Kind() == reflect.Pointer || !reflect.PointerTo(t).Implements(reflect.TypeFor[graphql.Unmarshaler]()) {
+			if kind == ast.Enum {
+				panic("runtime: invalid enum " + name)
+			}
 			panic("runtime: invalid scalar " + name)
 		}
 		b.scalars[name] = t

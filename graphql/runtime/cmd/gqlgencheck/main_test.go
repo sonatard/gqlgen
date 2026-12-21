@@ -82,5 +82,7 @@ func TestAbstractTypesAndDirectives(t *testing.T) {
 		"missing directive @guard used on Query.n",
 		"missing directive @limit used on Query.n.x",
 		"Query.node returns unregistered INTERFACE Node",
+		"enum State requires UnmarshalGQL(any) error on *invalidCode",
+		"Ticket.state (State!) expects invalidCode, got string",
 	}, messages)
 }

@@ -2,7 +2,7 @@
 
 Build execution tables from SDL, Go models and typed resolver registrations at
 startup. The application needs no generated files. Use MustNewExecutableSchema
-for multiple query and mutation fields. Match exported argument fields by
+for query, mutation and subscription fields. Match exported argument fields by
 name, ignoring case. Use struct{} for a field without arguments.
 
 ```go
@@ -73,40 +73,32 @@ imported SDL variables, dynamic schemas and Federation are outside the
 checker. Startup validation still applies. The analyzer adds no dependency
 to request handling.
 
-## Single list query
+## Migrating a list query
 
-The original convenience constructors infer the element type of a single
-non-null list of non-null objects.
+The [catalog example](../../_examples/zerocodegen) includes a POST handler,
+embedded schema, migration steps and an HTTP test.
 
-```go
-type User struct{ ID, Name string }
-
-es := runtime.MustListQuery(
-    "type Query { users: [User!]! } type User { id: ID! name: String! }",
-    "users",
-    func(context.Context) ([]*User, error) {
-        return []*User{{ID: "1", Name: "Alice"}}, nil
-    },
-)
-```
-
-For a query with one required argument, use MustListQueryWithArg. The
-argument can be a built-in scalar or a flat input struct. For example,
-given the [nested fixture](internal/nested/schema.graphql) and methods
-Users(context.Context, Filter) ([]*User, error) and
-Label(context.Context, *User, string) (string, error), register the models
-and field resolver once.
+Replace the single-list constructors with an explicit Object and Query.
+Use an empty struct for no arguments. For the [nested fixture](internal/nested/schema.graphql),
+wrap the existing resolver to unpack its argument and register the input.
 
 ```go
-es := runtime.MustListQueryWithArg(sdl, "users", r.Users,
+type UsersArgs struct{ Filter Filter }
+
+es := runtime.MustNewExecutableSchema(sdl,
+    runtime.Input[Filter]("Filter"),
+    runtime.Object[User]("User"),
     runtime.Object[Profile]("Profile"),
+    runtime.Query("users", func(ctx context.Context, a UsersArgs) ([]*User, error) {
+        return r.Users(ctx, a.Filter)
+    }),
     runtime.Field("User", "label", r.Label),
 )
 ```
 
-The root element type is inferred. Register other objects before their field
-resolvers. Field currently takes one required built-in scalar and returns a
-non-null scalar. Invalid registrations can panic at startup.
+Register objects before their field resolvers. Field takes one required
+built-in scalar and returns a non-null built-in scalar. Invalid registrations
+can panic at startup.
 
 ## Additional bindings
 
@@ -116,6 +108,8 @@ fixtures is used only as a reference for response and cost comparisons.
 | API | Supported behavior |
 | --- | --- |
 | Interface[I], Union[I] | Register a Go interface and use Object for each concrete model. Every possible type must have a distinct model and implement I. |
+| StoredField(parent, name) | Explicitly read a model field with GraphQL arguments. Arguments do not affect the returned value. |
+| Enum[T] | Same Go interfaces as Scalar. The implementation must validate enum values. |
 | Scalar[T] | T implements graphql.Marshaler and *T implements graphql.Unmarshaler. Nullable references use *T. |
 | Directive | Bind a directive on FIELD_DEFINITION, ARGUMENT_DEFINITION, INPUT_FIELD_DEFINITION or INPUT_OBJECT. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
 | Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. |

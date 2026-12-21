@@ -60,8 +60,12 @@ func checkAbstract(pass *analysis.Pass, s *gql.Schema, models map[string]types.T
 // requires *T to implement graphql.Unmarshaler.
 func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.Type) {
 	def := s.Types[reg.name]
-	if def == nil || def.Kind != gql.Scalar || def.BuiltIn || len(def.Directives) > 0 {
-		pass.Reportf(reg.call.Pos(), "invalid custom scalar %s", reg.name)
+	kind, label := gql.Scalar, "scalar"
+	if reg.kind == "Enum" {
+		kind, label = gql.Enum, "enum"
+	}
+	if def == nil || def.Kind != kind || def.BuiltIn || len(def.Directives) > 0 {
+		pass.Reportf(reg.call.Pos(), "invalid custom %s %s", label, reg.name)
 		return
 	}
 	if generic(t) {
@@ -72,6 +76,6 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 		types.NewTuple(types.NewVar(0, nil, "", types.Universe.Lookup("error").Type())), false))
 	iface := types.NewInterfaceType([]*types.Func{fn}, nil).Complete()
 	if !types.Implements(types.NewPointer(t), iface) {
-		pass.Reportf(reg.call.Pos(), "scalar %s requires UnmarshalGQL(any) error on *%s", reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
+		pass.Reportf(reg.call.Pos(), "%s %s requires UnmarshalGQL(any) error on *%s", label, reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
 	}
 }

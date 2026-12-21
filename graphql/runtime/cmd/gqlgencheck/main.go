@@ -86,7 +86,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
 	var bindings []registration
 	var registrations, directives, fields []registration
-	overrides := map[string]bool{}
+	overrides := map[string]string{}
 	// A dynamic binding could provide any missing resolver.
 	complete := !c.Ellipsis.IsValid()
 	for _, arg := range c.Args[1:] {
@@ -104,7 +104,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 		switch kind {
 		case "Query", "Mutation", "Subscription":
 			bindings = append(bindings, registration{call, kind, name})
-		case "Object", "Interface", "Union", "Input", "Scalar":
+		case "Object", "Interface", "Union", "Input", "Scalar", "Enum":
 			if ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr); ok {
 				if models[name] != nil {
 					pass.Reportf(call.Pos(), "duplicate type registration for %s", name)
@@ -113,7 +113,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 				models[name] = info.TypeOf(ix.Index)
 				registrations = append(registrations, registration{call, kind, name})
 			}
-		case "Computed", "Field", "Batch":
+		case "Computed", "Field", "Batch", "StoredField":
 			if len(call.Args) < 2 {
 				complete = false
 				continue
@@ -124,11 +124,11 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 				continue
 			}
 			key := name + "." + field
-			if overrides[key] {
+			if overrides[key] != "" {
 				pass.Reportf(call.Pos(), "duplicate resolver for %s", key)
 				continue
 			}
-			overrides[key] = true
+			overrides[key] = kind
 			fields = append(fields, registration{call, kind, key})
 		case "Directive":
 			directives = append(directives, registration{call, kind, name})
@@ -142,7 +142,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) {
 			checkModel(pass, s, models, reg, overrides, complete)
 		case "Interface", "Union":
 			checkAbstract(pass, s, models, reg, complete)
-		case "Scalar":
+		case "Scalar", "Enum":
 			checkScalar(pass, s, reg, models[reg.name])
 		}
 	}

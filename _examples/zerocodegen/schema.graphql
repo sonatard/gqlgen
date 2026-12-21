@@ -1,0 +1,13 @@
+type Query {
+  books(filter: Filter!): [Book!]!
+}
+
+input Filter {
+  prefix: String! = ""
+  limit: Int! = 10
+}
+
+type Book {
+  id: ID!
+  title: String!
+}

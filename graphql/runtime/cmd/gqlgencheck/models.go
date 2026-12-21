@@ -9,7 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, overrides map[string]bool, complete bool) {
+func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, overrides map[string]string, complete bool) {
 	def := s.Types[reg.name]
 	input := reg.kind == "Input"
 	kind := gql.Object
@@ -45,10 +45,11 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 	}
 	for _, f := range def.Fields {
 		key := reg.name + "." + f.Name
-		if !input && (overrides[key] || !complete) {
+		override := overrides[key]
+		if !input && (!complete || (override != "" && override != "StoredField")) {
 			continue
 		}
-		if !input && len(f.Arguments) > 0 {
+		if !input && override == "" && len(f.Arguments) > 0 {
 			pass.Reportf(at, "missing resolver for %s%s", key, schemaLocation(f))
 			continue
 		}
