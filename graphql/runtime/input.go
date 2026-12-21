@@ -9,57 +9,65 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-// Input registers a flat input object. Use *T for nullable scalars, or
+// Input registers an input object. Use *T for nullable scalars, or
 // graphql.Omittable[*T] to distinguish explicit null from an absent field.
 func Input[T any](name string) Binding {
 	return func(b *builder) {
 		t := reflect.TypeFor[T]()
 		def := b.e.Schema().Types[name]
-		if b.inputs == nil || def == nil || def.Kind != ast.InputObject || t.Kind() != reflect.Struct || len(def.Directives) != 0 {
+		if b.inputs == nil || def == nil || def.Kind != ast.InputObject || t.Kind() != reflect.Struct {
 			panic("runtime: invalid input " + name)
 		}
+		if b.inputs[name] != nil {
+			panic("runtime: duplicate input " + name)
+		}
 		b.inputs[name] = t
-		setters := make([]func(reflect.Value, any), len(def.Fields))
-		custom := false
-		for i, f := range def.Fields {
-			slot := fieldIndex(t, f.Name)
-			if len(f.Directives) != 0 || scalarTypes[f.Type.Name()] == nil {
-				panic("runtime: unsupported input field " + f.Name)
-			}
-			want := b.goType(f.Type, true)
-			got := t.Field(slot).Type
-			if got == want {
-				setters[i] = func(dst reflect.Value, x any) {
-					if x != nil {
-						dst.Field(slot).Set(reflect.ValueOf(x))
-					}
-				}
-				continue
-			}
-			custom = true
-			if !f.Type.NonNull {
-				switch f.Type.Name() {
-				case "String", "ID":
-					setters[i] = omittableSetter[string](slot, got)
-				case "Int":
-					setters[i] = omittableSetter[int](slot, got)
-				case "Float":
-					setters[i] = omittableSetter[float64](slot, got)
-				case "Boolean":
-					setters[i] = omittableSetter[bool](slot, got)
-				}
-			}
-			if setters[i] == nil {
-				panic("runtime: invalid input field " + name + "." + f.Name)
-			}
-		}
-		spec := tableimpl.Input[*execution]{Name: name, Type: t, Sparse: true}
-		if custom {
-			spec.Set = func(dst any, i int, x any) error { setters[i](reflect.ValueOf(dst).Elem(), x); return nil }
-		}
-		var in tableimpl.Input[*execution]
-		in.Init(b.e.tables, spec, nil)
+		b.inputBindings = append(b.inputBindings, func(b *builder) { b.bindInput(def, t) })
 	}
+}
+
+// All input types are registered before checking references between them.
+func (b *builder) bindInput(def *ast.Definition, t reflect.Type) {
+	b.checkInputDirectives(def.Directives)
+	name := def.Name
+	setters := make([]func(reflect.Value, any), len(def.Fields))
+	custom := false
+	for i, f := range def.Fields {
+		slot := fieldIndex(t, f.Name)
+		b.checkInputDirectives(f.Directives)
+		want := b.goType(f.Type, true)
+		got := t.Field(slot).Type
+		if got == want {
+			setters[i] = func(dst reflect.Value, x any) {
+				if x != nil {
+					dst.Field(slot).Set(reflect.ValueOf(x))
+				}
+			}
+			continue
+		}
+		custom = true
+		if !f.Type.NonNull && f.Type.Elem == nil {
+			switch f.Type.Name() {
+			case "String", "ID":
+				setters[i] = omittableSetter[string](slot, got)
+			case "Int":
+				setters[i] = omittableSetter[int](slot, got)
+			case "Float":
+				setters[i] = omittableSetter[float64](slot, got)
+			case "Boolean":
+				setters[i] = omittableSetter[bool](slot, got)
+			}
+		}
+		if setters[i] == nil {
+			panic("runtime: invalid input field " + name + "." + f.Name)
+		}
+	}
+	spec := tableimpl.Input[*execution]{Name: name, Type: t, Sparse: true}
+	if custom {
+		spec.Set = func(dst any, i int, x any) error { setters[i](reflect.ValueOf(dst).Elem(), x); return nil }
+	}
+	var in tableimpl.Input[*execution]
+	in.Init(b.e.tables, spec, nil)
 }
 
 func omittableSetter[T any](slot int, t reflect.Type) func(reflect.Value, any) {

@@ -14,3 +14,8 @@ type Filter struct {
 	Prefix string
 	Limit  int
 }
+
+type Options struct {
+	Tags    []string
+	Filters []*Filter
+}

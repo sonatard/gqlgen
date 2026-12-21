@@ -35,6 +35,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		bind(&b)
 	}
 	b.validateAbstractTypes()
+	for _, bind := range b.inputBindings {
+		bind(&b)
+	}
 	for _, link := range b.pending {
 		link(&b)
 	}
@@ -148,7 +151,8 @@ func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Contex
 			slots := make([]string, t.NumField())
 			for _, arg := range f.Arguments {
 				i := fieldIndex(t, arg.Name)
-				if slots[i] != "" || len(arg.Directives) > 0 || t.Field(i).Type != b.goType(arg.Type, true) {
+				b.checkInputDirectives(arg.Directives)
+				if slots[i] != "" || t.Field(i).Type != b.goType(arg.Type, true) {
 					panic("runtime: invalid argument " + name + "." + arg.Name)
 				}
 				slots[i] = arg.Name
@@ -178,10 +182,14 @@ func fieldIndex(t reflect.Type, name string) int {
 
 func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	if t.Elem != nil {
-		if input || t.Elem.Elem != nil || (b.objects[t.Name()] == nil && b.abstract[t.Name()] == nil) {
+		if t.Elem.Elem != nil {
 			panic("runtime: unsupported list " + t.String())
 		}
-		return reflect.SliceOf(b.goType(t.Elem, false))
+		// gqlgen binds input object lists to []*T even for non-null elements.
+		if input && b.inputs[t.Name()] != nil {
+			return reflect.SliceOf(reflect.PointerTo(b.inputs[t.Name()]))
+		}
+		return reflect.SliceOf(b.goType(t.Elem, input))
 	}
 	if !input && b.abstract[t.Name()] != nil {
 		return b.abstract[t.Name()]

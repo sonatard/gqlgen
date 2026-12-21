@@ -10,16 +10,17 @@ import (
 )
 
 type builder struct {
-	entities   map[string]entityResolver
-	e          *executable
-	inputs     map[string]reflect.Type
-	abstract   map[string]reflect.Type
-	scalars    map[string]reflect.Type
-	directives map[string]bool
-	pending    []func(*builder)
-	batch      map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])
-	objects    map[string]any
-	fields     map[string][]tableimpl.Field[*execution]
+	entities      map[string]entityResolver
+	e             *executable
+	inputs        map[string]reflect.Type
+	abstract      map[string]reflect.Type
+	scalars       map[string]reflect.Type
+	directives    map[string]bool
+	inputBindings []func(*builder)
+	pending       []func(*builder)
+	batch         map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])
+	objects       map[string]any
+	fields        map[string][]tableimpl.Field[*execution]
 }
 
 // Binding registers a model or a typed field resolver during schema construction.
@@ -75,7 +76,7 @@ func bindArgument[A any](e *executable, f *ast.FieldDefinition) string {
 	}
 	arg := f.Arguments[0]
 	t := arg.Type
-	if !t.NonNull || t.Elem != nil || len(arg.Directives) != 0 {
+	if !t.NonNull || t.Elem != nil {
 		panic("runtime: expected a required argument for " + f.Name)
 	}
 	def := e.Schema().Types[t.Name()]
@@ -99,6 +100,9 @@ func (b *builder) linkObjects(root string) *tableimpl.Object[*execution] {
 		}
 		overrides := b.fields[name]
 		for _, f := range def.Fields {
+			for _, arg := range f.Arguments {
+				b.checkInputDirectives(arg.Directives)
+			}
 			if b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil {
 				sf := reflect.TypeOf(zero).Elem().Elem()
 				if sf.Field(fieldIndex(sf, f.Name)).Type != b.goType(f.Type, false) {

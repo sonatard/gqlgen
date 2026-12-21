@@ -27,7 +27,7 @@ es := runtime.MustNewExecutableSchema(sdl,
 ```
 
 Register every root field in the SDL. A nullable scalar argument maps to a
-pointer. For a nullable scalar inside a flat input object, use Omittable to
+pointer. For a nullable scalar inside an input object, use Omittable to
 distinguish an absent field from an explicit null. See the
 [operation tests](operations_test.go) for a complete example.
 
@@ -35,6 +35,13 @@ The linker checks the argument struct and caches field positions. Each call
 copies parsed values into a temporary struct using reflect.Value.Set and
 passes it by value to a typed function. The scratch struct is cleared before
 reuse. No resolver uses reflect.Call.
+
+Root arguments, results and input fields support one-dimensional lists.
+Use []string for [String!] and []*string for [String]. A nullable list maps
+to a nil slice when omitted or null. An empty list maps to a non-nil empty
+slice. Input object lists use []*T for both nullable and non-null elements.
+Register each input type once with Input. Registration order does not matter.
+See [the list and directive tests](lists_test.go).
 
 ## Single list query
 
@@ -80,7 +87,7 @@ fixtures is used only as a reference for response and cost comparisons.
 | --- | --- |
 | Interface[I], Union[I] | Register a Go interface and use Object for each concrete model. Every possible type must have a distinct model and implement I. |
 | Scalar[T] | T implements graphql.Marshaler and *T implements graphql.Unmarshaler. Nullable references use *T. |
-| Directive | Bind a FIELD_DEFINITION directive. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
+| Directive | Bind a directive on FIELD_DEFINITION, ARGUMENT_DEFINITION, INPUT_FIELD_DEFINITION or INPUT_OBJECT. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
 | Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. |
 | Subscription | Use the same argument struct convention as Query. The resolver returns a receive-only channel and error. |
 
@@ -88,7 +95,7 @@ See [abstract types and directives](abstract_test.go), [batch resolution](batch_
 and [subscription tests](subscription_test.go). A missing field directive
 implementation fails schema construction. The prototype does not support
 operation directives, event-specific subscription contexts, batch remapping
-through abstract lists, general list arguments or custom complexity functions.
+through abstract lists, nested lists or custom complexity functions.
 
 ## Federation experiment
 
@@ -142,7 +149,7 @@ Both modes use the same models, in-memory data and requests. Each iteration incl
 serialization. Schema construction is outside the timer.
 
 ```sh
-go test ./graphql/runtime -bench 'Benchmark(List|Nested|Operations|Abstract|Batch|Subscription|Entities|EntityKeys)' -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
+go test ./graphql/runtime -bench 'Benchmark(List|ListArguments|Nested|Operations|Abstract|Batch|Subscription|Entities|EntityKeys)' -benchmem -benchtime=250ms -count=10 > /tmp/list.txt
 benchstat -col /mode /tmp/list.txt
 for mode in table runtime; do
   go test ./graphql/runtime -bench "BenchmarkList/1000/mode=$mode" -benchtime=5s \

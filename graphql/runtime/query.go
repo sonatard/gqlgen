@@ -67,6 +67,11 @@ func build[T any](sdl, name string, bind func(*executable, *ast.FieldDefinition)
 	tables := tableimpl.NewSchema[*execution](s)
 	e := &executable{tables: tables}
 	e.state.SchemaData = s
+	for _, arg := range f.Arguments {
+		if len(arg.Directives) > 0 {
+			panic("runtime: use MustNewExecutableSchema for argument directives")
+		}
+	}
 	if bind != nil {
 		bind(e, f)
 	} else if len(f.Arguments) != 0 {
