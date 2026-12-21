@@ -151,15 +151,15 @@ func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, 
 
 func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error), stream *tableimpl.Stream) Binding {
 	// Keep schema validation shared across resolver signatures.
-	return bindRoot(op, name, stream, reflect.TypeFor[A](), reflect.TypeFor[R](), fn == nil, func(slots []string) tableimpl.Resolve[*execution] {
-		return argumentResolver(slots, fn)
+	return bindRoot(op, name, stream, reflect.TypeFor[A](), reflect.TypeFor[R](), fn == nil, func(decoder *argumentDecoder) tableimpl.Resolve[*execution] {
+		return argumentResolver(decoder, fn)
 	})
 }
 
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
-func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, returnType reflect.Type, missing bool, resolver func([]string) tableimpl.Resolve[*execution]) Binding {
+func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, returnType reflect.Type, missing bool, resolver func(*argumentDecoder) tableimpl.Resolve[*execution]) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Query
@@ -209,7 +209,11 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, t, return
 					args = append(args, a)
 				}
 			}
-			call := resolver(slots)
+			var decoder *argumentDecoder
+			if len(slots) != 0 {
+				decoder = newArgumentDecoder(t, slots)
+			}
+			call := resolver(decoder)
 			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream, Args: args})
 		})
 	}
@@ -268,19 +272,18 @@ func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	return typ
 }
 
-func argumentResolver[A, R any](slots []string, fn func(context.Context, A) (R, error)) tableimpl.Resolve[*execution] {
-	var zero A
-	if len(slots) == 0 {
-		return func(ctx context.Context, _ *execution, _ any, _ int, _ map[string]any) (any, error) {
-			return fn(ctx, zero)
-		}
-	}
-	decoder := newArgumentDecoder(reflect.TypeFor[A](), slots)
+// Keep one typed adapter per resolver signature. The shared linker supplies
+// a decoder only for fields with arguments.
+func argumentResolver[A, R any](decoder *argumentDecoder, fn func(context.Context, A) (R, error)) tableimpl.Resolve[*execution] {
 	return func(ctx context.Context, _ *execution, _ any, _ int, args map[string]any) (any, error) {
-		tmp := decoder.decode(args).(*A)
-		a := *tmp
-		*tmp = zero
-		decoder.pool.Put(tmp)
+		var a A
+		if decoder != nil {
+			tmp := decoder.decode(args).(*A)
+			a = *tmp
+			var zero A
+			*tmp = zero
+			decoder.pool.Put(tmp)
+		}
 		return fn(ctx, a)
 	}
 }

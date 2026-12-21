@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"reflect"
 	"testing"
 
 	"github.com/99designs/gqlgen/graphql/tableimpl"
@@ -35,5 +36,27 @@ func BenchmarkArgumentResolver(b *testing.B) {
 			return fn(ctx, args{ID: m["id"].(string), Input: m["input"].(*input)})
 		})
 	})
-	b.Run("runtime", func(b *testing.B) { run(b, argumentResolver([]string{"id", "input"}, fn)) })
+	b.Run("runtime", func(b *testing.B) {
+		decoder := newArgumentDecoder(reflect.TypeFor[args](), []string{"id", "input"})
+		run(b, argumentResolver(decoder, fn))
+	})
+}
+
+func TestArgumentResolverClearsOmittedFields(t *testing.T) {
+	type args struct{ Limit *int }
+	decoder := newArgumentDecoder(reflect.TypeFor[args](), []string{"limit"})
+	call := argumentResolver(decoder, func(_ context.Context, a args) (*int, error) {
+		return a.Limit, nil
+	})
+	limit := 42
+	for _, want := range []*int{&limit, nil} {
+		values := map[string]any{}
+		if want != nil {
+			values["limit"] = want
+		}
+		got, err := call(t.Context(), nil, nil, 0, values)
+		if err != nil || got != want {
+			t.Fatalf("got (%v, %v), want (%v, nil)", got, err, want)
+		}
+	}
 }

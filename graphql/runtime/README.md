@@ -43,6 +43,34 @@ slice. Input object lists use []*T for both nullable and non-null elements.
 Register each input type once with Input. Registration order does not matter.
 See [the list and directive tests](lists_test.go).
 
+## Organize large schemas
+
+For thousands of bindings, a single variadic constructor call can generate
+large Go stack maps. Measure the stripped binary and compiler memory with
+your Go version. If these costs are significant, split registrations into
+functions by domain and combine the slices at startup.
+
+```go
+func userBindings(r *Resolvers) []runtime.Binding {
+    return []runtime.Binding{
+        runtime.Object[User]("User"),
+        runtime.Input[Patch]("Patch"),
+        runtime.Query("users", r.Users),
+        runtime.Mutation("updateUser", r.UpdateUser),
+    }
+}
+
+func newSchema(sdl string, r *Resolvers) graphql.ExecutableSchema {
+    bindings := append(userBindings(r), productBindings(r)...)
+    return runtime.MustNewExecutableSchema(sdl, bindings...)
+}
+```
+
+The typed signatures and startup checks still apply. The vet analyzer cannot
+inspect registrations returned by these helpers, and the standalone checker
+rejects dynamic lists. Keep direct registrations when you need full static
+checking of supported bindings.
+
 ## Check registrations with go vet
 
 Build the experimental analyzer once and run it in the application module.
