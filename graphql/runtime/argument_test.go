@@ -38,16 +38,16 @@ func BenchmarkArgumentResolver(b *testing.B) {
 	})
 	b.Run("runtime", func(b *testing.B) {
 		decoder := newArgumentDecoder(reflect.TypeFor[args](), []string{"id", "input"})
-		run(b, argumentResolver(decoder, fn))
+		run(b, argumentResolver(fn).resolve(decoder))
 	})
 }
 
 func TestArgumentResolverClearsOmittedFields(t *testing.T) {
 	type args struct{ Limit *int }
 	decoder := newArgumentDecoder(reflect.TypeFor[args](), []string{"limit"})
-	call := argumentResolver(decoder, func(_ context.Context, a args) (*int, error) {
+	call := argumentResolver(func(_ context.Context, a args) (*int, error) {
 		return a.Limit, nil
-	})
+	}).resolve(decoder)
 	limit := 42
 	for _, want := range []*int{&limit, nil} {
 		values := map[string]any{}
