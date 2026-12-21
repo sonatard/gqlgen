@@ -60,6 +60,15 @@ func checkAbstract(pass *analysis.Pass, s *gql.Schema, models map[string]types.T
 // requires *T to implement graphql.Unmarshaler.
 func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.Type) {
 	def := s.Types[reg.name]
+	if reg.kind == "ScalarFunc" {
+		_, ptr := t.Underlying().(*types.Pointer)
+		if def == nil || def.Kind != gql.Scalar || ptr || reg.nilFn {
+			pass.Reportf(reg.at, "invalid scalar %s", reg.name)
+		} else if def.BuiltIn && !generic(t) && !types.Identical(t, builtinScalar(reg.name)) {
+			pass.Reportf(reg.at, "incompatible scalar %s", reg.name)
+		}
+		return
+	}
 	kind, label := gql.Scalar, "scalar"
 	if reg.kind == "Enum" {
 		kind, label = gql.Enum, "enum"

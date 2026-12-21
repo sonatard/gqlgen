@@ -130,6 +130,12 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		}
 		r.typ = info.TypeOf(ix.Index)
 		return r, true
+	case "ScalarFunc":
+		// Use the instantiated marshal signature even when T was inferred.
+		params := info.TypeOf(call.Fun).(*types.Signature).Params()
+		r.typ = params.At(1).Type().(*types.Signature).Params().At(0).Type()
+		r.nilFn = info.Types[call.Args[1]].IsNil() || info.Types[call.Args[2]].IsNil()
+		return r, true
 	case "InputField", "ComputedMethod", "Computed", "Field", "Method", "Batch", "BatchArg", "Resolver", "ModelMethod", "OptionalString", "StoredField":
 		field, ok := literal(info, call.Args[1])
 		if !ok {
@@ -168,7 +174,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		switch r.kind {
 		case "Query", "Mutation", "Subscription":
 			bindings = append(bindings, r)
-		case "Object", "Interface", "Union", "Input", "Scalar", "Enum":
+		case "Object", "Interface", "Union", "Input", "Scalar", "ScalarFunc", "Enum":
 			if models[r.name] != nil {
 				pass.Reportf(r.at, "duplicate type registration for %s", r.name)
 				continue
@@ -194,7 +200,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			checkModel(pass, s, models, reg, overrides, complete)
 		case "Interface", "Union":
 			checkAbstract(pass, s, models, reg, complete)
-		case "Scalar", "Enum":
+		case "Scalar", "Enum", "ScalarFunc":
 			checkScalar(pass, s, reg, models[reg.name])
 		}
 	}
@@ -288,18 +294,25 @@ func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentD
 	}
 }
 
+func builtinScalar(name string) types.Type {
+	switch name {
+	case "String", "ID":
+		return types.Typ[types.String]
+	case "Int":
+		return types.Typ[types.Int]
+	case "Boolean":
+		return types.Typ[types.Bool]
+	case "Float":
+		return types.Typ[types.Float64]
+	}
+	return nil
+}
+
 func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
 	name := t.Name()
 	want := models[name]
-	switch name {
-	case "String", "ID":
-		want = types.Typ[types.String]
-	case "Int":
-		want = types.Typ[types.Int]
-	case "Boolean":
-		want = types.Typ[types.Bool]
-	case "Float":
-		want = types.Typ[types.Float64]
+	if builtin := builtinScalar(name); builtin != nil {
+		want = builtin
 	}
 	if want == nil {
 		return
@@ -312,6 +325,15 @@ func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, mod
 	case gql.Interface, gql.Union:
 	case gql.Object:
 		want = types.NewPointer(want)
+	case gql.Scalar:
+		switch want.Underlying().(type) {
+		case *types.Map, *types.Slice:
+			// These types already represent null.
+		default:
+			if !elem.NonNull {
+				want = types.NewPointer(want)
+			}
+		}
 	default:
 		if !elem.NonNull || (t.Elem != nil && s.Types[name].Kind == gql.InputObject) {
 			want = types.NewPointer(want)
