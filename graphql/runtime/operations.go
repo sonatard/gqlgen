@@ -150,16 +150,13 @@ func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, 
 }
 
 func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error), stream *tableimpl.Stream) Binding {
-	// Keep schema validation shared across resolver signatures.
-	return bindRoot(op, name, stream, fn, func(decoder *argumentDecoder) tableimpl.Resolve[*execution] {
-		return argumentResolver(decoder, fn)
-	})
+	return bindRoot(op, name, stream, fn, argumentResolver(fn))
 }
 
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
-func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, resolver func(*argumentDecoder) tableimpl.Resolve[*execution]) Binding {
+func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, resolver rootCall) Binding {
 	// rootBinding guarantees func(context.Context, A) (R, error). Inspect
 	// that signature once, keeping the request path statically typed.
 	v := reflect.ValueOf(fn)
@@ -217,7 +214,7 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, r
 			if len(slots) != 0 {
 				decoder = newArgumentDecoder(t, slots)
 			}
-			call := resolver(decoder)
+			call := resolver.resolve(decoder)
 			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream, Args: args})
 		})
 	}
@@ -276,10 +273,18 @@ func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	return typ
 }
 
-// Keep one typed adapter per resolver signature. The shared linker supplies
-// a decoder only for fields with arguments.
-func argumentResolver[A, R any](decoder *argumentDecoder, fn func(context.Context, A) (R, error)) tableimpl.Resolve[*execution] {
+// Only the call into the application depends on its argument and result types.
+// Link the decoder separately so a binding can be reused across schemas.
+type rootCall func(context.Context, *argumentDecoder, map[string]any) (any, error)
+
+func (call rootCall) resolve(decoder *argumentDecoder) tableimpl.Resolve[*execution] {
 	return func(ctx context.Context, _ *execution, _ any, _ int, args map[string]any) (any, error) {
+		return call(ctx, decoder, args)
+	}
+}
+
+func argumentResolver[A, R any](fn func(context.Context, A) (R, error)) rootCall {
+	return func(ctx context.Context, decoder *argumentDecoder, args map[string]any) (any, error) {
 		var a A
 		if decoder != nil {
 			tmp := decoder.decode(args).(*A)

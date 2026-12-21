@@ -173,3 +173,14 @@ func TestTypedNilRootResolver(t *testing.T) {
 		runtime.MustNewExecutableSchema("type Query { count: Int! }", binding)
 	})
 }
+
+func TestRootBindingReusedAcrossSchemas(t *testing.T) {
+	type args struct{ ID string }
+	echo := runtime.Query("echo", func(_ context.Context, a args) (string, error) {
+		return a.ID, nil
+	})
+	lower := executor.New(runtime.MustNewExecutableSchema("type Query { echo(id: ID!): String! }", echo))
+	upper := executor.New(runtime.MustNewExecutableSchema("type Query { echo(ID: ID!): String! }", echo))
+	require.JSONEq(t, `{"echo":"a"}`, string(request(t, lower, `{ echo(id:"a") }`).Data))
+	require.JSONEq(t, `{"echo":"b"}`, string(request(t, upper, `{ echo(ID:"b") }`).Data))
+}
