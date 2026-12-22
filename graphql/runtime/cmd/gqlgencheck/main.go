@@ -385,7 +385,7 @@ func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, mod
 			}
 		}
 	default:
-		if !elem.NonNull || (t.Elem != nil && s.Types[name].Kind == gql.InputObject) {
+		if (t.Elem != nil && s.Types[name].Kind == gql.InputObject) || (!elem.NonNull && !mapInput(want)) {
 			want = types.NewPointer(want)
 		}
 	}

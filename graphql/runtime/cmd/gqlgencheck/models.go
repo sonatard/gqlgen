@@ -9,6 +9,11 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
+// The map input binding stores every declared field under its GraphQL name.
+func mapInput(t types.Type) bool {
+	return types.Identical(t, types.NewMap(types.Typ[types.String], types.Universe.Lookup("any").Type()))
+}
+
 func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, overrides map[string]string, complete bool) {
 	def := s.Types[reg.name]
 	input := reg.kind == "Input"
@@ -22,7 +27,7 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		return
 	}
 	t := models[reg.name]
-	if generic(t) {
+	if generic(t) || (input && mapInput(t)) {
 		return
 	}
 	st, ok := t.Underlying().(*types.Struct)
