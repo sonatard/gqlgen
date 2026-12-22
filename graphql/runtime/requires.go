@@ -33,7 +33,11 @@ func computedField[P, R any](parent, name string, fn func(context.Context, *P) (
 				panic("runtime: invalid parent " + parent)
 			}
 			f := def.Fields.ForName(name)
-			if f == nil || len(f.Arguments) != 0 || b.goType(f.Type, false) != reflect.TypeFor[R]() {
+			if f == nil || len(f.Arguments) != 0 {
+				panic("runtime: invalid computed field " + parent + "." + name)
+			}
+			typ, ok := b.result(f, reflect.TypeFor[R]())
+			if !ok {
 				panic("runtime: invalid computed field " + parent + "." + name)
 			}
 			for _, prev := range b.fields[parent] {
@@ -42,7 +46,7 @@ func computedField[P, R any](parent, name string, fn func(context.Context, *P) (
 				}
 			}
 			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
-				Name: name, IsMethod: method, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
+				Name: name, Type: typ, IsMethod: method, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
 					return fn(ctx, obj.(*P))
 				},
 			})

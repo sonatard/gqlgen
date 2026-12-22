@@ -49,6 +49,9 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	if !complete {
 		return
 	}
+	for _, name := range directives.Generator {
+		seen[name] = true
+	}
 	// Only applied directives need an implementation. Match the locations
 	// visited by the runtime and report each missing registration once.
 	missing := func(dirs gql.DirectiveList, where string, root *gql.Definition) {

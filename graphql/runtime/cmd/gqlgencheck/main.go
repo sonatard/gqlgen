@@ -316,7 +316,9 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		if complete && !def.BuiltIn && models[def.Name] == nil {
 			pass.Reportf(b.at, "%s returns unregistered %s %s", key, def.Kind, def.Name)
 		}
-		checkType(pass, b.fn, key+" result", s, models, f.Type, result)
+		if !ownCodec(def, result) {
+			checkType(pass, b.fn, key+" result", s, models, f.Type, result)
+		}
 	}
 	if complete {
 		for _, root := range []*gql.Definition{s.Query, s.Mutation, s.Subscription} {
@@ -378,8 +380,27 @@ func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentD
 	}
 }
 
-func int64Binding(name string, t types.Type) bool {
-	return name == "Int" && t != nil && types.Identical(t, types.Typ[types.Int64])
+// replacesBuiltin reports whether ScalarFunc can bind a built-in scalar to t.
+func replacesBuiltin(name string, t types.Type) bool {
+	switch {
+	case t == nil:
+		return false
+	case name == "Int":
+		return types.Identical(t, types.Typ[types.Int64])
+	case name == "ID":
+		basic, ok := t.Underlying().(*types.Basic)
+		return ok && basic.Kind() == types.String
+	}
+	return false
+}
+
+// schemaType returns the Go type of every use of a GraphQL type, or nil when
+// it is not registered.
+func schemaType(name string, models map[string]types.Type) types.Type {
+	if builtin := builtinScalar(name); builtin != nil && !replacesBuiltin(name, models[name]) {
+		return builtin
+	}
+	return models[name]
 }
 
 func builtinScalar(name string) types.Type {
@@ -398,10 +419,7 @@ func builtinScalar(name string) types.Type {
 
 func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
 	name := t.Name()
-	want := models[name]
-	if builtin := builtinScalar(name); builtin != nil && !int64Binding(name, want) {
-		want = builtin
-	}
+	want := schemaType(name, models)
 	if want == nil {
 		return
 	}

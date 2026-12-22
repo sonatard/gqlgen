@@ -51,15 +51,13 @@ func TestAnalyzer(t *testing.T) {
 func TestEmbeddedModels(t *testing.T) {
 	messages, files := analyze(t, "embedded")
 	require.Equal(t, []string{
-		"User.name (String!) expects string, got *string",
 		"User.email has no matching exported Go field (schemas/user schema.graphqls:5)",
 		"User.friends ([User!]!) expects []*User, got []User",
-		"Filter.limit (Int) expects *int, got int",
 		"Filter.tags ([String!]!) expects []string, got []*string",
 		"missing resolver for Query.user (schemas/user schema.graphqls:1)",
 		"User.id matches multiple exported Go fields",
 	}, messages)
-	require.Equal(t, []string{"models.go", "register.go", "models.go", "models.go", "models.go", "register.go", "register.go"}, files)
+	require.Equal(t, []string{"register.go", "models.go", "models.go", "register.go", "register.go"}, files)
 }
 
 func TestAbstractTypesAndDirectives(t *testing.T) {

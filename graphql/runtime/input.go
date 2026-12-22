@@ -113,10 +113,16 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 		slots[i] = slot
 		got := t.Field(slot).Type
 		field := tableimpl.InputField[*execution]{Name: f.Name, GoName: goName}
-		if f.Type.Elem != nil && (reflect.PointerTo(got).Implements(reflect.TypeFor[graphql.Unmarshaler]()) || got.Implements(reflect.TypeFor[graphql.Unmarshaler]())) {
-			field.Type = reflect.Zero(reflect.PointerTo(got)).Interface()
+		if b.ownCodec(f.Type, got) || b.pointerVariant(f.Type, got, want) || (f.Type.Elem != nil && (reflect.PointerTo(got).Implements(reflect.TypeFor[graphql.Unmarshaler]()) || got.Implements(reflect.TypeFor[graphql.Unmarshaler]()))) {
+			field.Type = typeOf(got)
 			fields = append(fields, field)
 			continue
+		}
+		if got != want {
+			if field.In = b.fieldIn(f.Type, got); field.In != nil {
+				fields = append(fields, field)
+				continue
+			}
 		}
 		switch got {
 		case reflect.TypeFor[[]byte]():

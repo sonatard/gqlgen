@@ -1,7 +1,11 @@
 // Package directives shares binding validation between runtime and gqlgencheck.
 package directives
 
-import "github.com/vektah/gqlparser/v2/ast"
+import (
+	"strings"
+
+	"github.com/vektah/gqlparser/v2/ast"
+)
 
 // Unsupported returns the first unsupported location. A directive used on a
 // field or input may also declare type locations. Applications on those types
@@ -40,11 +44,15 @@ func UnsupportedExecutable(def *ast.DirectiveDefinition) ast.DirectiveLocation {
 // application cannot declare it as having no runtime behavior.
 func Linked(name string) bool { return name == "goField" || name == "subscriptionContext" }
 
+// Generator lists the directives that only shape the models gqlgen generates.
+// Registrations name the Go types, so uses without a binding have no effect.
+var Generator = []string{"goModel", "goExtraField", "goTag", "goEnum"}
+
 // GoField holds the generator options that also constrain a runtime binding.
 type GoField struct {
 	// Name is the Go field that stores the value.
 	Name string
-	// Type is the fully qualified Go type of a stored field.
+	// Type is the fully qualified Go type of the field, with an optional *.
 	Type string
 	// ForceResolver requires an explicit resolver binding.
 	ForceResolver bool
@@ -72,10 +80,18 @@ func ParseGoField(d *ast.Directive) (GoField, bool) {
 			return GoField{}, false
 		}
 	}
-	if g.Type != "" && g.ForceResolver {
-		return GoField{}, false
-	}
 	return g, true
+}
+
+// TypeMatches reports whether a Go type fits the @goField type want. got is
+// its qualified name without a pointer. A leading * in want requires a
+// pointer. Without one, a nullable field can also hold a pointer.
+func TypeMatches(want, got string, pointer, slice bool, t *ast.Type) bool {
+	base, star := strings.CutPrefix(want, "*")
+	if base != got || slice != (t.Elem != nil) {
+		return false
+	}
+	return pointer == star || (pointer && !t.NonNull && !slice)
 }
 
 // FieldType returns the Go model type required by @goField, if any.

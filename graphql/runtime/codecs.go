@@ -22,17 +22,23 @@ func ValidationSchema(s *ast.Schema) Binding {
 	}
 }
 
-// ScalarFunc registers a scalar with explicit marshaling and decoding functions.
+// ScalarFunc registers a scalar or enum with explicit marshaling and decoding
+// functions. Int also accepts int64, and ID a named string type.
 func ScalarFunc[T any](name string, marshal func(T) graphql.Marshaler, unmarshal func(any) (T, error)) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[T]()
-		if def == nil || def.Kind != ast.Scalar || marshal == nil || unmarshal == nil || b.scalars[name] != nil || t.Kind() == reflect.Pointer {
+		if def == nil || !def.IsLeafType() || marshal == nil || unmarshal == nil || b.scalars[name] != nil || t.Kind() == reflect.Pointer {
 			panic("runtime: invalid scalar " + name)
+		}
+		if def.Kind == ast.Enum {
+			b.pending = append(b.pending, func(b *builder) { b.checkInputDirectives(def.Directives) })
 		}
 		s := b.e.tables
 		codec := tableimpl.NewScalar[*execution](name, marshal, unmarshal)
-		if def.BuiltIn && !(name == "Int" && t == reflect.TypeFor[int64]()) {
+		replaced := (name == "Int" && t == reflect.TypeFor[int64]()) ||
+			(name == "ID" && t.Kind() == reflect.String && t != reflect.TypeFor[string]())
+		if def.BuiltIn && !replaced {
 			if scalarTypes[name] != t {
 				panic("runtime: incompatible scalar " + name)
 			}
@@ -72,6 +78,10 @@ func ScalarFunc[T any](name string, marshal func(T) graphql.Marshaler, unmarshal
 			s.RegisterOut("["+name+"!]", tableimpl.ListOut(codec.NonNull.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true, Leaf: true}))
 		}
 		b.scalars[name] = t
+		if b.scalarFuncs == nil {
+			b.scalarFuncs = map[string]*scalarCodecs{}
+		}
+		b.scalarFuncs[name] = codecsOf(&codec)
 	}
 }
 
