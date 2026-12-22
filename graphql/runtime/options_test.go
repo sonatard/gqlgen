@@ -3,6 +3,7 @@ package runtime_test
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -48,7 +49,7 @@ type optionsRoot struct{ load *load }
 
 func (r *optionsRoot) Account(_ context.Context, f model.AccountFilter, dryRun bool) (*model.Account, error) {
 	return &model.Account{
-		ID: f.AccountID, CreatedAt: fmt.Sprint(dryRun), Title: f.Title, OwnerName: f.OwnerName,
+		ID: f.AccountID, CreatedAt: strconv.FormatBool(dryRun), Title: f.Title, OwnerName: f.OwnerName,
 		Kind: 1, Category: f.Category, Labels: append([]string{}, f.Labels...),
 	}, nil
 }
@@ -56,7 +57,7 @@ func (r *optionsRoot) Account(_ context.Context, f model.AccountFilter, dryRun b
 func (r *optionsRoot) Accounts(_ context.Context, count int) ([]*model.Account, error) {
 	res := make([]*model.Account, count)
 	for i := range res {
-		res[i] = &model.Account{ID: fmt.Sprint(i)}
+		res[i] = &model.Account{ID: strconv.Itoa(i)}
 	}
 	return res, nil
 }
