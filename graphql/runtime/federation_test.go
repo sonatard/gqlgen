@@ -2,6 +2,7 @@ package runtime_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -84,4 +85,45 @@ func BenchmarkEntities(b *testing.B) {
 			}
 		})
 	}
+}
+
+func BenchmarkFederationLink(b *testing.B) {
+	r := products{}
+	entity := runtime.Entity("Product", r.FindProductByID)
+	count := runtime.Query("count", func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) })
+	b.ReportAllocs()
+	for b.Loop() {
+		runtime.MustNewFederatedSchema(federation.SDL, entity, count)
+	}
+}
+
+func TestReferenceOnlyEntity(t *testing.T) {
+	const sdl = `type Query { product: Product! }
+ type Product @key(fields:"id", resolvable:false){id:ID! name:String!}`
+	q := runtime.Query("product", func(context.Context, struct{}) (*model.Product, error) { return &model.Product{ID: "42"}, nil })
+	es := runtime.MustNewFederatedSchema(sdl, q, runtime.Object[model.Product]("Product"))
+	require.Nil(t, es.Schema().Types["_Entity"])
+	require.Nil(t, es.Schema().Query.Fields.ForName("_entities"))
+	e := executor.New(es)
+	e.Use(extension.Introspection{})
+	resp := request(t, e, `{product{id} _service{sdl}}`)
+	require.Empty(t, resp.Errors)
+	data, err := json.Marshal(map[string]any{"product": map[string]string{"id": "42"}, "_service": map[string]string{"sdl": sdl}})
+	require.NoError(t, err)
+	require.JSONEq(t, string(data), string(resp.Data))
+	require.PanicsWithValue(t, "runtime: invalid entity Product", func() { runtime.MustNewFederatedSchema(sdl, q, runtime.Entity("Product", products{}.FindProductByID)) })
+}
+
+func TestMixedResolvableKeys(t *testing.T) {
+	const sdl = `type Query { count:Int! }
+ type Other @key(fields:"id",resolvable:false){id:ID!}
+ type Product @key(fields:"name",resolvable:false){id:ID! name:String!}
+ extend type Product @key(fields:"id")`
+	es := runtime.MustNewFederatedSchema(sdl,
+		runtime.Query("count", func(context.Context, struct{}) (int, error) { return 1, nil }),
+		runtime.Entity("Product", products{}.FindProductByID))
+	require.Equal(t, []string{"Product"}, es.Schema().Types["_Entity"].Types)
+	resp := request(t, executor.New(es), `{_entities(representations:[{__typename:"Product",id:"42"}]){... on Product{name}}}`)
+	require.Empty(t, resp.Errors)
+	require.JSONEq(t, `{"_entities":[{"name":"product 42"}]}`, string(resp.Data))
 }

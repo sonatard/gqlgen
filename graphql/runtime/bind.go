@@ -137,6 +137,9 @@ func (b *builder) linkObjects() {
 		}
 		if b.entities[name] == nil && b.multi[name] == nil {
 			for _, d := range def.Directives {
+				if b.entities != nil && d.Name == "key" && len(resolvableKeys(def)) == 0 {
+					continue
+				}
 				if !b.directives[d.Name] {
 					panic("runtime: missing object directive @" + d.Name)
 				}
