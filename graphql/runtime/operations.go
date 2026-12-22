@@ -160,28 +160,24 @@ func NoArgs[R any](fn func(context.Context) (R, error)) func(context.Context, st
 // Query binds a query field. A is a struct with one exported field per argument.
 // Use struct{} for a field without arguments.
 func Query[A, R any](name string, fn func(context.Context, A) (R, error)) Binding {
-	return rootBinding(ast.Query, name, fn, nil)
+	return bindRoot(ast.Query, name, nil, nil, argumentResolver(fn))
 }
 
 // Mutation binds a mutation field using the same argument convention as Query.
 func Mutation[A, R any](name string, fn func(context.Context, A) (R, error)) Binding {
-	return rootBinding(ast.Mutation, name, fn, nil)
+	return bindRoot(ast.Mutation, name, nil, nil, argumentResolver(fn))
 }
 
 // Subscription binds a root field that streams values until its channel closes
 // or the request is canceled.
 func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, error)) Binding {
-	return rootBinding(ast.Subscription, name, fn, tableimpl.StreamOf[R]())
+	return bindRoot(ast.Subscription, name, tableimpl.StreamOf[R](), nil, argumentResolver(fn))
 }
 
 // EventSubscription binds a subscription field marked @subscriptionContext.
 // Each event can pass its own request-derived context to response middleware.
 func EventSubscription[A, R any](name string, fn func(context.Context, A) (<-chan graphql.Event[R], error)) Binding {
-	return bindRoot(ast.Subscription, name, tableimpl.EventStreamOf[R](), reflect.TypeFor[R](), fn, argumentResolver(fn))
-}
-
-func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error), stream *tableimpl.Stream) Binding {
-	return bindRoot(op, name, stream, nil, fn, argumentResolver(fn))
+	return bindRoot(ast.Subscription, name, tableimpl.EventStreamOf[R](), reflect.TypeFor[R](), argumentResolver(fn))
 }
 
 // Index large roots once for lookup, duplicate detection and completeness.
@@ -225,10 +221,10 @@ func (b *builder) bindRootField(def *ast.Definition, name string) *ast.FieldDefi
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
-func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType reflect.Type, fn any, resolver rootCall) Binding {
-	// rootBinding guarantees func(context.Context, A) (R, error). Inspect
+func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType reflect.Type, resolver rootResolver) Binding {
+	// argumentResolver guarantees func(context.Context, A) (R, error). Inspect
 	// that signature once, keeping the request path statically typed.
-	v := reflect.ValueOf(fn)
+	v := reflect.ValueOf(resolver.fn)
 	t, returnType, missing := v.Type().In(1), v.Type().Out(0), v.IsNil()
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
@@ -341,18 +337,21 @@ func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 
 // Only the call into the application depends on its argument and result types.
 // Link the decoder separately so a binding can be reused across schemas.
-type rootCall func(context.Context, *argumentDecoder, map[string]any) (any, error)
+type rootResolver struct {
+	fn   any
+	call func(context.Context, *argumentDecoder, map[string]any) (any, error)
+}
 
-func (call rootCall) resolve(decoder *argumentDecoder) tableimpl.Resolve[*execution] {
+func (r rootResolver) resolve(decoder *argumentDecoder) tableimpl.Resolve[*execution] {
 	return func(ctx context.Context, _ *execution, _ any, _ int, args map[string]any) (any, error) {
-		return call(ctx, decoder, args)
+		return r.call(ctx, decoder, args)
 	}
 }
 
 // Copy and clear A directly in the root adapter. Calling decodeArguments
 // here emits a separate generic dictionary for each root argument type.
-func argumentResolver[A, R any](fn func(context.Context, A) (R, error)) rootCall {
-	return func(ctx context.Context, decoder *argumentDecoder, args map[string]any) (any, error) {
+func argumentResolver[A, R any](fn func(context.Context, A) (R, error)) rootResolver {
+	return rootResolver{fn: fn, call: func(ctx context.Context, decoder *argumentDecoder, args map[string]any) (any, error) {
 		var a A
 		if decoder != nil {
 			frame := decoder.read(args)
@@ -362,7 +361,7 @@ func argumentResolver[A, R any](fn func(context.Context, A) (R, error)) rootCall
 			decoder.put(frame)
 		}
 		return fn(ctx, a)
-	}
+	}}
 }
 
 type argumentDecoder struct {
