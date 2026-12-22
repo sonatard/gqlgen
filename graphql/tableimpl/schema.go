@@ -28,10 +28,12 @@ import (
 type Schema[EC Context] struct {
 	// FieldDirectives enables dynamically registered directives on selected fields.
 	FieldDirectives bool
-	schema          *ast.Schema
-	objects         map[string]*Object[EC]
-	inputs          map[string]*Input[EC]
-	directives      map[string]*DirectiveDef[EC]
+	// RootDirectives applies operation type directives to each top-level field.
+	RootDirectives bool
+	schema         *ast.Schema
+	objects        map[string]*Object[EC]
+	inputs         map[string]*Input[EC]
+	directives     map[string]*DirectiveDef[EC]
 	// inputIns are the Ins that InputIn returned, which Link completes from the Go types
 	// of their inputs.
 	inputIns []inputIn[EC]
@@ -267,7 +269,7 @@ func (s *Schema[EC]) applied(dirs ast.DirectiveList, field ast.DirectiveLocation
 		if def == nil {
 			continue
 		}
-		if field != "" && !def.declares(field, ast.LocationObject, ast.LocationInputObject) {
+		if field != "" && !def.declares(field, ast.LocationObject, ast.LocationInterface, ast.LocationInputObject) {
 			continue
 		}
 		args := s.literalArgs(def, d)

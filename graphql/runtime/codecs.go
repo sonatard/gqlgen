@@ -32,7 +32,7 @@ func ScalarFunc[T any](name string, marshal func(T) graphql.Marshaler, unmarshal
 		}
 		s := b.e.tables
 		codec := tableimpl.NewScalar[*execution](name, marshal, unmarshal)
-		if def.BuiltIn {
+		if def.BuiltIn && !(name == "Int" && t == reflect.TypeFor[int64]()) {
 			if scalarTypes[name] != t {
 				panic("runtime: incompatible scalar " + name)
 			}

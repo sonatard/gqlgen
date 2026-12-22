@@ -8,6 +8,8 @@ import (
 
 	gql "github.com/vektah/gqlparser/v2/ast"
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 )
 
 // The map input binding stores every declared field under its GraphQL name.
@@ -52,6 +54,11 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 	for _, f := range def.Fields {
 		key := reg.name + "." + f.Name
 		override := overrides[key]
+		annotation := directives.FieldType(f.Directives.ForName("goField"))
+		if annotation != "" && override != "" {
+			pass.Reportf(at, "@goField type requires a stored field %s", key)
+			continue
+		}
 		if input && override == "InputField" {
 			continue
 		}
@@ -76,6 +83,13 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 			pos = field.Pos()
 		}
 		got := field.Type()
+		if annotation != "" {
+			k := s.Types[f.Type.Name()].Kind
+			if (k != gql.Scalar && k != gql.Enum) || !validFieldType(got, f.Type, annotation, input) {
+				pass.Reportf(pos, "incompatible @goField type %s on %s", annotation, key)
+			}
+			continue
+		}
 		if complete && !s.Types[f.Type.Name()].BuiltIn && models[f.Type.Name()] == nil {
 			pass.Reportf(pos, "%s refers to unregistered GraphQL type %s", key, f.Type.Name())
 			continue
@@ -134,4 +148,37 @@ func expandModels(info *types.Info, call *ast.CallExpr, r registration) ([]regis
 		}
 	}
 	return regs, true
+}
+
+// Check the named codec on the model itself, not the schema-wide ID mapping.
+func validFieldType(t types.Type, field *gql.Type, name string, input bool) bool {
+	t = types.Unalias(t)
+	ptr, nullable := t.(*types.Pointer)
+	if nullable {
+		t = types.Unalias(ptr.Elem())
+	}
+	n, ok := t.(*types.Named)
+	if !ok || n.Obj().Pkg() == nil || n.Obj().Pkg().Path()+"."+n.Obj().Name() != name {
+		return false
+	}
+	_, list := n.Underlying().(*types.Slice)
+	if list != (field.Elem != nil) || nullable != (!field.NonNull && !list) {
+		return false
+	}
+	if input {
+		return implementsUnmarshaler(n)
+	}
+	if nullable {
+		t = ptr
+	}
+	m, _, _ := types.LookupFieldOrMethod(t, false, nil, "MarshalGQL")
+	if m == nil {
+		return false
+	}
+	sig, ok := m.Type().(*types.Signature)
+	if !ok || sig.Params().Len() != 1 || sig.Results().Len() != 0 {
+		return false
+	}
+	w, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Named)
+	return ok && w.Obj().Pkg() != nil && w.Obj().Pkg().Path() == "io" && w.Obj().Name() == "Writer"
 }

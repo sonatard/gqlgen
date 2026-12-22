@@ -348,6 +348,10 @@ func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentD
 	}
 }
 
+func int64Binding(name string, t types.Type) bool {
+	return name == "Int" && t != nil && types.Identical(t, types.Typ[types.Int64])
+}
+
 func builtinScalar(name string) types.Type {
 	switch name {
 	case "String", "ID":
@@ -365,7 +369,7 @@ func builtinScalar(name string) types.Type {
 func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
 	name := t.Name()
 	want := models[name]
-	if builtin := builtinScalar(name); builtin != nil {
+	if builtin := builtinScalar(name); builtin != nil && !int64Binding(name, want) {
 		want = builtin
 	}
 	if want == nil {

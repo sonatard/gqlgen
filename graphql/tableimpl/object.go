@@ -406,6 +406,9 @@ func (s *Schema[EC]) linkObjectField(
 		panic(fmt.Sprintf("tableimpl:type %s has no field %s", name, f.Name))
 	}
 	f.link(s, fd, sequential, o.sparse)
+	if s.RootDirectives && len(o.directives) > 0 && s.isRoot(def) {
+		f.directives = append(f.directives, o.directives...)
+	}
 	if f.Out == nil {
 		s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))
 	}

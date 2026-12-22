@@ -69,12 +69,23 @@ func NewScalar[EC, V any](
 	}
 }
 
+// The built-in list codecs cover one or two dimensions. An explicit
+// row or leaf codec takes precedence at either depth.
+func useBuiltinList[T any](elem *ast.Type, codecs map[string]*T) bool {
+	if elem.Elem != nil {
+		if elem.Elem.Elem != nil || (len(codecs) > 0 && codecs[elem.String()] != nil) {
+			return false
+		}
+		elem = elem.Elem
+	}
+	return len(codecs) == 0 || codecs[elem.String()] == nil
+}
+
 // defaultBuiltinOut returns the Out of a built-in scalar or a 1D or 2D list of that scalar
 // bound to its default Go type (value for non-null, pointer for nullable), or nil when
 // typ is not such a type.
 func (s *Schema[EC]) defaultBuiltinOut(typ *ast.Type) *Out[EC] {
-	if typ.Elem != nil && typ.Elem.Elem != nil &&
-		(typ.Elem.Elem.Elem != nil || s.defaultOuts[typ.Elem.String()] != nil) {
+	if typ.Elem != nil && !useBuiltinList(typ.Elem, s.defaultOuts) {
 		return nil
 	}
 	switch typ.Name() {
@@ -132,8 +143,7 @@ func defaultScalarOut[EC Context, V any](
 // bound to its default Go type (value for non-null, pointer for nullable), or nil when
 // typ is not such a type.
 func (s *Schema[EC]) defaultBuiltinIn(typ *ast.Type) *In[EC] {
-	if typ.Elem != nil && typ.Elem.Elem != nil &&
-		(typ.Elem.Elem.Elem != nil || s.defaultIns[typ.Elem.String()] != nil) {
+	if typ.Elem != nil && !useBuiltinList(typ.Elem, s.defaultIns) {
 		return nil
 	}
 	switch typ.Name() {

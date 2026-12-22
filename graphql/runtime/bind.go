@@ -79,13 +79,16 @@ func scalarField[P, A, R any](parent, name string, fn func(context.Context, *P, 
 		if f == nil || len(f.Arguments) != 1 || b.e.Schema().Types[f.Arguments[0].Type.Name()].Kind != ast.Scalar {
 			panic("runtime: expected one scalar argument for " + parent + "." + name)
 		}
-		if !f.Type.NonNull || f.Type.Elem != nil || scalarTypes[f.Type.Name()] != reflect.TypeFor[R]() {
-			panic("runtime: expected a matching non-null scalar result for " + parent + "." + name)
-		}
 		a := f.Arguments[0]
-		if !a.Type.NonNull || a.Type.Elem != nil || scalarTypes[a.Type.Name()] != reflect.TypeFor[A]() {
-			panic("runtime: incompatible argument " + a.Name)
-		}
+		// Scalar bindings may follow the model and its fields.
+		b.pending = append(b.pending, func(b *builder) {
+			if !f.Type.NonNull || f.Type.Elem != nil || b.e.Schema().Types[f.Type.Name()].Kind != ast.Scalar || b.goType(f.Type, false) != reflect.TypeFor[R]() {
+				panic("runtime: expected a matching non-null scalar result for " + parent + "." + name)
+			}
+			if !a.Type.NonNull || a.Type.Elem != nil || b.goType(a.Type, true) != reflect.TypeFor[A]() {
+				panic("runtime: incompatible argument " + a.Name)
+			}
+		})
 		arg := a.Name
 		if _, ok := b.objects[parent].(**P); !ok {
 			panic("runtime: register matching parent before field " + parent + "." + name)
@@ -151,6 +154,13 @@ func (b *builder) linkObjects() {
 				b.checkInputDirectives(arg.Directives)
 			}
 			b.checkDirectives(def.Name, f)
+			if typ := b.fieldType(name, f, t, false); typ != nil {
+				if slices.ContainsFunc(overrides, func(o tableimpl.Field[*execution]) bool { return o.Name == f.Name }) {
+					panic("runtime: @goField type requires a stored field " + name + "." + f.Name)
+				}
+				overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Type: typ})
+				continue
+			}
 			requiredString := f.Type.NonNull && f.Type.NamedType == "String"
 			if f.Type.Elem != nil || requiredString {
 				for j := range t.NumField() {

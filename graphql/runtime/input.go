@@ -89,6 +89,18 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 	var fields []tableimpl.InputField[*execution]
 	var setters []func(reflect.Value, any)
 	for i, f := range def.Fields {
+		if typ := b.fieldType(name, f, t, true); typ != nil {
+			if _, ok := b.inputResolvers[f]; ok {
+				panic("runtime: @goField type requires a stored field " + name + "." + f.Name)
+			}
+			for _, d := range f.Directives {
+				if d.Name != "goField" {
+					b.checkInputDirectives(ast.DirectiveList{d})
+				}
+			}
+			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, Type: typ})
+			continue
+		}
 		b.checkInputDirectives(f.Directives)
 		want := b.goType(f.Type, true)
 		if r, ok := b.inputResolvers[f]; ok {

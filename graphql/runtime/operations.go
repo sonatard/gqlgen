@@ -103,6 +103,10 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 }
 
 func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution]) {
+	if len(def.Directives) > 0 {
+		b.checkTypeDirectives(def)
+		b.e.tables.RootDirectives = true
+	}
 	fields := b.fields[def.Name]
 	n := len(fields)
 	for _, f := range def.Fields {
@@ -110,9 +114,6 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 			continue
 		}
 		b.checkDirectives(def.Name, f)
-		if len(def.Directives) > 0 {
-			panic("runtime: unsupported directive on " + def.Name + "." + f.Name)
-		}
 		found := false
 		if index := b.rootFields[def]; index != nil {
 			found = index[f.Name] == nil
@@ -313,9 +314,9 @@ func (b *builder) goType(t *ast.Type, input bool) reflect.Type {
 	if !input && b.abstract[t.Name()] != nil {
 		return b.abstract[t.Name()]
 	}
-	typ := scalarTypes[t.Name()]
+	typ := b.scalars[t.Name()]
 	if typ == nil {
-		typ = b.scalars[t.Name()]
+		typ = scalarTypes[t.Name()]
 	}
 	if input && typ == nil {
 		typ = b.inputs[t.Name()]
