@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -126,4 +127,39 @@ func TestMixedResolvableKeys(t *testing.T) {
 	resp := request(t, executor.New(es), `{_entities(representations:[{__typename:"Product",id:"42"}]){... on Product{name}}}`)
 	require.Empty(t, resp.Errors)
 	require.JSONEq(t, `{"_entities":[{"name":"product 42"}]}`, string(resp.Data))
+}
+
+func TestFederationImports(t *testing.T) {
+	const sdl = `extend schema @link(url:"https://specs.apollo.dev/federation/v2.3",import:[
+ {name:"@key",as:"@identity"},{name:"@requires",as:"@uses"},{name:"@external",as:"@remote"}
+ ])
+ type Query { count:Int! }
+ type Product { id:ID! name:String! @remote }
+ extend type Product @identity(fields:"id"){ title:String! @uses(fields:"name") }`
+	es := runtime.MustNewFederatedSchema(sdl,
+		runtime.Query("count", func(context.Context, struct{}) (int, error) { return 1, nil }),
+		runtime.Entity("Product", products{}.FindProductByID),
+		runtime.Computed("Product", "title", func(_ context.Context, p *model.Product) (string, error) { return p.Name, nil }))
+	e := executor.New(es)
+	e.Use(extension.Introspection{})
+	resp := request(t, e, `{_service{sdl} _entities(representations:[{__typename:"Product",id:"1",name:"router"}]){...on Product{title}}}`)
+	require.Empty(t, resp.Errors)
+	var got struct {
+		Service  struct{ SDL string }     `json:"_service"`
+		Entities []struct{ Title string } `json:"_entities"`
+	}
+	require.NoError(t, json.Unmarshal(resp.Data, &got))
+	require.Equal(t, sdl, got.Service.SDL)
+	require.Len(t, got.Entities, 1)
+	require.Equal(t, "router", got.Entities[0].Title)
+	for _, alias := range []string{"@key", "@uses", "@", "@1bad", "@__reserved", "bad"} {
+		t.Run(alias, func(t *testing.T) {
+			bad := strings.Replace(sdl, "@identity", alias, 1)
+			want := "runtime: invalid federation alias " + alias
+			if alias == "bad" {
+				want = "runtime: invalid federation directive import"
+			}
+			require.PanicsWithValue(t, want, func() { runtime.MustNewFederatedSchema(bad) })
+		})
+	}
 }
