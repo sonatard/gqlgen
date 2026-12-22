@@ -47,6 +47,12 @@ func describeList(info *types.Info, args []ast.Expr) ([]registration, bool) {
 			complete = false
 			continue
 		}
+		if r.kind == "Objects" || r.kind == "Inputs" {
+			group, ok := expandModels(info, ast.Unparen(arg).(*ast.CallExpr), r)
+			complete = complete && ok
+			regs = append(regs, group...)
+			continue
+		}
 		regs = append(regs, r)
 	}
 	return regs, complete
