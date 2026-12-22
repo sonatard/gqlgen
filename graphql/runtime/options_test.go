@@ -288,7 +288,9 @@ type Item {name:String! @mark} type Query {item:Item!}`
 		{"runtime: FieldName requires a stored field Item.name", sdl, []runtime.Binding{skip, name, runtime.FieldName("Item", "name", "Other")}},
 		{"runtime: invalid struct tag json", sdl, []runtime.Binding{runtime.StructTag("gqlgen"), runtime.StructTag("json")}},
 		{"runtime: missing resolver Item.name", strings.Replace(sdl, "@mark}", `@goField(name:"Other",forceResolver:true)}`, 1), nil},
-		{"runtime: missing field directive @goField", strings.Replace(sdl, "@mark}", "@goField(batch:true)}", 1), nil},
+		{"runtime: Item.name requires Batch, BatchArg or BatchQueryReference", strings.Replace(sdl, "@mark}", "@goField(batch:true)}", 1), nil},
+		{"runtime: Item.name requires Batch, BatchArg or BatchQueryReference", strings.Replace(sdl, "@mark}", "@goField(batch:true forceResolver:false)}", 1), []runtime.Binding{name}},
+		{"runtime: batch resolver is not supported for Query.item", strings.Replace(sdl, "item:Item!", "item:Item! @goField(batch:true)", 1), []runtime.Binding{skip}},
 	} {
 		t.Run(tc.message, func(t *testing.T) {
 			require.PanicsWithValue(t, tc.message, func() {

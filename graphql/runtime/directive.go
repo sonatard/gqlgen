@@ -102,16 +102,27 @@ func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
 		if g, ok := directives.ParseGoField(
 			d,
 		); ok && !b.directives[d.Name] &&
-			(g.Type == "" || b.objects[parent] != nil) {
-			if g.ForceResolver &&
-				!slices.ContainsFunc(
-					b.fields[parent],
-					func(field tableimpl.Field[*execution]) bool {
-						return field.Name == f.Name &&
-							(field.Resolve != nil || field.ResolveBatch != nil)
-					},
-				) {
-				panic("runtime: missing resolver " + parent + "." + f.Name)
+			(g.Batch || g.Type == "" || b.objects[parent] != nil) {
+			if !g.Batch && !g.ForceResolver {
+				continue
+			}
+			var resolver, batch bool
+			for _, field := range b.fields[parent] {
+				if field.Name == f.Name {
+					batch = field.ResolveBatch != nil
+					resolver = field.Resolve != nil || batch
+					break
+				}
+			}
+			key := parent + "." + f.Name
+			if g.Batch {
+				s := b.e.Schema()
+				msg := directives.BatchError(s, s.Types[parent], key, batch, b.batchRefs[key])
+				if msg != "" {
+					panic("runtime: " + msg)
+				}
+			} else if !resolver {
+				panic("runtime: missing resolver " + key)
 			}
 			continue
 		}
@@ -151,6 +162,9 @@ func (b *builder) checkInputDirectives(dirs ast.DirectiveList) {
 func (b *builder) checkInputFieldDirectives(parent string, f *ast.FieldDefinition) {
 	for _, d := range f.Directives {
 		if g, ok := directives.ParseGoField(d); ok && !b.directives[d.Name] {
+			if g.Batch {
+				panic("runtime: batch resolver is not supported for " + parent + "." + f.Name)
+			}
 			if _, bound := b.inputResolvers[f]; g.ForceResolver && !bound {
 				panic("runtime: missing input resolver " + parent + "." + f.Name)
 			}

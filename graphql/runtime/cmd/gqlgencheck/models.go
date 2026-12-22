@@ -73,6 +73,9 @@ func checkModel(
 	}
 	if reg.kind == "MapObject" {
 		for _, f := range def.Fields {
+			if g, _ := directives.ParseGoField(f.Directives.ForName("goField")); g.Batch {
+				pass.Reportf(at, "MapObject cannot batch %s.%s", reg.name, f.Name)
+			}
 			if f.Type.String() != "String" {
 				pass.Reportf(at, "expected nullable string %s.%s", reg.name, f.Name)
 			}
@@ -94,7 +97,7 @@ func checkModel(
 		annotation := directives.FieldType(f.Directives.ForName("goField"))
 		if g, _ := directives.ParseGoField(
 			f.Directives.ForName("goField"),
-		); !input && g.ForceResolver && override != "" &&
+		); g.Batch || !input && g.ForceResolver && override != "" &&
 			override != "StoredField" {
 			// The type only shapes the generated model.
 			continue

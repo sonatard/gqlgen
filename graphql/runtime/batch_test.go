@@ -59,3 +59,52 @@ func BenchmarkBatch(b *testing.B) {
 		})
 	}
 }
+
+func TestGoFieldBatch(t *testing.T) {
+	type item struct{ Name string }
+	query := runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) {
+		return &item{}, nil
+	}))
+	batch := runtime.Batch("Item", "name", func(context.Context, []*item) ([]string, error) {
+		return nil, nil
+	})
+	resolver := runtime.Resolver(
+		"Item",
+		"name",
+		func(context.Context, *item, struct{}) (string, error) {
+			return "", nil
+		},
+	)
+	field := runtime.Field("Item", "name", func(context.Context, *item, int) (string, error) {
+		return "", nil
+	})
+	const missing = "runtime: Item.name requires Batch, BatchArg or BatchQueryReference"
+	for _, tc := range []struct {
+		field, options string
+		binding        runtime.Binding
+		want           string
+	}{
+		{"name", "batch:false", nil, ""},
+		{"name", "batch:false forceResolver:true", nil, "runtime: missing resolver Item.name"},
+		{"name", "batch:false forceResolver:true", resolver, ""},
+		{"name", "batch:true forceResolver:true", batch, ""},
+		{"name", "batch:true forceResolver:false", batch, ""},
+		{"name", "batch:true forceResolver:true", resolver, missing},
+		{"name(n:Int!)", "batch:true", field, missing},
+	} {
+		t.Run(tc.field+" "+tc.options, func(t *testing.T) {
+			sdl := `directive @goField(batch:Boolean forceResolver:Boolean) on FIELD_DEFINITION
+type Query {item:Item!} type Item {` + tc.field + `:String! @goField(` + tc.options + `)}`
+			bindings := []runtime.Binding{runtime.Object[item]("Item"), query}
+			if tc.binding != nil {
+				bindings = append(bindings, tc.binding)
+			}
+			build := func() { runtime.MustNewExecutableSchema(sdl, bindings...) }
+			if tc.want != "" {
+				require.PanicsWithValue(t, tc.want, build)
+			} else {
+				require.NotPanics(t, build)
+			}
+		})
+	}
+}

@@ -13,6 +13,7 @@ import (
 )
 
 type builder struct {
+	batchRefs      map[string]bool
 	eventContext   bool
 	structTag      string
 	fieldNames     map[string]*fieldName
@@ -199,8 +200,8 @@ func (b *builder) linkObjects() {
 			)
 			if g, ok := directives.ParseGoField(
 				f.Directives.ForName("goField"),
-			); ok && g.ForceResolver && bound >= 0 &&
-				overrides[bound].Resolve != nil {
+			); ok && (g.Batch || g.ForceResolver) && bound >= 0 &&
+				(overrides[bound].Resolve != nil || overrides[bound].ResolveBatch != nil) {
 				// The binding already checked its result against the type.
 				continue
 			}
