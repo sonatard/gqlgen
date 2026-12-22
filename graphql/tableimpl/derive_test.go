@@ -112,6 +112,12 @@ func TestDerivedListOut(t *testing.T) {
 	// A null anywhere in a list of non-null elements makes the list null.
 	require.Equal(t, graphql.Null, nonNull.marshal(ctx, nil, nil, []*shout{&v, &v, &v, nil}))
 
+	// An error for an element ends its path with the index of the element.
+	ctx = responseCtx()
+	require.Equal(t, graphql.Null, nonNull.marshal(ctx, nil, nil, []*shout{&v, nil}))
+	require.Len(t, graphql.GetErrors(ctx), 1)
+	require.Equal(t, ast.Path{ast.PathIndex(1)}, graphql.GetErrors(ctx)[0].Path)
+
 	// The elements of a list of objects are marshaled in their own field contexts, whose
 	// result is the address of the element.
 	dogs := s.derivedOut(typeOf("[Dog]"), reflect.TypeFor[[]*dog]())

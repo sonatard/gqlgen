@@ -47,7 +47,7 @@ var copies = []struct {
 	},
 	{
 		"type.gotpl", "codegen/type.gotpl",
-		"e8768b3783b251bdff176ca97bb8ba454ac4a4ba07dd7a9ad90ab0d044422cab",
+		"aa90cdda1aff985dd49cbe1222b32546d6d3b24f850cdf8d708d7a2116b42948",
 	},
 	// object_table.gotpl is not a copy, but resolves the fields as object.gotpl does.
 	{

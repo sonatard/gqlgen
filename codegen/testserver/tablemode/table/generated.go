@@ -2447,14 +2447,7 @@ func marshalNCharacter2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserv
 		fc.Result = &v[i]
 		return ec.tables.marshalNCharacter2modelsᚐCharacter.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }
 
 func unmarshalNMap2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {
@@ -2518,14 +2511,7 @@ func marshalNSearchResult2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtests
 		fc.Result = &v[i]
 		return ec.tables.marshalNSearchResult2modelsᚐSearchResult.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }
 
 func marshalNStarship2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐStarshipᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []*models.Starship) graphql.Marshaler {
@@ -2535,14 +2521,7 @@ func marshalNStarship2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestse
 		fc.Result = &v[i]
 		return ec.tables.marshalNStarship2ᚖmodelsᚐStarship.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }
 
 func marshalOBag2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐBag(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v models.Bag) graphql.Marshaler {
@@ -2607,14 +2586,7 @@ func marshalOStarship2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestse
 		fc.Result = &v[i]
 		return ec.tables.marshalNStarship2ᚖmodelsᚐStarship.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }
 
 // The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns

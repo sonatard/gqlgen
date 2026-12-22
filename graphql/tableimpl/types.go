@@ -153,10 +153,10 @@ func marshalList[EC, E any](
 	}
 	var ret graphql.Array
 	if o.Leaf {
-		ret = make(graphql.Array, len(v))
-		for i := range v {
-			ret[i] = elem(ctx, ec, sel, v[i])
-		}
+		ret = graphql.MarshalSliceInOrder(ctx, len(v),
+			func(ctx context.Context, i int) graphql.Marshaler {
+				return elem(ctx, ec, sel, v[i])
+			})
 	} else {
 		ret = graphql.MarshalSliceConcurrently(ctx, len(v), o.WorkerLimit, o.OmitPanicHandler,
 			func(ctx context.Context, i int) graphql.Marshaler {
@@ -166,11 +166,7 @@ func marshalList[EC, E any](
 			})
 	}
 	if o.ElemNonNull {
-		for _, e := range ret {
-			if e == graphql.Null {
-				return graphql.Null
-			}
-		}
+		return graphql.NullIfAnyNull(ret)
 	}
 	return ret
 }
@@ -231,11 +227,7 @@ func listObjectOut[EC Context, E any](obj *Object[EC], o ListOptions) *Out[EC] {
 					return obj.Marshal(ctx, ec, sel, &x[i])
 				})
 			if o.ElemNonNull {
-				for _, e := range ret {
-					if e == graphql.Null {
-						return graphql.Null
-					}
-				}
+				return graphql.NullIfAnyNull(ret)
 			}
 			return ret
 		},

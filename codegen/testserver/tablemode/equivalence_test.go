@@ -494,6 +494,11 @@ var requests = []request{
 		contains: []string{`"d"`, `"stars":4`, `"fleet":null`},
 	},
 	{
+		name:     "null element of a list of non-null scalars reports its index",
+		query:    `{ fragiles(values: ["a", ""]) }`,
+		contains: []string{`"fragiles":null`, `"path":["fragiles",1]`},
+	},
+	{
 		name:     "resolver error like that of a directive without an implementation, inside a directive",
 		query:    `{ stubbed }`,
 		contains: []string{`stub:`},

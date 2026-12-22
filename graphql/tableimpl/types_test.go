@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
 )
@@ -101,6 +102,34 @@ func TestMarshalList(t *testing.T) {
 				[]*string{&s, nil},
 			),
 		),
+	)
+}
+
+// An error for an element of a list of scalars ends its path with the index of the element,
+// and with that of each list around it.
+func TestMarshalListElementPath(t *testing.T) {
+	elem := MarshalFuncPtr[*testEC]("String!", graphql.MarshalString)
+	o := ListOptions{Leaf: true, ElemNonNull: true}
+	s := "a"
+
+	ctx := responseCtx()
+	list := ListOut(elem, o)
+	require.Equal(t, graphql.Null, list.marshal(ctx, nil, nil, []*string{&s, nil}))
+	require.Len(t, graphql.GetErrors(ctx), 1)
+	require.Equal(t, ast.Path{ast.PathIndex(1)}, graphql.GetErrors(ctx)[0].Path)
+
+	ctx = responseCtx()
+	nested := ListOut(MarshalList(elem, o), o)
+	require.Equal(
+		t,
+		graphql.Null,
+		nested.marshal(ctx, nil, nil, [][]*string{{&s}, {&s, &s, nil}}),
+	)
+	require.Len(t, graphql.GetErrors(ctx), 1)
+	require.Equal(
+		t,
+		ast.Path{ast.PathIndex(1), ast.PathIndex(2)},
+		graphql.GetErrors(ctx)[0].Path,
 	)
 }
 

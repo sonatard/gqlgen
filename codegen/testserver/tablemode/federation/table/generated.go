@@ -912,7 +912,6 @@ func marshalN_Entity2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederation�
 		fc.Result = &v[i]
 		return ec.tables.marshalO_Entity2fedruntimeᚐEntity.Marshal(ctx, ec, sel, v[i])
 	})
-
 	return ret
 }
 
@@ -926,7 +925,6 @@ func marshalOProduct2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestser
 		fc.Result = &v[i]
 		return ec.tables.marshalOProduct2ᚖmodelᚐProduct.Marshal(ctx, ec, sel, v[i])
 	})
-
 	return ret
 }
 
