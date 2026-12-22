@@ -112,9 +112,19 @@ func MapObject[M ~map[string]any](name string) Binding {
 
 // QueryReference serves a field returning a fresh query root.
 func QueryReference[T any](parent, name string) Binding {
+	return queryReference[T](parent, name, false)
+}
+
+// BatchQueryReference preserves the resolver metadata of a query root
+// marked @goField(batch: true). The root itself needs no batch lookup.
+func BatchQueryReference[T any](parent, name string) Binding {
+	return queryReference[T](parent, name, true)
+}
+
+func queryReference[T any](parent, name string, batch bool) Binding {
 	return func(b *builder) {
 		q := &b.e.query
-		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name,
+		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, IsResolver: batch,
 			Resolve: func(context.Context, *execution, any, int, map[string]any) (any, error) { return *new(T), nil },
 			Out: tableimpl.OutOf(func(ctx context.Context, ec *execution, sel ast.SelectionSet, _ T) graphql.Marshaler {
 				return q.Marshal(ctx, ec, sel, nil)

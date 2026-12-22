@@ -591,11 +591,13 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 func TestDefaultsPerRequest(t *testing.T) {
 	functionsSchema := defaultsfunctions.NewSchema()
 	tableSchema := defaultstable.NewSchema()
+	runtimeSchema := defaultsRuntime()
 	req := request{query: `{ echo(input: {}, asMap: {}) }`}
 	for i := range 2 {
 		want := run(t, functionsSchema, req)
 		got := run(t, tableSchema, req)
 		require.Equal(t, want, got, "request %d", i)
+		require.Equal(t, want, run(t, runtimeSchema, req), "runtime request %d", i)
 		require.NotContains(t, want, "_mutated", "request %d", i)
 	}
 }

@@ -118,7 +118,7 @@ func mainRuntime() graphql.ExecutableSchema {
 		runtime.Batch("Starship", "miscount", ship.Miscount),
 		runtime.BatchArg("Starship", "rating", ship.Rating),
 		runtime.QueryReference[models.Query]("Summary", "query"),
-		runtime.QueryReference[*models.Query]("Starship", "query"),
+		runtime.BatchQueryReference[*models.Query]("Starship", "query"),
 
 		runtime.Object[models.Droid]("Droid"),
 		runtime.Object[models.Starship]("Starship"),
@@ -305,4 +305,29 @@ func simpleDirective(fn func(context.Context, any, graphql.Resolver) (any, error
 	return func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
 		return fn(ctx, obj, next)
 	}
+}
+
+//go:embed defaults/schema.graphql
+var defaultsSDL string
+
+func defaultsRuntime() graphql.ExecutableSchema {
+	schema := gqlparser.MustLoadSchema(&ast.Source{Input: defaultsSDL})
+	def := schema.Types["MapDefaultsInput"]
+	def.Directives = slices.DeleteFunc(def.Directives, func(d *ast.Directive) bool { return d.Name == "goModel" })
+	return runtime.MustLinkSchema(schema,
+		runtime.ScalarFunc("Map", graphql.MarshalMap, graphql.UnmarshalMap),
+		runtime.Input[models.DefaultsInput]("DefaultsInput"),
+		runtime.Input[map[string]any]("MapDefaultsInput"),
+		runtime.Directive("keep", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Data map[string]any }) (any, error) {
+			return resolvers.Keep(ctx, obj, next, a.Data)
+		}),
+		runtime.Directive("pass", func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
+			return resolvers.Pass(ctx, obj, next)
+		}),
+		runtime.Query("echo", func(ctx context.Context, a struct {
+			Input models.DefaultsInput
+			AsMap map[string]any
+		}) (string, error) {
+			return resolvers.EchoDefaults(ctx, a.Input, a.AsMap)
+		}))
 }

@@ -199,7 +199,7 @@ fixtures is used only as a reference for response and cost comparisons.
 | OptionalString | Bind a method returning (string, bool) to a nullable string. |
 | ValueObject[T] | Use T for non-null objects and []T for lists of non-null objects. |
 | MapObject[M] | Read nullable string fields from a named map with string keys and any values. |
-| QueryReference[T] | Execute a nested selection on the query root. |
+| QueryReference[T], BatchQueryReference[T] | Execute a nested selection on the query root. Use the batch variant for the resolver metadata of `@goField(batch: true)`. |
 | ScalarFunc | Register marshal and unmarshal functions for custom scalars or override built-in scalar codecs, including introspection. |
 | Matrix | Register a non-null two-dimensional scalar list with non-null rows and elements. |
 | BatchArg | Bind a batch resolver with one typed argument shared by the batch. |
@@ -275,6 +275,11 @@ application SDL once and merges the router definitions before validation.
 Namespace aliases and other Federation directives are outside this subset.
 
 ## Three-mode request coverage
+
+The randomized tests also compare all three modes on 3,000 main seeds
+and 300 seeds for each of 13 other schemas. Each failing subtest names
+the seed. Run `go test ./codegen/testserver/tablemode -run '^TestRandomRequests'`
+to reproduce the 6,900 comparisons.
 
 The [shared test suite](../../codegen/testserver/tablemode/equivalence_test.go)
 runs every request in Functions, Table and runtime modes.
