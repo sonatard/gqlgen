@@ -10,6 +10,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/executor"
+	"github.com/99designs/gqlgen/graphql/runtime"
 	"github.com/99designs/gqlgen/graphql/runtime/internal/operations"
 )
 
@@ -96,4 +97,57 @@ func TestSubscriptionFailure(t *testing.T) {
 			require.Contains(t, resp.Errors.Error(), "subscription failed")
 		})
 	}
+}
+
+func TestEventSubscription(t *testing.T) {
+	type key struct{}
+	type args struct{ Count int }
+	es := runtime.MustNewExecutableSchema(`
+ directive @subscriptionContext on FIELD_DEFINITION
+ type Subscription { ticks(count:Int!): Int! @subscriptionContext plain: Int! }`,
+		runtime.EventSubscription("ticks", func(ctx context.Context, a args) (<-chan graphql.Event[int], error) {
+			if a.Count < 0 {
+				return nil, fmt.Errorf("bad count")
+			}
+			ch := make(chan graphql.Event[int], a.Count)
+			for i := range a.Count {
+				ev := graphql.Event[int]{Value: i}
+				if i%2 == 0 {
+					ev.Context = context.WithValue(ctx, key{}, i)
+				}
+				ch <- ev
+			}
+			close(ch)
+			return ch, nil
+		}),
+		runtime.Subscription("plain", func(context.Context, struct{}) (<-chan int, error) {
+			ch := make(chan int, 1)
+			ch <- 42
+			close(ch)
+			return ch, nil
+		}))
+	require.Implements(t, (*graphql.ExecutableSchemaWithEventContext)(nil), es)
+	e := executor.New(es)
+	var seen []any
+	e.AroundResponses(func(ctx context.Context, next graphql.ResponseHandler) *graphql.Response {
+		seen = append(seen, ctx.Value(key{}))
+		return next(ctx)
+	})
+	next, ctx := subscribe(t, e, 3)
+	for i := range 3 {
+		resp := next(ctx)
+		require.NotNil(t, resp)
+		require.Empty(t, resp.Errors)
+		require.JSONEq(t, fmt.Sprintf(`{"n":%d}`, i), string(resp.Data))
+	}
+	require.Nil(t, next(ctx))
+	require.Equal(t, []any{0, nil, 2}, seen)
+	op, errs := e.CreateOperationContext(ctx, &graphql.RawParams{Query: "subscription { plain }"})
+	require.Empty(t, errs)
+	next, ctx = e.DispatchOperation(ctx, op)
+	require.JSONEq(t, `{"plain":42}`, string(next(ctx).Data))
+	require.Nil(t, next(ctx))
+	require.Equal(t, []any{0, nil, 2, nil}, seen)
+	next, ctx = subscribe(t, e, -1)
+	require.Contains(t, next(ctx).Errors.Error(), "bad count")
 }

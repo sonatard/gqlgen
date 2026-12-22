@@ -208,12 +208,17 @@ fixtures is used only as a reference for response and cost comparisons.
 | Complexity | Supply a pointer to a struct containing per-object field complexity functions. |
 | MustLinkSchema, ValidationSchema | Link a parsed execution schema after applying a schema mutator. Use a separate source schema for validation and introspection. |
 | Subscription | Use the same argument struct convention as Query. The resolver returns a receive-only channel and error. |
+| EventSubscription | Bind a field marked `@subscriptionContext` to a resolver returning `(<-chan graphql.Event[T], error)`. |
+
+Declare `directive @subscriptionContext on FIELD_DEFINITION` in the SDL.
+Derive each event context from the resolver context so response middleware
+retains request values. A nil event context falls back to the iteration
+context. Plain and marked fields can share one subscription root.
 
 See [abstract types and directives](abstract_test.go), [batch resolution](batch_test.go)
 and [subscription tests](subscription_test.go). Directives on model objects run around fields
 returning those objects. A missing field directive fails schema construction
-unless explicitly registered with MissingDirective. Event-specific subscription
-contexts remain unsupported. The analyzer checks
+unless explicitly registered with MissingDirective. The analyzer checks
 a subset of these bindings. Use startup linking and execution tests for the
 advanced bindings and dynamically transformed schemas.
 

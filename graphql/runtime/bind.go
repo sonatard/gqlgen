@@ -13,6 +13,7 @@ import (
 )
 
 type builder struct {
+	eventContext   bool
 	rootFields     map[*ast.Definition]map[string]*ast.FieldDefinition
 	complexity     any
 	multi          map[string]multiResolver

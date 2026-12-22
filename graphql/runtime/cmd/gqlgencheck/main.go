@@ -147,7 +147,7 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		}
 	case "MissingDirective":
 		return r, true
-	case "Query", "Mutation", "Subscription", "Directive", "ExecutableDirective":
+	case "Query", "Mutation", "Subscription", "EventSubscription", "Directive", "ExecutableDirective":
 	default:
 		return r, false
 	}
@@ -172,7 +172,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	list, complete := bindingList(pass, c)
 	for _, r := range list {
 		switch r.kind {
-		case "Query", "Mutation", "Subscription":
+		case "Query", "Mutation", "Subscription", "EventSubscription":
 			bindings = append(bindings, r)
 		case "Object", "Interface", "Union", "Input", "Scalar", "ScalarFunc", "Enum":
 			if models[r.name] != nil {
@@ -210,7 +210,11 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	checkDirectives(pass, s, c, models, directives, complete)
 	seen := map[string]bool{}
 	for _, b := range bindings {
-		root := roots[b.kind]
+		kind := b.kind
+		if kind == "EventSubscription" {
+			kind = "Subscription"
+		}
+		root := roots[kind]
 		if root == nil || strings.HasPrefix(b.name, "__") || root.Fields.ForName(b.name) == nil {
 			pass.Reportf(b.at, "unknown %s field %q", b.kind, b.name)
 			continue
@@ -229,8 +233,16 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		f := root.Fields.ForName(b.name)
 		checkArgs(pass, b.fn, key, f.Arguments, s, models, sig.Params().At(1).Type(), complete, false)
 		result := sig.Results().At(0).Type()
-		if b.kind == "Subscription" {
+		if kind == "Subscription" {
+			event := b.kind == "EventSubscription"
+			if (f.Directives.ForName("subscriptionContext") != nil) != event {
+				pass.Reportf(b.at, "subscription context mismatch for %s", key)
+				continue
+			}
 			result = result.(*types.Chan).Elem()
+			if event {
+				result = result.(*types.Named).TypeArgs().At(0)
+			}
 		}
 		def := s.Types[f.Type.Name()]
 		if complete && !def.BuiltIn && models[def.Name] == nil {
