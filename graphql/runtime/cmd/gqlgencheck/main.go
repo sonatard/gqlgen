@@ -138,7 +138,18 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		return r, true
 	}
 	switch r.kind {
-	case "CallArgumentDirectivesWithNull", "WorkerLimit", "OmitPanicHandler":
+	case "Complexity":
+		r.typ = info.TypeOf(call.Args[0])
+		return r, true
+	case "ValidationSchema":
+		r.nilFn = info.Types[call.Args[0]].IsNil()
+		return r, true
+	case "WorkerLimit":
+		if v := info.Types[call.Args[0]].Value; v != nil && constant.BitLen(v) > 63 {
+			r.kind, r.name = "InvalidGroup", "worker limit out of range"
+		}
+		return r, true
+	case "CallArgumentDirectivesWithNull", "OmitPanicHandler":
 		return r, true
 	}
 	if len(call.Args) == 0 {
@@ -149,7 +160,7 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		return r, false
 	}
 	switch r.kind {
-	case "Object", "Interface", "Union", "Input", "Scalar", "Enum":
+	case "Object", "ValueObject", "MapObject", "Interface", "Union", "Input", "Scalar", "Enum":
 		ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr)
 		if !ok {
 			return r, false
@@ -158,11 +169,13 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		return r, true
 	case "Entity", "EntityKeys", "EntityBatch", "InterfaceEntity":
 		return describeEntity(info, call, r)
-	case "ScalarFunc":
+	case "Matrix", "ScalarFunc":
 		// Use the instantiated marshal signature even when T was inferred.
 		params := info.TypeOf(call.Fun).(*types.Signature).Params()
 		r.typ = params.At(1).Type().(*types.Signature).Params().At(0).Type()
-		r.nilFn = info.Types[call.Args[1]].IsNil() || info.Types[call.Args[2]].IsNil()
+		if r.kind == "ScalarFunc" {
+			r.nilFn = info.Types[call.Args[1]].IsNil() || info.Types[call.Args[2]].IsNil()
+		}
 		return r, true
 	case "InputField",
 		"ComputedMethod",
@@ -174,13 +187,14 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		"Resolver",
 		"ModelMethod",
 		"OptionalString",
-		"StoredField":
+		"QueryReference", "BatchQueryReference", "StoredField":
 		field, ok := literal(info, call.Args[1])
 		if !ok {
 			return r, false
 		}
 		r.name += "." + field
-		if r.kind == "StoredField" {
+		switch r.kind {
+		case "StoredField", "QueryReference", "BatchQueryReference":
 			return r, true
 		}
 	case "MissingDirective", "SkipDirective", "StructTag":
@@ -216,7 +230,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		pass.Reportf(c.Pos(), "expected a root operation")
 	}
 	federated := callee(pass.TypesInfo, c) != "MustNewExecutableSchema"
-	models := map[string]types.Type{}
+	models := map[string]registration{}
 	roots := map[string]*gql.Definition{
 		"Query":        s.Query,
 		"Mutation":     s.Mutation,
@@ -227,13 +241,24 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	overrides := map[string]string{}
 	mapping := fieldMapping{names: map[string]string{}, used: map[string]bool{}}
 	var renames []registration
+	var validation bool
+	var complexity registration
 	// A dynamic binding could provide any missing resolver.
 	list, complete := bindingList(pass, c)
 	for _, r := range list {
 		switch r.kind {
 		case "Query", "Mutation", "Subscription", "EventSubscription":
 			bindings = append(bindings, r)
-		case "Object",
+		case "Complexity":
+			complexity = r
+		case "ValidationSchema":
+			if validation || r.nilFn {
+				pass.Reportf(r.at, "invalid validation schema")
+			}
+			validation = true
+		case "Matrix":
+			models["[["+r.name+"!]!]!"] = r
+		case "Object", "ValueObject", "MapObject",
 			"Entity",
 			"EntityKeys",
 			"EntityBatch",
@@ -244,11 +269,11 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			"Scalar",
 			"ScalarFunc",
 			"Enum":
-			if models[r.name] != nil {
+			if models[r.name].typ != nil {
 				pass.Reportf(r.at, "duplicate type registration for %s", r.name)
 				continue
 			}
-			models[r.name] = r.typ
+			models[r.name] = r
 			registrations = append(registrations, r)
 		case "Directive", "ExecutableDirective", "MissingDirective", "SkipDirective":
 			directives = append(directives, r)
@@ -281,6 +306,18 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			fields = append(fields, r)
 		}
 	}
+	if t := complexity.typ; t != nil && t != types.Typ[types.UntypedNil] && !generic(t) {
+		switch v := t.Underlying().(type) {
+		case *types.Interface:
+			// The concrete type is only known at startup.
+		case *types.Pointer:
+			if _, ok := v.Elem().Underlying().(*types.Struct); !ok {
+				pass.Reportf(complexity.at, "Complexity expects a pointer to a struct")
+			}
+		default:
+			pass.Reportf(complexity.at, "Complexity expects a pointer to a struct")
+		}
+	}
 	for _, reg := range registrations {
 		switch reg.kind {
 		case "Entity", "EntityKeys", "EntityBatch", "InterfaceEntity":
@@ -292,12 +329,12 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			} else {
 				checkModel(pass, s, models, reg, overrides, mapping, complete)
 			}
-		case "Object", "Input":
+		case "Object", "ValueObject", "MapObject", "Input":
 			checkModel(pass, s, models, reg, overrides, mapping, complete)
 		case "Interface", "Union":
 			checkAbstract(pass, s, models, reg, complete)
 		case "Scalar", "Enum", "ScalarFunc":
-			checkScalar(pass, s, reg, models[reg.name])
+			checkScalar(pass, s, reg, models[reg.name].typ)
 		}
 	}
 	for _, r := range renames {
@@ -356,7 +393,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			}
 		}
 		def := s.Types[f.Type.Name()]
-		if complete && !def.BuiltIn && models[def.Name] == nil {
+		if complete && !def.BuiltIn && models[def.Name].typ == nil {
 			pass.Reportf(b.at, "%s returns unregistered %s %s", key, def.Kind, def.Name)
 		}
 		if !ownCodec(def, result) {
@@ -388,7 +425,7 @@ func checkArgs(
 	key string,
 	args gql.ArgumentDefinitionList,
 	s *gql.Schema,
-	models map[string]types.Type,
+	models map[string]registration,
 	t types.Type,
 	complete, method bool,
 ) {
@@ -423,7 +460,8 @@ func checkArgs(
 		}
 		used[slot] = true
 		got := st.Field(slot).Type()
-		if def := s.Types[arg.Type.Name()]; complete && !def.BuiltIn && models[def.Name] == nil {
+		def := s.Types[arg.Type.Name()]
+		if complete && !def.BuiltIn && models[def.Name].typ == nil {
 			pass.Reportf(
 				at,
 				"%s.%s refers to unregistered GraphQL type %s",
@@ -434,11 +472,10 @@ func checkArgs(
 			continue
 		}
 		// Model methods can consume defaulted custom scalars by value.
-		def := s.Types[arg.Type.Name()]
 		if method && arg.DefaultValue != nil && arg.Type.Elem == nil &&
 			(def.Kind == gql.Enum || def.Kind == gql.Scalar) &&
-			models[def.Name] != nil &&
-			types.Identical(models[def.Name], got) {
+			models[def.Name].typ != nil &&
+			types.Identical(models[def.Name].typ, got) {
 			continue
 		}
 		checkType(pass, at, key+"."+arg.Name, s, models, arg.Type, got)
@@ -461,11 +498,11 @@ func replacesBuiltin(name string, t types.Type) bool {
 
 // schemaType returns the Go type of every use of a GraphQL type, or nil when
 // it is not registered.
-func schemaType(name string, models map[string]types.Type) types.Type {
-	if builtin := builtinScalar(name); builtin != nil && !replacesBuiltin(name, models[name]) {
+func schemaType(name string, models map[string]registration) types.Type {
+	if builtin := builtinScalar(name); builtin != nil && !replacesBuiltin(name, models[name].typ) {
 		return builtin
 	}
-	return models[name]
+	return models[name].typ
 }
 
 func builtinScalar(name string) types.Type {
@@ -487,12 +524,17 @@ func checkType(
 	at token.Pos,
 	key string,
 	s *gql.Schema,
-	models map[string]types.Type,
+	models map[string]registration,
 	t *gql.Type,
 	got types.Type,
 ) {
 	name := t.Name()
 	want := schemaType(name, models)
+	if t.Elem != nil && t.Elem.Elem != nil {
+		if matrix := models[t.String()]; matrix.kind == "Matrix" {
+			want = matrix.typ
+		}
+	}
 	if want == nil {
 		return
 	}
@@ -503,7 +545,10 @@ func checkType(
 	switch s.Types[name].Kind {
 	case gql.Interface, gql.Union:
 	case gql.Object:
-		want = types.NewPointer(want)
+		kind := models[name].kind
+		if kind != "MapObject" && (kind != "ValueObject" || !elem.NonNull) {
+			want = types.NewPointer(want)
+		}
 	case gql.Scalar:
 		switch want.Underlying().(type) {
 		case *types.Map, *types.Slice:

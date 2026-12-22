@@ -153,10 +153,16 @@ nullable scalar inputs wrapped in graphql.Omittable.
   SkipDirective accepts one that has no runtime behavior.
 - FieldName and StructTag change the Go fields that Object and Input checks
   compare. A FieldName for a field with a resolver is an error.
-- Scalar checks that the pointer type implements UnmarshalGQL. The generic
+- QueryReference and BatchQueryReference count as explicit field bindings.
+  ValueObject uses values for non-null objects. MapObject requires nullable
+  String fields. Matrix supplies the element type for `[[T!]!]!` outputs.
+- Scalar and Enum check that the pointer type implements UnmarshalGQL. The generic
   constraint checks MarshalGQL at compile time.
 - ScalarFunc checks the inferred or explicit Go type, rejects pointer types
   and literal nil codecs, and checks overrides against the built-in Go types.
+  Scalar and Enum check applied directives using the input directive rules.
+  ScalarFunc does this only for enums. Generator directives such as
+  `@goModel` need no registration.
   A codec obtained dynamically is also checked for nil at startup.
 
 Dynamic bindings suppress checks that depend on a complete registration

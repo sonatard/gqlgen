@@ -11,7 +11,7 @@ import (
 func checkAbstract(
 	pass *analysis.Pass,
 	s *gql.Schema,
-	models map[string]types.Type,
+	models map[string]registration,
 	reg registration,
 	complete bool,
 ) {
@@ -25,7 +25,7 @@ func checkAbstract(
 		pass.Reportf(at, "%s registration %q does not match a GraphQL %s", reg.kind, reg.name, kind)
 		return
 	}
-	t := models[reg.name]
+	t := models[reg.name].typ
 	if generic(t) {
 		return
 	}
@@ -41,7 +41,7 @@ func checkAbstract(
 		if obj.Kind != gql.Object {
 			continue
 		}
-		model := models[obj.Name]
+		model := models[obj.Name].typ
 		if model == nil {
 			if complete {
 				pass.Reportf(at, "%s is missing an Object registration for %s", reg.name, obj.Name)
@@ -91,14 +91,14 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 	if reg.kind == "Enum" {
 		kind, label = gql.Enum, "enum"
 	}
-	if def == nil || def.Kind != kind || def.BuiltIn || len(def.Directives) > 0 {
+	if def == nil || def.Kind != kind || def.BuiltIn {
 		pass.Reportf(reg.at, "invalid custom %s %s", label, reg.name)
 		return
 	}
 	if generic(t) {
 		return
 	}
-	if !implementsUnmarshaler(t) {
+	if _, ptr := t.Underlying().(*types.Pointer); ptr || !implementsUnmarshaler(t) {
 		pass.Reportf(
 			reg.at,
 			"%s %s requires UnmarshalGQL(any) error on *%s",
@@ -112,7 +112,7 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 // acceptsField reports whether a model field can hold t even though its Go type
 // is not the one registered for the schema. As in the generator, a scalar or
 // enum type with its own codec fits, and so does a difference in pointers.
-func acceptsField(s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) bool {
+func acceptsField(s *gql.Schema, models map[string]registration, t *gql.Type, got types.Type) bool {
 	def := s.Types[t.Name()]
 	if ownCodec(def, got) {
 		return true

@@ -16,7 +16,7 @@ func checkDirectives(
 	pass *analysis.Pass,
 	s *gql.Schema,
 	c *ast.CallExpr,
-	models map[string]types.Type,
+	models map[string]registration,
 	regs []registration,
 	complete, federated bool,
 	overrides map[string]string,
@@ -100,17 +100,27 @@ func checkDirectives(
 	}
 	var names []string
 	for name, def := range s.Types {
-		if def.BuiltIn ||
+		reg := models[name]
+		if reg.kind == "Enum" || reg.kind == "Scalar" ||
+			(reg.kind == "ScalarFunc" && def.Kind == gql.Enum) {
+			names = append(names, name)
+			continue
+		}
+		if reg.kind == "MapObject" || def.BuiltIn ||
 			def.Kind != gql.Object && def.Kind != gql.InputObject && def.Kind != gql.Interface {
 			continue
 		}
-		if def == s.Query || def == s.Mutation || def == s.Subscription || models[name] != nil {
+		if def == s.Query || def == s.Mutation || def == s.Subscription || models[name].typ != nil {
 			names = append(names, name)
 		}
 	}
 	slices.Sort(names)
 	for _, name := range names {
 		def := s.Types[name]
+		if def.IsLeafType() {
+			missing(def.Directives, name, nil)
+			continue
+		}
 		if !federated || def.Directives.ForName("key") == nil {
 			missing(def.Directives, name, nil)
 		}
