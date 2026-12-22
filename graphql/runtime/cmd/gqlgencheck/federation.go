@@ -8,6 +8,7 @@ import (
 	gql "github.com/vektah/gqlparser/v2/ast"
 	"golang.org/x/tools/go/analysis"
 
+	"github.com/99designs/gqlgen/graphql/runtime/internal/names"
 	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 )
 
@@ -128,15 +129,9 @@ func checkEntity(pass *analysis.Pass, s *gql.Schema, r registration, federated b
 			used := map[int]bool{}
 			for _, part := range m.Fields {
 				name := strings.Join(part.Path, "")
-				slot := -1
-				for i := range st.NumFields() {
-					f := st.Field(i)
-					if f.Exported() && strings.EqualFold(f.Name(), name) {
-						if slot >= 0 {
-							return invalid("ambiguous key field " + name)
-						}
-						slot = i
-					}
+				slot := findField(st, name, "")
+				if slot == names.Ambiguous {
+					return invalid("ambiguous key field " + name)
 				}
 				if slot < 0 || used[slot] || !types.Identical(st.Field(slot).Type(), builtinScalar(part.Type)) {
 					return invalid("incompatible key field " + strings.Join(part.Path, "."))

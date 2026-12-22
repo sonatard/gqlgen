@@ -40,8 +40,7 @@ No resolver uses reflect.Call.
 
 The [context propagation example](../../_examples/contextpropagation/runtime.go)
 reuses a field directive and a child resolver with the generated baseline.
-An explicit resolver satisfies `@goField(forceResolver: true)`. Other
-generator options may require a schema mutator or manual bindings.
+See [the option table](#options-from-gqlgenyml) for generator settings.
 
 Root arguments, results and input fields can use nested lists. Each GraphQL
 list adds one Go slice dimension. For example, `[[Int]]` maps to `[][]*int`
@@ -151,6 +150,9 @@ nullable scalar inputs wrapped in graphql.Omittable.
 - Directive checks registration, supported SDL locations and argument
   types. ExecutableDirective accepts FIELD, QUERY, MUTATION and SUBSCRIPTION.
   MissingDirective explicitly marks a declared directive as unconfigured.
+  SkipDirective accepts one that has no runtime behavior.
+- FieldName and StructTag change the Go fields that Object and Input checks
+  compare. A FieldName for a field with a resolver is an error.
 - Scalar checks that the pointer type implements UnmarshalGQL. The generic
   constraint checks MarshalGQL at compile time.
 - ScalarFunc checks the inferred or explicit Go type, rejects pointer types
@@ -313,6 +315,44 @@ Older generated servers may return a generic message for a null result at a
 non-null field. The runtime reports the field and cause. If clients rely on the
 old message, use an error presenter that matches `graphql.ErrInvalidNull` and
 preserves the response path. See [the migration tests](schema_binding_test.go).
+
+## Options from gqlgen.yml
+
+The runtime does not read `gqlgen.yml`. Options that affect execution have a
+binding with the same meaning. The [option tests](options_test.go) compare
+them with code generated from a [configuration](internal/options/gqlgen.yml).
+
+```go
+es := runtime.MustNewExecutableSchema(sdl,
+    runtime.WorkerLimit(1000),
+    runtime.StructTag("gqlgen"),
+    runtime.SkipDirective("publish"),
+    runtime.Object[Account]("Account"),
+    runtime.FieldName("Account", "owner", "OwnerName"),
+    // ...
+)
+```
+
+| Option | Runtime equivalent |
+| --- | --- |
+| `schema` | SDL passed to the constructor. Expand globs in the application |
+| `autobind`, `models.*.model` | Object, Input, Scalar, ScalarFunc, Enum, Interface, Union |
+| `models.*.fields.*.fieldName`, `@goField(name:)` | FieldName or the directive. FieldName takes precedence |
+| `models.*.fields.*.resolver`, `@goField(forceResolver:)` | Resolver, Field, Computed or Batch. The directive requires one |
+| `struct_tag` | StructTag. Tags take precedence over field names |
+| `directives.*.skip_runtime` | SkipDirective |
+| `exec.worker_limit` | WorkerLimit |
+| `omit_panic_handler` | OmitPanicHandler |
+| `call_argument_directives_with_null` | CallArgumentDirectivesWithNull |
+| `omit_complexity` | Leave out Complexity |
+| `nullable_input_omittable` | graphql.Omittable for nullable built-in scalars. Other types are unsupported |
+| `use_function_syntax_for_execution_context`, layouts, file names, `model` and `resolver` sections, JSON tags | None. They only shape generated code |
+
+Names match without regard to case, then without underscores, so
+`created_at` maps to CreatedAt in models, arguments and entity keys. Unlike
+the generator, the runtime does not bind promoted fields of embedded structs
+or methods by name. Register methods with ModelMethod or ComputedMethod.
+`@goField(batch:)` and `@goField(autoBindGetterHaser:)` are unsupported.
 
 ## Federation experiment
 

@@ -36,24 +36,50 @@ func UnsupportedExecutable(def *ast.DirectiveDefinition) ast.DirectiveLocation {
 	return ""
 }
 
-// ForceResolver recognizes the generator marker that can be satisfied by
-// an explicit resolver binding. FieldType handles the separate type-only form.
-func ForceResolver(d *ast.Directive) bool {
-	if d.Name != "goField" || len(d.Arguments) != 1 {
-		return false
-	}
-	a := d.Arguments[0]
-	return a.Name == "forceResolver" && a.Value.Kind == ast.BooleanValue && a.Value.Raw == "true"
+// Linked reports whether the linker itself reads the directive, so that an
+// application cannot declare it as having no runtime behavior.
+func Linked(name string) bool { return name == "goField" || name == "subscriptionContext" }
+
+// GoField holds the generator options that also constrain a runtime binding.
+type GoField struct {
+	// Name is the Go field that stores the value.
+	Name string
+	// Type is the fully qualified Go type of a stored field.
+	Type string
+	// ForceResolver requires an explicit resolver binding.
+	ForceResolver bool
 }
 
-// FieldType recognizes a fully qualified Go model type on a stored field.
+// ParseGoField reads @goField. The omittable and forceGenerate arguments only
+// shape generated models, which the runtime checks through their Go types. It
+// reports false for other directives and for options without a runtime
+// equivalent, which need an explicit directive binding.
+func ParseGoField(d *ast.Directive) (GoField, bool) {
+	var g GoField
+	if d == nil || d.Name != "goField" {
+		return g, false
+	}
+	for _, a := range d.Arguments {
+		switch {
+		case a.Name == "name" && a.Value.Kind == ast.StringValue && a.Value.Raw != "":
+			g.Name = a.Value.Raw
+		case a.Name == "type" && a.Value.Kind == ast.StringValue && a.Value.Raw != "":
+			g.Type = a.Value.Raw
+		case a.Name == "forceResolver" && a.Value.Kind == ast.BooleanValue:
+			g.ForceResolver = a.Value.Raw == "true"
+		case (a.Name == "omittable" || a.Name == "forceGenerate") && a.Value.Kind == ast.BooleanValue:
+		default:
+			return GoField{}, false
+		}
+	}
+	if g.Type != "" && g.ForceResolver {
+		return GoField{}, false
+	}
+	return g, true
+}
+
+// FieldType returns the Go model type required by @goField, if any.
 func FieldType(d *ast.Directive) string {
-	if d == nil || d.Name != "goField" || len(d.Arguments) != 1 {
-		return ""
-	}
-	a := d.Arguments[0]
-	if a.Name != "type" || a.Value.Kind != ast.StringValue {
-		return ""
-	}
-	return a.Value.Raw
+	g, _ := ParseGoField(d)
+	return g.Type
 }

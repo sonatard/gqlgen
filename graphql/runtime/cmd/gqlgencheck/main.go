@@ -116,6 +116,7 @@ type registration struct {
 	keys       []entityKey
 	at, fn     token.Pos
 	kind, name string
+	goName     string
 	typ        types.Type
 	nilFn      bool
 }
@@ -134,7 +135,8 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		r.typ = info.TypeOf(ix.Index)
 		return r, true
 	}
-	if r.kind == "CallArgumentDirectivesWithNull" {
+	switch r.kind {
+	case "CallArgumentDirectivesWithNull", "WorkerLimit", "OmitPanicHandler":
 		return r, true
 	}
 	if len(call.Args) == 0 {
@@ -169,8 +171,13 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		if r.kind == "StoredField" {
 			return r, true
 		}
-	case "MissingDirective":
+	case "MissingDirective", "SkipDirective", "StructTag":
 		return r, true
+	case "FieldName":
+		field, known := literal(info, call.Args[1])
+		r.goName, ok = literal(info, call.Args[2])
+		r.name += "." + field
+		return r, known && ok
 	case "Query", "Mutation", "Subscription", "EventSubscription", "Directive", "ExecutableDirective":
 	default:
 		return r, false
@@ -196,6 +203,8 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	var bindings []registration
 	var registrations, directives, fields []registration
 	overrides := map[string]string{}
+	mapping := fieldMapping{names: map[string]string{}, used: map[string]bool{}}
+	var renames []registration
 	// A dynamic binding could provide any missing resolver.
 	list, complete := bindingList(pass, c)
 	for _, r := range list {
@@ -209,12 +218,27 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			}
 			models[r.name] = r.typ
 			registrations = append(registrations, r)
-		case "Directive", "ExecutableDirective", "MissingDirective":
+		case "Directive", "ExecutableDirective", "MissingDirective", "SkipDirective":
 			directives = append(directives, r)
 		case "InvalidGroup":
 			pass.Reportf(r.at, "%s", r.name)
-		case "CallArgumentDirectivesWithNull":
+		case "CallArgumentDirectivesWithNull", "WorkerLimit", "OmitPanicHandler":
 			continue
+		case "StructTag":
+			if r.name == "" || mapping.tag != "" {
+				pass.Reportf(r.at, "invalid struct tag %s", r.name)
+				continue
+			}
+			mapping.tag = r.name
+		case "FieldName":
+			parent, name, _ := strings.Cut(r.name, ".")
+			def := s.Types[parent]
+			if r.goName == "" || def == nil || def.Fields.ForName(name) == nil || mapping.names[r.name] != "" {
+				pass.Reportf(r.at, "invalid field name for %s", r.name)
+				continue
+			}
+			mapping.names[r.name] = r.goName
+			renames = append(renames, r)
 		default:
 			if overrides[r.name] != "" {
 				pass.Reportf(r.at, "duplicate resolver for %s", r.name)
@@ -233,14 +257,19 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			if reg.kind == "InterfaceEntity" {
 				checkAbstract(pass, s, models, reg, complete)
 			} else {
-				checkModel(pass, s, models, reg, overrides, complete)
+				checkModel(pass, s, models, reg, overrides, mapping, complete)
 			}
 		case "Object", "Input":
-			checkModel(pass, s, models, reg, overrides, complete)
+			checkModel(pass, s, models, reg, overrides, mapping, complete)
 		case "Interface", "Union":
 			checkAbstract(pass, s, models, reg, complete)
 		case "Scalar", "Enum", "ScalarFunc":
 			checkScalar(pass, s, reg, models[reg.name])
+		}
+	}
+	for _, r := range renames {
+		if complete && !mapping.used[r.name] {
+			pass.Reportf(r.at, "FieldName requires a stored field %s", r.name)
 		}
 	}
 	for _, field := range fields {
@@ -317,24 +346,25 @@ func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentD
 		pass.Reportf(at, "%s expects an argument struct with %d fields", key, len(args))
 		return
 	}
-	fields := map[string]types.Type{}
+	seen := map[string]bool{}
 	for i := range st.NumFields() {
 		field := st.Field(i)
 		name := strings.ToLower(field.Name())
-		if !field.Exported() || fields[name] != nil {
+		if !field.Exported() || seen[name] {
 			pass.Reportf(at, "%s has an unexported or ambiguous argument field %s", key, field.Name())
 			return
 		}
-		fields[name] = field.Type()
+		seen[name] = true
 	}
+	used := map[int]bool{}
 	for _, arg := range args {
-		name := strings.ToLower(arg.Name)
-		got := fields[name]
-		if got == nil {
+		slot := findField(st, arg.Name, "")
+		if slot < 0 || used[slot] {
 			pass.Reportf(at, "%s has no Go field for argument %s", key, arg.Name)
 			continue
 		}
-		delete(fields, name)
+		used[slot] = true
+		got := st.Field(slot).Type()
 		if def := s.Types[arg.Type.Name()]; complete && !def.BuiltIn && models[def.Name] == nil {
 			pass.Reportf(at, "%s.%s refers to unregistered GraphQL type %s", key, arg.Name, def.Name)
 			continue

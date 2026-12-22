@@ -79,6 +79,7 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		b.linkComputedRequires()
 	}
 	b.linkObjects()
+	b.checkFieldNames()
 	if s.Query != nil {
 		b.linkRoot(s.Query, &e.query)
 	}
@@ -284,23 +285,6 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType
 			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream, Args: args})
 		})
 	}
-}
-
-func fieldIndex(t reflect.Type, name string) int {
-	slot := -1
-	for i := range t.NumField() {
-		sf := t.Field(i)
-		if sf.IsExported() && strings.EqualFold(sf.Name, name) {
-			if slot >= 0 {
-				panic("runtime: ambiguous field " + name)
-			}
-			slot = i
-		}
-	}
-	if slot < 0 {
-		panic("runtime: missing field " + name + " on " + t.String())
-	}
-	return slot
 }
 
 func (b *builder) goType(t *ast.Type, input bool) reflect.Type {

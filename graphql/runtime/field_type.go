@@ -16,7 +16,8 @@ func (b *builder) fieldType(parent string, f *ast.FieldDefinition, model reflect
 	if name == "" || b.directives["goField"] {
 		return nil
 	}
-	t := model.Field(fieldIndex(model, f.Name)).Type
+	slot, _ := b.modelField(parent, f, model)
+	t := model.Field(slot).Type
 	base := t
 	if t.Kind() == reflect.Pointer {
 		base = t.Elem()

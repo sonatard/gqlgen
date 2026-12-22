@@ -75,7 +75,11 @@ func (o *Object[EC]) linkStruct(t reflect.Type) {
 		slot := -1
 		for j := range t.NumField() {
 			sf := t.Field(j)
-			if sf.IsExported() && strings.EqualFold(sf.Name, f.Name) {
+			match := sf.Name == f.GoName
+			if f.GoName == "" {
+				match = strings.EqualFold(sf.Name, f.Name)
+			}
+			if sf.IsExported() && match {
 				if slot >= 0 {
 					panic(
 						fmt.Sprintf(

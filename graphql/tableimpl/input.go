@@ -193,6 +193,9 @@ type InputField[EC Context] struct {
 	// Decl is the type of the field in the schema when the code was generated, for a field
 	// with a SetWith. See Field.Decl.
 	Decl string
+	// GoName is the struct field that stores the value when Set is nil and the field
+	// does not match Name.
+	GoName string
 	// In unmarshals the field.
 	In *In[EC]
 	// Type is set instead of In when Link derives the In from the type of the field and
@@ -337,6 +340,14 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 			}
 			if f.SetWith == nil && byLower != nil {
 				idx, ok := byLower[strings.ToLower(f.Name)]
+				if f.GoName != "" {
+					var sf reflect.StructField
+					sf, ok = in.Type.FieldByName(f.GoName)
+					ok = ok && len(sf.Index) == 1
+					if ok {
+						idx = sf.Index[0]
+					}
+				}
 				if !ok {
 					panic(
 						fmt.Sprintf("tableimpl:input %s has no struct field for %s", name, f.Name),

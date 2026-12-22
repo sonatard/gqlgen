@@ -60,9 +60,10 @@ type externalField struct {
 
 type externalFields []externalField
 
-func (fields *externalFields) add(parent string, t reflect.Type, p keyPart) {
+func (fields *externalFields) add(b *builder, def *ast.Definition, parent string, t reflect.Type, p keyPart) {
 	name := p.path[0]
-	p.slot = fieldIndex(t, name)
+	f := def.Fields.ForName(name)
+	p.slot, _ = b.modelField(def.Name, f, t)
 	ft := t.Field(p.slot).Type
 	var field *externalField
 	for i := range *fields {
@@ -88,7 +89,7 @@ func (fields *externalFields) add(parent string, t reflect.Type, p keyPart) {
 		panic("runtime: incompatible external field " + parent + "." + name)
 	}
 	p.path = p.path[1:]
-	field.children.add(parent+"."+name, ft, p)
+	field.children.add(b, b.e.Schema().Types[f.Type.Name()], parent+"."+name, ft, p)
 }
 
 func (fields externalFields) populate(ctx context.Context, dst reflect.Value, rep map[string]any) error {
@@ -128,13 +129,16 @@ func registerEntity[T any](b *builder, def *ast.Definition, resolve entityResolv
 	if err != nil {
 		panic("runtime: " + err.Error())
 	}
-	for _, field := range parts {
-		required.add(def.Name, reflect.TypeFor[T](), keyPart{path: field.Path, typ: field.Type})
-	}
-	if len(required) == 0 {
+	if len(parts) == 0 {
 		b.entities[def.Name] = resolve
 		return
 	}
+	// Field names and struct tags may be registered after the entity.
+	b.pending = append(b.pending, func(b *builder) {
+		for _, field := range parts {
+			required.add(b, def, def.Name, reflect.TypeFor[T](), keyPart{path: field.Path, typ: field.Type})
+		}
+	})
 	b.entities[def.Name] = func(ctx context.Context, rep map[string]any) (any, error) {
 		value, err := resolve(ctx, rep)
 		if err != nil {

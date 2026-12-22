@@ -1,0 +1,25 @@
+directive @goField(name: String, forceResolver: Boolean) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+directive @publish(topic: String!) on OBJECT | INPUT_OBJECT | FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
+
+type Query {
+  account(filter: AccountFilter!, dry_run: Boolean! @publish(topic: "arg")): Account! @publish(topic: "root")
+  accounts(count: Int!): [Account!]!
+}
+
+type Account @publish(topic: "object") {
+  id: ID! @publish(topic: "field")
+  created_at: String!
+  label: String! @goField(name: "Title")
+  owner: String
+  kind: String!
+  tags: [String!]!
+  load: Int! @goField(forceResolver: true)
+}
+
+input AccountFilter @publish(topic: "input") {
+  account_id: ID! @publish(topic: "input field")
+  label: String! @goField(name: "Title")
+  owner: String
+  kind: String! = "basic"
+  tags: [String!]
+}

@@ -6,6 +6,8 @@ import (
 
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
+
+	"github.com/99designs/gqlgen/graphql/runtime/internal/names"
 )
 
 // KeyField describes a scalar leaf and its path in a representation.
@@ -104,17 +106,17 @@ func MatchKeys(s *ast.Schema, name string, selections []string) ([]Lookup, error
 
 // BatchField finds an unambiguous non-null scalar in the representation.
 func BatchField(def *ast.Definition, name string) *ast.FieldDefinition {
-	var found *ast.FieldDefinition
-	for _, f := range def.Fields {
-		if !strings.EqualFold(f.Name, name) {
-			continue
-		}
-		if found != nil || f.Type.Elem != nil || !f.Type.NonNull || !keyScalar(f.Type.Name()) {
-			return nil
-		}
-		found = f
+	i := names.Find(len(def.Fields), func(i int) names.Field {
+		return names.Field{Name: def.Fields[i].Name, Exported: true}
+	}, name, "")
+	if i < 0 {
+		return nil
 	}
-	return found
+	f := def.Fields[i]
+	if f.Type.Elem != nil || !f.Type.NonNull || !keyScalar(f.Type.Name()) {
+		return nil
+	}
+	return f
 }
 
 // InterfaceKey selects the single ID key supported by interface lookups.

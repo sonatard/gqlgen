@@ -102,6 +102,9 @@ type Field[EC Context] struct {
 	// writes it, for the fields that generated code resolves or whose arguments it reads. It
 	// asserts the types that these had, so that Link panics when the schema has changed.
 	Decl string
+	// GoName is the struct field that holds the value of a field read by reflection,
+	// when it does not match Name.
+	GoName string
 	// Concurrent is set for fields that are resolved in their own goroutine, and may
 	// be deferred, besides the resolvers, which Link marks itself.
 	Concurrent bool

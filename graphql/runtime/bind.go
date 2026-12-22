@@ -4,7 +4,6 @@ import (
 	"context"
 	"reflect"
 	"slices"
-	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
 
@@ -14,6 +13,8 @@ import (
 
 type builder struct {
 	eventContext   bool
+	structTag      string
+	fieldNames     map[string]*fieldName
 	rootFields     map[*ast.Definition]map[string]*ast.FieldDefinition
 	complexity     any
 	multi          map[string]multiResolver
@@ -154,50 +155,44 @@ func (b *builder) linkObjects() {
 				b.checkInputDirectives(arg.Directives)
 			}
 			b.checkDirectives(def.Name, f)
+			bound := slices.IndexFunc(overrides, func(o tableimpl.Field[*execution]) bool { return o.Name == f.Name })
 			if typ := b.fieldType(name, f, t, false); typ != nil {
-				if slices.ContainsFunc(overrides, func(o tableimpl.Field[*execution]) bool { return o.Name == f.Name }) {
+				if bound >= 0 {
 					panic("runtime: @goField type requires a stored field " + name + "." + f.Name)
 				}
-				overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Type: typ})
+				_, goName := b.modelField(name, f, t)
+				overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, GoName: goName, Type: typ})
 				continue
 			}
-			requiredString := f.Type.NonNull && f.Type.NamedType == "String"
-			if f.Type.Elem != nil || requiredString {
-				for j := range t.NumField() {
-					sf := t.Field(j)
-					if !strings.EqualFold(sf.Name, f.Name) || !sf.IsExported() {
-						continue
-					}
-					if f.Type.Elem != nil && sf.Type.Implements(reflect.TypeFor[graphql.Marshaler]()) {
-						overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Type: reflect.Zero(reflect.PointerTo(sf.Type)).Interface()})
-					} else if requiredString && sf.Type == reflect.TypeFor[*string]() {
-						overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, Out: b.e.tables.Scalars.String.NonNullPtr.Out})
-					}
-				}
+			if bound < 0 && len(f.Arguments) > 0 {
+				panic("runtime: missing resolver " + name + "." + f.Name)
 			}
-			stored := false
-			if len(f.Arguments) > 0 {
-				found := false
-				for _, ov := range overrides {
-					if ov.Name == f.Name {
-						found = true
-						stored = ov.Resolve == nil && ov.ResolveBatch == nil
-						break
-					}
-				}
-				if !found {
-					panic("runtime: missing resolver " + name + "." + f.Name)
-				}
+			if bound >= 0 && (overrides[bound].Resolve != nil || overrides[bound].ResolveBatch != nil) {
+				continue
 			}
-			if stored || b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil {
-				if slices.ContainsFunc(overrides, func(o tableimpl.Field[*execution]) bool {
-					return o.Name == f.Name && (o.Resolve != nil || o.ResolveBatch != nil || o.Type != nil)
-				}) {
-					continue
-				}
-				if t.Field(fieldIndex(t, f.Name)).Type != b.goType(f.Type, false) {
+			slot, goName := b.modelField(name, f, t)
+			got := t.Field(slot).Type
+			field := tableimpl.Field[*execution]{Name: f.Name, GoName: goName}
+			if bound >= 0 && overrides[bound].Out != nil {
+				overrides[bound].GoName = goName
+				continue
+			}
+			switch {
+			case f.Type.Elem != nil && got.Implements(reflect.TypeFor[graphql.Marshaler]()):
+				field.Type = reflect.Zero(reflect.PointerTo(got)).Interface()
+			case f.Type.NonNull && f.Type.NamedType == "String" && got == reflect.TypeFor[*string]():
+				field.Out = b.e.tables.Scalars.String.NonNullPtr.Out
+			case got.Implements(reflect.TypeFor[graphql.Marshaler]()) && scalarTypes[f.Type.Name()] != nil:
+				// The tables write self-marshaling values as they are.
+			case bound >= 0 || b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil || scalarTypes[f.Type.Name()] != nil:
+				if got != b.goType(f.Type, false) {
 					panic("runtime: incompatible field " + name + "." + f.Name)
 				}
+			}
+			if bound >= 0 {
+				overrides[bound] = field
+			} else if goName != "" || field.Type != nil || field.Out != nil {
+				overrides = append(overrides, field)
 			}
 		}
 		var obj tableimpl.Object[*execution]

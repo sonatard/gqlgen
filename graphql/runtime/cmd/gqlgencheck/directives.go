@@ -26,7 +26,10 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 			pass.Reportf(at, "unknown directive @%s", reg.name)
 			continue
 		}
-		if reg.kind == "MissingDirective" {
+		if reg.kind == "SkipDirective" && directives.Linked(reg.name) {
+			pass.Reportf(at, "cannot skip directive @%s", reg.name)
+		}
+		if reg.kind == "MissingDirective" || reg.kind == "SkipDirective" {
 			continue
 		}
 		validate := directives.Unsupported
@@ -50,11 +53,9 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	// visited by the runtime and report each missing registration once.
 	missing := func(dirs gql.DirectiveList, where string, root *gql.Definition) {
 		for _, d := range dirs {
-			if root != nil && root != s.Query && root != s.Mutation && root != s.Subscription && directives.FieldType(d) != "" {
-				continue
-			}
-			if root != nil && directives.ForceResolver(d) && !seen[d.Name] {
-				if root != s.Query && root != s.Mutation && root != s.Subscription && (overrides[where] == "" || overrides[where] == "StoredField") {
+			model := root != nil && root != s.Query && root != s.Mutation && root != s.Subscription
+			if g, ok := directives.ParseGoField(d); ok && root != nil && !seen[d.Name] && (g.Type == "" || model) {
+				if model && g.ForceResolver && (overrides[where] == "" || overrides[where] == "StoredField") {
 					pass.Reportf(c.Pos(), "missing resolver for %s", where)
 				}
 				continue
