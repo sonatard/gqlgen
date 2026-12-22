@@ -49,3 +49,10 @@ func NilCodec() {
 		runtime.ScalarFunc[blob]("Blob", nil, unmarshal[blob]),
 		runtime.Query("echo", func(context.Context, struct{ Value blob }) (blob, error) { return nil, nil }))
 }
+
+func ValidMapInput() {
+	type args struct{ Required, Optional map[string]any }
+	runtime.MustNewExecutableSchema("input Data { value: String } type Query { echo(required: Data!, optional: Data): String! }",
+		runtime.Input[map[string]any]("Data"),
+		runtime.Query("echo", func(context.Context, args) (string, error) { return "", nil }))
+}
