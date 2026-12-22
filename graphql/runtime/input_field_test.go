@@ -48,3 +48,35 @@ func TestInputField(t *testing.T) {
 		t.Run(name, func(t *testing.T) { require.Panics(t, func() { runtime.MustNewExecutableSchema(sdl, bindings...) }) })
 	}
 }
+
+func TestOmittableScalarSetters(t *testing.T) {
+	type patch struct {
+		ID     graphql.Omittable[*string]
+		Label  graphql.Omittable[*string]
+		Count  graphql.Omittable[*int]
+		Price  graphql.Omittable[*float64]
+		Active graphql.Omittable[*bool]
+	}
+	const sdl = `input Patch { id: ID label: String count: Int price: Float active: Boolean }
+type Query { check(input: Patch!): Boolean! }`
+	schema := runtime.MustNewExecutableSchema(sdl, runtime.Input[patch]("Patch"),
+		runtime.Query("check", func(_ context.Context, a struct{ Input patch }) (bool, error) {
+			p := a.Input
+			return p.ID.Value() != nil && *p.ID.Value() == "a" &&
+				!p.Label.IsSet() && p.Count.IsSet() && p.Count.Value() == nil &&
+				p.Price.Value() != nil && *p.Price.Value() == 1.25 &&
+				p.Active.Value() != nil && !*p.Active.Value(), nil
+		}))
+	resp := request(t, executor.New(schema), `{check(input:{id:"a",count:null,price:1.25,active:false})}`)
+	require.Empty(t, resp.Errors)
+	require.JSONEq(t, `{"check":true}`, string(resp.Data))
+	type wrong struct{ Active graphql.Omittable[*int] }
+	// Pass the model dynamically to exercise startup validation.
+	check := func(input runtime.Binding) {
+		runtime.MustNewExecutableSchema("input Patch { active: Boolean } type Query { check: Boolean! }", input,
+			runtime.Query("check", runtime.NoArgs(func(context.Context) (bool, error) { return true, nil })))
+	}
+	require.PanicsWithValue(t, "runtime: invalid input field Patch.active", func() {
+		check(runtime.Input[wrong]("Patch"))
+	})
+}
