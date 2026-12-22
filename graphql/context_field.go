@@ -119,10 +119,8 @@ func WithFieldContext(ctx context.Context, rc *FieldContext) context.Context {
 }
 
 // NewScalarFieldContext creates a FieldContext for scalar or enum fields, which
-// have no child fields. The returned Child callback always fails, naming
-// typeName. It builds that error per call rather than up front because
-// validation rejects sub-selections on a scalar, so no well-formed query
-// reaches it.
+// have no child fields. Generated callers pass either a prebuilt child error
+// or the type name from which Child builds the error on demand.
 //
 // It is kept out of the inliner: generated code calls it from one function per
 // scalar field, and each inlined copy compiles a copy of its closure. On a schema
@@ -139,7 +137,7 @@ func NewScalarFieldContext(
 	objectName string,
 	field CollectedField,
 	isMethod, isResolver bool,
-	typeName string,
+	typeNameOrError any,
 ) (*FieldContext, error) {
 	return &FieldContext{
 		Object:     objectName,
@@ -147,7 +145,10 @@ func NewScalarFieldContext(
 		IsMethod:   isMethod,
 		IsResolver: isResolver,
 		Child: func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-			return nil, errors.New("field of type " + typeName + " does not have child fields")
+			if err, ok := typeNameOrError.(error); ok {
+				return nil, err
+			}
+			return nil, errors.New("field of type " + typeNameOrError.(string) + " does not have child fields")
 		},
 	}, nil
 }
