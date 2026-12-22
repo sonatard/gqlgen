@@ -196,7 +196,22 @@ cd _examples
 
 The command reads the SDL on each invocation, even when the Go package is
 cached. It uses the same type checks as the vet analyzer without running the
-server. It checks the file you specify, so pass the exact SDL used at startup.
+server. Repeat `-schema` for each file in startup order. The checker validates
+the combined schema and preserves file names in parser diagnostics. This also
+works with federated schemas.
+
+The large-project-structure example reuses the existing models and resolvers
+from three modules. From the repository root, after building the checker above,
+run the following commands. Omit `GQLGEN_RUNTIME=1` to use the generated schema.
+
+```sh
+cd _examples/large-project-structure/main
+/tmp/gqlgencheck check -schema ../shared/schema.graphqls \
+  -schema graph/schema.graphqls -schema ../integration/schema.graphqls \
+  -func newRuntimeSchema .
+go test -run TestComposedSchema .
+GQLGEN_RUNTIME=1 go run .
+```
 
 Specify one package. If it contains multiple constructors, use
 `-func NewSchema` before the package argument to select one. A missing or

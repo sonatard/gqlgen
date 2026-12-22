@@ -44,3 +44,12 @@ jobs:
         # generator only the tag links.
         go test ./codegen/testserver/tablemode/
         go test -tags gqlgen_table ./codegen/testserver/tablemode/ ./api/...
+    - name: Check composed runtime schema
+      working-directory: _examples/large-project-structure/main
+      run: |
+        set -euo pipefail
+        go build -o "$RUNNER_TEMP/gqlgencheck" github.com/99designs/gqlgen/graphql/runtime/cmd/gqlgencheck
+        "$RUNNER_TEMP/gqlgencheck" check -schema ../shared/schema.graphqls \
+          -schema graph/schema.graphqls -schema ../integration/schema.graphqls \
+          -func newRuntimeSchema .
+        go test -run '^TestComposedSchema$' .
