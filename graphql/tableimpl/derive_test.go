@@ -562,8 +562,25 @@ func TestNestedListDefaults(t *testing.T) {
 	require.Equal(t, `[[1,2],[3]]`, render(out.marshal(ctx, nil, nil, rows)))
 }
 
+// The generator omits the codec of a []*string even when most nullable strings of
+// the schema are Go values.
+func TestListIgnoresRegisteredElement(t *testing.T) {
+	s := deriveTestSchema()
+	s.RegisterOut("String", s.Scalars.String.Nullable.Out)
+	out := s.defaultOut(typeOf("[String]"))
+	require.IsType(t, []*string(nil), out.zero)
+	v := "a"
+	require.Equal(t, `["a",null]`, render(out.marshal(responseCtx(), nil, nil, []*string{&v, nil})))
+
+	s = deriveTestSchema()
+	s.ComposeLists = true
+	s.RegisterOut("String", s.Scalars.String.Nullable.Out)
+	require.IsType(t, []string(nil), s.defaultOut(typeOf("[String]")).zero)
+}
+
 func TestNestedListUsesRegisteredRow(t *testing.T) {
 	s := deriveTestSchema()
+	s.ComposeLists = true
 	typ := typeOf("[[Int!]]")
 	s.RegisterIn(
 		"[Int!]",

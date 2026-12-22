@@ -248,7 +248,8 @@ func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 		return o
 	}
 	// Compose lists around explicitly registered codecs as well as nested lists.
-	if typ.Elem != nil && (typ.Elem.Elem != nil || s.defaultOuts[typ.Elem.String()] != nil) {
+	if s.ComposeLists && typ.Elem != nil &&
+		(typ.Elem.Elem != nil || s.defaultOuts[typ.Elem.String()] != nil) {
 		key := keyOf(typ, nil)
 		if cached := s.outs[key]; cached != nil {
 			return cached
@@ -279,7 +280,8 @@ func (s *Schema[EC]) defaultIn(typ *ast.Type) *In[EC] {
 		return in
 	}
 	// Compose lists around explicitly registered codecs as well as nested lists.
-	if typ.Elem != nil && (typ.Elem.Elem != nil || s.defaultIns[typ.Elem.String()] != nil) {
+	if s.ComposeLists && typ.Elem != nil &&
+		(typ.Elem.Elem != nil || s.defaultIns[typ.Elem.String()] != nil) {
 		key := keyOf(typ, nil)
 		if cached := s.ins[key]; cached != nil {
 			return cached
