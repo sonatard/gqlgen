@@ -144,3 +144,46 @@ func TestInvalidEntityKeys(t *testing.T) {
 		require.PanicsWithValue(t, tc.reason, func() { runtime.MustNewFederatedSchema(sdl, runtime.EntityKeys("World", tc.key)) })
 	}
 }
+
+func TestNestedRequires(t *testing.T) {
+	type dimensions struct {
+		Width, Height int
+		Label         string
+	}
+	type product struct {
+		ID         string
+		Dimensions *dimensions
+	}
+	const sdl = `
+ type Query { ping:String }
+ type Dimensions { width:Int! height:Int! label:String! }
+ type Product @key(fields:"id") {
+ id:ID!
+ dimensions:Dimensions! @external
+ area:Int! @requires(fields:"dimensions { width height }")
+ wide:Boolean! @requires(fields:"dimensions { width }")
+ }`
+	shared := &product{"p", &dimensions{7, 8, "cached"}}
+	e := executor.New(runtime.MustNewFederatedSchema(sdl,
+		runtime.Query("ping", func(context.Context, struct{}) (*string, error) { return nil, nil }),
+		runtime.Object[dimensions]("Dimensions"),
+		runtime.Entity("Product", func(_ context.Context, id string) (*product, error) {
+			if id == "new" {
+				return &product{ID: id}, nil
+			}
+			return shared, nil
+		}),
+		runtime.Computed("Product", "area", func(_ context.Context, p *product) (int, error) { return p.Dimensions.Width * p.Dimensions.Height, nil }),
+		runtime.Computed("Product", "wide", func(_ context.Context, p *product) (bool, error) { return p.Dimensions.Width > 4, nil }),
+	))
+	resp := request(t, e, `{_entities(representations:[
+ {__typename:"Product",id:"p",dimensions:{width:2,height:3}}
+ {__typename:"Product",id:"p",dimensions:{width:6,height:4}}
+ {__typename:"Product",id:"new",dimensions:{width:1,height:2}}
+ ]){...on Product{area wide dimensions{label}}}}`)
+	require.Empty(t, resp.Errors)
+	require.JSONEq(t, `{"_entities":[{"area":6,"wide":false,"dimensions":{"label":"cached"}},{"area":24,"wide":true,"dimensions":{"label":"cached"}},{"area":2,"wide":false,"dimensions":{"label":""}}]}`, string(resp.Data))
+	require.Equal(t, &dimensions{7, 8, "cached"}, shared.Dimensions)
+	resp = request(t, e, `{_entities(representations:[{__typename:"Product",id:"p",dimensions:42}]){...on Product{area}}}`)
+	require.Contains(t, resp.Errors.Error(), "expected an object for external field dimensions")
+}

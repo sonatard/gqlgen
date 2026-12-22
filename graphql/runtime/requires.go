@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -48,10 +49,80 @@ func computedField[P, R any](parent, name string, fn func(context.Context, *P) (
 	}
 }
 
+// Group paths at link time so sibling requirements share one private copy
+// of each nested model, even when declared on different computed fields.
+type externalField struct {
+	name     string
+	part     keyPart
+	children externalFields
+}
+
+type externalFields []externalField
+
+func (fields *externalFields) add(parent string, t reflect.Type, p keyPart) {
+	name := p.path[0]
+	p.slot = fieldIndex(t, name)
+	ft := t.Field(p.slot).Type
+	var field *externalField
+	for i := range *fields {
+		if (*fields)[i].name == name {
+			field = &(*fields)[i]
+			break
+		}
+	}
+	if field == nil {
+		*fields = append(*fields, externalField{name: name, part: p})
+		field = &(*fields)[len(*fields)-1]
+	}
+	if len(p.path) == 1 {
+		if ft != scalarTypes[p.typ] {
+			panic("runtime: incompatible external field " + parent + "." + name)
+		}
+		return
+	}
+	if ft.Kind() == reflect.Pointer {
+		ft = ft.Elem()
+	}
+	if ft.Kind() != reflect.Struct {
+		panic("runtime: incompatible external field " + parent + "." + name)
+	}
+	p.path = p.path[1:]
+	field.children.add(parent+"."+name, ft, p)
+}
+
+func (fields externalFields) populate(ctx context.Context, dst reflect.Value, rep map[string]any) error {
+	for i := range fields {
+		f := &fields[i]
+		raw := rep[f.name]
+		if len(f.children) == 0 {
+			if err := f.part.set(ctx, dst, raw); err != nil {
+				return err
+			}
+			continue
+		}
+		sub, ok := raw.(map[string]any)
+		if !ok || sub == nil {
+			return fmt.Errorf("expected an object for external field %s", f.name)
+		}
+		child := dst.Field(f.part.slot)
+		if child.Kind() == reflect.Pointer {
+			copy := reflect.New(child.Type().Elem())
+			if !child.IsNil() {
+				copy.Elem().Set(child.Elem())
+			}
+			child.Set(copy)
+			child = copy.Elem()
+		}
+		if err := f.children.populate(ctx, child, sub); err != nil {
+			return fmt.Errorf("external field %s: %w", f.name, err)
+		}
+	}
+	return nil
+}
+
 func registerEntity[T any](b *builder, def *ast.Definition, resolve entityResolver) {
 	Object[T](def.Name)(b)
-	var required []keyPart
-	seen := map[string]bool{}
+	var required externalFields
 	for _, f := range def.Fields {
 		d := f.Directives.ForName("requires")
 		if d == nil {
@@ -60,19 +131,10 @@ func registerEntity[T any](b *builder, def *ast.Definition, resolve entityResolv
 		parts, _ := parseKey(b.e.Schema(), def, d.Arguments.ForName("fields").Value.Raw)
 		for _, p := range parts {
 			name := p.path[0]
-			if len(p.path) != 1 || def.Fields.ForName(name).Directives.ForName("external") == nil {
-				panic("runtime: expected a direct external field for " + def.Name + "." + f.Name)
+			if def.Fields.ForName(name).Directives.ForName("external") == nil {
+				panic("runtime: expected an external field for " + def.Name + "." + f.Name)
 			}
-			if seen[name] {
-				continue
-			}
-			seen[name] = true
-			t := reflect.TypeFor[T]()
-			p.slot = fieldIndex(t, name)
-			if t.Field(p.slot).Type != scalarTypes[p.typ] {
-				panic("runtime: incompatible external field " + def.Name + "." + name)
-			}
-			required = append(required, p)
+			required.add(def.Name, reflect.TypeFor[T](), p)
 		}
 	}
 	if len(required) == 0 {
@@ -91,10 +153,8 @@ func registerEntity[T any](b *builder, def *ast.Definition, resolve entityResolv
 		// A resolver may return a shared cached model for several representations.
 		dst := *src
 		v := reflect.ValueOf(&dst).Elem()
-		for _, p := range required {
-			if err := p.set(ctx, v, rep[p.path[0]]); err != nil {
-				return nil, graphql.ErrorOnPath(ctx, err)
-			}
+		if err := required.populate(ctx, v, rep); err != nil {
+			return nil, graphql.ErrorOnPath(ctx, err)
 		}
 		return &dst, nil
 	}

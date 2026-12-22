@@ -255,17 +255,17 @@ world := runtime.EntityKeys("World",
 
 Pass world to MustNewFederatedSchema. The prototype accepts Federation 2
 @link declarations with string imports and unaliased directives. Key leaves
-must be non-null built-in scalars. For @requires, direct non-null scalar
-fields marked @external are copied from the representation onto a shallow
-copy of the model. Computed binds an argument-free resolver to that copy.
+must be non-null built-in scalars. For @requires, mark the top-level field @external.
+Nested selections such as `dimensions { width height }` can traverse Go
+structs and pointers to structs. The linker checks scalar leaves and the
+resolver copies only the affected paths, preserving shared cached models. Computed binds an argument-free resolver to that copy.
 
 The service exposes the original SDL when introspection is enabled.
 EntityBatch groups representations by type and maps individual errors to
 the original list indices. InterfaceEntity accepts a single ID key.
 MustNewFederatedSchemaFor selects the entity interface visible to middleware.
 See the [router fixture](../../codegen/testserver/tablemode/runtime_federation_test.go)
-for preloaded and computed requirements. Non-resolvable keys, nested
-@requires and directive aliases remain unsupported.
+for preloaded and computed requirements. Non-resolvable keys and directive aliases remain unsupported.
 
 ## Three-mode request coverage
 
