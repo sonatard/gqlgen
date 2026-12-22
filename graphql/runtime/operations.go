@@ -147,6 +147,16 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 	obj.InitSparse(b.e.tables, def.Name, introspect, nil, fields)
 }
 
+// NoArgs adapts an existing resolver without GraphQL arguments for Query,
+// Mutation, Subscription or EventSubscription. A nil function remains nil
+// so the linker can reject it during registration.
+func NoArgs[R any](fn func(context.Context) (R, error)) func(context.Context, struct{}) (R, error) {
+	if fn == nil {
+		return nil
+	}
+	return func(ctx context.Context, _ struct{}) (R, error) { return fn(ctx) }
+}
+
 // Query binds a query field. A is a struct with one exported field per argument.
 // Use struct{} for a field without arguments.
 func Query[A, R any](name string, fn func(context.Context, A) (R, error)) Binding {
@@ -361,13 +371,23 @@ func newArgumentDecoder(t reflect.Type, slots []string) *argumentDecoder {
 		return nil
 	}
 	return &argumentDecoder{slots: slots, pool: sync.Pool{New: func() any {
-		ptr := reflect.New(t)
-		frame := &argumentFrame{ptr: ptr.Interface(), set: make([]func(any), len(slots))}
-		for i := range slots {
-			frame.set[i] = argumentSetter(ptr.Elem().Field(i))
-		}
-		return frame
+		return newArgumentFrame(t, nil)
 	}}}
+}
+
+// Directive arguments arrive in SDL order, while resolvers read a named
+// map in Go struct order. Both use the same bound field setters.
+func newArgumentFrame(t reflect.Type, order []int) *argumentFrame {
+	ptr := reflect.New(t)
+	frame := &argumentFrame{ptr: ptr.Interface(), set: make([]func(any), t.NumField())}
+	for i := range frame.set {
+		slot := i
+		if order != nil {
+			slot = order[i]
+		}
+		frame.set[i] = argumentSetter(ptr.Elem().Field(slot))
+	}
+	return frame
 }
 
 func argumentSetter(v reflect.Value) func(any) {
@@ -393,17 +413,23 @@ func argumentSetter(v reflect.Value) func(any) {
 	}
 }
 
-func decodeArguments[A any](d *argumentDecoder, args map[string]any) A {
-	var zero A
-	if d == nil {
-		return zero
-	}
+// Keep the map walk and pool lookup out of each generic instantiation.
+func (d *argumentDecoder) read(args map[string]any) *argumentFrame {
 	frame := d.pool.Get().(*argumentFrame)
 	for i, key := range d.slots {
 		if x := args[key]; x != nil {
 			frame.set[i](x)
 		}
 	}
+	return frame
+}
+
+func decodeArguments[A any](d *argumentDecoder, args map[string]any) A {
+	var zero A
+	if d == nil {
+		return zero
+	}
+	frame := d.read(args)
 	ptr := frame.ptr.(*A)
 	a := *ptr
 	*ptr = zero

@@ -3,7 +3,9 @@
 Build execution tables from SDL, Go models and typed resolver registrations at
 startup. The application needs no generated files. Use MustNewExecutableSchema
 for query, mutation and subscription fields. Match exported argument fields by
-name, ignoring case. Use struct{} for a field without arguments.
+name, ignoring case. For a resolver taking only context, use
+`runtime.Query("me", runtime.NoArgs(r.Me))`. NoArgs also works with
+mutations and subscriptions. A resolver may take an empty struct instead.
 
 ```go
 type Filters struct {
@@ -31,10 +33,15 @@ pointer unless its Go type is a map or slice, which can already be nil. For a nu
 distinguish an absent field from an explicit null. See the
 [operation tests](operations_test.go) for a complete example.
 
-The linker checks the argument struct and caches field positions. Each call
-copies parsed values into a temporary struct using reflect.Value.Set and
-passes it by value to a typed function. The scratch struct is cleared before
-reuse. No resolver uses reflect.Call.
+Resolvers and directives share pooled argument structs and typed setters
+for common scalars. Other types use reflect.Value.Set. Each call passes
+the struct by value and clears the temporary storage before reuse.
+No resolver uses reflect.Call.
+
+The [context propagation example](../../_examples/contextpropagation/runtime.go)
+reuses a field directive and a child resolver with the generated baseline.
+An explicit resolver satisfies `@goField(forceResolver: true)`. Other
+generator options may require a schema mutator or manual bindings.
 
 Root arguments, results and input fields can use nested lists. Each GraphQL
 list adds one Go slice dimension. For example, `[[Int]]` maps to `[][]*int`

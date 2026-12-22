@@ -175,6 +175,9 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 	i := len(call.Args) - 1
 	r.fn = call.Args[i].Pos()
 	r.nilFn = info.Types[call.Args[i]].IsNil()
+	if wrapper, ok := ast.Unparen(call.Args[i]).(*ast.CallExpr); ok && callee(info, wrapper) == "NoArgs" {
+		r.nilFn = info.Types[wrapper.Args[0]].IsNil()
+	}
 	r.typ = info.TypeOf(call.Fun).(*types.Signature).Params().At(i).Type()
 	return r, true
 }
@@ -239,7 +242,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	for _, field := range fields {
 		checkField(pass, s, models, field, complete)
 	}
-	checkDirectives(pass, s, c, models, directives, complete, federated)
+	checkDirectives(pass, s, c, models, directives, complete, federated, overrides)
 	seen := map[string]bool{}
 	for _, b := range bindings {
 		kind := b.kind

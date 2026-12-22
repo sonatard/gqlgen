@@ -18,7 +18,7 @@ var federationSDL string
 func federationRuntime() graphql.ExecutableSchema {
 	e, p := fedresolvers.Entity{}, fedresolvers.Product{}
 	return runtime.MustNewFederatedSchemaFor[fedruntime.Entity](federationSDL,
-		runtime.Query("ping", withoutArgs(fedresolvers.Query{}.Ping)),
+		runtime.Query("ping", runtime.NoArgs(fedresolvers.Query{}.Ping)),
 		runtime.Directive("upper", simpleDirective(resolvers.Upper)),
 		runtime.Entity("Hello", e.FindHelloByName),
 		runtime.EntityKeys("World",

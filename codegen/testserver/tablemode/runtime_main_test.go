@@ -160,12 +160,12 @@ func mainRuntime() graphql.ExecutableSchema {
 		runtime.Query("echoMap", func(ctx context.Context, a struct{ Input map[string]any }) (map[string]any, error) {
 			return q.EchoMap(ctx, a.Input)
 		}),
-		runtime.Query("nullChain", withoutArgs(q.NullChain)),
-		runtime.Query("failing", withoutArgs(q.Failing)),
-		runtime.Query("failingOptional", withoutArgs(q.FailingOptional)),
-		runtime.Query("panicking", withoutArgs(q.Panicking)),
-		runtime.Query("summary", withoutArgs(q.Summary)),
-		runtime.Query("secretNumber", withoutArgs(q.SecretNumber)),
+		runtime.Query("nullChain", runtime.NoArgs(q.NullChain)),
+		runtime.Query("failing", runtime.NoArgs(q.Failing)),
+		runtime.Query("failingOptional", runtime.NoArgs(q.FailingOptional)),
+		runtime.Query("panicking", runtime.NoArgs(q.Panicking)),
+		runtime.Query("summary", runtime.NoArgs(q.Summary)),
+		runtime.Query("secretNumber", runtime.NoArgs(q.SecretNumber)),
 		runtime.Query("tag", func(ctx context.Context, a struct {
 			Input models.TagInput
 			Eps   *float64
@@ -185,28 +185,28 @@ func mainRuntime() graphql.ExecutableSchema {
 		runtime.Query("specialRequired", func(ctx context.Context, a struct{ Kind string }) (float64, error) {
 			return q.SpecialRequired(ctx, a.Kind)
 		}),
-		runtime.Query("exploding", withoutArgs(q.Exploding)),
+		runtime.Query("exploding", runtime.NoArgs(q.Exploding)),
 		runtime.Query("decodeInputs", func(ctx context.Context, a struct{ Raw map[string]any }) (string, error) {
 			return q.DecodeInputs(ctx, a.Raw)
 		}),
-		runtime.Query("nulledNonNull", withoutArgs(q.NulledNonNull)),
-		runtime.Query("bagHolder", withoutArgs(q.BagHolder)),
+		runtime.Query("nulledNonNull", runtime.NoArgs(q.NulledNonNull)),
+		runtime.Query("bagHolder", runtime.NoArgs(q.BagHolder)),
 		runtime.Query("probed", func(ctx context.Context, a struct {
 			X     *string
 			Input *models.ProbeInput
 		}) (*string, error) {
 			return q.Probed(ctx, a.X, a.Input)
 		}),
-		runtime.Query("missingField", withoutArgs(q.MissingField)),
+		runtime.Query("missingField", runtime.NoArgs(q.MissingField)),
 		runtime.Query("missingArg", func(ctx context.Context, a struct{ X *string }) (*string, error) { return q.MissingArg(ctx, a.X) }),
 		runtime.Query("missingInput", func(ctx context.Context, a struct{ Input *models.MissingInput }) (*string, error) {
 			return q.MissingInput(ctx, a.Input)
 		}),
-		runtime.Query("pluginGuarded", withoutArgs(q.PluginGuarded)),
+		runtime.Query("pluginGuarded", runtime.NoArgs(q.PluginGuarded)),
 		runtime.Query("pluginTrimmed", func(ctx context.Context, a struct{ Text string }) (string, error) {
 			return q.PluginTrimmed(ctx, a.Text)
 		}),
-		runtime.Query("pluginRequired", withoutArgs(q.PluginRequired)),
+		runtime.Query("pluginRequired", runtime.NoArgs(q.PluginRequired)),
 		runtime.Query("noted", func(ctx context.Context, a struct {
 			X     *string
 			Input *models.NoteInput
@@ -217,12 +217,12 @@ func mainRuntime() graphql.ExecutableSchema {
 		runtime.Query("retypedInput", func(ctx context.Context, a struct{ Input models.RetypeInput }) (*string, error) {
 			return q.RetypedInput(ctx, a.Input)
 		}),
-		runtime.Query("retypedField", withoutArgs(q.RetypedField)),
+		runtime.Query("retypedField", runtime.NoArgs(q.RetypedField)),
 		runtime.Query("shapes", func(ctx context.Context, a struct{ Input models.ShapesInput }) (*string, error) {
 			return q.Shapes(ctx, a.Input)
 		}),
-		runtime.Query("fleet", withoutArgs(q.Fleet)),
-		runtime.Query("fleets", withoutArgs(q.Fleets)),
+		runtime.Query("fleet", runtime.NoArgs(q.Fleet)),
+		runtime.Query("fleets", runtime.NoArgs(q.Fleets)),
 		runtime.Subscription("tickBatches", func(ctx context.Context, a struct{ Count int }) (<-chan []*models.Tick, error) {
 			return s.TickBatches(ctx, a.Count)
 		}),
@@ -255,7 +255,7 @@ func mainRuntime() graphql.ExecutableSchema {
 		runtime.Query("money", func(ctx context.Context, a struct{ Amount models.Money }) (models.Money, error) {
 			return q.Money(ctx, a.Amount)
 		}),
-		runtime.Query("roles", withoutArgs(q.Roles)),
+		runtime.Query("roles", runtime.NoArgs(q.Roles)),
 		runtime.Query("withDefaults", func(ctx context.Context, a struct {
 			A *int
 			B *string
@@ -265,7 +265,7 @@ func mainRuntime() graphql.ExecutableSchema {
 			return q.WithDefaults(ctx, a.A, a.B, a.C, a.D)
 		}),
 		runtime.Query("trimmed", func(ctx context.Context, a struct{ Text string }) (string, error) { return q.Trimmed(ctx, a.Text) }),
-		runtime.Query("stubbed", withoutArgs(q.Stubbed)),
+		runtime.Query("stubbed", runtime.NoArgs(q.Stubbed)),
 		runtime.Directive("auth", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Role models.Role }) (any, error) {
 			return resolvers.Auth(ctx, obj, next, a.Role)
 		}),
@@ -276,8 +276,8 @@ func mainRuntime() graphql.ExecutableSchema {
 		}) (any, error) {
 			return resolvers.Tagged(ctx, obj, next, a.Note, a.Ratio)
 		}),
-		runtime.Query("nulledRatio", withoutArgs(q.NulledRatio)),
-		runtime.Subscription("secretTicks", withoutArgs(s.SecretTicks)),
+		runtime.Query("nulledRatio", runtime.NoArgs(q.NulledRatio)),
+		runtime.Subscription("secretTicks", runtime.NoArgs(s.SecretTicks)),
 		runtime.Object[models.Tick]("Tick"),
 		runtime.ComputedMethod("Tick", "fail", (*models.Tick).Fail),
 		runtime.Subscription("ticks", func(ctx context.Context, a struct {
@@ -292,13 +292,9 @@ func mainRuntime() graphql.ExecutableSchema {
 		}) (<-chan *models.Tick, error) {
 			return s.RequiredTicks(ctx, a.Count, a.NullAt)
 		}),
-		runtime.Subscription("failingStream", withoutArgs(s.FailingStream)),
-		runtime.Subscription("panickingStream", withoutArgs(s.PanickingStream)),
+		runtime.Subscription("failingStream", runtime.NoArgs(s.FailingStream)),
+		runtime.Subscription("panickingStream", runtime.NoArgs(s.PanickingStream)),
 	)
-}
-
-func withoutArgs[T any](fn func(context.Context) (T, error)) func(context.Context, struct{}) (T, error) {
-	return func(ctx context.Context, _ struct{}) (T, error) { return fn(ctx) }
 }
 
 func simpleDirective(fn func(context.Context, any, graphql.Resolver) (any, error)) func(context.Context, any, graphql.Resolver, struct{}) (any, error) {

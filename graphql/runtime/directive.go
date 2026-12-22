@@ -57,21 +57,21 @@ func bindDirective[A any](name string, fn func(context.Context, any, graphql.Res
 			}
 			var d tableimpl.DirectiveDef[*execution]
 			var zero A
-			pool := sync.Pool{New: func() any { return new(A) }}
+			pool := sync.Pool{New: func() any { return newArgumentFrame(t, slots) }}
 			d.Init(b.e.tables, name, args, func(ctx context.Context, _ *execution, obj any, next graphql.Resolver, values []any) (any, error) {
 				if len(slots) == 0 {
 					return fn(ctx, obj, next, zero)
 				}
-				tmp := pool.Get().(*A)
-				v := reflect.ValueOf(tmp).Elem()
-				for i, slot := range slots {
-					if values[i] != nil {
-						v.Field(slot).Set(reflect.ValueOf(values[i]))
+				frame := pool.Get().(*argumentFrame)
+				for i, x := range values {
+					if x != nil {
+						frame.set[i](x)
 					}
 				}
+				tmp := frame.ptr.(*A)
 				a := *tmp
 				*tmp = zero
-				pool.Put(tmp)
+				pool.Put(frame)
 				return fn(ctx, obj, next, a)
 			}, nil)
 		})
@@ -79,7 +79,17 @@ func bindDirective[A any](name string, fn func(context.Context, any, graphql.Res
 }
 
 func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
+directivesLoop:
 	for _, d := range f.Directives {
+		if directives.ForceResolver(d) && !b.directives[d.Name] {
+			for i := range b.fields[parent] {
+				field := &b.fields[parent][i]
+				if field.Name == f.Name && (field.Resolve != nil || field.ResolveBatch != nil) {
+					continue directivesLoop
+				}
+			}
+			panic("runtime: missing resolver " + parent + "." + f.Name)
+		}
 		if d.Name == "subscriptionContext" && b.e.Schema().Subscription == b.e.Schema().Types[parent] {
 			continue
 		}
