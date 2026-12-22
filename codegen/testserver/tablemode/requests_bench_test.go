@@ -21,10 +21,10 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 )
 
-// BenchmarkRequests runs every request of TestTableModeMatchesFunctionsMode in both modes,
-// one after the other, so that a pattern on which table mode is slower than the functions
-// mode shows up as a pair of results. It leaves out subscriptions, whose responses arrive
-// over time.
+// BenchmarkRequests compares the two generated modes. Keep common paths individually
+// comparable and measure the remaining cases as one operation per mode. Benchgate
+// warms up each subbenchmark for a second before its measured rounds.
+// Set GQLGEN_BENCH_ALL_REQUESTS to measure each request separately.
 func BenchmarkRequests(b *testing.B) {
 	modes := []struct {
 		name string
@@ -38,6 +38,22 @@ func BenchmarkRequests(b *testing.B) {
 	if os.Getenv("GQLGEN_BENCH_TABLE_FIRST") != "" {
 		slices.Reverse(modes)
 	}
+	run := func(name string, batch ...*graphql.RawParams) {
+		b.Run(name, func(b *testing.B) {
+			for _, mode := range modes {
+				b.Run(mode.name, func(b *testing.B) {
+					b.ReportAllocs()
+					for b.Loop() {
+						for _, params := range batch {
+							benchRequest(mode.exec, params)
+						}
+					}
+				})
+			}
+		})
+	}
+	all := os.Getenv("GQLGEN_BENCH_ALL_REQUESTS") != ""
+	var mixed []*graphql.RawParams
 	for _, req := range requests {
 		params := benchParams(b, req)
 		ctx := graphql.StartOperationTrace(context.Background())
@@ -50,16 +66,22 @@ func BenchmarkRequests(b *testing.B) {
 		if panics(modes[0].exec, params) || panics(modes[1].exec, params) {
 			continue
 		}
-		b.Run(req.name, func(b *testing.B) {
-			for _, mode := range modes {
-				b.Run(mode.name, func(b *testing.B) {
-					b.ReportAllocs()
-					for b.Loop() {
-						benchRequest(mode.exec, params)
-					}
-				})
-			}
-		})
+		if all {
+			run(req.name, params)
+			continue
+		}
+		switch req.name {
+		case "characters", "union", "variables and custom scalars",
+			"input with defaults, nesting and directives", "list of inputs",
+			"null propagation", "field and object directives", "mutation",
+			"defer", "full introspection", "complexity uses the arguments", "batch resolvers":
+			run(req.name, params)
+		default:
+			mixed = append(mixed, params)
+		}
+	}
+	if len(mixed) > 0 {
+		run("mixed", mixed...)
 	}
 }
 
