@@ -472,6 +472,7 @@ all responses, including subscription events and deferred fragments.
 The timer excludes schema construction, transport decoding and the test
 recorder. Expected errors and the removed-field panic stay in the suite.
 For each run, rotate which mode starts each request.
+The benchmark is skipped unless GQLGEN_BENCH_FIRST is set.
 
 ```sh
 for first in functions table runtime; do

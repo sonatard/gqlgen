@@ -369,7 +369,7 @@ func (s *Schema[EC]) Complexity(
 	if f == nil {
 		return 0, false
 	}
-	return o.complexity(ec, f.index, childComplexity, FieldArgs[EC]{ctx, ec, f, rawArgs})
+	return o.complexity(ec, int(f.index), childComplexity, FieldArgs[EC]{ctx, ec, f, rawArgs})
 }
 
 func (s *Schema[EC]) callArgComplexity(

@@ -157,6 +157,19 @@ func StoredField(parent, name string) Binding {
 	}
 }
 
+// objectField finds the Go field that stores f, and tells the tables its name when they
+// cannot find it from the GraphQL name alone.
+func (b *builder) objectField(parent string, f *ast.FieldDefinition, model reflect.Type) int {
+	slot, goName := b.modelField(parent, f, model)
+	if goName != "" {
+		if b.e.tables.GoNames == nil {
+			b.e.tables.GoNames = make(map[string]string)
+		}
+		b.e.tables.GoNames[parent+"."+f.Name] = goName
+	}
+	return slot
+}
+
 func (b *builder) linkObjects() {
 	for name, zero := range b.objects {
 		def := b.e.Schema().Types[name]
@@ -195,10 +208,10 @@ func (b *builder) linkObjects() {
 				if bound >= 0 {
 					panic("runtime: @goField type requires a stored field " + name + "." + f.Name)
 				}
-				_, goName := b.modelField(name, f, t)
+				b.objectField(name, f, t)
 				overrides = append(
 					overrides,
-					tableimpl.Field[*execution]{Name: f.Name, GoName: goName, Type: typ},
+					tableimpl.Field[*execution]{Name: f.Name, Type: typ},
 				)
 				continue
 			}
@@ -209,11 +222,9 @@ func (b *builder) linkObjects() {
 				(overrides[bound].Resolve != nil || overrides[bound].ResolveBatch != nil) {
 				continue
 			}
-			slot, goName := b.modelField(name, f, t)
-			got := t.Field(slot).Type
-			field := tableimpl.Field[*execution]{Name: f.Name, GoName: goName}
+			got := t.Field(b.objectField(name, f, t)).Type
+			field := tableimpl.Field[*execution]{Name: f.Name}
 			if bound >= 0 && overrides[bound].Out != nil {
-				overrides[bound].GoName = goName
 				continue
 			}
 			switch {
@@ -238,7 +249,7 @@ func (b *builder) linkObjects() {
 			}
 			if bound >= 0 {
 				overrides[bound] = field
-			} else if goName != "" || field.Type != nil || field.Out != nil {
+			} else if field.Type != nil || field.Out != nil {
 				overrides = append(overrides, field)
 			}
 		}

@@ -33,10 +33,13 @@ type Schema[EC Context] struct {
 	// ComposeLists derives the default codec of a list from the codec registered for its
 	// elements. The generator does not, so generated tables leave it unset.
 	ComposeLists bool
-	schema       *ast.Schema
-	objects      map[string]*Object[EC]
-	inputs       map[string]*Input[EC]
-	directives   map[string]*DirectiveDef[EC]
+	// GoNames names, by "Type.field", the struct fields of the object fields read by
+	// reflection whose Go name does not match. Few fields need one, so Field has none.
+	GoNames    map[string]string
+	schema     *ast.Schema
+	objects    map[string]*Object[EC]
+	inputs     map[string]*Input[EC]
+	directives map[string]*DirectiveDef[EC]
 	// inputIns are the Ins that InputIn returned, which Link completes from the Go types
 	// of their inputs.
 	inputIns []inputIn[EC]

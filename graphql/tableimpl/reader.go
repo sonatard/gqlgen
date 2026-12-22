@@ -54,17 +54,21 @@ func linkReader(t reflect.Type) func(reflect.Value) any {
 }
 
 // linkStruct maps schema indices to struct positions once, before serving requests.
-func (o *Object[EC]) linkStruct(t reflect.Type) {
+func (o *Object[EC]) linkStruct(s *Schema[EC], t reflect.Type) {
 	readers := make([]structReader, len(o.fields))
 	for i, f := range o.fields {
 		if f.ResolveBatch != nil || f.Resolve != nil {
 			continue
 		}
+		goName := ""
+		if len(s.GoNames) > 0 {
+			goName = s.GoNames[o.Name+"."+f.Name]
+		}
 		slot := -1
 		for j := range t.NumField() {
 			sf := t.Field(j)
-			match := sf.Name == f.GoName
-			if f.GoName == "" {
+			match := sf.Name == goName
+			if goName == "" {
 				match = strings.EqualFold(sf.Name, f.Name)
 			}
 			if sf.IsExported() && match {

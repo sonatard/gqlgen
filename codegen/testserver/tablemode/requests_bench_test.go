@@ -127,7 +127,13 @@ func benchRequest(exec *executor.Executor, params *graphql.RawParams) {
 // BenchmarkSharedRequests measures all requests in the two equivalence suites.
 // It includes parsing, validation, complexity, execution and draining the stream.
 // Schema setup, JSON decoding and the equivalence recorder are outside the timer.
+// It runs only when GQLGEN_BENCH_FIRST names the starting mode: its 351 benchmarks
+// would take most of the time of a run of the whole module, as in CI, where
+// BenchmarkRequests already covers the generated modes.
 func BenchmarkSharedRequests(b *testing.B) {
+	if os.Getenv("GQLGEN_BENCH_FIRST") == "" {
+		b.Skip("set GQLGEN_BENCH_FIRST to functions, table or runtime")
+	}
 	suites := append([]requestSuite{
 		{
 			name:          "main",
@@ -152,7 +158,7 @@ func BenchmarkSharedRequests(b *testing.B) {
 			}
 			// Rotate the starting mode across runs to balance order effects.
 			switch os.Getenv("GQLGEN_BENCH_FIRST") {
-			case "", "functions":
+			case "functions":
 			case "table":
 				modes[0], modes[1], modes[2] = modes[1], modes[2], modes[0]
 			case "runtime":
