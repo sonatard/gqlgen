@@ -78,7 +78,16 @@ func checkDirectives(
 			if g, ok := directives.ParseGoField(
 				d,
 			); ok && root != nil && !seen[d.Name] &&
-				(g.Type == "" || model) {
+				(g.Batch || g.Type == "" || model) {
+				if g.Batch {
+					kind := overrides[where]
+					msg := directives.BatchError(s, root, where,
+						kind == "Batch" || kind == "BatchArg", kind == "BatchQueryReference")
+					if msg != "" {
+						pass.Reportf(c.Pos(), "%s", msg)
+					}
+					continue
+				}
 				if model && g.ForceResolver &&
 					(overrides[where] == "" || overrides[where] == "StoredField") {
 					pass.Reportf(c.Pos(), "missing resolver for %s", where)

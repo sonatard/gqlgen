@@ -8,6 +8,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
@@ -117,6 +118,9 @@ func MapObject[M ~map[string]any](name string) Binding {
 		}
 		var obj tableimpl.Object[*execution]
 		for _, f := range def.Fields {
+			if g, _ := directives.ParseGoField(f.Directives.ForName("goField")); g.Batch {
+				panic("runtime: MapObject cannot batch " + name + "." + f.Name)
+			}
 			if f.Type.String() != "String" {
 				panic("runtime: expected nullable string " + name + "." + f.Name)
 			}
@@ -167,6 +171,12 @@ func BatchQueryReference[T any](parent, name string) Binding {
 
 func queryReference[T any](parent, name string, batch bool) Binding {
 	return func(b *builder) {
+		if batch {
+			if b.batchRefs == nil {
+				b.batchRefs = make(map[string]bool)
+			}
+			b.batchRefs[parent+"."+name] = true
+		}
 		q := &b.e.query
 		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
 			Name:       name,

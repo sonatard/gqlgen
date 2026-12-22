@@ -60,6 +60,8 @@ type GoField struct {
 	Type string
 	// ForceResolver requires an explicit resolver binding.
 	ForceResolver bool
+	// Batch requires a batch resolver even when forceResolver is false.
+	Batch bool
 }
 
 // ParseGoField reads @goField. The omittable and forceGenerate arguments only
@@ -77,6 +79,8 @@ func ParseGoField(d *ast.Directive) (GoField, bool) {
 			g.Name = a.Value.Raw
 		case a.Name == "type" && a.Value.Kind == ast.StringValue && a.Value.Raw != "":
 			g.Type = a.Value.Raw
+		case a.Name == "batch" && a.Value.Kind == ast.BooleanValue:
+			g.Batch = a.Value.Raw == "true"
 		case a.Name == "forceResolver" && a.Value.Kind == ast.BooleanValue:
 			g.ForceResolver = a.Value.Raw == "true"
 		case (a.Name == "omittable" || a.Name == "forceGenerate") && a.Value.Kind == ast.BooleanValue:
@@ -85,6 +89,25 @@ func ParseGoField(d *ast.Directive) (GoField, bool) {
 		}
 	}
 	return g, true
+}
+
+// BatchError checks a batch annotation on a linked field. Interface fields
+// are resolved on their concrete objects and never linked independently.
+func BatchError(s *ast.Schema, parent *ast.Definition, key string, batch, reference bool) string {
+	if parent == s.Query || parent == s.Mutation || parent == s.Subscription ||
+		parent.Kind == ast.InputObject {
+		return "batch resolver is not supported for " + key
+	}
+	if reference {
+		_, name, _ := strings.Cut(key, ".")
+		f := parent.Fields.ForName(name)
+		if s.Query == nil || f.Type.NamedType != s.Query.Name || len(f.Arguments) != 0 {
+			return "invalid BatchQueryReference for " + key
+		}
+	} else if !batch {
+		return key + " requires Batch, BatchArg or BatchQueryReference"
+	}
+	return ""
 }
 
 // TypeMatches reports whether a Go type fits the @goField type want. got is

@@ -31,3 +31,15 @@ func MissingForcedResolver() {
  type Query {item:Item!} type Item {value:String! @goField(forceResolver:true)}`,
 		runtime.Object[item]("Item"), runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) { return &item{}, nil })))
 }
+
+const batchSDL = `directive @goField(batch:Boolean) on FIELD_DEFINITION
+ type Query {item:Item!} type Item {value:String! @goField(batch:true)}`
+
+func WrongBatch() {
+	runtime.MustNewExecutableSchema(batchSDL, runtime.Object[item]("Item"), runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) { return &item{}, nil })),
+		runtime.Computed("Item", "value", func(context.Context, *item) (string, error) { return "", nil }))
+}
+
+func DynamicBatch(extra runtime.Binding) {
+	runtime.MustNewExecutableSchema(batchSDL, runtime.Object[item]("Item"), runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) { return &item{}, nil })), extra)
+}

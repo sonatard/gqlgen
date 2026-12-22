@@ -364,6 +364,7 @@ es := runtime.MustNewExecutableSchema(sdl,
 | `autobind`, `models.*.model` | Object, Input, Scalar, ScalarFunc, Enum, Interface, Union |
 | `models.*.fields.*.fieldName`, `@goField(name:)` | FieldName or the directive. FieldName takes precedence |
 | `models.*.fields.*.resolver`, `@goField(forceResolver:)` | Resolver, Field, Computed or Batch. The directive requires one |
+| `models.*.fields.*.batch`, `@goField(batch:)` | Batch for no arguments, BatchArg for one, BatchQueryReference for a nested query root |
 | `struct_tag` | StructTag. Tags take precedence over field names |
 | `directives.*.skip_runtime` | SkipDirective |
 | `exec.worker_limit` | WorkerLimit |
@@ -377,7 +378,16 @@ Names match without regard to case, then without underscores, so
 `created_at` maps to CreatedAt in models, arguments and entity keys. Unlike
 the generator, the runtime does not bind promoted fields of embedded structs
 or methods by name. Register methods with ModelMethod or ComputedMethod.
-`@goField(batch:)` and `@goField(autoBindGetterHaser:)` are unsupported.
+`@goField(batch: true)` requires a batch binding on the concrete object,
+including federation entities, even with `forceResolver: false`. Interface
+annotations do not propagate to implementations. The runtime rejects
+`batch: true` on input fields and operation roots. The generator skips SDL
+annotations on roots but rejects explicit batch configuration there.
+With `batch: false` or no batch annotation, normal
+binding rules apply and explicit batch bindings still work. The runtime
+does not read `gqlgen.yml` or infer batch bindings from `resolver.batch`.
+
+`@goField(autoBindGetterHaser:)` is unsupported.
 `@goModel`, `@goExtraField`, `@goTag` and `@goEnum` have no effect.
 
 ## Federation experiment

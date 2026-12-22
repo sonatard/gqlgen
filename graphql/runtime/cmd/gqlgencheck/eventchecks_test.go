@@ -19,6 +19,7 @@ func TestEventSubscriptionChecks(t *testing.T) {
 			"Subscription.ticks result (Int!) expects int, got string",
 			"nil resolver for Query.greeting",
 			"missing resolver for Item.value",
+			"Item.value requires Batch, BatchArg or BatchQueryReference",
 		},
 		messages,
 	)

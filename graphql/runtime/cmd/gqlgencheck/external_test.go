@@ -37,6 +37,12 @@ type Book { title: String! }`
 	write("type Query { broken")
 	checkFile("NewSchema", 1, path)
 	write(sdl)
+	const directive = "directive @goField(batch: Boolean) on FIELD_DEFINITION\n"
+	write(directive + strings.Replace(sdl, "String!", "String! @goField(batch:true)", 1))
+	checkFile("NewSchema", 1, "Book.title requires Batch")
+	write(directive + strings.Replace(sdl, "String!", "String! @goField(batch:false)", 1))
+	checkFile("NewSchema", 0)
+	write(sdl)
 	checkFile("NewSchema", 0)
 	checkFile("Split", 0)
 	// Only the external file changes. A cached Go package must still be rechecked.

@@ -32,12 +32,6 @@ func guardedSchema(sdl string) *ast.Schema {
 			def.Directives,
 			func(d *ast.Directive) bool { return d.Name == "goModel" },
 		)
-		for _, f := range def.Fields {
-			f.Directives = slices.DeleteFunc(
-				f.Directives,
-				func(d *ast.Directive) bool { return d.Name == "goField" },
-			)
-		}
 	}
 	return schema
 }
