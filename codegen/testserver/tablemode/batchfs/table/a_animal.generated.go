@@ -133,12 +133,5 @@ func marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserver�
 		fc.Result = &v[i]
 		return ec.tables.marshalNAnimal2modelᚐAnimal.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }

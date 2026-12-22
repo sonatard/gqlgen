@@ -351,14 +351,7 @@ func marshalNPost2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserver
 		fc.Result = &v[i]
 		return ec.tables.marshalNPost2ᚖmodelᚐPost.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }
 
 func marshalNUser2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchglobalᚋmodelᚐUserᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []*model.User) graphql.Marshaler {
@@ -368,12 +361,5 @@ func marshalNUser2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserver
 		fc.Result = &v[i]
 		return ec.tables.marshalNUser2ᚖmodelᚐUser.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }

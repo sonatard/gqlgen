@@ -333,10 +333,10 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 			}
 			var ret graphql.Array
 			if o.Leaf {
-				ret = make(graphql.Array, rv.Len())
-				for i := range ret {
-					ret[i] = elem.marshal(ctx, ec, sel, rv.Index(i).Interface())
-				}
+				ret = graphql.MarshalSliceInOrder(ctx, rv.Len(),
+					func(ctx context.Context, i int) graphql.Marshaler {
+						return elem.marshal(ctx, ec, sel, rv.Index(i).Interface())
+					})
 			} else {
 				marshal := func(ctx context.Context, i int) graphql.Marshaler {
 					e := rv.Index(i)
@@ -348,11 +348,7 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 					ctx, rv.Len(), o.WorkerLimit, o.OmitPanicHandler, marshal)
 			}
 			if o.ElemNonNull {
-				for _, e := range ret {
-					if e == graphql.Null {
-						return graphql.Null
-					}
-				}
+				return graphql.NullIfAnyNull(ret)
 			}
 			return ret
 		},

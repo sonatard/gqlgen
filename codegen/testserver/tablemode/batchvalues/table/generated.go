@@ -317,12 +317,5 @@ func marshalNPost2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋ
 		fc.Result = &v[i]
 		return ec.tables.marshalNPost2modelᚐPost.Marshal(ctx, ec, sel, v[i])
 	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
+	return graphql.NullIfAnyNull(ret)
 }

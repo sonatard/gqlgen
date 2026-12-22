@@ -413,12 +413,15 @@ type ShapesInput struct {
 }
 
 // Fragile is marshaled by MarshalFragile, which panics for "boom" while the executor
-// runs the field.
+// runs the field, and returns null for the empty string.
 type Fragile string
 
 func MarshalFragile(f Fragile) graphql.Marshaler {
 	if f == "boom" {
 		panic("fragile boom")
+	}
+	if f == "" {
+		return graphql.Null
 	}
 	return graphql.MarshalString(string(f))
 }
