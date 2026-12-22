@@ -57,6 +57,35 @@ See [the list and directive tests](lists_test.go).
 
 ## Organize large schemas
 
+Use Objects and Inputs for large sets of models. Each exported field
+declares a GraphQL name and a pointer to its Go model. The descriptor
+is only a type. The linker never allocates a descriptor instance.
+
+```go
+type ObjectsWithItems struct {
+    Category *model.Category
+    Collection *model.Collection
+}
+type Filters struct {
+    CategoryFilter *model.CategoryFilter
+    ItemFilter *model.ItemFilter
+}
+
+func models() []runtime.Binding {
+    return []runtime.Binding{
+        runtime.Objects[ObjectsWithItems]("items"),
+        runtime.Inputs[Filters](),
+    }
+}
+```
+
+Here both objects expose a stored field named items that accepts arguments.
+Omit the argument for ordinary objects. Group models with the same stored
+fields together or keep individual Object, Input and StoredField bindings.
+Both checkers expand groups into individual registrations when the names
+are constant. This reduces the number of calls the Go compiler handles
+without changing the execution tables or requiring generated files.
+
 For thousands of bindings, a single variadic constructor call can generate
 large Go stack maps. Measure the stripped binary and compiler memory with
 your Go version. If these costs are significant, split registrations into

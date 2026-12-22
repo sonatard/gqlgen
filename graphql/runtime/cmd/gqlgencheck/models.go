@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
 	"go/types"
 	"strings"
 
@@ -93,4 +94,44 @@ func schemaLocation(f *gql.FieldDefinition) string {
 		return fmt.Sprintf(" (%s:%d)", p.Src.Name, p.Line)
 	}
 	return ""
+}
+
+// Expand before exporting facts so local and imported groups use the same
+// field, model and duplicate-registration checks as individual bindings.
+func expandModels(info *types.Info, call *ast.CallExpr, r registration) ([]registration, bool) {
+	if generic(r.typ) || call.Ellipsis.IsValid() {
+		return nil, false
+	}
+	invalid := func(msg string) ([]registration, bool) {
+		return []registration{{kind: "InvalidGroup", name: msg, at: r.at}}, false
+	}
+	st, ok := r.typ.Underlying().(*types.Struct)
+	if !ok {
+		return invalid("model group must be a struct")
+	}
+	var stored []string
+	for _, arg := range call.Args {
+		name, ok := literal(info, arg)
+		if !ok {
+			return nil, false
+		}
+		stored = append(stored, name)
+	}
+	kind := "Object"
+	if r.kind == "Inputs" {
+		kind = "Input"
+	}
+	regs := make([]registration, 0, st.NumFields()*(1+len(stored)))
+	for i := range st.NumFields() {
+		f := st.Field(i)
+		ptr, ok := types.Unalias(f.Type()).Underlying().(*types.Pointer)
+		if !ok || !f.Exported() {
+			return invalid("expected exported pointer field in model group: " + f.Name())
+		}
+		regs = append(regs, registration{at: r.at, kind: kind, name: f.Name(), typ: ptr.Elem()})
+		for _, field := range stored {
+			regs = append(regs, registration{at: r.at, kind: "StoredField", name: f.Name() + "." + field})
+		}
+	}
+	return regs, true
 }

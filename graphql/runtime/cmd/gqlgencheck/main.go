@@ -125,6 +125,14 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		return registration{}, false
 	}
 	r := registration{at: call.Pos(), kind: callee(info, call)}
+	if r.kind == "Objects" || r.kind == "Inputs" {
+		ix, ok := ast.Unparen(call.Fun).(*ast.IndexExpr)
+		if !ok {
+			return r, false
+		}
+		r.typ = info.TypeOf(ix.Index)
+		return r, true
+	}
 	if r.kind == "CallArgumentDirectivesWithNull" {
 		return r, true
 	}
@@ -208,6 +216,8 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			registrations = append(registrations, r)
 		case "Directive", "ExecutableDirective", "MissingDirective":
 			directives = append(directives, r)
+		case "InvalidGroup":
+			pass.Reportf(r.at, "%s", r.name)
 		case "CallArgumentDirectivesWithNull":
 			continue
 		default:

@@ -349,9 +349,19 @@ func (call rootCall) resolve(decoder *argumentDecoder) tableimpl.Resolve[*execut
 	}
 }
 
+// Copy and clear A directly in the root adapter. Calling decodeArguments
+// here emits a separate generic dictionary for each root argument type.
 func argumentResolver[A, R any](fn func(context.Context, A) (R, error)) rootCall {
 	return func(ctx context.Context, decoder *argumentDecoder, args map[string]any) (any, error) {
-		return fn(ctx, decodeArguments[A](decoder, args))
+		var a A
+		if decoder != nil {
+			frame := decoder.read(args)
+			ptr := frame.ptr.(*A)
+			a = *ptr
+			*ptr = *new(A)
+			decoder.put(frame)
+		}
+		return fn(ctx, a)
 	}
 }
 
@@ -433,6 +443,11 @@ func decodeArguments[A any](d *argumentDecoder, args map[string]any) A {
 	ptr := frame.ptr.(*A)
 	a := *ptr
 	*ptr = zero
-	d.pool.Put(frame)
+	d.put(frame)
 	return a
 }
+
+// Keep the pool return out of each instantiated resolver.
+//
+//go:noinline
+func (d *argumentDecoder) put(frame *argumentFrame) { d.pool.Put(frame) }
