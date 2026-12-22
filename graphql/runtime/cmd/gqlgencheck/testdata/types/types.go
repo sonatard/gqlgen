@@ -116,3 +116,34 @@ func methods() {
 		rt.Object[book]("Book"),
 		rt.Method("Book", "label", func(*book, int) string { return "" }))
 }
+
+func leaves() {
+	const sdl = `
+directive @goModel on ENUM | SCALAR
+directive @guard on ENUM | SCALAR | FIELD_DEFINITION
+enum State @goModel @guard { OPEN }
+scalar Code @goModel @guard
+type Query { count:Int! }`
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count),
+		rt.Enum[code]("State"), rt.Scalar[code]("Code"), rt.SkipDirective("guard"))
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count),
+		rt.Enum[code]("State"), rt.Scalar[code]("Code"), rt.Directive("guard", func(context.Context, any, graphql.Resolver, struct{}) (any, error) { return nil, nil }))
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count), rt.Enum[code]("State"))
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count), rt.Scalar[code]("Code"))
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count),
+		rt.ScalarFunc("State", graphql.MarshalString, graphql.UnmarshalString))
+	rt.MustNewExecutableSchema(sdl, rt.Query("count", count),
+		rt.ScalarFunc("Code", graphql.MarshalString, graphql.UnmarshalString))
+}
+
+func options() {
+	rt.MustNewExecutableSchema(`
+type Query { book:Book! labels:Labels }
+type Book { id:ID! }
+type Labels { text:String }`,
+		rt.ValueObject[book]("Book"), rt.MapObject[map[string]any]("Labels"),
+		rt.Query("book", rt.NoArgs(func(context.Context) (book, error) { return book{}, nil })),
+		rt.Query("labels", rt.NoArgs(func(context.Context) (map[string]any, error) { return nil, nil })),
+		rt.ComputedMethod("Book", "id", func(*book) (string, error) { return "", nil }),
+		rt.OmitPanicHandler(), rt.Matrix("String", graphql.MarshalString), rt.Complexity(struct{}{}), rt.ValidationSchema(nil))
+}

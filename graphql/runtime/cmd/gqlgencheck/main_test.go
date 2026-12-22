@@ -1,9 +1,12 @@
 package main
 
 import (
+	"go/ast"
+	"go/types"
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
@@ -67,6 +70,11 @@ func TestEmbeddedModels(t *testing.T) {
 func TestAbstractTypesAndDirectives(t *testing.T) {
 	messages, _ := analyze(t, "types")
 	require.ElementsMatch(t, []string{
+		"missing directive @guard used on State",
+		"missing directive @guard used on State",
+		"missing directive @guard used on Code",
+		"invalid validation schema",
+		"Complexity expects a pointer to a struct",
 		"Node is missing an Object registration for Book",
 		"Author (*invalid) does not implement Node",
 		"Result is missing an Object registration for Book",
@@ -118,4 +126,42 @@ func TestBindingGroups(t *testing.T) {
 		"Query.count result (String!) expects string, got int",
 	}, messages)
 	require.Equal(t, []string{"books.go", "schema.go", "books.go"}, files)
+}
+
+func TestBindingCoverage(t *testing.T) {
+	paths, err := filepath.Glob("testdata/*")
+	require.NoError(t, err)
+	for i := range paths {
+		paths[i] = "./" + paths[i]
+	}
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax}, paths...)
+	require.NoError(t, err)
+	var scope *types.Scope
+	covered := map[string]bool{}
+	for _, pkg := range pkgs {
+		for _, imp := range pkg.Types.Imports() {
+			if imp.Path() == runtimePath {
+				scope = imp.Scope()
+			}
+		}
+		for expr := range pkg.TypesInfo.Types {
+			if call, ok := expr.(*ast.CallExpr); ok {
+				if r, known := describe(pkg.TypesInfo, call); known {
+					covered[r.kind] = true
+				}
+			}
+		}
+	}
+	require.NotNil(t, scope)
+	binding := scope.Lookup("Binding").Type()
+	for _, name := range scope.Names() {
+		fn, ok := scope.Lookup(name).(*types.Func)
+		if !ok || !fn.Exported() {
+			continue
+		}
+		results := fn.Signature().Results()
+		if results.Len() == 1 && types.Identical(results.At(0).Type(), binding) {
+			assert.True(t, covered[name], "no recognized fixture for %s", name)
+		}
+	}
 }

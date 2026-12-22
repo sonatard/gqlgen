@@ -54,7 +54,7 @@ func findField(st *types.Struct, name, tag string) int {
 func checkModel(
 	pass *analysis.Pass,
 	s *gql.Schema,
-	models map[string]types.Type,
+	models map[string]registration,
 	reg registration,
 	overrides map[string]string,
 	mapping fieldMapping,
@@ -71,7 +71,15 @@ func checkModel(
 		pass.Reportf(at, "%s registration %q does not match a GraphQL %s", reg.kind, reg.name, kind)
 		return
 	}
-	t := models[reg.name]
+	if reg.kind == "MapObject" {
+		for _, f := range def.Fields {
+			if f.Type.String() != "String" {
+				pass.Reportf(at, "expected nullable string %s.%s", reg.name, f.Name)
+			}
+		}
+		return
+	}
+	t := reg.typ
 	if generic(t) || (input && mapInput(t)) {
 		return
 	}
@@ -128,7 +136,7 @@ func checkModel(
 			}
 			continue
 		}
-		if complete && !s.Types[f.Type.Name()].BuiltIn && models[f.Type.Name()] == nil {
+		if complete && !s.Types[f.Type.Name()].BuiltIn && models[f.Type.Name()].typ == nil {
 			pass.Reportf(pos, "%s refers to unregistered GraphQL type %s", key, f.Type.Name())
 			continue
 		}

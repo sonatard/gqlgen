@@ -11,7 +11,7 @@ import (
 func checkField(
 	pass *analysis.Pass,
 	s *gql.Schema,
-	models map[string]types.Type,
+	models map[string]registration,
 	reg registration,
 	complete bool,
 ) {
@@ -27,11 +27,14 @@ func checkField(
 		return
 	}
 	f := def.Fields.ForName(name)
+	if reg.kind == "QueryReference" || reg.kind == "BatchQueryReference" {
+		return
+	}
 	if reg.kind == "StoredField" {
 		if len(f.Arguments) == 0 {
 			pass.Reportf(at, "StoredField %s requires GraphQL arguments", reg.name)
 		}
-		if complete && models[parent] == nil {
+		if complete && models[parent].typ == nil {
 			pass.Reportf(at, "%s requires %s registration for %s", reg.name, registration, parent)
 		}
 		return
@@ -52,7 +55,7 @@ func checkField(
 		receiver = receiver.(*types.Slice).Elem()
 		result = result.(*types.Slice).Elem()
 	}
-	if model := models[parent]; model != nil {
+	if model := models[parent].typ; model != nil {
 		want := types.NewPointer(model)
 		if !generic(receiver) && !generic(want) && !types.Identical(receiver, want) {
 			q := types.RelativeTo(pass.Pkg)

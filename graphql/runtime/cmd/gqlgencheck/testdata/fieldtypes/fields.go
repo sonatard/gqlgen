@@ -156,7 +156,9 @@ func Mismatch() {
 func MissingPointer() {
 	type item struct{ ID ItemID }
 	runtime.MustNewExecutableSchema(`directive @goField(type: String) on FIELD_DEFINITION
-type Item { id: ID @goField(type: "*github.com/99designs/gqlgen/graphql/runtime/cmd/gqlgencheck/testdata/fieldtypes.ItemID") } type Query { item: Item }`,
+type Item { query:Query! other:Query! id: ID @goField(type: "*github.com/99designs/gqlgen/graphql/runtime/cmd/gqlgencheck/testdata/fieldtypes.ItemID") } type Query { item: Item }`,
 		runtime.Object[item]("Item"),
+		runtime.QueryReference[struct{}]("Item", "query"),
+		runtime.BatchQueryReference[struct{}]("Item", "other"),
 		runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) { return nil, nil })))
 }
