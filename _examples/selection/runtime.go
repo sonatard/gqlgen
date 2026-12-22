@@ -1,7 +1,6 @@
 package selection
 
 import (
-	"context"
 	_ "embed"
 
 	"github.com/99designs/gqlgen/graphql"
@@ -19,6 +18,6 @@ func NewRuntimeSchema() graphql.ExecutableSchema {
 		runtime.Object[Post]("Post"),
 		runtime.Object[Like]("Like"),
 		runtime.ScalarFunc("Time", graphql.MarshalTime, graphql.UnmarshalTime),
-		runtime.Query("events", func(ctx context.Context, _ struct{}) ([]Event, error) { return r.Events(ctx) }),
+		runtime.Query("events", runtime.NoArgs(r.Events)),
 	)
 }

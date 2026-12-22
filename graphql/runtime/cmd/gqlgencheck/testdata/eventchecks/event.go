@@ -19,3 +19,15 @@ func MissingEvent() {
 func WrongResult() {
 	runtime.MustNewExecutableSchema(marked, runtime.EventSubscription("ticks", func(context.Context, struct{}) (<-chan graphql.Event[string], error) { return nil, nil }))
 }
+
+func NilNoArgs() {
+	runtime.MustNewExecutableSchema("type Query { greeting: String! }", runtime.Query("greeting", runtime.NoArgs[string](nil)))
+}
+
+type item struct{ Value string }
+
+func MissingForcedResolver() {
+	runtime.MustNewExecutableSchema(`directive @goField(forceResolver:Boolean) on FIELD_DEFINITION
+ type Query {item:Item!} type Item {value:String! @goField(forceResolver:true)}`,
+		runtime.Object[item]("Item"), runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) { return &item{}, nil })))
+}

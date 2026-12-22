@@ -21,10 +21,12 @@ func New() Config {
 	c := Config{
 		Resolvers: new(Resolver),
 	}
-	c.Directives.WithContext = func(ctx context.Context, obj any, next graphql.Resolver, value string) (any, error) {
-		return next(context.WithValue(ctx, ctxKey("todoContext"), value))
-	}
+	c.Directives.WithContext = withContext
 	return c
+}
+
+func withContext(ctx context.Context, _ any, next graphql.Resolver, value string) (any, error) {
+	return next(context.WithValue(ctx, ctxKey("todoContext"), value))
 }
 
 type Resolver struct{}

@@ -30,7 +30,7 @@ func overrideRuntime(schema *ast.Schema) graphql.ExecutableSchema {
 	execution.Types["Query"] = execution.Query
 	return runtime.MustLinkSchema(execution, runtime.ValidationSchema(schema),
 
-		runtime.Mutation("ping", withoutArgs(noquery.Resolver{}.Ping)))
+		runtime.Mutation("ping", runtime.NoArgs(noquery.Resolver{}.Ping)))
 }
 
 //go:embed linked/schema.graphql
@@ -43,19 +43,19 @@ func linkedRuntime() graphql.ExecutableSchema {
 		runtime.Directive("upper", simpleDirective(resolvers.Upper)),
 		runtime.Object[model.Subscription]("Subscription"),
 		runtime.ComputedMethod("Subscription", "fail", (*model.Subscription).Fail),
-		runtime.Query("pluginRequired", withoutArgs(r.PluginRequired)),
-		runtime.Query("name", withoutArgs(r.Name)),
+		runtime.Query("pluginRequired", runtime.NoArgs(r.PluginRequired)),
+		runtime.Query("name", runtime.NoArgs(r.Name)),
 		runtime.Query("plan", func(ctx context.Context, a struct{ ID string }) (*model.Subscription, error) {
 			return r.Plan(ctx, a.ID)
 		}),
-		runtime.Mutation("ping", withoutArgs(r.Ping)))
+		runtime.Mutation("ping", runtime.NoArgs(r.Ping)))
 }
 
 //go:embed introspected/schema.graphql
 var introspectedSDL string
 
 func introspectedRuntime() graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(introspectedSDL, runtime.Directive("seen", simpleDirective(resolvers.Seen)), runtime.Query("a", withoutArgs(introspected.Resolver{}.A)))
+	return runtime.MustNewExecutableSchema(introspectedSDL, runtime.Directive("seen", simpleDirective(resolvers.Seen)), runtime.Query("a", runtime.NoArgs(introspected.Resolver{}.A)))
 }
 
 //go:embed rebound/schema.graphql
@@ -66,7 +66,7 @@ func reboundRuntime() graphql.ExecutableSchema {
 	return runtime.MustNewExecutableSchema(reboundSDL,
 		runtime.ScalarFunc("String", scalars.MarshalString, scalars.UnmarshalString),
 		runtime.ScalarFunc("Boolean", scalars.MarshalBoolean, scalars.UnmarshalBoolean),
-		runtime.Query("name", withoutArgs(r.Name)), runtime.Query("old", withoutArgs(r.Old)),
+		runtime.Query("name", runtime.NoArgs(r.Name)), runtime.Query("old", runtime.NoArgs(r.Old)),
 		runtime.Query("flag", func(ctx context.Context, a struct{ On *bool }) (*bool, error) { return r.Flag(ctx, a.On) }))
 }
 
@@ -76,7 +76,7 @@ var batchvaluesSDL string
 func batchvaluesRuntime() graphql.ExecutableSchema {
 	return runtime.MustNewExecutableSchema(batchvaluesSDL,
 		runtime.ValueObject[values.User]("User"), runtime.ValueObject[values.Post]("Post"), runtime.Object[values.Author]("Author"),
-		runtime.Query("users", withoutArgs(batchresolvers.ValuesQuery{}.Users)), runtime.Batch("Post", "author", batchresolvers.ValuesPost{}.Author))
+		runtime.Query("users", runtime.NoArgs(batchresolvers.ValuesQuery{}.Users)), runtime.Batch("Post", "author", batchresolvers.ValuesPost{}.Author))
 }
 
 //go:embed listbench/schema.graphql

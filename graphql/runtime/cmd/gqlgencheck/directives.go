@@ -11,7 +11,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 )
 
-func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete, federated bool) {
+func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete, federated bool, overrides map[string]string) {
 	seen := map[string]bool{}
 	for _, reg := range regs {
 		at := reg.at
@@ -47,12 +47,18 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	}
 	// Only applied directives need an implementation. Match the locations
 	// visited by the runtime and report each missing registration once.
-	missing := func(dirs gql.DirectiveList, where string, subscription bool) {
+	missing := func(dirs gql.DirectiveList, where string, root *gql.Definition) {
 		for _, d := range dirs {
+			if root != nil && directives.ForceResolver(d) && !seen[d.Name] {
+				if root != s.Query && root != s.Mutation && root != s.Subscription && (overrides[where] == "" || overrides[where] == "StoredField") {
+					pass.Reportf(c.Pos(), "missing resolver for %s", where)
+				}
+				continue
+			}
 			if federated && (d.Name == "requires" || d.Name == "external" || d.Name == "computedRequires") {
 				continue
 			}
-			if d.Name == "deprecated" || (subscription && d.Name == "subscriptionContext") || seen[d.Name] {
+			if d.Name == "deprecated" || (root != nil && root == s.Subscription && d.Name == "subscriptionContext") || seen[d.Name] {
 				continue
 			}
 			seen[d.Name] = true
@@ -72,13 +78,13 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	for _, name := range names {
 		def := s.Types[name]
 		if def.Kind == gql.InputObject {
-			missing(def.Directives, name, false)
+			missing(def.Directives, name, nil)
 		}
 		for _, f := range def.Fields {
 			key := name + "." + f.Name
-			missing(f.Directives, key, def == s.Subscription)
+			missing(f.Directives, key, def)
 			for _, arg := range f.Arguments {
-				missing(arg.Directives, key+"."+arg.Name, false)
+				missing(arg.Directives, key+"."+arg.Name, nil)
 			}
 		}
 	}

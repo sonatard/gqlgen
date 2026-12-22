@@ -34,3 +34,13 @@ func UnsupportedExecutable(def *ast.DirectiveDefinition) ast.DirectiveLocation {
 	}
 	return ""
 }
+
+// ForceResolver recognizes the generator marker that can be satisfied by
+// an explicit resolver binding. Other goField options require a schema mutator.
+func ForceResolver(d *ast.Directive) bool {
+	if d.Name != "goField" || len(d.Arguments) != 1 {
+		return false
+	}
+	a := d.Arguments[0]
+	return a.Name == "forceResolver" && a.Value.Kind == ast.BooleanValue && a.Value.Raw == "true"
+}
