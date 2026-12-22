@@ -25,7 +25,7 @@ func ValueObject[T any](name string) Binding {
 				if !nullable {
 					key += "!"
 				}
-				list := tableimpl.MarshalList(elem, tableimpl.ListOptions{Nullable: nullable, ElemNonNull: true})
+				list := tableimpl.MarshalList(elem, objectList(s, nullable))
 				out := tableimpl.OutOf(func(ctx context.Context, ec *execution, sel ast.SelectionSet, v []T) graphql.Marshaler {
 					if batch {
 						parents := make([]*T, len(v))

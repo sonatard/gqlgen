@@ -15,6 +15,8 @@ import (
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench"
 	product "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/model"
 	noquery "github.com/99designs/gqlgen/codegen/testserver/tablemode/noquery/functions"
+	omitpanic "github.com/99designs/gqlgen/codegen/testserver/tablemode/omitpanic/functions"
+	panicmodels "github.com/99designs/gqlgen/codegen/testserver/tablemode/omitpanic/models"
 	rebound "github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/functions"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/scalars"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
@@ -81,6 +83,25 @@ func batchvaluesRuntime() graphql.ExecutableSchema {
 
 //go:embed listbench/schema.graphql
 var listbenchSDL string
+
+//go:embed omitpanic/schema.graphql
+var omitPanicSDL string
+
+func omitPanicRuntime() graphql.ExecutableSchema {
+	r := omitpanic.Resolver{}
+	return runtime.MustNewExecutableSchema(omitPanicSDL,
+		runtime.OmitPanicHandler(),
+		runtime.Scalar[panicmodels.Boom]("Boom"),
+		runtime.Object[panicmodels.Holder]("Holder"),
+		runtime.Query("ok", runtime.NoArgs(r.Ok)),
+		runtime.Mutation("panics", runtime.NoArgs(r.Panics)),
+		runtime.Mutation("parses", func(ctx context.Context, a struct{ V *panicmodels.Boom }) (*string, error) {
+			return r.Parses(ctx, a.V)
+		}),
+		runtime.Mutation("holder", func(ctx context.Context, a struct{ Value panicmodels.Boom }) (*panicmodels.Holder, error) {
+			return r.Holder(ctx, a.Value)
+		}))
+}
 
 func listbenchRuntime() graphql.ExecutableSchema {
 	type first struct{ First int }

@@ -64,13 +64,13 @@ func batchBinding[P, R any](parent, name string, arg reflect.Type, fn func(conte
 					if !nullable {
 						typ += "!"
 					}
-					list := tableimpl.MarshalList(elem, tableimpl.ListOptions{Nullable: nullable, ElemNonNull: true})
+					list := tableimpl.MarshalList(elem, objectList(s, nullable))
 					out := tableimpl.OutOf(func(ctx context.Context, ec *execution, sel ast.SelectionSet, v []*P) graphql.Marshaler {
 						return list(graphql.WithBatchParents(ctx, parent, v, nil), ec, sel, v)
 					})
 					s.RegisterOut(typ, out.Out)
 					if !nullable {
-						s.RegisterOut("["+typ+"]!", tableimpl.ListOut(out.Marshal, tableimpl.ListOptions{ElemNonNull: true}))
+						s.RegisterOut("["+typ+"]!", tableimpl.ListOut(out.Marshal, objectList(s, false)))
 					}
 				}
 			}

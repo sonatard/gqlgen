@@ -96,6 +96,9 @@ type Object[EC Context] struct {
 // its name and what ties it to Go; Schema.Link reads the rest from the schema into field.
 type Field[EC Context] struct {
 	Name string
+	// GoName is the struct field that holds the value of a field read by reflection,
+	// when it does not match Name.
+	GoName string
 	// Concurrent is set for fields that are resolved in their own goroutine, and may
 	// be deferred, besides the resolvers, which Link marks itself.
 	Concurrent bool

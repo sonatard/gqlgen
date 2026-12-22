@@ -88,20 +88,18 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 	}
 	var fields []tableimpl.InputField[*execution]
 	var setters []func(reflect.Value, any)
+	slots := make([]int, len(def.Fields))
 	for i, f := range def.Fields {
+		b.checkInputFieldDirectives(name, f)
 		if typ := b.fieldType(name, f, t, true); typ != nil {
 			if _, ok := b.inputResolvers[f]; ok {
 				panic("runtime: @goField type requires a stored field " + name + "." + f.Name)
 			}
-			for _, d := range f.Directives {
-				if d.Name != "goField" {
-					b.checkInputDirectives(ast.DirectiveList{d})
-				}
-			}
-			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, Type: typ})
+			slot, goName := b.modelField(name, f, t)
+			slots[i] = slot
+			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, GoName: goName, Type: typ})
 			continue
 		}
-		b.checkInputDirectives(f.Directives)
 		want := b.goType(f.Type, true)
 		if r, ok := b.inputResolvers[f]; ok {
 			if r.parent != t || r.value != want {
@@ -111,17 +109,23 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 
 			continue
 		}
-		slot := fieldIndex(t, f.Name)
+		slot, goName := b.modelField(name, f, t)
+		slots[i] = slot
 		got := t.Field(slot).Type
+		field := tableimpl.InputField[*execution]{Name: f.Name, GoName: goName}
 		if f.Type.Elem != nil && (reflect.PointerTo(got).Implements(reflect.TypeFor[graphql.Unmarshaler]()) || got.Implements(reflect.TypeFor[graphql.Unmarshaler]())) {
-			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, Type: reflect.Zero(reflect.PointerTo(got)).Interface()})
+			field.Type = reflect.Zero(reflect.PointerTo(got)).Interface()
+			fields = append(fields, field)
 			continue
 		}
-		if got == reflect.TypeFor[[]byte]() {
-			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, GoType: "[]byte"})
+		switch got {
+		case reflect.TypeFor[[]byte]():
+			field.GoType = "[]byte"
+		case reflect.TypeFor[map[string]any]():
+			field.GoType = "map[string]interface{}"
 		}
-		if got == reflect.TypeFor[map[string]any]() {
-			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, GoType: "map[string]interface{}"})
+		if goName != "" || field.GoType != "" {
+			fields = append(fields, field)
 		}
 		if got == want {
 			continue
@@ -148,7 +152,7 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 			if setters[i] != nil || b.inputResolvers[f].field.SetWith != nil {
 				continue
 			}
-			slot := fieldIndex(t, f.Name)
+			slot := slots[i]
 			setters[i] = func(dst reflect.Value, x any) {
 				if x != nil {
 					dst.Field(slot).Set(reflect.ValueOf(x))

@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
-	"strings"
 
 	gql "github.com/vektah/gqlparser/v2/ast"
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/names"
 )
 
 // The map input binding stores every declared field under its GraphQL name.
@@ -17,7 +17,33 @@ func mapInput(t types.Type) bool {
 	return types.Identical(t, types.NewMap(types.Typ[types.String], types.Universe.Lookup("any").Type()))
 }
 
-func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, overrides map[string]string, complete bool) {
+// fieldMapping holds the registered StructTag and FieldName options.
+type fieldMapping struct {
+	tag   string
+	names map[string]string
+	used  map[string]bool
+}
+
+func (m fieldMapping) find(st *types.Struct, key string, f *gql.FieldDefinition) int {
+	name := f.Name
+	if g, ok := directives.ParseGoField(f.Directives.ForName("goField")); ok && g.Name != "" {
+		name = g.Name
+	}
+	if configured := m.names[key]; configured != "" {
+		m.used[key] = true
+		name = configured
+	}
+	return findField(st, name, m.tag)
+}
+
+func findField(st *types.Struct, name, tag string) int {
+	return names.Find(st.NumFields(), func(i int) names.Field {
+		f := st.Field(i)
+		return names.Field{Name: f.Name(), Tag: st.Tag(i), Exported: f.Exported(), Embedded: f.Embedded()}
+	}, name, tag)
+}
+
+func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, overrides map[string]string, mapping fieldMapping, complete bool) {
 	def := s.Types[reg.name]
 	input := reg.kind == "Input"
 	kind := gql.Object
@@ -38,19 +64,6 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		pass.Reportf(at, "%s must be registered with a Go struct", reg.name)
 		return
 	}
-	fields := map[string]*types.Var{}
-	for i := range st.NumFields() {
-		field := st.Field(i)
-		if !field.Exported() {
-			continue
-		}
-		key := strings.ToLower(field.Name())
-		if _, ok := fields[key]; ok {
-			fields[key] = nil
-		} else {
-			fields[key] = field
-		}
-	}
 	for _, f := range def.Fields {
 		key := reg.name + "." + f.Name
 		override := overrides[key]
@@ -69,15 +82,16 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 			pass.Reportf(at, "missing resolver for %s%s", key, schemaLocation(f))
 			continue
 		}
-		field, found := fields[strings.ToLower(f.Name)]
-		if !found {
+		slot := mapping.find(st, key, f)
+		if slot == names.Missing {
 			pass.Reportf(at, "%s has no matching exported Go field%s", key, schemaLocation(f))
 			continue
 		}
-		if field == nil {
+		if slot == names.Ambiguous {
 			pass.Reportf(at, "%s matches multiple exported Go fields", key)
 			continue
 		}
+		field := st.Field(slot)
 		pos := at
 		if field.Pkg() == pass.Pkg && field.Pos().IsValid() {
 			pos = field.Pos()

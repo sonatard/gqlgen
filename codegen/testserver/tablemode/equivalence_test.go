@@ -1226,6 +1226,7 @@ func TestOmitPanicHandler(t *testing.T) {
 			want := runOrPanic(t, omitpanicfunctions.NewSchema(), req)
 			got := runOrPanic(t, omitpanictable.NewSchema(), req)
 			require.Equal(t, want, got)
+			require.Equal(t, want, runOrPanic(t, omitPanicRuntime(), req))
 			for _, s := range req.contains {
 				require.Contains(t, want, s)
 			}

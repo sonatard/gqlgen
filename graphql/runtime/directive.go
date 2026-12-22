@@ -80,19 +80,14 @@ func bindDirective[A any](name string, fn func(context.Context, any, graphql.Res
 }
 
 func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
-directivesLoop:
 	for _, d := range f.Directives {
-		if b.objects[parent] != nil && directives.FieldType(d) != "" {
-			continue
-		}
-		if directives.ForceResolver(d) && !b.directives[d.Name] {
-			for i := range b.fields[parent] {
-				field := &b.fields[parent][i]
-				if field.Name == f.Name && (field.Resolve != nil || field.ResolveBatch != nil) {
-					continue directivesLoop
-				}
+		if g, ok := directives.ParseGoField(d); ok && !b.directives[d.Name] && (g.Type == "" || b.objects[parent] != nil) {
+			if g.ForceResolver && !slices.ContainsFunc(b.fields[parent], func(field tableimpl.Field[*execution]) bool {
+				return field.Name == f.Name && (field.Resolve != nil || field.ResolveBatch != nil)
+			}) {
+				panic("runtime: missing resolver " + parent + "." + f.Name)
 			}
-			panic("runtime: missing resolver " + parent + "." + f.Name)
+			continue
 		}
 		if d.Name == "subscriptionContext" && b.e.Schema().Subscription == b.e.Schema().Types[parent] {
 			continue
@@ -122,6 +117,18 @@ func (b *builder) checkInputDirectives(dirs ast.DirectiveList) {
 		if d.Name != "deprecated" && !b.directives[d.Name] {
 			panic("runtime: missing input directive @" + d.Name)
 		}
+	}
+}
+
+func (b *builder) checkInputFieldDirectives(parent string, f *ast.FieldDefinition) {
+	for _, d := range f.Directives {
+		if g, ok := directives.ParseGoField(d); ok && !b.directives[d.Name] {
+			if _, bound := b.inputResolvers[f]; g.ForceResolver && !bound {
+				panic("runtime: missing input resolver " + parent + "." + f.Name)
+			}
+			continue
+		}
+		b.checkInputDirectives(ast.DirectiveList{d})
 	}
 }
 

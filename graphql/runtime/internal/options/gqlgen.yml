@@ -1,0 +1,25 @@
+schema: schema.graphql
+exec:
+  mode: table
+  filename: generated.go
+  package: options
+  worker_limit: 2
+model:
+  filename: models_gen.go
+  package: options
+autobind:
+  - github.com/99designs/gqlgen/graphql/runtime/internal/options/model
+struct_tag: gqlgen
+directives:
+  publish:
+    skip_runtime: true
+models:
+  Account:
+    fields:
+      owner:
+        fieldName: OwnerName
+  AccountFilter:
+    fields:
+      owner:
+        fieldName: OwnerName
+skip_mod_tidy: true
