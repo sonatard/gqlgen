@@ -80,6 +80,9 @@ func bindDirective[A any](name string, fn func(context.Context, any, graphql.Res
 
 func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
 	for _, d := range f.Directives {
+		if d.Name == "subscriptionContext" && b.e.Schema().Subscription == b.e.Schema().Types[parent] {
+			continue
+		}
 		if (b.entities[parent] != nil || b.multi[parent] != nil) && (d.Name == "requires" || d.Name == "external" || d.Name == "computedRequires" || d.Name == "goField") {
 			continue
 		}

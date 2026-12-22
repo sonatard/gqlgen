@@ -47,9 +47,9 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	}
 	// Only applied directives need an implementation. Match the locations
 	// visited by the runtime and report each missing registration once.
-	missing := func(dirs gql.DirectiveList, where string) {
+	missing := func(dirs gql.DirectiveList, where string, subscription bool) {
 		for _, d := range dirs {
-			if d.Name == "deprecated" || seen[d.Name] {
+			if d.Name == "deprecated" || (subscription && d.Name == "subscriptionContext") || seen[d.Name] {
 				continue
 			}
 			seen[d.Name] = true
@@ -69,13 +69,13 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	for _, name := range names {
 		def := s.Types[name]
 		if def.Kind == gql.InputObject {
-			missing(def.Directives, name)
+			missing(def.Directives, name, false)
 		}
 		for _, f := range def.Fields {
 			key := name + "." + f.Name
-			missing(f.Directives, key)
+			missing(f.Directives, key, def == s.Subscription)
 			for _, arg := range f.Arguments {
-				missing(arg.Directives, key+"."+arg.Name)
+				missing(arg.Directives, key+"."+arg.Name, false)
 			}
 		}
 	}

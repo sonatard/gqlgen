@@ -44,6 +44,35 @@ func (e *executable) Complexity(ctx context.Context, parent, name string, child 
 	}
 	return 0, false
 }
+
+// Only opt into event-aware dispatch when the schema has a marked field.
+// Plain subscriptions keep their existing response middleware ordering.
+type eventExecutable struct{ *executable }
+
+func (e *eventExecutable) ExecWithEventContext(ctx context.Context) graphql.ResponseHandlerWithContext {
+	op := graphql.GetOperationContext(ctx)
+	if op.Operation.Operation != ast.Subscription {
+		return func(ctx context.Context) (context.Context, *graphql.Response) {
+			return ctx, graphql.ErrorResponse(ctx, "ExecWithEventContext only handles subscriptions")
+		}
+	}
+	ec := &execution{graphql.NewExecutionContextState(op, &e.state, e.Schema(), nil)}
+	ec.BindDeferred(ctx)
+	resolve := func(ctx context.Context) func(context.Context) (context.Context, graphql.Marshaler) {
+		return e.subscription.SubscribeWithEventContext(ctx, ec, op.Operation.SelectionSet)
+	}
+	var next func(context.Context) (context.Context, graphql.Marshaler)
+	if len(op.Operation.Directives) == 0 {
+		next = resolve(ctx)
+	} else {
+		next = applyOperation(ctx, e.executable, ec, resolve, graphql.NullEventStream())
+	}
+	if next == nil {
+		return func(ctx context.Context) (context.Context, *graphql.Response) { return ctx, nil }
+	}
+	return graphql.SubscriptionEventResponseHandler(next)
+}
+
 func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 	op := graphql.GetOperationContext(ctx)
 	ec := &execution{graphql.NewExecutionContextState(op, &e.state, e.Schema(), nil)}

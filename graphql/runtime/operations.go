@@ -96,6 +96,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	if b.validation != nil {
 		e.state.SchemaData = b.validation
 	}
+	if b.eventContext {
+		return &eventExecutable{e}
+	}
 	return e
 }
 
@@ -161,8 +164,14 @@ func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, 
 	return rootBinding(ast.Subscription, name, fn, tableimpl.StreamOf[R]())
 }
 
+// EventSubscription binds a subscription field marked @subscriptionContext.
+// Each event can pass its own request-derived context to response middleware.
+func EventSubscription[A, R any](name string, fn func(context.Context, A) (<-chan graphql.Event[R], error)) Binding {
+	return bindRoot(ast.Subscription, name, tableimpl.EventStreamOf[R](), reflect.TypeFor[R](), fn, argumentResolver(fn))
+}
+
 func rootBinding[A, R any](op ast.Operation, name string, fn func(context.Context, A) (R, error), stream *tableimpl.Stream) Binding {
-	return bindRoot(op, name, stream, fn, argumentResolver(fn))
+	return bindRoot(op, name, stream, nil, fn, argumentResolver(fn))
 }
 
 // Index large roots once for lookup, duplicate detection and completeness.
@@ -206,7 +215,7 @@ func (b *builder) bindRootField(def *ast.Definition, name string) *ast.FieldDefi
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
-func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, resolver rootCall) Binding {
+func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType reflect.Type, fn any, resolver rootCall) Binding {
 	// rootBinding guarantees func(context.Context, A) (R, error). Inspect
 	// that signature once, keeping the request path statically typed.
 	v := reflect.ValueOf(fn)
@@ -226,6 +235,15 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, fn any, r
 				panic("runtime: invalid root resolver " + name)
 			}
 			f := b.bindRootField(def, name)
+			if f != nil && op == ast.Subscription {
+				if (f.Directives.ForName("subscriptionContext") != nil) != (eventType != nil) {
+					panic("runtime: subscription context mismatch for " + def.Name + "." + name)
+				}
+				if eventType != nil {
+					result = eventType
+					b.eventContext = true
+				}
+			}
 			if f == nil || b.goType(f.Type, false) != result {
 				panic("runtime: invalid result for " + def.Name + "." + name)
 			}
