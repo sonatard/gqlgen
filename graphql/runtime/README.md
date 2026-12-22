@@ -265,7 +265,11 @@ EntityBatch groups representations by type and maps individual errors to
 the original list indices. InterfaceEntity accepts a single ID key.
 MustNewFederatedSchemaFor selects the entity interface visible to middleware.
 See the [router fixture](../../codegen/testserver/tablemode/runtime_federation_test.go)
-for preloaded and computed requirements. Non-resolvable keys and directive aliases remain unsupported.
+for preloaded and computed requirements. Keys with `resolvable: false` do not require
+a lookup. Register reference-only models with Object. When no object has
+a resolvable key, the router exposes only _service. The linker parses the
+application SDL once and merges the router definitions before validation.
+Directive aliases remain unsupported.
 
 ## Three-mode request coverage
 

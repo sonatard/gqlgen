@@ -21,7 +21,7 @@ func EntityBatch[A, T any](name string, fn func(context.Context, []*A) ([]*T, er
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[A]()
-		if b.multi == nil || def == nil || def.Directives.ForName("key") == nil || fn == nil || t.Kind() != reflect.Struct {
+		if b.multi == nil || len(resolvableKeys(def)) == 0 || fn == nil || t.Kind() != reflect.Struct {
 			panic("runtime: invalid batch entity " + name)
 		}
 		Object[T](name)(b)
@@ -77,10 +77,11 @@ func InterfaceEntity[I any](name string, fn func(context.Context, string) (I, er
 	return func(b *builder) {
 		Interface[I](name)(b)
 		def := b.e.Schema().Types[name]
-		if b.entities == nil || fn == nil || def.Directives.ForName("key") == nil {
+		keys := resolvableKeys(def)
+		if b.entities == nil || fn == nil || len(keys) != 1 {
 			panic("runtime: invalid interface entity " + name)
 		}
-		key := def.Directives.ForName("key").Arguments.ForName("fields").Value.Raw
+		key := keys[0].Arguments.ForName("fields").Value.Raw
 		if f := def.Fields.ForName(key); f == nil || f.Type.String() != "ID!" {
 			panic("runtime: expected ID key on " + name)
 		}

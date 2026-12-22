@@ -64,7 +64,8 @@ func EntityKeys[T any](name string, lookups ...EntityLookup[T]) Binding {
 	return func(b *builder) {
 		s := b.e.Schema()
 		def := s.Types[name]
-		if b.entities == nil || def == nil || len(lookups) == 0 || len(def.Directives) != len(lookups) {
+		keys := resolvableKeys(def)
+		if b.entities == nil || len(lookups) == 0 || len(keys) != len(lookups) {
 			panic("runtime: expected one lookup per key on " + name)
 		}
 		byKey := map[string]EntityLookup[T]{}
@@ -80,10 +81,7 @@ func EntityKeys[T any](name string, lookups ...EntityLookup[T]) Binding {
 			resolve entityResolver
 		}
 		plans := make([]plan, 0, len(lookups))
-		for _, d := range def.Directives {
-			if d.Name != "key" {
-				panic("runtime: invalid entity " + name)
-			}
+		for _, d := range keys {
 			parts, id := parseKey(s, def, d.Arguments.ForName("fields").Value.Raw)
 			lookup := byKey[id]
 			if lookup.bind == nil {
