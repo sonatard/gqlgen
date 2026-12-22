@@ -192,11 +192,15 @@ func (b *builder) bindMapInput(def *ast.Definition) {
 		(*dst.(*map[string]any))[def.Fields[i].Name] = v
 		return nil
 	}}, nil)
+	decode := func(ctx context.Context, ec *execution, v any) (map[string]any, error) {
+		res, err := tableimpl.InputValue[*execution, map[string]any](ctx, ec, &in, v)
+		return res, graphql.ErrorOnPath(ctx, err)
+	}
+	b.e.tables.RegisterIn(def.Name+"!", tableimpl.InOf(decode).In)
 	b.e.tables.RegisterIn(def.Name, tableimpl.InOf(func(ctx context.Context, ec *execution, v any) (map[string]any, error) {
 		if v == nil {
 			return nil, nil
 		}
-		res, err := tableimpl.InputValue[*execution, map[string]any](ctx, ec, &in, v)
-		return res, graphql.ErrorOnPath(ctx, err)
+		return decode(ctx, ec, v)
 	}).In)
 }

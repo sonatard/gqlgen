@@ -417,9 +417,6 @@ func (s *Schema[EC]) linkObjectField(
 	f := &o.fields[i]
 	if f.Resolve != nil {
 		f.resolver, f.resolveIndex = f.Resolve, f.index
-		if !f.IsMethod {
-			f.IsResolver = true
-		}
 	} else if f.resolver == nil {
 		f.resolver, f.resolveIndex = o.resolver, f.index
 	}
@@ -488,10 +485,15 @@ func (s *Schema[EC]) checkDecl(name, decl string, fd *ast.FieldDefinition) {
 
 func (f *field[EC]) link(s *Schema[EC], fd *ast.FieldDefinition, sequential, sparse bool) {
 	f.nonNull = fd.Type.NonNull
-	f.takesArgs = f.IsMethod || f.IsResolver
-	f.Concurrent = f.Concurrent || (f.IsResolver && !sequential)
 	typ := s.definition(fd.Type.Name())
 	f.rootValue = s.isRoot(typ)
+	// Nested operation roots use explicit resolver metadata. A synthetic
+	// root value alone does not imply an application resolver.
+	if f.Resolve != nil && !f.IsMethod && !f.rootValue {
+		f.IsResolver = true
+	}
+	f.takesArgs = f.IsMethod || f.IsResolver
+	f.Concurrent = f.Concurrent || (f.IsResolver && !sequential)
 	if typ.Kind == ast.Object {
 		f.children = s.objects[typ.Name]
 		if f.children == nil {
