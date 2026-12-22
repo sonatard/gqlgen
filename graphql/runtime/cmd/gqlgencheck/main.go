@@ -80,11 +80,11 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-func loadSchema(pass *analysis.Pass, c *ast.CallExpr, source *gql.Source) (*gql.Schema, error) {
+func loadSchema(pass *analysis.Pass, c *ast.CallExpr, sources ...*gql.Source) (*gql.Schema, error) {
 	if callee(pass.TypesInfo, c) == "MustNewExecutableSchema" {
-		return gqlparser.LoadSchema(source)
+		return gqlparser.LoadSchema(sources...)
 	}
-	schema, _, err := subgraph.Load(source)
+	schema, _, err := subgraph.Load(sources...)
 	return schema, err
 }
 

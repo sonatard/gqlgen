@@ -39,12 +39,17 @@ func TestComplexFederation(t *testing.T) {
 }
 
 func TestImportedEntityKeys(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "shop.graphql")
+	dir := t.TempDir()
+	paths := []string{filepath.Join(dir, "shop.graphql"), filepath.Join(dir, "product.graphql")}
+	shop, product, ok := strings.Cut(complexkeys.Schema, "type Product")
+	require.True(t, ok)
+	product = "type Product" + product
+	require.NoError(t, os.WriteFile(paths[0], []byte(shop), 0600))
 	var out bytes.Buffer
-	require.NoError(t, os.WriteFile(path, []byte(complexkeys.Schema), 0600))
-	require.NoError(t, checkExternal(path, "./testdata/complexkeys", "Valid", &out), out.String())
-	changed := strings.Replace(complexkeys.Schema, "sku: Int!", "sku: String!", 1)
-	require.NoError(t, os.WriteFile(path, []byte(changed), 0600))
-	require.Error(t, checkExternal(path, "./testdata/complexkeys", "Valid", &out))
+	require.NoError(t, os.WriteFile(paths[1], []byte(product), 0600))
+	require.NoError(t, checkExternal(paths, "./testdata/complexkeys", "Valid", &out), out.String())
+	changed := strings.Replace(product, "sku: Int!", "sku: String!", 1)
+	require.NoError(t, os.WriteFile(paths[1], []byte(changed), 0600))
+	require.Error(t, checkExternal(paths, "./testdata/complexkeys", "Valid", &out))
 	require.Contains(t, out.String(), "incompatible key field sku")
 }

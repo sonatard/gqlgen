@@ -65,7 +65,7 @@ func TestImportedGroups(t *testing.T) {
 	} {
 		require.NoError(t, os.WriteFile(path, []byte(tc.schema), 0600))
 		var out bytes.Buffer
-		err := checkExternal(path, "./testdata/cross", "New", &out)
+		err := checkExternal([]string{path}, "./testdata/cross", "New", &out)
 		if tc.want == "" {
 			require.NoError(t, err, out.String())
 			continue
@@ -75,6 +75,27 @@ func TestImportedGroups(t *testing.T) {
 	}
 	// A method with the same name as a static package helper is still dynamic.
 	var output bytes.Buffer
-	require.Error(t, checkExternal(path, "./testdata/cross", "Dynamic", &output))
+	require.Error(t, checkExternal([]string{path}, "./testdata/cross", "Dynamic", &output))
 	require.Contains(t, output.String(), "cannot verify all registrations")
+}
+
+func TestExternalSchemaExtensions(t *testing.T) {
+	dir := t.TempDir()
+	base, ext := filepath.Join(dir, "base.graphql"), filepath.Join(dir, "extension.graphql")
+	require.NoError(t, os.WriteFile(base, []byte("type Query\ninput Filter { limit: Int! }"), 0600))
+	args := []string{"-schema", base, "-schema", ext, "-func", "NewSchema", "./testdata/external"}
+	for _, tc := range []struct {
+		sdl    string
+		status int
+		want   string
+	}{
+		{"extend type Query { books(filter: Filter!): [Book!]! } type Book { title: String! }", 0, ""},
+		{"extend type Query { books(filter: Filter!): [Book!]! } type Book { title: Int! }", 1, "Book.title"},
+		{"extend type Query {", 1, ext},
+	} {
+		require.NoError(t, os.WriteFile(ext, []byte(tc.sdl), 0600))
+		var out bytes.Buffer
+		require.Equal(t, tc.status, checkCommand(args, &out), out.String())
+		require.Contains(t, out.String(), tc.want)
+	}
 }

@@ -22,6 +22,6 @@ func TestSubgraphChecks(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "schema.graphql")
 	var out bytes.Buffer
 	require.NoError(t, os.WriteFile(path, []byte(strings.Replace(subgraphchecks.ValidSDL, "ID!", "Int!", 1)), 0600))
-	require.Error(t, checkExternal(path, "./testdata/subgraphchecks", "Valid", &out))
+	require.Error(t, checkExternal([]string{path}, "./testdata/subgraphchecks", "Valid", &out))
 	require.Contains(t, out.String(), "unsupported key for Product")
 }
