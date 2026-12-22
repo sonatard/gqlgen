@@ -26,7 +26,7 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 	obj := &user{Name: "Alice", ID: "7"}
 	read := func(name string) any {
 		t.Helper()
-		v, err := o.resolver(t.Context(), nil, obj, o.lookupField(name).index, nil)
+		v, err := o.resolver(t.Context(), nil, obj, int(o.lookupField(name).index), nil)
 		require.NoError(t, err)
 		return v
 	}
@@ -62,7 +62,7 @@ func TestLinkedStructRejectsInvalidMapping(t *testing.T) {
 		require.PanicsWithValue(
 			t,
 			"tableimpl:"+tc.reason+" Go field for User.id in "+typ.String(),
-			func() { newStructSlots(typ).reader("User", "id") },
+			func() { o.linkStruct(&Schema[*testEC]{}, typ) },
 		)
 	}
 }

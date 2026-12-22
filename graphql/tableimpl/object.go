@@ -102,15 +102,15 @@ type Field[EC Context] struct {
 	// writes it, for the fields that generated code resolves or whose arguments it reads. It
 	// asserts the types that these had, so that Link panics when the schema has changed.
 	Decl string
-	// GoName is the struct field that holds the value of a field read by reflection,
-	// when it does not match Name.
-	GoName string
 	// Concurrent is set for fields that are resolved in their own goroutine, and may
 	// be deferred, besides the resolvers, which Link marks itself.
 	Concurrent bool
 	// IsMethod is set for fields read by calling a method, besides the resolvers.
 	IsMethod   bool
 	IsResolver bool
+	// resolveIndex is the index that the resolver of the field takes, which Link sets. It
+	// uses the padding after the flags.
+	resolveIndex int32
 	// Resolve overrides the object resolver for an individually bound field.
 	Resolve Resolve[EC]
 	// Args unmarshal the field's arguments, every one that the schema declares, in the
@@ -137,15 +137,14 @@ type Field[EC Context] struct {
 type field[EC Context] struct {
 	Field[EC]
 
-	// index is the position of the field in the table.
-	index int
 	// resolver is copied from the owning Object, or from the ExtendObject that names the
 	// field, so that resolve closures do not need to capture both the Object and the
-	// field.
+	// field. It takes resolveIndex.
 	resolver Resolve[EC]
-	// reader reads the field from the struct that the object is bound to, in place of
-	// resolver.
-	reader structReader
+	// index is the position of the field in the table, by which the Resolve of the object
+	// resolves it. It shares a word with the flags below, as large schemas have tens of
+	// thousands of fields.
+	index int32
 	// nonNull is set when the schema declares the field non-null.
 	nonNull   bool
 	takesArgs bool
@@ -226,7 +225,7 @@ func (o *Object[EC]) Init(s *Schema[EC], name string, resolve Resolve[EC], field
 		index:    make(map[string]*field[EC], len(fields)),
 	}
 	for i := range fields {
-		fs[i] = field[EC]{Field: fields[i], index: i}
+		fs[i] = field[EC]{Field: fields[i], index: int32(i)}
 		o.index[fs[i].Name] = &fs[i]
 	}
 	if _, ok := s.objects[name]; ok {
@@ -289,6 +288,9 @@ func (s *Schema[EC]) ExtendObject(
 	resolve Resolve[EC],
 	fields []Field[EC],
 ) {
+	if s.parts == nil {
+		s.parts = make(map[string][]objectPart[EC])
+	}
 	s.parts[name] = append(s.parts[name], objectPart[EC]{resolve, fields})
 }
 
@@ -299,7 +301,7 @@ func (o *Object[EC]) linkParts(parts []objectPart[EC]) {
 		for i := range p.fields {
 			// link reported the fields that the type does not have.
 			if f := o.index[p.fields[i].Name]; f != nil {
-				f.resolver = p.resolve
+				f.resolver, f.resolveIndex = p.resolve, int32(i)
 			}
 		}
 	}
@@ -341,12 +343,12 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 				f = *ov
 				delete(byName, fd.Name)
 			}
-			fs = append(fs, field[EC]{Field: f, index: len(fs)})
+			fs = append(fs, field[EC]{Field: f, index: int32(len(fs))})
 		}
 		for _, rname := range reservedOrder {
 			ov := *byName[rname]
 			delete(byName, rname)
-			fs = append(fs, field[EC]{Field: ov, index: len(fs)})
+			fs = append(fs, field[EC]{Field: ov, index: int32(len(fs))})
 		}
 		for extra := range byName {
 			s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
@@ -355,7 +357,7 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 		if o.resolver == nil && len(parts) == 0 {
 			if t := s.defaultTypes[name]; t != nil && t.Kind() == reflect.Pointer &&
 				t.Elem().Kind() == reflect.Struct {
-				o.linkStruct(t.Elem())
+				o.linkStruct(s, t.Elem())
 			}
 		}
 		// Small sparse objects already store the names in schema order.
@@ -750,7 +752,7 @@ func (o *Object[EC]) resolveField(
 
 	if f.rootValue {
 		// The field returns an empty value of a root operation type, which cannot fail.
-		res, _ := f.resolver(ctx, ec, obj, f.Case, nil)
+		res, _ := f.resolver(ctx, ec, obj, int(f.resolveIndex), nil)
 		return f.marshal(ctx, ec, field.Selections, fc, res)
 	}
 
@@ -805,7 +807,7 @@ func (o *Object[EC]) resolve(
 			if len(f.args) > 0 && f.takesArgs {
 				args = graphql.GetFieldContext(rctx).Args
 			}
-			return f.resolver(rctx, ec, obj, f.Case, args)
+			return f.resolver(rctx, ec, obj, int(f.resolveIndex), args)
 		}
 	}
 	failed := failure{zero: f.Out.zero}

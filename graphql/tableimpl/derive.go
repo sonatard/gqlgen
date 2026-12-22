@@ -435,6 +435,15 @@ func withAbstractBatchParents(
 	return ctx
 }
 
+func withGrownStack(
+	marshal func(ctx context.Context, i int) graphql.Marshaler,
+) func(ctx context.Context, i int) graphql.Marshaler {
+	return func(ctx context.Context, i int) graphql.Marshaler {
+		growStack(0)
+		return marshal(ctx, i)
+	}
+}
+
 // listOut returns the Out of the slices of type t for the list type typ, whose elements
 // are marshaled by their derived Out. It marshals as marshalList does, through reflect.
 func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type, elem *Out[EC]) *Out[EC] {
@@ -475,15 +484,16 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type, elem *Out[EC]) *Out[
 					})
 			} else {
 				marshal := func(ctx context.Context, i int) graphql.Marshaler {
-					// Abstract dispatch adds frames before the concrete object runs.
-					// Grow new element goroutines early, as for concurrent root fields.
-					if abstract && rv.Len() > 1 {
-						growStack(0)
-					}
 					e := rv.Index(i)
 					fc := graphql.GetFieldContext(ctx)
 					fc.Result = e.Addr().Interface()
 					return elem.marshal(ctx, ec, sel, e.Interface())
+				}
+				// Abstract dispatch adds frames before the concrete object runs.
+				// Grow new element goroutines early, as for concurrent root fields.
+				// Only these lists pay for the wrapper.
+				if abstract && rv.Len() > 1 {
+					marshal = withGrownStack(marshal)
 				}
 				ret = graphql.MarshalSliceConcurrently(
 					ctx, rv.Len(), o.WorkerLimit, o.OmitPanicHandler, marshal)
