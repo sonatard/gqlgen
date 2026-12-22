@@ -8,7 +8,13 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-func checkAbstract(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, complete bool) {
+func checkAbstract(
+	pass *analysis.Pass,
+	s *gql.Schema,
+	models map[string]types.Type,
+	reg registration,
+	complete bool,
+) {
 	def := s.Types[reg.name]
 	kind := gql.Interface
 	if reg.kind == "Union" {
@@ -47,11 +53,23 @@ func checkAbstract(pass *analysis.Pass, s *gql.Schema, models map[string]types.T
 		}
 		ptr := types.NewPointer(model)
 		if !types.Implements(ptr, iface) {
-			pass.Reportf(at, "%s (%s) does not implement %s", obj.Name, types.TypeString(ptr, types.RelativeTo(pass.Pkg)), reg.name)
+			pass.Reportf(
+				at,
+				"%s (%s) does not implement %s",
+				obj.Name,
+				types.TypeString(ptr, types.RelativeTo(pass.Pkg)),
+				reg.name,
+			)
 			continue
 		}
 		if other := seen.Set(model, obj.Name); other != nil {
-			pass.Reportf(at, "%s cannot distinguish %s and %s with the same Go model", reg.name, other, obj.Name)
+			pass.Reportf(
+				at,
+				"%s cannot distinguish %s and %s with the same Go model",
+				reg.name,
+				other,
+				obj.Name,
+			)
 		}
 	}
 }
@@ -81,7 +99,13 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 		return
 	}
 	if !implementsUnmarshaler(t) {
-		pass.Reportf(reg.at, "%s %s requires UnmarshalGQL(any) error on *%s", label, reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
+		pass.Reportf(
+			reg.at,
+			"%s %s requires UnmarshalGQL(any) error on *%s",
+			label,
+			reg.name,
+			types.TypeString(t, types.RelativeTo(pass.Pkg)),
+		)
 	}
 }
 

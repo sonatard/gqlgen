@@ -38,7 +38,10 @@ func describeEntity(info *types.Info, call *ast.CallExpr, r registration) (regis
 				return r, false
 			}
 			fn := info.TypeOf(key.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
-			r.keys = append(r.keys, entityKey{fields, fn.Params().At(1).Type(), info.Types[key.Args[1]].IsNil()})
+			r.keys = append(
+				r.keys,
+				entityKey{fields, fn.Params().At(1).Type(), info.Types[key.Args[1]].IsNil()},
+			)
 		}
 		return r, true
 	}
@@ -51,7 +54,9 @@ func describeEntity(info *types.Info, call *ast.CallExpr, r registration) (regis
 	switch r.kind {
 	case "EntityBatch":
 		r.typ = result.(*types.Slice).Elem().(*types.Pointer).Elem()
-		r.keys = []entityKey{{args: fn.Params().At(1).Type().(*types.Slice).Elem().(*types.Pointer).Elem()}}
+		r.keys = []entityKey{
+			{args: fn.Params().At(1).Type().(*types.Slice).Elem().(*types.Pointer).Elem()},
+		}
 	case "InterfaceEntity":
 		r.typ = result
 	default:
@@ -94,10 +99,10 @@ func checkEntity(pass *analysis.Pass, s *gql.Schema, r registration, federated b
 			return invalid("invalid batch entity " + r.name)
 		}
 		fields := make(map[string]bool, st.NumFields())
-		for i := range st.NumFields() {
-			sf := st.Field(i)
+		for sf := range st.Fields() {
 			f := subgraph.BatchField(def, sf.Name())
-			if !sf.Exported() || f == nil || fields[f.Name] || !types.Identical(sf.Type(), builtinScalar(f.Type.Name())) {
+			if !sf.Exported() || f == nil || fields[f.Name] ||
+				!types.Identical(sf.Type(), builtinScalar(f.Type.Name())) {
 				return invalid("invalid representation " + r.name + "." + sf.Name())
 			}
 			fields[f.Name] = true
@@ -133,7 +138,8 @@ func checkEntity(pass *analysis.Pass, s *gql.Schema, r registration, federated b
 				if slot == names.Ambiguous {
 					return invalid("ambiguous key field " + name)
 				}
-				if slot < 0 || used[slot] || !types.Identical(st.Field(slot).Type(), builtinScalar(part.Type)) {
+				if slot < 0 || used[slot] ||
+					!types.Identical(st.Field(slot).Type(), builtinScalar(part.Type)) {
 					return invalid("incompatible key field " + strings.Join(part.Path, "."))
 				}
 				used[slot] = true

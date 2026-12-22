@@ -95,7 +95,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	}
 	e.tables.Link()
 	if b.complexity != nil {
-		e.complexityEC = &execution{graphql.NewExecutionContextState(nil, &e.state, e.Schema(), nil)}
+		e.complexityEC = &execution{
+			graphql.NewExecutionContextState(nil, &e.state, e.Schema(), nil),
+		}
 		e.complexities = e.tables.ComplexitiesOf(b.complexity)
 	}
 	if b.validation != nil {
@@ -136,7 +138,11 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 	}
 	var introspect tableimpl.Resolve[*execution]
 	if def == b.e.Schema().Query {
-		fields = append(fields, tableimpl.Field[*execution]{Name: "__type", IsMethod: true}, tableimpl.Field[*execution]{Name: "__schema", IsMethod: true})
+		fields = append(
+			fields,
+			tableimpl.Field[*execution]{Name: "__type", IsMethod: true},
+			tableimpl.Field[*execution]{Name: "__schema", IsMethod: true},
+		)
 		introspect = func(ctx context.Context, ec *execution, _ any, i int, args map[string]any) (any, error) {
 			switch i {
 			case n:
@@ -182,8 +188,17 @@ func Subscription[A, R any](name string, fn func(context.Context, A) (<-chan R, 
 
 // EventSubscription binds a subscription field marked @subscriptionContext.
 // Each event can pass its own request-derived context to response middleware.
-func EventSubscription[A, R any](name string, fn func(context.Context, A) (<-chan graphql.Event[R], error)) Binding {
-	return bindRoot(ast.Subscription, name, tableimpl.EventStreamOf[R](), reflect.TypeFor[R](), argumentResolver(fn))
+func EventSubscription[A, R any](
+	name string,
+	fn func(context.Context, A) (<-chan graphql.Event[R], error),
+) Binding {
+	return bindRoot(
+		ast.Subscription,
+		name,
+		tableimpl.EventStreamOf[R](),
+		reflect.TypeFor[R](),
+		argumentResolver(fn),
+	)
 }
 
 // Index large roots once for lookup, duplicate detection and completeness.
@@ -227,7 +242,13 @@ func (b *builder) bindRootField(def *ast.Definition, name string) *ast.FieldDefi
 // Keep the binding closure out of each call site in large schemas.
 //
 //go:noinline
-func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType reflect.Type, resolver rootResolver) Binding {
+func bindRoot(
+	op ast.Operation,
+	name string,
+	stream *tableimpl.Stream,
+	eventType reflect.Type,
+	resolver rootResolver,
+) Binding {
 	// argumentResolver guarantees func(context.Context, A) (R, error). Inspect
 	// that signature once, keeping the request path statically typed.
 	v := reflect.ValueOf(resolver.fn)
@@ -291,7 +312,16 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType
 			}
 			decoder := newArgumentDecoder(t, slots)
 			call := resolver.resolve(decoder)
-			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Type: typ, Resolve: call, Stream: stream, Args: args})
+			b.fields[def.Name] = append(
+				b.fields[def.Name],
+				tableimpl.Field[*execution]{
+					Name:    name,
+					Type:    typ,
+					Resolve: call,
+					Stream:  stream,
+					Args:    args,
+				},
+			)
 		})
 	}
 }
@@ -345,17 +375,20 @@ func (r rootResolver) resolve(decoder *argumentDecoder) tableimpl.Resolve[*execu
 // Copy and clear A directly in the root adapter. Calling decodeArguments
 // here emits a separate generic dictionary for each root argument type.
 func argumentResolver[A, R any](fn func(context.Context, A) (R, error)) rootResolver {
-	return rootResolver{fn: fn, call: func(ctx context.Context, decoder *argumentDecoder, args map[string]any) (any, error) {
-		var a A
-		if decoder != nil {
-			frame := decoder.read(args)
-			ptr := frame.ptr.(*A)
-			a = *ptr
-			*ptr = *new(A)
-			decoder.put(frame)
-		}
-		return fn(ctx, a)
-	}}
+	return rootResolver{
+		fn: fn,
+		call: func(ctx context.Context, decoder *argumentDecoder, args map[string]any) (any, error) {
+			var a A
+			if decoder != nil {
+				frame := decoder.read(args)
+				ptr := frame.ptr.(*A)
+				a = *ptr
+				*ptr = *new(A)
+				decoder.put(frame)
+			}
+			return fn(ctx, a)
+		},
+	}
 }
 
 type argumentDecoder struct {

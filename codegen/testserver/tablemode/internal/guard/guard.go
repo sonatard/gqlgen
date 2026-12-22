@@ -2,8 +2,9 @@
 package guard
 
 import (
-	"github.com/vektah/gqlparser/v2/ast"
 	"slices"
+
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // Plugin changes the fields of the query type that a schema of the tablemode test server

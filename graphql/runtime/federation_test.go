@@ -33,9 +33,13 @@ func (products) FindProductByID(_ context.Context, id string) (*model.Product, e
 
 func productModes() map[string]*executor.Executor {
 	r := products{}
-	es := runtime.MustNewFederatedSchema(federation.SDL,
+	es := runtime.MustNewFederatedSchema(
+		federation.SDL,
 		runtime.Entity("Product", r.FindProductByID),
-		runtime.Query("count", func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) }),
+		runtime.Query(
+			"count",
+			func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) },
+		),
 	)
 	return map[string]*executor.Executor{
 		"table":   executor.New(federation.NewExecutableSchema(federation.Config{Resolvers: r})),
@@ -73,6 +77,7 @@ func TestFederation(t *testing.T) {
 		require.Equal(t, string(want.Data), string(got.Data), tc.query)
 	}
 }
+
 func BenchmarkEntities(b *testing.B) {
 	m := productModes()
 	for _, mode := range []string{"table", "runtime"} {
@@ -91,7 +96,10 @@ func BenchmarkEntities(b *testing.B) {
 func BenchmarkFederationLink(b *testing.B) {
 	r := products{}
 	entity := runtime.Entity("Product", r.FindProductByID)
-	count := runtime.Query("count", func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) })
+	count := runtime.Query(
+		"count",
+		func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) },
+	)
 	b.ReportAllocs()
 	for b.Loop() {
 		runtime.MustNewFederatedSchema(federation.SDL, entity, count)
@@ -101,7 +109,10 @@ func BenchmarkFederationLink(b *testing.B) {
 func TestReferenceOnlyEntity(t *testing.T) {
 	const sdl = `type Query { product: Product! }
  type Product @key(fields:"id", resolvable:false){id:ID! name:String!}`
-	q := runtime.Query("product", func(context.Context, struct{}) (*model.Product, error) { return &model.Product{ID: "42"}, nil })
+	q := runtime.Query(
+		"product",
+		func(context.Context, struct{}) (*model.Product, error) { return &model.Product{ID: "42"}, nil },
+	)
 	es := runtime.MustNewFederatedSchema(sdl, q, runtime.Object[model.Product]("Product"))
 	require.Nil(t, es.Schema().Types["_Entity"])
 	require.Nil(t, es.Schema().Query.Fields.ForName("_entities"))
@@ -109,7 +120,12 @@ func TestReferenceOnlyEntity(t *testing.T) {
 	e.Use(extension.Introspection{})
 	resp := request(t, e, `{product{id} _service{sdl}}`)
 	require.Empty(t, resp.Errors)
-	data, err := json.Marshal(map[string]any{"product": map[string]string{"id": "42"}, "_service": map[string]string{"sdl": sdl}})
+	data, err := json.Marshal(
+		map[string]any{
+			"product":  map[string]string{"id": "42"},
+			"_service": map[string]string{"sdl": sdl},
+		},
+	)
 	require.NoError(t, err)
 	require.JSONEq(t, string(data), string(resp.Data))
 }
@@ -123,7 +139,11 @@ func TestMixedResolvableKeys(t *testing.T) {
 		runtime.Query("count", func(context.Context, struct{}) (int, error) { return 1, nil }),
 		runtime.Entity("Product", products{}.FindProductByID))
 	require.Equal(t, []string{"Product"}, es.Schema().Types["_Entity"].Types)
-	resp := request(t, executor.New(es), `{_entities(representations:[{__typename:"Product",id:"42"}]){... on Product{name}}}`)
+	resp := request(
+		t,
+		executor.New(es),
+		`{_entities(representations:[{__typename:"Product",id:"42"}]){... on Product{name}}}`,
+	)
 	require.Empty(t, resp.Errors)
 	require.JSONEq(t, `{"_entities":[{"name":"product 42"}]}`, string(resp.Data))
 }
@@ -135,13 +155,23 @@ func TestFederationImports(t *testing.T) {
  type Query { count:Int! }
  type Product { id:ID! name:String! @remote }
  extend type Product @identity(fields:"id"){ title:String! @uses(fields:"name") }`
-	es := runtime.MustNewFederatedSchema(sdl,
+	es := runtime.MustNewFederatedSchema(
+		sdl,
 		runtime.Query("count", func(context.Context, struct{}) (int, error) { return 1, nil }),
 		runtime.Entity("Product", products{}.FindProductByID),
-		runtime.Computed("Product", "title", func(_ context.Context, p *model.Product) (string, error) { return p.Name, nil }))
+		runtime.Computed(
+			"Product",
+			"title",
+			func(_ context.Context, p *model.Product) (string, error) { return p.Name, nil },
+		),
+	)
 	e := executor.New(es)
 	e.Use(extension.Introspection{})
-	resp := request(t, e, `{_service{sdl} _entities(representations:[{__typename:"Product",id:"1",name:"router"}]){...on Product{title}}}`)
+	resp := request(
+		t,
+		e,
+		`{_service{sdl} _entities(representations:[{__typename:"Product",id:"1",name:"router"}]){...on Product{title}}}`,
+	)
 	require.Empty(t, resp.Errors)
 	var got struct {
 		Service  struct{ SDL string }     `json:"_service"`

@@ -24,15 +24,24 @@ func ValidationSchema(s *ast.Schema) Binding {
 
 // ScalarFunc registers a scalar or enum with explicit marshaling and decoding
 // functions. Int also accepts int64, and ID a named string type.
-func ScalarFunc[T any](name string, marshal func(T) graphql.Marshaler, unmarshal func(any) (T, error)) Binding {
+func ScalarFunc[T any](
+	name string,
+	marshal func(T) graphql.Marshaler,
+	unmarshal func(any) (T, error),
+) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[T]()
-		if def == nil || !def.IsLeafType() || marshal == nil || unmarshal == nil || b.scalars[name] != nil || t.Kind() == reflect.Pointer {
+		if def == nil || !def.IsLeafType() || marshal == nil || unmarshal == nil ||
+			b.scalars[name] != nil ||
+			t.Kind() == reflect.Pointer {
 			panic("runtime: invalid scalar " + name)
 		}
 		if def.Kind == ast.Enum {
-			b.pending = append(b.pending, func(b *builder) { b.checkInputDirectives(def.Directives) })
+			b.pending = append(
+				b.pending,
+				func(b *builder) { b.checkInputDirectives(def.Directives) },
+			)
 		}
 		s := b.e.tables
 		codec := tableimpl.NewScalar[*execution](name, marshal, unmarshal)
@@ -61,21 +70,35 @@ func ScalarFunc[T any](name string, marshal func(T) graphql.Marshaler, unmarshal
 			s.RegisterIn(name+"!", codec.InValue.In)
 			s.RegisterIn(name, codec.InPtr.In)
 			if t.Kind() == reflect.Map || t.Kind() == reflect.Slice {
-				s.RegisterIn(name, tableimpl.InOf(func(ctx context.Context, ec *execution, v any) (T, error) {
-					if v == nil {
-						var zero T
-						return zero, nil
-					}
-					return codec.InValue.Unmarshal(ctx, ec, v)
-				}).In)
-				s.RegisterOut(name, tableimpl.OutOf(func(ctx context.Context, ec *execution, sel ast.SelectionSet, v T) graphql.Marshaler {
-					if reflect.ValueOf(v).IsNil() {
-						return graphql.Null
-					}
-					return codec.Nullable.Marshal(ctx, ec, sel, v)
-				}).Out)
+				s.RegisterIn(
+					name,
+					tableimpl.InOf(func(ctx context.Context, ec *execution, v any) (T, error) {
+						if v == nil {
+							var zero T
+							return zero, nil
+						}
+						return codec.InValue.Unmarshal(ctx, ec, v)
+					}).In,
+				)
+				s.RegisterOut(
+					name,
+					tableimpl.OutOf(
+						func(ctx context.Context, ec *execution, sel ast.SelectionSet, v T) graphql.Marshaler {
+							if reflect.ValueOf(v).IsNil() {
+								return graphql.Null
+							}
+							return codec.Nullable.Marshal(ctx, ec, sel, v)
+						},
+					).Out,
+				)
 			}
-			s.RegisterOut("["+name+"!]", tableimpl.ListOut(codec.NonNull.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true, Leaf: true}))
+			s.RegisterOut(
+				"["+name+"!]",
+				tableimpl.ListOut(
+					codec.NonNull.Marshal,
+					tableimpl.ListOptions{Nullable: true, ElemNonNull: true, Leaf: true},
+				),
+			)
 		}
 		b.scalars[name] = t
 		if b.scalarFuncs == nil {
@@ -98,25 +121,36 @@ func MapObject[M ~map[string]any](name string) Binding {
 				panic("runtime: expected nullable string " + name + "." + f.Name)
 			}
 		}
-		obj.InitSparse(b.e.tables, name, func(_ context.Context, _ *execution, o any, i int, _ map[string]any) (any, error) {
-			field := def.Fields[i].Name
-			switch v := o.(map[string]any)[field].(type) {
-			case string:
-				return &v, nil
-			case *string:
-				return v, nil
-			case nil:
-				return (*string)(nil), nil
-			default:
-				return nil, fmt.Errorf("unexpected type %T for field %s", v, field)
-			}
-		}, nil, nil)
-		b.e.tables.RegisterOut(name, tableimpl.OutOf(func(ctx context.Context, ec *execution, sel ast.SelectionSet, v M) graphql.Marshaler {
-			if v == nil {
-				return graphql.Null
-			}
-			return obj.Marshal(ctx, ec, sel, map[string]any(v))
-		}).Out)
+		obj.InitSparse(
+			b.e.tables,
+			name,
+			func(_ context.Context, _ *execution, o any, i int, _ map[string]any) (any, error) {
+				field := def.Fields[i].Name
+				switch v := o.(map[string]any)[field].(type) {
+				case string:
+					return &v, nil
+				case *string:
+					return v, nil
+				case nil:
+					return (*string)(nil), nil
+				default:
+					return nil, fmt.Errorf("unexpected type %T for field %s", v, field)
+				}
+			},
+			nil,
+			nil,
+		)
+		b.e.tables.RegisterOut(
+			name,
+			tableimpl.OutOf(
+				func(ctx context.Context, ec *execution, sel ast.SelectionSet, v M) graphql.Marshaler {
+					if v == nil {
+						return graphql.Null
+					}
+					return obj.Marshal(ctx, ec, sel, map[string]any(v))
+				},
+			).Out,
+		)
 	}
 }
 
@@ -134,10 +168,15 @@ func BatchQueryReference[T any](parent, name string) Binding {
 func queryReference[T any](parent, name string, batch bool) Binding {
 	return func(b *builder) {
 		q := &b.e.query
-		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, IsResolver: batch,
-			Resolve: func(context.Context, *execution, any, int, map[string]any) (any, error) { return *new(T), nil },
-			Out: tableimpl.OutOf(func(ctx context.Context, ec *execution, sel ast.SelectionSet, _ T) graphql.Marshaler {
-				return q.Marshal(ctx, ec, sel, nil)
-			}).Out})
+		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
+			Name:       name,
+			IsResolver: batch,
+			Resolve:    func(context.Context, *execution, any, int, map[string]any) (any, error) { return *new(T), nil },
+			Out: tableimpl.OutOf(
+				func(ctx context.Context, ec *execution, sel ast.SelectionSet, _ T) graphql.Marshaler {
+					return q.Marshal(ctx, ec, sel, nil)
+				},
+			).Out,
+		})
 	}
 }

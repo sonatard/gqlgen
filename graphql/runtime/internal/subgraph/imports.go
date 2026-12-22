@@ -18,7 +18,8 @@ func normalizeFederationImports(doc *ast.SchemaDocument) error {
 					continue
 				}
 				url, imports := link.Arguments.ForName("url"), link.Arguments.ForName("import")
-				if url == nil || imports == nil || !strings.HasPrefix(url.Value.Raw, "https://specs.apollo.dev/federation/") {
+				if url == nil || imports == nil ||
+					!strings.HasPrefix(url.Value.Raw, "https://specs.apollo.dev/federation/") {
 					continue
 				}
 				for _, item := range imports.Value.Children {
@@ -50,13 +51,19 @@ func normalizeFederationImports(doc *ast.SchemaDocument) error {
 	return nil
 }
 
-func normalizeFederationImport(directives ast.DirectiveDefinitionList, aliases map[string]string, item *ast.ChildValue) error {
+func normalizeFederationImport(
+	directives ast.DirectiveDefinitionList,
+	aliases map[string]string,
+	item *ast.ChildValue,
+) error {
 	v := item.Value
 	if v.Kind != ast.ObjectValue {
 		return nil
 	}
 	name, as := v.Children.ForName("name"), v.Children.ForName("as")
-	if len(v.Children) != 2 || name == nil || as == nil || name.Kind != ast.StringValue || as.Kind != ast.StringValue || !strings.HasPrefix(as.Raw, "@") {
+	if len(v.Children) != 2 || name == nil || as == nil || name.Kind != ast.StringValue ||
+		as.Kind != ast.StringValue ||
+		!strings.HasPrefix(as.Raw, "@") {
 		return errors.New("runtime: invalid federation directive import")
 	}
 	switch name.Raw {
@@ -79,7 +86,8 @@ func validAlias(name string) bool {
 		return false
 	}
 	for i, c := range name {
-		if c != '_' && !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(i > 0 && c >= '0' && c <= '9') {
+		if c != '_' && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') &&
+			(i <= 0 || c < '0' || c > '9') {
 			return false
 		}
 	}

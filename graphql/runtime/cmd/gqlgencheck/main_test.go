@@ -57,7 +57,11 @@ func TestEmbeddedModels(t *testing.T) {
 		"missing resolver for Query.user (schemas/user schema.graphqls:1)",
 		"User.id matches multiple exported Go fields",
 	}, messages)
-	require.Equal(t, []string{"register.go", "models.go", "models.go", "register.go", "register.go"}, files)
+	require.Equal(
+		t,
+		[]string{"register.go", "models.go", "models.go", "register.go", "register.go"},
+		files,
+	)
 }
 
 func TestAbstractTypesAndDirectives(t *testing.T) {

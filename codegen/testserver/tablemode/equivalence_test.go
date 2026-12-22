@@ -576,7 +576,10 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 			want := runOrPanic(t, functionsSchema, req)
 			got := runOrPanic(t, tableSchema, req)
 			require.Equal(t, want, got)
-			t.Run("runtime", func(t *testing.T) { require.Equal(t, want, runOrPanic(t, runtimeSchema, req)) })
+			t.Run(
+				"runtime",
+				func(t *testing.T) { require.Equal(t, want, runOrPanic(t, runtimeSchema, req)) },
+			)
 			for _, s := range req.contains {
 				require.Contains(t, want, s)
 			}
@@ -719,7 +722,11 @@ func otherSchemas(t testing.TB) []requestSuite {
 			runtimeSchema: noqueryRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
-				{name: "query", query: `{ __typename }`, contains: []string{`does not support operation type`}},
+				{
+					name:     "query",
+					query:    `{ __typename }`,
+					contains: []string{`does not support operation type`},
+				},
 			},
 		},
 		{
@@ -729,7 +736,11 @@ func otherSchemas(t testing.TB) []requestSuite {
 			runtimeSchema: querytypeRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
-				{name: "query", query: `{ __typename }`, contains: []string{`does not support operation type`}},
+				{
+					name:     "query",
+					query:    `{ __typename }`,
+					contains: []string{`does not support operation type`},
+				},
 			},
 		},
 		{
@@ -740,7 +751,11 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         func() graphql.ExecutableSchema { return noquerytable.NewSchemaFor(withQuery(t)) },
 			runtimeSchema: func() graphql.ExecutableSchema { return overrideRuntime(withQuery(t)) },
 			requests: []request{
-				{name: "introspection", query: `{ __schema { queryType { name } } }`, contains: []string{`Query`}},
+				{
+					name:     "introspection",
+					query:    `{ __schema { queryType { name } } }`,
+					contains: []string{`Query`},
+				},
 			},
 		},
 		{
@@ -749,7 +764,11 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         caseargstable.NewSchema,
 			runtimeSchema: caseargsRuntime,
 			requests: []request{
-				{name: "both parameters", query: `{ caseArgs { f(id: "x") } }`, contains: []string{`x,x`}},
+				{
+					name:     "both parameters",
+					query:    `{ caseArgs { f(id: "x") } }`,
+					contains: []string{`x,x`},
+				},
 			},
 		},
 		{
@@ -758,7 +777,11 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         aliasestable.NewSchema,
 			runtimeSchema: aliasesRuntime,
 			requests: []request{
-				{name: "INPUT_OBJECT directives that return another type", query: `{ a(in: { x: 1 }) b(in: { y: 2 }) }`, contains: []string{`should be`}},
+				{
+					name:     "INPUT_OBJECT directives that return another type",
+					query:    `{ a(in: { x: 1 }) b(in: { y: 2 }) }`,
+					contains: []string{`should be`},
+				},
 			},
 		},
 		{
@@ -767,9 +790,21 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         linkedtable.NewSchema,
 			runtimeSchema: linkedRuntime,
 			requests: []request{
-				{name: "fields of the ordinary type", query: `{ plan(id: "1") { name fail } }`, contains: []string{`plan fails`}},
-				{name: "a field of the type that fails", query: `{ plan(id: "x") { name } }`, contains: []string{`no plan`}},
-				{name: "String fields", query: `{ name pluginRequired }`, contains: []string{`name`}},
+				{
+					name:     "fields of the ordinary type",
+					query:    `{ plan(id: "1") { name fail } }`,
+					contains: []string{`plan fails`},
+				},
+				{
+					name:     "a field of the type that fails",
+					query:    `{ plan(id: "x") { name } }`,
+					contains: []string{`no plan`},
+				},
+				{
+					name:     "String fields",
+					query:    `{ name pluginRequired }`,
+					contains: []string{`name`},
+				},
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
 			},
 		},
@@ -779,8 +814,16 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         introspectedtable.NewSchema,
 			runtimeSchema: introspectedRuntime,
 			requests: []request{
-				{name: "schema", query: `{ __schema { queryType { name } } }`, contains: []string{`directive seen`}},
-				{name: "type", query: `{ __type(name: "Query") { name fields { type { name } } } }`, contains: []string{`directive seen`}},
+				{
+					name:     "schema",
+					query:    `{ __schema { queryType { name } } }`,
+					contains: []string{`directive seen`},
+				},
+				{
+					name:     "type",
+					query:    `{ __type(name: "Query") { name fields { type { name } } } }`,
+					contains: []string{`directive seen`},
+				},
 			},
 		},
 		{
@@ -789,9 +832,21 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         reboundtable.NewSchema,
 			runtimeSchema: reboundRuntime,
 			requests: []request{
-				{name: "fields", query: `{ name flag(on: true) }`, contains: []string{`"[name]"`, `"no"`}},
-				{name: "type introspection", query: `{ __type(name: "Query") { name fields(includeDeprecated: false) { name isDeprecated deprecationReason } } }`, contains: []string{`"[Query]"`, `"[use name]"`, `"yes"`}},
-				{name: "full introspection", query: introspection.Query, contains: []string{`"[Query]"`, `"[String]"`}},
+				{
+					name:     "fields",
+					query:    `{ name flag(on: true) }`,
+					contains: []string{`"[name]"`, `"no"`},
+				},
+				{
+					name:     "type introspection",
+					query:    `{ __type(name: "Query") { name fields(includeDeprecated: false) { name isDeprecated deprecationReason } } }`,
+					contains: []string{`"[Query]"`, `"[use name]"`, `"yes"`},
+				},
+				{
+					name:     "full introspection",
+					query:    introspection.Query,
+					contains: []string{`"[Query]"`, `"[String]"`},
+				},
 			},
 		},
 		{
@@ -807,7 +862,11 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         listbenchtable.NewSchema,
 			runtimeSchema: listbenchRuntime,
 			requests: []request{
-				{name: "products with variants", query: listQuery, contains: []string{`"p99-v9"`, `"SKU-0-0"`}},
+				{
+					name:     "products with variants",
+					query:    listQuery,
+					contains: []string{`"p99-v9"`, `"SKU-0-0"`},
+				},
 				{
 					name:     "fewer products than there are",
 					query:    `{ products(first: 1) { nodes { id } pageInfo { hasNextPage endCursor } } }`,
@@ -821,7 +880,11 @@ func otherSchemas(t testing.TB) []requestSuite {
 			table:         withnulltable.NewSchema,
 			runtimeSchema: withnullRuntime,
 			requests: []request{
-				{name: "absent argument that a directive sets", query: `{ posts }`, contains: []string{`u1`}},
+				{
+					name:     "absent argument that a directive sets",
+					query:    `{ posts }`,
+					contains: []string{`u1`},
+				},
 				{name: "argument", query: `{ posts(authorID: "x") }`, contains: []string{`x`}},
 			},
 		},
@@ -858,9 +921,13 @@ func otherSchemas(t testing.TB) []requestSuite {
 			runtimeSchema: batchvaluesRuntime,
 			requests: []request{
 				{
-					name:     "parents of a value slice",
-					query:    `{ users { id posts { id author { id } } } }`,
-					contains: []string{`batch Post.author [p1 p2 p3]`, `"author:p1/3"`, `"author:p4/1"`},
+					name:  "parents of a value slice",
+					query: `{ users { id posts { id author { id } } } }`,
+					contains: []string{
+						`batch Post.author [p1 p2 p3]`,
+						`"author:p1/3"`,
+						`"author:p4/1"`,
+					},
 				},
 			},
 		},
@@ -911,7 +978,10 @@ func TestOtherSchemas(t *testing.T) {
 					want := run(t, functionsSchema, req)
 					got := run(t, tableSchema, req)
 					require.Equal(t, want, got)
-					t.Run("runtime", func(t *testing.T) { require.Equal(t, want, run(t, runtimeSchema, req)) })
+					t.Run(
+						"runtime",
+						func(t *testing.T) { require.Equal(t, want, run(t, runtimeSchema, req)) },
+					)
 					for _, s := range req.contains {
 						require.Contains(t, want, s)
 					}

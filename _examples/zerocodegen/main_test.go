@@ -36,7 +36,7 @@ func TestExternalSchema(t *testing.T) {
 	const query = `{"query":"{books(filter:{}){id}}"}`
 	writeSchema := func(limit string) {
 		sdl := strings.Replace(embeddedSchema, "limit: Int! = 10", "limit: Int! = "+limit, 1)
-		require.NoError(t, os.WriteFile(path, []byte(sdl), 0600))
+		require.NoError(t, os.WriteFile(path, []byte(sdl), 0o600))
 	}
 	writeSchema("1")
 	first, err := server(path)

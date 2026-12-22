@@ -2,6 +2,7 @@ package runtime_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -17,7 +18,7 @@ import (
 func (r *operationsRoot) Subscription() operations.SubscriptionResolver { return r }
 func (r *operationsRoot) Ticks(_ context.Context, count int) (<-chan int, error) {
 	if count == -2 {
-		return nil, fmt.Errorf("subscription failed")
+		return nil, errors.New("subscription failed")
 	}
 	if count < 0 {
 		return make(chan int), nil
@@ -30,9 +31,16 @@ func (r *operationsRoot) Ticks(_ context.Context, count int) (<-chan int, error)
 	return ch, nil
 }
 
-func subscribe(t testing.TB, e *executor.Executor, count int) (graphql.ResponseHandler, context.Context) {
+func subscribe(
+	t testing.TB,
+	e *executor.Executor,
+	count int,
+) (graphql.ResponseHandler, context.Context) {
 	ctx := graphql.StartOperationTrace(context.Background())
-	op, errs := e.CreateOperationContext(ctx, &graphql.RawParams{Query: fmt.Sprintf("subscription { n:ticks(count:%d) }", count)})
+	op, errs := e.CreateOperationContext(
+		ctx,
+		&graphql.RawParams{Query: fmt.Sprintf("subscription { n:ticks(count:%d) }", count)},
+	)
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
@@ -102,30 +110,35 @@ func TestSubscriptionFailure(t *testing.T) {
 func TestEventSubscription(t *testing.T) {
 	type key struct{}
 	type args struct{ Count int }
-	es := runtime.MustNewExecutableSchema(`
+	es := runtime.MustNewExecutableSchema(
+		`
  directive @subscriptionContext on FIELD_DEFINITION
  type Subscription { ticks(count:Int!): Int! @subscriptionContext plain: Int! }`,
-		runtime.EventSubscription("ticks", func(ctx context.Context, a args) (<-chan graphql.Event[int], error) {
-			if a.Count < 0 {
-				return nil, fmt.Errorf("bad count")
-			}
-			ch := make(chan graphql.Event[int], a.Count)
-			for i := range a.Count {
-				ev := graphql.Event[int]{Value: i}
-				if i%2 == 0 {
-					ev.Context = context.WithValue(ctx, key{}, i)
+		runtime.EventSubscription(
+			"ticks",
+			func(ctx context.Context, a args) (<-chan graphql.Event[int], error) {
+				if a.Count < 0 {
+					return nil, errors.New("bad count")
 				}
-				ch <- ev
-			}
-			close(ch)
-			return ch, nil
-		}),
+				ch := make(chan graphql.Event[int], a.Count)
+				for i := range a.Count {
+					ev := graphql.Event[int]{Value: i}
+					if i%2 == 0 {
+						ev.Context = context.WithValue(ctx, key{}, i)
+					}
+					ch <- ev
+				}
+				close(ch)
+				return ch, nil
+			},
+		),
 		runtime.Subscription("plain", func(context.Context, struct{}) (<-chan int, error) {
 			ch := make(chan int, 1)
 			ch <- 42
 			close(ch)
 			return ch, nil
-		}))
+		}),
+	)
 	require.Implements(t, (*graphql.ExecutableSchemaWithEventContext)(nil), es)
 	e := executor.New(es)
 	var seen []any

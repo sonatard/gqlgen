@@ -3,6 +3,7 @@ package runtime_test
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -25,15 +26,25 @@ func (r *operationsRoot) User(_ context.Context, id string) (*model.User, error)
 	}
 	return &model.User{ID: id, Name: r.name}, nil
 }
-func (r *operationsRoot) Users(_ context.Context, prefix *string, limit int) ([]*model.User, error) {
+
+func (r *operationsRoot) Users(
+	_ context.Context,
+	prefix *string,
+	limit int,
+) ([]*model.User, error) {
 	name := r.name
 	if prefix != nil {
 		name = *prefix + name
 	}
-	return []*model.User{{ID: fmt.Sprint(limit), Name: name}}, nil
+	return []*model.User{{ID: strconv.Itoa(limit), Name: name}}, nil
 }
 func (r *operationsRoot) Count(context.Context) (int, error) { return 1, nil }
-func (r *operationsRoot) UpdateUser(ctx context.Context, id string, patch model.Patch) (*model.User, error) {
+
+func (r *operationsRoot) UpdateUser(
+	ctx context.Context,
+	id string,
+	patch model.Patch,
+) (*model.User, error) {
 	if v, set := patch.Name.ValueOK(); set {
 		r.name = ""
 		if v != nil {
@@ -55,31 +66,56 @@ type updateArgs struct {
 
 func operationModes() map[string]*executor.Executor {
 	r := &operationsRoot{name: "Alice"}
-	es := runtime.MustNewExecutableSchema(operations.SDL,
+	es := runtime.MustNewExecutableSchema(
+		operations.SDL,
 		runtime.Object[model.User]("User"),
 		runtime.Input[model.Patch]("Patch"),
-		runtime.Subscription("ticks", func(ctx context.Context, a struct{ Count int }) (<-chan int, error) { return r.Ticks(ctx, a.Count) }),
-		runtime.Query("count", func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) }),
-		runtime.Query("users", func(ctx context.Context, a listArgs) ([]*model.User, error) { return r.Users(ctx, a.Prefix, a.Limit) }),
-		runtime.Query("user", func(ctx context.Context, a struct{ ID string }) (*model.User, error) { return r.User(ctx, a.ID) }),
-		runtime.Mutation("clear", func(ctx context.Context, _ struct{}) (bool, error) { return r.Clear(ctx) }),
-		runtime.Mutation("updateUser", func(ctx context.Context, a updateArgs) (*model.User, error) { return r.UpdateUser(ctx, a.ID, a.Patch) }),
+		runtime.Subscription(
+			"ticks",
+			func(ctx context.Context, a struct{ Count int }) (<-chan int, error) { return r.Ticks(ctx, a.Count) },
+		),
+		runtime.Query(
+			"count",
+			func(ctx context.Context, _ struct{}) (int, error) { return r.Count(ctx) },
+		),
+		runtime.Query(
+			"users",
+			func(ctx context.Context, a listArgs) ([]*model.User, error) { return r.Users(ctx, a.Prefix, a.Limit) },
+		),
+		runtime.Query(
+			"user",
+			func(ctx context.Context, a struct{ ID string }) (*model.User, error) { return r.User(ctx, a.ID) },
+		),
+		runtime.Mutation(
+			"clear",
+			func(ctx context.Context, _ struct{}) (bool, error) { return r.Clear(ctx) },
+		),
+		runtime.Mutation(
+			"updateUser",
+			func(ctx context.Context, a updateArgs) (*model.User, error) { return r.UpdateUser(ctx, a.ID, a.Patch) },
+		),
 	)
 	return map[string]*executor.Executor{
 		"runtime": executor.New(es),
-		"table":   executor.New(operations.NewExecutableSchema(operations.Config{Resolvers: &operationsRoot{name: "Alice"}})),
+		"table": executor.New(
+			operations.NewExecutableSchema(
+				operations.Config{Resolvers: &operationsRoot{name: "Alice"}},
+			),
+		),
 	}
 }
 
-const multiQuery = `{ count user(id:"1"){name} users(prefix:"Hi ",limit:3){id name} }`
-const update = `mutation { updateUser(id:"1",patch:{name:"Bob"}) {id name} }`
-const sequence = `mutation {
+const (
+	multiQuery = `{ count user(id:"1"){name} users(prefix:"Hi ",limit:3){id name} }`
+	update     = `mutation { updateUser(id:"1",patch:{name:"Bob"}) {id name} }`
+	sequence   = `mutation {
  a:updateUser(id:"1",patch:{}){name}
  b:updateUser(id:"1",patch:{name:null}){name}
  c:updateUser(id:"1",patch:{name:"Bob"}){name}
  clear
  d:updateUser(id:"1",patch:{}){name}
 }`
+)
 
 func TestOperations(t *testing.T) {
 	for _, q := range []string{multiQuery, update, sequence, `{ user(id:"missing"){id} users(prefix:null){name id} }`, `{users {id name} __schema{mutationType{name}} }`} {
@@ -93,7 +129,11 @@ func TestOperations(t *testing.T) {
 		require.Empty(t, got.Errors)
 		require.Equal(t, string(want.Data), string(got.Data))
 		if q == sequence {
-			require.JSONEq(t, `{"a":{"name":"Alice"},"b":{"name":""},"c":{"name":"Bob"},"clear":true,"d":{"name":"reset"}}`, string(got.Data))
+			require.JSONEq(
+				t,
+				`{"a":{"name":"Alice"},"b":{"name":""},"c":{"name":"Bob"},"clear":true,"d":{"name":"reset"}}`,
+				string(got.Data),
+			)
 		}
 	}
 }
@@ -121,14 +161,24 @@ func TestArgumentIsolation(t *testing.T) {
 	for range 20 {
 		resp := request(t, e, q)
 		require.Empty(t, resp.Errors)
-		require.JSONEq(t, `{"a":[{"name":"AAlice","id":"1"}],"b":[{"name":"Alice","id":"10"}],"c":[{"name":"Alice","id":"10"}]}`, string(resp.Data))
+		require.JSONEq(
+			t,
+			`{"a":[{"name":"AAlice","id":"1"}],"b":[{"name":"Alice","id":"10"}],"c":[{"name":"Alice","id":"10"}]}`,
+			string(resp.Data),
+		)
 	}
 }
 
 func TestInvalidOperations(t *testing.T) {
 	const sdl = "type Query { count(limit: Int): Int! }"
-	good := runtime.Query("count", func(context.Context, struct{ Limit *int }) (int, error) { return 0, nil })
-	bad := runtime.Query("count", func(context.Context, struct{ Limit int }) (int, error) { return 0, nil })
+	good := runtime.Query(
+		"count",
+		func(context.Context, struct{ Limit *int }) (int, error) { return 0, nil },
+	)
+	bad := runtime.Query(
+		"count",
+		func(context.Context, struct{ Limit int }) (int, error) { return 0, nil },
+	)
 	for _, bindings := range [][]runtime.Binding{nil, {good, good}, {bad}} {
 		require.Panics(t, func() { runtime.MustNewExecutableSchema(sdl, bindings...) })
 	}
@@ -179,8 +229,12 @@ func TestRootBindingReusedAcrossSchemas(t *testing.T) {
 	echo := runtime.Query("echo", func(_ context.Context, a args) (string, error) {
 		return a.ID, nil
 	})
-	lower := executor.New(runtime.MustNewExecutableSchema("type Query { echo(id: ID!): String! }", echo))
-	upper := executor.New(runtime.MustNewExecutableSchema("type Query { echo(ID: ID!): String! }", echo))
+	lower := executor.New(
+		runtime.MustNewExecutableSchema("type Query { echo(id: ID!): String! }", echo),
+	)
+	upper := executor.New(
+		runtime.MustNewExecutableSchema("type Query { echo(ID: ID!): String! }", echo),
+	)
 	require.JSONEq(t, `{"echo":"a"}`, string(request(t, lower, `{ echo(id:"a") }`).Data))
 	require.JSONEq(t, `{"echo":"b"}`, string(request(t, upper, `{ echo(ID:"b") }`).Data))
 }

@@ -144,7 +144,9 @@ func NewScalarFieldContext(
 			if err, ok := typeNameOrError.(error); ok {
 				return nil, err
 			}
-			return nil, errors.New("field of type " + typeNameOrError.(string) + " does not have child fields")
+			return nil, errors.New(
+				"field of type " + typeNameOrError.(string) + " does not have child fields",
+			)
 		},
 	}, nil
 }

@@ -25,8 +25,7 @@ func modelGroup(t reflect.Type, input bool, stored []string) Binding {
 		if t.Kind() != reflect.Struct {
 			panic("runtime: model group must be a struct")
 		}
-		for i := range t.NumField() {
-			f := t.Field(i)
+		for f := range t.Fields() {
 			if !f.IsExported() || f.Type.Kind() != reflect.Pointer {
 				panic("runtime: expected exported pointer field in model group: " + f.Name)
 			}

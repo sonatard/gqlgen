@@ -56,7 +56,13 @@ func objectBinding(name string, zero any) Binding {
 	}
 }
 
-var scalarTypes = map[string]reflect.Type{"String": reflect.TypeFor[string](), "ID": reflect.TypeFor[string](), "Int": reflect.TypeFor[int](), "Boolean": reflect.TypeFor[bool](), "Float": reflect.TypeFor[float64]()}
+var scalarTypes = map[string]reflect.Type{
+	"String":  reflect.TypeFor[string](),
+	"ID":      reflect.TypeFor[string](),
+	"Int":     reflect.TypeFor[int](),
+	"Boolean": reflect.TypeFor[bool](),
+	"Float":   reflect.TypeFor[float64](),
+}
 
 // Field binds a field with one required scalar argument to a typed resolver.
 func Field[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R, error)) Binding {
@@ -69,26 +75,41 @@ func Method[P, A, R any](parent, name string, fn func(*P, A) R) Binding {
 	if fn == nil {
 		panic("runtime: invalid method " + parent + "." + name)
 	}
-	return scalarField(parent, name, func(_ context.Context, p *P, a A) (R, error) { return fn(p, a), nil }, true)
+	return scalarField(
+		parent,
+		name,
+		func(_ context.Context, p *P, a A) (R, error) { return fn(p, a), nil },
+		true,
+	)
 }
 
-func scalarField[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R, error), method bool) Binding {
+func scalarField[P, A, R any](
+	parent, name string,
+	fn func(context.Context, *P, A) (R, error),
+	method bool,
+) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[parent]
 		if def == nil || fn == nil {
 			panic("runtime: invalid resolver " + parent + "." + name)
 		}
 		f := def.Fields.ForName(name)
-		if f == nil || len(f.Arguments) != 1 || b.e.Schema().Types[f.Arguments[0].Type.Name()].Kind != ast.Scalar {
+		if f == nil || len(f.Arguments) != 1 ||
+			b.e.Schema().Types[f.Arguments[0].Type.Name()].Kind != ast.Scalar {
 			panic("runtime: expected one scalar argument for " + parent + "." + name)
 		}
 		a := f.Arguments[0]
 		// Scalar bindings may follow the model and its fields.
 		b.pending = append(b.pending, func(b *builder) {
-			if !f.Type.NonNull || f.Type.Elem != nil || b.e.Schema().Types[f.Type.Name()].Kind != ast.Scalar || b.goType(f.Type, false) != reflect.TypeFor[R]() {
-				panic("runtime: expected a matching non-null scalar result for " + parent + "." + name)
+			if !f.Type.NonNull || f.Type.Elem != nil ||
+				b.e.Schema().Types[f.Type.Name()].Kind != ast.Scalar ||
+				b.goType(f.Type, false) != reflect.TypeFor[R]() {
+				panic(
+					"runtime: expected a matching non-null scalar result for " + parent + "." + name,
+				)
 			}
-			if !a.Type.NonNull || a.Type.Elem != nil || b.goType(a.Type, true) != reflect.TypeFor[A]() {
+			if !a.Type.NonNull || a.Type.Elem != nil ||
+				b.goType(a.Type, true) != reflect.TypeFor[A]() {
 				panic("runtime: incompatible argument " + a.Name)
 			}
 		})
@@ -102,7 +123,9 @@ func scalarField[P, A, R any](parent, name string, fn func(context.Context, *P, 
 			}
 		}
 		b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
-			Name: name, IsResolver: !method, IsMethod: method,
+			Name:       name,
+			IsResolver: !method,
+			IsMethod:   method,
 			Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
 				return fn(ctx, obj.(*P), args[arg].(A))
 			},
@@ -157,8 +180,14 @@ func (b *builder) linkObjects() {
 				b.checkInputDirectives(arg.Directives)
 			}
 			b.checkDirectives(def.Name, f)
-			bound := slices.IndexFunc(overrides, func(o tableimpl.Field[*execution]) bool { return o.Name == f.Name })
-			if g, ok := directives.ParseGoField(f.Directives.ForName("goField")); ok && g.ForceResolver && bound >= 0 && overrides[bound].Resolve != nil {
+			bound := slices.IndexFunc(
+				overrides,
+				func(o tableimpl.Field[*execution]) bool { return o.Name == f.Name },
+			)
+			if g, ok := directives.ParseGoField(
+				f.Directives.ForName("goField"),
+			); ok && g.ForceResolver && bound >= 0 &&
+				overrides[bound].Resolve != nil {
 				// The binding already checked its result against the type.
 				continue
 			}
@@ -167,13 +196,17 @@ func (b *builder) linkObjects() {
 					panic("runtime: @goField type requires a stored field " + name + "." + f.Name)
 				}
 				_, goName := b.modelField(name, f, t)
-				overrides = append(overrides, tableimpl.Field[*execution]{Name: f.Name, GoName: goName, Type: typ})
+				overrides = append(
+					overrides,
+					tableimpl.Field[*execution]{Name: f.Name, GoName: goName, Type: typ},
+				)
 				continue
 			}
 			if bound < 0 && len(f.Arguments) > 0 {
 				panic("runtime: missing resolver " + name + "." + f.Name)
 			}
-			if bound >= 0 && (overrides[bound].Resolve != nil || overrides[bound].ResolveBatch != nil) {
+			if bound >= 0 &&
+				(overrides[bound].Resolve != nil || overrides[bound].ResolveBatch != nil) {
 				continue
 			}
 			slot, goName := b.modelField(name, f, t)

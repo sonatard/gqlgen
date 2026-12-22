@@ -102,7 +102,9 @@ func visitSchemas(pass *analysis.Pass, name string, visit func(*ast.CallExpr)) {
 				c, ok := n.(*ast.CallExpr)
 				if ok && len(c.Args) > 0 {
 					switch callee(pass.TypesInfo, c) {
-					case "MustNewExecutableSchema", "MustNewFederatedSchema", "MustNewFederatedSchemaFor":
+					case "MustNewExecutableSchema",
+						"MustNewFederatedSchema",
+						"MustNewFederatedSchemaFor":
 						visit(c)
 					}
 				}
@@ -162,7 +164,17 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		r.typ = params.At(1).Type().(*types.Signature).Params().At(0).Type()
 		r.nilFn = info.Types[call.Args[1]].IsNil() || info.Types[call.Args[2]].IsNil()
 		return r, true
-	case "InputField", "ComputedMethod", "Computed", "Field", "Method", "Batch", "BatchArg", "Resolver", "ModelMethod", "OptionalString", "StoredField":
+	case "InputField",
+		"ComputedMethod",
+		"Computed",
+		"Field",
+		"Method",
+		"Batch",
+		"BatchArg",
+		"Resolver",
+		"ModelMethod",
+		"OptionalString",
+		"StoredField":
 		field, ok := literal(info, call.Args[1])
 		if !ok {
 			return r, false
@@ -178,14 +190,20 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		r.goName, ok = literal(info, call.Args[2])
 		r.name += "." + field
 		return r, known && ok
-	case "Query", "Mutation", "Subscription", "EventSubscription", "Directive", "ExecutableDirective":
+	case "Query",
+		"Mutation",
+		"Subscription",
+		"EventSubscription",
+		"Directive",
+		"ExecutableDirective":
 	default:
 		return r, false
 	}
 	i := len(call.Args) - 1
 	r.fn = call.Args[i].Pos()
 	r.nilFn = info.Types[call.Args[i]].IsNil()
-	if wrapper, ok := ast.Unparen(call.Args[i]).(*ast.CallExpr); ok && callee(info, wrapper) == "NoArgs" {
+	if wrapper, ok := ast.Unparen(call.Args[i]).(*ast.CallExpr); ok &&
+		callee(info, wrapper) == "NoArgs" {
 		r.nilFn = info.Types[wrapper.Args[0]].IsNil()
 	}
 	r.typ = info.TypeOf(call.Fun).(*types.Signature).Params().At(i).Type()
@@ -199,7 +217,11 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	}
 	federated := callee(pass.TypesInfo, c) != "MustNewExecutableSchema"
 	models := map[string]types.Type{}
-	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
+	roots := map[string]*gql.Definition{
+		"Query":        s.Query,
+		"Mutation":     s.Mutation,
+		"Subscription": s.Subscription,
+	}
 	var bindings []registration
 	var registrations, directives, fields []registration
 	overrides := map[string]string{}
@@ -211,7 +233,17 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		switch r.kind {
 		case "Query", "Mutation", "Subscription", "EventSubscription":
 			bindings = append(bindings, r)
-		case "Object", "Entity", "EntityKeys", "EntityBatch", "InterfaceEntity", "Interface", "Union", "Input", "Scalar", "ScalarFunc", "Enum":
+		case "Object",
+			"Entity",
+			"EntityKeys",
+			"EntityBatch",
+			"InterfaceEntity",
+			"Interface",
+			"Union",
+			"Input",
+			"Scalar",
+			"ScalarFunc",
+			"Enum":
 			if models[r.name] != nil {
 				pass.Reportf(r.at, "duplicate type registration for %s", r.name)
 				continue
@@ -233,7 +265,8 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		case "FieldName":
 			parent, name, _ := strings.Cut(r.name, ".")
 			def := s.Types[parent]
-			if r.goName == "" || def == nil || def.Fields.ForName(name) == nil || mapping.names[r.name] != "" {
+			if r.goName == "" || def == nil || def.Fields.ForName(name) == nil ||
+				mapping.names[r.name] != "" {
 				pass.Reportf(r.at, "invalid field name for %s", r.name)
 				continue
 			}
@@ -299,7 +332,17 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		}
 		sig := b.typ.(*types.Signature)
 		f := root.Fields.ForName(b.name)
-		checkArgs(pass, b.fn, key, f.Arguments, s, models, sig.Params().At(1).Type(), complete, false)
+		checkArgs(
+			pass,
+			b.fn,
+			key,
+			f.Arguments,
+			s,
+			models,
+			sig.Params().At(1).Type(),
+			complete,
+			false,
+		)
 		result := sig.Results().At(0).Type()
 		if kind == "Subscription" {
 			event := b.kind == "EventSubscription"
@@ -339,7 +382,16 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	return complete
 }
 
-func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentDefinitionList, s *gql.Schema, models map[string]types.Type, t types.Type, complete, method bool) {
+func checkArgs(
+	pass *analysis.Pass,
+	at token.Pos,
+	key string,
+	args gql.ArgumentDefinitionList,
+	s *gql.Schema,
+	models map[string]types.Type,
+	t types.Type,
+	complete, method bool,
+) {
 	if _, ok := types.Unalias(t).(*types.TypeParam); ok {
 		return
 	}
@@ -349,11 +401,15 @@ func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentD
 		return
 	}
 	seen := map[string]bool{}
-	for i := range st.NumFields() {
-		field := st.Field(i)
+	for field := range st.Fields() {
 		name := strings.ToLower(field.Name())
 		if !field.Exported() || seen[name] {
-			pass.Reportf(at, "%s has an unexported or ambiguous argument field %s", key, field.Name())
+			pass.Reportf(
+				at,
+				"%s has an unexported or ambiguous argument field %s",
+				key,
+				field.Name(),
+			)
 			return
 		}
 		seen[name] = true
@@ -368,12 +424,21 @@ func checkArgs(pass *analysis.Pass, at token.Pos, key string, args gql.ArgumentD
 		used[slot] = true
 		got := st.Field(slot).Type()
 		if def := s.Types[arg.Type.Name()]; complete && !def.BuiltIn && models[def.Name] == nil {
-			pass.Reportf(at, "%s.%s refers to unregistered GraphQL type %s", key, arg.Name, def.Name)
+			pass.Reportf(
+				at,
+				"%s.%s refers to unregistered GraphQL type %s",
+				key,
+				arg.Name,
+				def.Name,
+			)
 			continue
 		}
 		// Model methods can consume defaulted custom scalars by value.
-		if def := s.Types[arg.Type.Name()]; method && arg.DefaultValue != nil && arg.Type.Elem == nil &&
-			(def.Kind == gql.Enum || def.Kind == gql.Scalar) && models[def.Name] != nil && types.Identical(models[def.Name], got) {
+		def := s.Types[arg.Type.Name()]
+		if method && arg.DefaultValue != nil && arg.Type.Elem == nil &&
+			(def.Kind == gql.Enum || def.Kind == gql.Scalar) &&
+			models[def.Name] != nil &&
+			types.Identical(models[def.Name], got) {
 			continue
 		}
 		checkType(pass, at, key+"."+arg.Name, s, models, arg.Type, got)
@@ -417,7 +482,15 @@ func builtinScalar(name string) types.Type {
 	return nil
 }
 
-func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) {
+func checkType(
+	pass *analysis.Pass,
+	at token.Pos,
+	key string,
+	s *gql.Schema,
+	models map[string]types.Type,
+	t *gql.Type,
+	got types.Type,
+) {
 	name := t.Name()
 	want := schemaType(name, models)
 	if want == nil {
@@ -441,7 +514,8 @@ func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, mod
 			}
 		}
 	default:
-		if (t.Elem != nil && s.Types[name].Kind == gql.InputObject) || (!elem.NonNull && !mapInput(want)) {
+		if (t.Elem != nil && s.Types[name].Kind == gql.InputObject) ||
+			(!elem.NonNull && !mapInput(want)) {
 			want = types.NewPointer(want)
 		}
 	}
@@ -450,7 +524,14 @@ func checkType(pass *analysis.Pass, at token.Pos, key string, s *gql.Schema, mod
 	}
 	if !generic(got) && !generic(want) && !types.Identical(got, want) {
 		q := types.RelativeTo(pass.Pkg)
-		pass.Reportf(at, "%s (%s) expects %s, got %s", key, t, types.TypeString(want, q), types.TypeString(got, q))
+		pass.Reportf(
+			at,
+			"%s (%s) expects %s, got %s",
+			key,
+			t,
+			types.TypeString(want, q),
+			types.TypeString(got, q),
+		)
 	}
 }
 
@@ -464,8 +545,8 @@ func generic(t types.Type) bool {
 	case *types.Slice:
 		return generic(x.Elem())
 	case *types.Named:
-		for i := range x.TypeArgs().Len() {
-			if generic(x.TypeArgs().At(i)) {
+		for t := range x.TypeArgs().Types() {
+			if generic(t) {
 				return true
 			}
 		}

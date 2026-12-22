@@ -2,8 +2,9 @@ package runtime
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"reflect"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -19,7 +20,7 @@ func BenchmarkArgumentResolver(b *testing.B) {
 	}
 	fn := func(_ context.Context, a args) (*input, error) {
 		if a.ID != "1" {
-			b.Fatal("wrong ID")
+			return nil, errors.New("wrong ID")
 		}
 		return a.Input, nil
 	}
@@ -35,9 +36,12 @@ func BenchmarkArgumentResolver(b *testing.B) {
 		}
 	}
 	b.Run("direct", func(b *testing.B) {
-		run(b, func(ctx context.Context, _ *execution, _ any, _ int, m map[string]any) (any, error) {
-			return fn(ctx, args{ID: m["id"].(string), Input: m["input"].(*input)})
-		})
+		run(
+			b,
+			func(ctx context.Context, _ *execution, _ any, _ int, m map[string]any) (any, error) {
+				return fn(ctx, args{ID: m["id"].(string), Input: m["input"].(*input)})
+			},
+		)
 	})
 	b.Run("runtime", func(b *testing.B) {
 		decoder := newArgumentDecoder(reflect.TypeFor[args](), []string{"id", "input"})
@@ -85,9 +89,9 @@ func TestArgumentDecoderMixedFields(t *testing.T) {
 	}
 	d := newArgumentDecoder(typ, keys)
 	for i := range 16 {
-		t.Run(fmt.Sprint(i), func(t *testing.T) {
+		t.Run(strconv.Itoa(i), func(t *testing.T) {
 			t.Parallel()
-			s, b, f := fmt.Sprint(i), true, float64(i)
+			s, b, f := strconv.Itoa(i), true, float64(i)
 			want := args{s, i, b, f, &s, &i, &b, &f, "ok", []int{i}}
 			m := map[string]any{}
 			for j, k := range keys {
@@ -95,7 +99,11 @@ func TestArgumentDecoderMixedFields(t *testing.T) {
 			}
 			for range 100 {
 				require.Equal(t, want, decodeArguments[args](d, m))
-				require.Equal(t, args{}, decodeArguments[args](d, map[string]any{"PS": (*string)(nil), "I": nil}))
+				require.Equal(
+					t,
+					args{},
+					decodeArguments[args](d, map[string]any{"PS": (*string)(nil), "I": nil}),
+				)
 			}
 		})
 	}

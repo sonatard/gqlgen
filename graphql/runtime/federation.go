@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-
 	"sync"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -36,30 +35,54 @@ func MustNewFederatedSchemaFor[I any](sdl string, bindings ...Binding) graphql.E
 		multi := map[string]multiResolver{}
 		b.multi = multi
 		ValueObject[fedruntime.Service]("_Service")(b)
-		b.fields["_Service"] = []tableimpl.Field[*execution]{{Name: "sdl", Out: b.e.tables.Scalars.String.Nullable.Out}}
+		b.fields["_Service"] = []tableimpl.Field[*execution]{
+			{Name: "sdl", Out: b.e.tables.Scalars.String.Nullable.Out},
+		}
 		b.fields["Query"] = []tableimpl.Field[*execution]{
-			{Name: "_service", IsMethod: true, Concurrent: true, Resolve: func(_ context.Context, ec *execution, _ any, _ int, _ map[string]any) (any, error) {
-				if ec.DisableIntrospection {
-					return nil, errors.New("federated introspection disabled")
-				}
-				return fedruntime.Service{SDL: sdl}, nil
-			}},
+			{
+				Name:       "_service",
+				IsMethod:   true,
+				Concurrent: true,
+				Resolve: func(_ context.Context, ec *execution, _ any, _ int, _ map[string]any) (any, error) {
+					if ec.DisableIntrospection {
+						return nil, errors.New("federated introspection disabled")
+					}
+					return fedruntime.Service{SDL: sdl}, nil
+				},
+			},
 		}
 		if len(names) == 0 {
 			return
 		}
 		Union[I]("_Entity")(b)
-		b.e.tables.RegisterIn("[_Any!]!", tableimpl.ListIn(false, tableimpl.UnmarshalFunc[*execution](graphql.UnmarshalMap)))
-		b.fields["Query"] = append(b.fields["Query"], tableimpl.Field[*execution]{Name: "_entities", IsMethod: true, Concurrent: true, Resolve: func(ctx context.Context, ec *execution, _ any, _ int, args map[string]any) (any, error) {
-			values := resolveEntities(ctx, ec, entities, multi, args["representations"].([]map[string]any))
-			out := make([]I, len(values))
-			for i, v := range values {
-				if v != nil {
-					out[i] = v.(I)
-				}
-			}
-			return out, nil
-		}})
+		b.e.tables.RegisterIn(
+			"[_Any!]!",
+			tableimpl.ListIn(false, tableimpl.UnmarshalFunc[*execution](graphql.UnmarshalMap)),
+		)
+		b.fields["Query"] = append(
+			b.fields["Query"],
+			tableimpl.Field[*execution]{
+				Name:       "_entities",
+				IsMethod:   true,
+				Concurrent: true,
+				Resolve: func(ctx context.Context, ec *execution, _ any, _ int, args map[string]any) (any, error) {
+					values := resolveEntities(
+						ctx,
+						ec,
+						entities,
+						multi,
+						args["representations"].([]map[string]any),
+					)
+					out := make([]I, len(values))
+					for i, v := range values {
+						if v != nil {
+							out[i] = v.(I)
+						}
+					}
+					return out, nil
+				},
+			},
+		)
 	}
 	return linkSchema(schema, append([]Binding{setup}, bindings...))
 }
@@ -88,7 +111,13 @@ func Entity[T any](name string, lookup func(context.Context, string) (*T, error)
 				if !ok {
 					reason = fmt.Sprintf("missing Key Field %q", key)
 				}
-				return nil, fmt.Errorf("finding resolver for Entity %q: type not found for %s due to type not found due to %s for %s", name, name, reason, name)
+				return nil, fmt.Errorf(
+					"finding resolver for Entity %q: type not found for %s due to type not found due to %s for %s",
+					name,
+					name,
+					reason,
+					name,
+				)
 			}
 			value, err := decode(rep[key])
 			if err != nil {
@@ -103,14 +132,21 @@ func Entity[T any](name string, lookup func(context.Context, string) (*T, error)
 	}
 }
 
-func resolveEntities(ctx context.Context, ec *execution, entities map[string]entityResolver, multi map[string]multiResolver, reps []map[string]any) []any {
+func resolveEntities(
+	ctx context.Context,
+	ec *execution,
+	entities map[string]entityResolver,
+	multi map[string]multiResolver,
+	reps []map[string]any,
+) []any {
 	out := make([]any, len(reps))
 	// A homogeneous batch needs neither a grouping map nor worker coordination.
 	if len(reps) != 0 && len(multi) != 0 {
 		name, _ := reps[0]["__typename"].(string)
-		if resolve := multi[name]; resolve != nil && !slices.ContainsFunc(reps[1:], func(rep map[string]any) bool {
-			return rep["__typename"] != name
-		}) {
+		if resolve := multi[name]; resolve != nil &&
+			!slices.ContainsFunc(reps[1:], func(rep map[string]any) bool {
+				return rep["__typename"] != name
+			}) {
 			indices := make([]int, len(reps))
 			for i := range indices {
 				indices[i] = i
@@ -166,7 +202,13 @@ func resolveEntities(ctx context.Context, ec *execution, entities map[string]ent
 	return out
 }
 
-func (resolve multiResolver) run(ctx context.Context, ec *execution, reps []map[string]any, indices []int, out []any) {
+func (resolve multiResolver) run(
+	ctx context.Context,
+	ec *execution,
+	reps []map[string]any,
+	indices []int,
+	out []any,
+) {
 	defer func() {
 		if v := recover(); v != nil {
 			ec.Error(ctx, ec.Recover(ctx, v))

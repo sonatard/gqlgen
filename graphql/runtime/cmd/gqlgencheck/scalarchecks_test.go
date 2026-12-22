@@ -10,7 +10,16 @@ import (
 
 func TestScalarFuncChecks(t *testing.T) {
 	messages, _ := analyze(t, "scalarchecks")
-	require.Equal(t, []string{"missing resolver for Query.echo", "incompatible scalar Int", "invalid scalar Blob", "invalid scalar Blob"}, messages)
+	require.Equal(
+		t,
+		[]string{
+			"missing resolver for Query.echo",
+			"incompatible scalar Int",
+			"invalid scalar Blob",
+			"invalid scalar Blob",
+		},
+		messages,
+	)
 	require.NotPanics(t, scalarchecks.Valid)
 	require.NotPanics(t, scalarchecks.ValidMap)
 	require.NotPanics(t, scalarchecks.ValidMapInput)

@@ -64,7 +64,8 @@ func FieldName(parent, name, goName string) Binding {
 	return func(b *builder) {
 		key := parent + "." + name
 		def := b.e.Schema().Types[parent]
-		if goName == "" || def == nil || def.Fields.ForName(name) == nil || b.fieldNames[key] != nil {
+		if goName == "" || def == nil || def.Fields.ForName(name) == nil ||
+			b.fieldNames[key] != nil {
 			panic("runtime: invalid field name for " + key)
 		}
 		if b.fieldNames == nil {
@@ -81,9 +82,16 @@ type fieldName struct {
 
 // modelField finds the Go field that stores f. The second result names it
 // for the tables when they cannot find it from the GraphQL name alone.
-func (b *builder) modelField(parent string, f *ast.FieldDefinition, model reflect.Type) (int, string) {
+func (b *builder) modelField(
+	parent string,
+	f *ast.FieldDefinition,
+	model reflect.Type,
+) (int, string) {
 	name := f.Name
-	if g, ok := directives.ParseGoField(f.Directives.ForName("goField")); ok && g.Name != "" && !b.directives["goField"] {
+	if g, ok := directives.ParseGoField(
+		f.Directives.ForName("goField"),
+	); ok && g.Name != "" &&
+		!b.directives["goField"] {
 		name = g.Name
 	}
 	if configured := b.fieldNames[parent+"."+f.Name]; configured != nil {
@@ -111,7 +119,12 @@ func fieldIndex(t reflect.Type, name string) int { return lookupField(t, name, "
 func lookupField(t reflect.Type, name, tag string) int {
 	slot := names.Find(t.NumField(), func(i int) names.Field {
 		f := t.Field(i)
-		return names.Field{Name: f.Name, Tag: string(f.Tag), Exported: f.IsExported(), Embedded: f.Anonymous}
+		return names.Field{
+			Name:     f.Name,
+			Tag:      string(f.Tag),
+			Exported: f.IsExported(),
+			Embedded: f.Anonymous,
+		}
 	}, name, tag)
 	switch slot {
 	case names.Ambiguous:

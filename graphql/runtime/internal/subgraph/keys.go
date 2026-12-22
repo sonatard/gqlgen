@@ -2,6 +2,7 @@ package subgraph
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -43,7 +44,7 @@ func ParseKey(s *ast.Schema, def *ast.Definition, fields string) ([]KeyField, st
 			if fd == nil || fd.Type.Elem != nil || len(fd.Arguments) > 0 {
 				return errors.New("invalid key field " + parent.Name + "." + f.Name)
 			}
-			next := append(path[:len(path):len(path)], f.Name)
+			next := slices.Concat(path, []string{f.Name})
 			if len(f.SelectionSet) > 0 && s.Types[fd.Type.Name()].Kind == ast.Object {
 				if err := visit(s.Types[fd.Type.Name()], f.SelectionSet, next); err != nil {
 					return err

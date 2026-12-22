@@ -2,6 +2,7 @@ package runtime_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -47,6 +48,7 @@ func (listRoot) Total(_ context.Context, numbers []int) (int, error) {
 	}
 	return sum, nil
 }
+
 func (listRoot) Labels(_ context.Context, filters []*model.Filter) ([]string, error) {
 	out := make([]string, len(filters))
 	for i, f := range filters {
@@ -54,6 +56,7 @@ func (listRoot) Labels(_ context.Context, filters []*model.Filter) ([]string, er
 	}
 	return out, nil
 }
+
 func (r listRoot) Echo(ctx context.Context, options model.Options) ([]string, error) {
 	labels, err := r.Labels(ctx, options.Filters)
 	return append(options.Tags, labels...), err
@@ -78,48 +81,85 @@ func maxSize(ctx context.Context, _ any, next graphql.Resolver, size int) (any, 
 func validate(ctx context.Context, _ any, next graphql.Resolver) (any, error) {
 	v, err := next(ctx)
 	if err == nil && len(v.(model.Options).Tags) == 0 {
-		return nil, fmt.Errorf("empty tags")
+		return nil, errors.New("empty tags")
 	}
 	return v, err
 }
 
 func listModes() map[string]*executor.Executor {
-	return map[string]*executor.Executor{"table": newListExecutor("table"), "runtime": newListExecutor("runtime")}
+	return map[string]*executor.Executor{
+		"table":   newListExecutor("table"),
+		"runtime": newListExecutor("runtime"),
+	}
 }
+
 func newListExecutor(mode string) *executor.Executor {
 	r := listRoot{}
 	if mode == "table" {
-		return executor.New(lists.NewExecutableSchema(lists.Config{Resolvers: r, Directives: lists.DirectiveRoot{Trim: trim, Max: maxSize, Validate: validate}}))
+		return executor.New(
+			lists.NewExecutableSchema(
+				lists.Config{
+					Resolvers:  r,
+					Directives: lists.DirectiveRoot{Trim: trim, Max: maxSize, Validate: validate},
+				},
+			),
+		)
 	}
-	e := runtime.MustNewExecutableSchema(lists.SDL,
+	e := runtime.MustNewExecutableSchema(
+		lists.SDL,
 		runtime.Input[model.Options]("Options"),
 		runtime.Input[model.Filter]("Filter"),
-		runtime.Query("matrix", func(ctx context.Context, a struct{ Rows [][]*int }) ([][]*int, error) { return r.Matrix(ctx, a.Rows) }),
-		runtime.Query("grid", func(ctx context.Context, a struct{ Rows [][]*model.Filter }) ([][]string, error) {
-			return r.Grid(ctx, a.Rows)
-		}),
+		runtime.Query(
+			"matrix",
+			func(ctx context.Context, a struct{ Rows [][]*int }) ([][]*int, error) { return r.Matrix(ctx, a.Rows) },
+		),
+		runtime.Query(
+			"grid",
+			func(ctx context.Context, a struct{ Rows [][]*model.Filter }) ([][]string, error) {
+				return r.Grid(ctx, a.Rows)
+			},
+		),
 		runtime.Query("values", func(ctx context.Context, a struct {
 			Items  []*string
 			Prefix string
-		}) ([]*string, error) {
+		},
+		) ([]*string, error) {
 			return r.Values(ctx, a.Items, a.Prefix)
 		}),
-		runtime.Query("total", func(ctx context.Context, a struct{ Numbers []int }) (int, error) { return r.Total(ctx, a.Numbers) }),
-		runtime.Query("labels", func(ctx context.Context, a struct{ Filters []*model.Filter }) ([]string, error) {
-			return r.Labels(ctx, a.Filters)
-		}),
-		runtime.Query("echo", func(ctx context.Context, a struct{ Options model.Options }) ([]string, error) {
-			return r.Echo(ctx, a.Options)
-		}),
-		runtime.Directive("validate", func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
-			return validate(ctx, obj, next)
-		}),
-		runtime.Directive("trim", func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
-			return trim(ctx, obj, next)
-		}),
-		runtime.Directive("max", func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Size int }) (any, error) {
-			return maxSize(ctx, obj, next, a.Size)
-		}),
+		runtime.Query(
+			"total",
+			func(ctx context.Context, a struct{ Numbers []int }) (int, error) { return r.Total(ctx, a.Numbers) },
+		),
+		runtime.Query(
+			"labels",
+			func(ctx context.Context, a struct{ Filters []*model.Filter }) ([]string, error) {
+				return r.Labels(ctx, a.Filters)
+			},
+		),
+		runtime.Query(
+			"echo",
+			func(ctx context.Context, a struct{ Options model.Options }) ([]string, error) {
+				return r.Echo(ctx, a.Options)
+			},
+		),
+		runtime.Directive(
+			"validate",
+			func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
+				return validate(ctx, obj, next)
+			},
+		),
+		runtime.Directive(
+			"trim",
+			func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
+				return trim(ctx, obj, next)
+			},
+		),
+		runtime.Directive(
+			"max",
+			func(ctx context.Context, obj any, next graphql.Resolver, a struct{ Size int }) (any, error) {
+				return maxSize(ctx, obj, next, a.Size)
+			},
+		),
 	)
 	return executor.New(e)
 }
@@ -162,6 +202,7 @@ func numbers(n int) []any {
 	}
 	return v
 }
+
 func TestListDirective(t *testing.T) {
 	m := listModes()
 	for _, n := range []int{0, 1000, 1001} {
@@ -208,7 +249,13 @@ func TestBadListBindings(t *testing.T) {
 	// A dynamically supplied schema still needs startup validation.
 	sdl := "type Query { names(items:[String]): [String!]! }"
 	require.PanicsWithValue(t, "runtime: invalid argument names.items", func() {
-		runtime.MustNewExecutableSchema(sdl, runtime.Query("names", func(context.Context, struct{ Items []string }) ([]string, error) { return nil, nil }))
+		runtime.MustNewExecutableSchema(
+			sdl,
+			runtime.Query(
+				"names",
+				func(context.Context, struct{ Items []string }) ([]string, error) { return nil, nil },
+			),
+		)
 	})
 	require.PanicsWithValue(t, "runtime: missing input directive @trim", func() {
 		runtime.MustNewExecutableSchema(lists.SDL, runtime.Input[model.Filter]("Filter"))
@@ -217,9 +264,14 @@ func TestBadListBindings(t *testing.T) {
 
 func TestNestedListInputField(t *testing.T) {
 	type box struct{ Rows [][][]*int }
-	es := runtime.MustNewExecutableSchema("input Box { rows: [[[Int]]] } type Query { echo(box: Box!): [[[Int]]] }",
+	es := runtime.MustNewExecutableSchema(
+		"input Box { rows: [[[Int]]] } type Query { echo(box: Box!): [[[Int]]] }",
 		runtime.Input[box]("Box"),
-		runtime.Query("echo", func(_ context.Context, a struct{ Box box }) ([][][]*int, error) { return a.Box.Rows, nil }))
+		runtime.Query(
+			"echo",
+			func(_ context.Context, a struct{ Box box }) ([][][]*int, error) { return a.Box.Rows, nil },
+		),
+	)
 	resp := request(t, executor.New(es), `{echo(box:{rows:[null,[],[[1,null],[],null]]})}`)
 	require.Empty(t, resp.Errors)
 	require.JSONEq(t, `{"echo":[null,[],[[1,null],[],null]]}`, string(resp.Data))
@@ -239,7 +291,10 @@ func BenchmarkNestedLists(b *testing.B) {
 			for i := range rows {
 				rows[i] = numbers(16)
 			}
-			params := graphql.RawParams{Query: `query($r:[[Int]]){matrix(rows:$r)}`, Variables: map[string]any{"r": rows}}
+			params := graphql.RawParams{
+				Query:     `query($r:[[Int]]){matrix(rows:$r)}`,
+				Variables: map[string]any{"r": rows},
+			}
 			b.Run(fmt.Sprintf("rows%d/mode=%s", n, mode), func(b *testing.B) {
 				e := modes[mode]
 				b.ReportAllocs()

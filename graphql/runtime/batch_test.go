@@ -27,7 +27,10 @@ func batchModes(t testing.TB) map[string]*executor.Executor {
 		runtime.Batch("User", "posts", batchresolvers.GlobalUser{}.Posts),
 		runtime.Batch("Post", "author", batchresolvers.GlobalPost{}.Author),
 	)
-	return map[string]*executor.Executor{"table": executor.New(table.NewSchema()), "runtime": executor.New(e)}
+	return map[string]*executor.Executor{
+		"table":   executor.New(table.NewSchema()),
+		"runtime": executor.New(e),
+	}
 }
 
 const batchQuery = `{users {id name posts {id title author {id}}}}`

@@ -1,7 +1,7 @@
 package model
 
 import (
-	"fmt"
+	"errors"
 	"io"
 	"strings"
 
@@ -17,14 +17,16 @@ func (c Code) MarshalGQL(w io.Writer) {
 func (c *Code) UnmarshalGQL(raw any) error {
 	s, ok := raw.(string)
 	if !ok || s == "" {
-		return fmt.Errorf("expected a non-empty code")
+		return errors.New("expected a non-empty code")
 	}
 	*c = Code(s)
 	return nil
 }
 
-type Node interface{ IsNode() }
-type Result interface{ IsResult() }
+type (
+	Node   interface{ IsNode() }
+	Result interface{ IsResult() }
+)
 
 type Book struct {
 	ID    string

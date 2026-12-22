@@ -31,7 +31,7 @@ type Book { title: String! }`
 	}
 	write := func(s string) {
 		t.Helper()
-		require.NoError(t, os.WriteFile(path, []byte(s), 0600))
+		require.NoError(t, os.WriteFile(path, []byte(s), 0o600))
 	}
 	checkFile("NewSchema", 1, path)
 	write("type Query { broken")
@@ -48,7 +48,12 @@ type Book { title: String! }`
 	checkFile("Split", 0)
 	checkFile("", 1, "found 6")
 	checkFile("Unknown", 1, "found 0")
-	checkFile("Missing", 1, "Query.books.filter refers to unregistered GraphQL type Filter", "Query.books returns unregistered OBJECT Book")
+	checkFile(
+		"Missing",
+		1,
+		"Query.books.filter refers to unregistered GraphQL type Filter",
+		"Query.books returns unregistered OBJECT Book",
+	)
 	checkFile("Dynamic", 1, "cannot verify all registrations")
 	checkFile("DynamicConcat", 1, "cannot verify all registrations")
 	checkFile("Conditional", 1, "cannot verify all registrations")
@@ -63,7 +68,7 @@ func TestImportedGroups(t *testing.T) {
 		{strings.Replace(sdl, "limit: Int!", "limit: String!", 1), "Filter.limit (String!) expects string, got int"},
 		{sdl + " extend type Query { missing: Int! }", "missing resolver for Query.missing"},
 	} {
-		require.NoError(t, os.WriteFile(path, []byte(tc.schema), 0600))
+		require.NoError(t, os.WriteFile(path, []byte(tc.schema), 0o600))
 		var out bytes.Buffer
 		err := checkExternal([]string{path}, "./testdata/cross", "New", &out)
 		if tc.want == "" {
@@ -82,7 +87,10 @@ func TestImportedGroups(t *testing.T) {
 func TestExternalSchemaExtensions(t *testing.T) {
 	dir := t.TempDir()
 	base, ext := filepath.Join(dir, "base.graphql"), filepath.Join(dir, "extension.graphql")
-	require.NoError(t, os.WriteFile(base, []byte("type Query\ninput Filter { limit: Int! }"), 0600))
+	require.NoError(
+		t,
+		os.WriteFile(base, []byte("type Query\ninput Filter { limit: Int! }"), 0o600),
+	)
 	args := []string{"-schema", base, "-schema", ext, "-func", "NewSchema", "./testdata/external"}
 	for _, tc := range []struct {
 		sdl    string
@@ -93,7 +101,7 @@ func TestExternalSchemaExtensions(t *testing.T) {
 		{"extend type Query { books(filter: Filter!): [Book!]! } type Book { title: Int! }", 1, "Book.title"},
 		{"extend type Query {", 1, ext},
 	} {
-		require.NoError(t, os.WriteFile(ext, []byte(tc.sdl), 0600))
+		require.NoError(t, os.WriteFile(ext, []byte(tc.sdl), 0o600))
 		var out bytes.Buffer
 		require.Equal(t, tc.status, checkCommand(args, &out), out.String())
 		require.Contains(t, out.String(), tc.want)

@@ -71,7 +71,11 @@ func TestDerivedOut(t *testing.T) {
 	require.Panics(t, func() { s.derivedOut(typeOf("Dog"), reflect.TypeFor[dog]()) })
 	require.Panics(t, func() { s.derivedOut(typeOf("Point"), reflect.TypeFor[*point]()) })
 	matrix := s.derivedOut(typeOf("[[Shout]]"), reflect.TypeFor[[][]*shout]())
-	require.Equal(t, `[["hey",null],null,[]]`, render(matrix.marshal(responseCtx(), nil, nil, [][]*shout{{&v, nil}, nil, {}})))
+	require.Equal(
+		t,
+		`[["hey",null],null,[]]`,
+		render(matrix.marshal(responseCtx(), nil, nil, [][]*shout{{&v, nil}, nil, {}})),
+	)
 	require.Panics(t, func() { s.derivedOut(typeOf("[[Shout]]"), reflect.TypeFor[[]int]()) })
 	require.Panics(t, func() { s.derivedOut(typeOf("[Dog]"), reflect.TypeFor[*dog]()) })
 
@@ -561,10 +565,16 @@ func TestNestedListDefaults(t *testing.T) {
 func TestNestedListUsesRegisteredRow(t *testing.T) {
 	s := deriveTestSchema()
 	typ := typeOf("[[Int!]]")
-	s.RegisterIn("[Int!]", InOf(func(context.Context, *testEC, any) ([]int, error) { return []int{7}, nil }).In)
-	s.RegisterOut("[Int!]", OutOf(func(context.Context, *testEC, ast.SelectionSet, []int) graphql.Marshaler {
-		return graphql.MarshalInt(8)
-	}).Out)
+	s.RegisterIn(
+		"[Int!]",
+		InOf(func(context.Context, *testEC, any) ([]int, error) { return []int{7}, nil }).In,
+	)
+	s.RegisterOut(
+		"[Int!]",
+		OutOf(func(context.Context, *testEC, ast.SelectionSet, []int) graphql.Marshaler {
+			return graphql.MarshalInt(8)
+		}).Out,
+	)
 	ctx := responseCtx()
 	rows, err := s.defaultIn(typ).unmarshal(ctx, nil, []any{1, 2})
 	require.NoError(t, err)

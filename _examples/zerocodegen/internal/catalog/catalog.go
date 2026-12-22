@@ -9,16 +9,22 @@ import (
 	"github.com/99designs/gqlgen/graphql/runtime"
 )
 
-type Book struct{ ID, Title string }
-type Filter struct {
-	Prefix string
-	Limit  int
-}
+type (
+	Book   struct{ ID, Title string }
+	Filter struct {
+		Prefix string
+		Limit  int
+	}
+)
 type SearchArgs struct{ Filter Filter }
 
 // NewSchema validates the supplied SDL and links the resolvers once at startup.
 func NewSchema(sdl string) graphql.ExecutableSchema {
-	books := []*Book{{"1", "Go in Action"}, {"2", "GraphQL in Action"}, {"3", "The Go Programming Language"}}
+	books := []*Book{
+		{"1", "Go in Action"},
+		{"2", "GraphQL in Action"},
+		{"3", "The Go Programming Language"},
+	}
 	return runtime.MustNewExecutableSchema(sdl,
 		runtime.Object[Book]("Book"),
 		runtime.Input[Filter]("Filter"),

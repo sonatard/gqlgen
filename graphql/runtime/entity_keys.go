@@ -97,7 +97,12 @@ func EntityKeys[T any](name string, lookups ...EntityLookup[T]) Binding {
 			for i, plan := range plans {
 				reasons[i] = "type not found due to " + keyFailure(plan.parts, rep) + " for " + name
 			}
-			err := fmt.Errorf("%w for %s due to %s", fedruntime.ErrTypeNotFound, name, strings.Join(reasons, "\n"))
+			err := fmt.Errorf(
+				"%w for %s due to %s",
+				fedruntime.ErrTypeNotFound,
+				name,
+				strings.Join(reasons, "\n"),
+			)
 			return nil, fmt.Errorf("finding resolver for Entity %q: %w", name, err)
 		})
 	}
@@ -109,7 +114,10 @@ func keyParts(fields []subgraph.KeyField) []keyPart {
 		part := keyPart{path: f.Path, typ: f.Type}
 		for _, k := range f.Path {
 			part.missing = append(part.missing, fmt.Sprintf("missing Key Field %q", k))
-			part.invalid = append(part.invalid, fmt.Sprintf("nested Key Field %q value not matching map[string]any", k))
+			part.invalid = append(
+				part.invalid,
+				fmt.Sprintf("nested Key Field %q value not matching map[string]any", k),
+			)
 		}
 		parts[i] = part
 	}

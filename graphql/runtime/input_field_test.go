@@ -19,13 +19,17 @@ func TestInputField(t *testing.T) {
 	}
 	const sdl = "input Form { label: String!, count: Int, message: String } type Query { echo(input: Form!): String! }"
 	input := runtime.Input[form]("Form")
-	setter := runtime.InputField("Form", "message", func(_ context.Context, f *form, v *string) error {
-		f.Stored = "null"
-		if v != nil {
-			f.Stored = *v
-		}
-		return nil
-	})
+	setter := runtime.InputField(
+		"Form",
+		"message",
+		func(_ context.Context, f *form, v *string) error {
+			f.Stored = "null"
+			if v != nil {
+				f.Stored = *v
+			}
+			return nil
+		},
+	)
 	query := runtime.Query("echo", func(_ context.Context, a struct{ Input form }) (string, error) {
 		f := a.Input
 		if f.Count.IsSet() {
@@ -34,7 +38,11 @@ func TestInputField(t *testing.T) {
 		return f.Stored, nil
 	})
 	schema := runtime.MustNewExecutableSchema(sdl, setter, input, query)
-	resp := request(t, executor.New(schema), `{a:echo(input:{label:"x",count:null,message:"hello"}) b:echo(input:{label:"y",message:null}) c:echo(input:{label:"z"})}`)
+	resp := request(
+		t,
+		executor.New(schema),
+		`{a:echo(input:{label:"x",count:null,message:"hello"}) b:echo(input:{label:"y",message:null}) c:echo(input:{label:"z"})}`,
+	)
 	require.Empty(t, resp.Errors)
 	require.JSONEq(t, `{"a":"x:hello","b":"null","c":""}`, string(resp.Data))
 	for name, bindings := range map[string][]runtime.Binding{
@@ -45,7 +53,10 @@ func TestInputField(t *testing.T) {
 		"value":         {input, runtime.InputField("Form", "message", func(context.Context, *form, string) error { return nil }), query},
 		"nil":           {input, runtime.InputField[form, *string]("Form", "message", nil), query},
 	} {
-		t.Run(name, func(t *testing.T) { require.Panics(t, func() { runtime.MustNewExecutableSchema(sdl, bindings...) }) })
+		t.Run(
+			name,
+			func(t *testing.T) { require.Panics(t, func() { runtime.MustNewExecutableSchema(sdl, bindings...) }) },
+		)
 	}
 }
 
@@ -67,14 +78,24 @@ type Query { check(input: Patch!): Boolean! }`
 				p.Price.Value() != nil && *p.Price.Value() == 1.25 &&
 				p.Active.Value() != nil && !*p.Active.Value(), nil
 		}))
-	resp := request(t, executor.New(schema), `{check(input:{id:"a",count:null,price:1.25,active:false})}`)
+	resp := request(
+		t,
+		executor.New(schema),
+		`{check(input:{id:"a",count:null,price:1.25,active:false})}`,
+	)
 	require.Empty(t, resp.Errors)
 	require.JSONEq(t, `{"check":true}`, string(resp.Data))
 	type wrong struct{ Active graphql.Omittable[*int] }
 	// Pass the model dynamically to exercise startup validation.
 	check := func(input runtime.Binding) {
-		runtime.MustNewExecutableSchema("input Patch { active: Boolean } type Query { check: Boolean! }", input,
-			runtime.Query("check", runtime.NoArgs(func(context.Context) (bool, error) { return true, nil })))
+		runtime.MustNewExecutableSchema(
+			"input Patch { active: Boolean } type Query { check: Boolean! }",
+			input,
+			runtime.Query(
+				"check",
+				runtime.NoArgs(func(context.Context) (bool, error) { return true, nil }),
+			),
+		)
 	}
 	require.PanicsWithValue(t, "runtime: invalid input field Patch.active", func() {
 		check(runtime.Input[wrong]("Patch"))

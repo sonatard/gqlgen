@@ -80,7 +80,8 @@ func exportGroups(pass *analysis.Pass) {
 				continue
 			}
 			elem, ok := types.Unalias(slice.Elem()).(*types.Named)
-			if !ok || elem.Obj().Pkg() == nil || elem.Obj().Pkg().Path() != runtimePath || elem.Obj().Name() != "Binding" {
+			if !ok || elem.Obj().Pkg() == nil || elem.Obj().Pkg().Path() != runtimePath ||
+				elem.Obj().Name() != "Binding" {
 				continue
 			}
 			regs, ok := describeList(pass.TypesInfo, lit.Elts)
@@ -94,7 +95,8 @@ func exportGroups(pass *analysis.Pass) {
 				b := bindingFact{Kind: r.kind, Name: r.name, GoName: r.goName, NilFn: r.nilFn}
 				for j, k := range r.keys {
 					b.Keys = append(b.Keys, keyFact{k.fields, k.nilFn})
-					pkg.Scope().Insert(types.NewVar(token.NoPos, pkg, "K"+strconv.Itoa(i)+"_"+strconv.Itoa(j), k.args))
+					pkg.Scope().
+						Insert(types.NewVar(token.NoPos, pkg, "K"+strconv.Itoa(i)+"_"+strconv.Itoa(j), k.args))
 				}
 				fact.Bindings = append(fact.Bindings, b)
 				if r.typ != nil {
@@ -137,7 +139,11 @@ func typeImports(root *types.Package) map[string]*types.Package {
 	return imports
 }
 
-func (f *groupFact) read(imports map[string]*types.Package, fn *types.Func, at token.Pos) ([]registration, bool) {
+func (f *groupFact) read(
+	imports map[string]*types.Package,
+	fn *types.Func,
+	at token.Pos,
+) ([]registration, bool) {
 	path := groupPath(fn)
 	pkg := imports[path]
 	if pkg == nil {
@@ -149,7 +155,14 @@ func (f *groupFact) read(imports map[string]*types.Package, fn *types.Func, at t
 	}
 	var regs []registration
 	for i, b := range f.Bindings {
-		r := registration{at: at, fn: at, kind: b.Kind, name: b.Name, goName: b.GoName, nilFn: b.NilFn}
+		r := registration{
+			at:     at,
+			fn:     at,
+			kind:   b.Kind,
+			name:   b.Name,
+			goName: b.GoName,
+			nilFn:  b.NilFn,
+		}
 		for j, k := range b.Keys {
 			v := pkg.Scope().Lookup("K" + strconv.Itoa(i) + "_" + strconv.Itoa(j))
 			if v == nil {

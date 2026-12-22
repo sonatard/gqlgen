@@ -28,69 +28,114 @@ import (
 var noquerySDL string
 
 func noqueryRuntime() graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(noquerySDL, runtime.Mutation("ping", func(ctx context.Context, _ struct{}) (*int, error) { return noquery.Resolver{}.Ping(ctx) }))
+	return runtime.MustNewExecutableSchema(
+		noquerySDL,
+		runtime.Mutation(
+			"ping",
+			func(ctx context.Context, _ struct{}) (*int, error) { return noquery.Resolver{}.Ping(ctx) },
+		),
+	)
 }
 
 //go:embed querytype/schema.graphql
 var querytypeSDL string
 
 func querytypeRuntime() graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(querytypeSDL, runtime.Mutation("ping", func(ctx context.Context, _ struct{}) (*int, error) { return querytype.Resolver{}.Ping(ctx) }))
+	return runtime.MustNewExecutableSchema(
+		querytypeSDL,
+		runtime.Mutation(
+			"ping",
+			func(ctx context.Context, _ struct{}) (*int, error) { return querytype.Resolver{}.Ping(ctx) },
+		),
+	)
 }
 
 //go:embed caseargs/schema.graphql
 var caseargsSDL string
 
 func caseargsRuntime() graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(caseargsSDL, runtime.Object[models.CaseArgs]("CaseArgs"),
+	return runtime.MustNewExecutableSchema(
+		caseargsSDL,
+		runtime.Object[models.CaseArgs]("CaseArgs"),
 		runtime.Query("caseArgs", func(ctx context.Context, _ struct{}) (*models.CaseArgs, error) {
 			return caseargs.Resolver{}.CaseArgs(ctx)
 		}),
-		runtime.Method("CaseArgs", "f", func(obj *models.CaseArgs, id string) string { return obj.F(id, id) }))
+		runtime.Method(
+			"CaseArgs",
+			"f",
+			func(obj *models.CaseArgs, id string) string { return obj.F(id, id) },
+		),
+	)
 }
 
 //go:embed withnull/schema.graphql
 var withnullSDL string
 
 func withnullRuntime() graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(withnullSDL,
+	return runtime.MustNewExecutableSchema(
+		withnullSDL,
 		runtime.CallArgumentDirectivesWithNull(),
-		runtime.Directive("fromContext", func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
-			return resolvers.FromContext(ctx, obj, next)
-		}),
-		runtime.Query("posts", func(ctx context.Context, a struct{ AuthorID *string }) (*string, error) {
-			return withnull.Resolver{}.Posts(ctx, a.AuthorID)
-		}))
+		runtime.Directive(
+			"fromContext",
+			func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
+				return resolvers.FromContext(ctx, obj, next)
+			},
+		),
+		runtime.Query(
+			"posts",
+			func(ctx context.Context, a struct{ AuthorID *string }) (*string, error) {
+				return withnull.Resolver{}.Posts(ctx, a.AuthorID)
+			},
+		),
+	)
 }
 
 //go:embed batchglobal/schema.graphql
 var batchglobalSDL string
 
 func batchglobalRuntime() graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(batchglobalSDL,
-		runtime.Object[model.User]("User"), runtime.Object[model.Post]("Post"), runtime.Object[model.Author]("Author"),
+	return runtime.MustNewExecutableSchema(
+		batchglobalSDL,
+		runtime.Object[model.User](
+			"User",
+		),
+		runtime.Object[model.Post]("Post"),
+		runtime.Object[model.Author]("Author"),
 		runtime.Query("users", func(ctx context.Context, _ struct{}) ([]*model.User, error) {
 			return batchresolvers.GlobalQuery{}.Users(ctx)
 		}),
 		runtime.Batch("User", "posts", batchresolvers.GlobalUser{}.Posts),
-		runtime.Batch("Post", "author", batchresolvers.GlobalPost{}.Author))
+		runtime.Batch("Post", "author", batchresolvers.GlobalPost{}.Author),
+	)
 }
 
 //go:embed aliases/schema.graphql
 var aliasesSDL string
 
 func aliasesRuntime() graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(aliasesSDL,
-		runtime.Input[amodel.Input]("AInput"), runtime.Input[bmodel.Input]("BInput"),
-		runtime.Directive("retypeInput", func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
-			return resolvers.Retype(ctx, obj, next)
-		}),
-		runtime.Query("a", func(ctx context.Context, a struct{ In *amodel.Input }) (*string, error) {
-			return aliases.Resolver{}.A(ctx, a.In)
-		}),
-		runtime.Query("b", func(ctx context.Context, a struct{ In *bmodel.Input }) (*string, error) {
-			return aliases.Resolver{}.B(ctx, a.In)
-		}))
+	return runtime.MustNewExecutableSchema(
+		aliasesSDL,
+		runtime.Input[amodel.Input]("AInput"),
+		runtime.Input[bmodel.Input]("BInput"),
+		runtime.Directive(
+			"retypeInput",
+			func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
+				return resolvers.Retype(ctx, obj, next)
+			},
+		),
+		runtime.Query(
+			"a",
+			func(ctx context.Context, a struct{ In *amodel.Input }) (*string, error) {
+				return aliases.Resolver{}.A(ctx, a.In)
+			},
+		),
+		runtime.Query(
+			"b",
+			func(ctx context.Context, a struct{ In *bmodel.Input }) (*string, error) {
+				return aliases.Resolver{}.B(ctx, a.In)
+			},
+		),
+	)
 }
 
 //go:embed batchfs/a_animal.graphql

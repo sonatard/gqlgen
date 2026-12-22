@@ -25,7 +25,8 @@ func InputField[P, V any](parent, name string, fn func(context.Context, *P, V) e
 	return func(b *builder) {
 		def := b.e.Schema().Types[parent]
 		key := parent + "." + name
-		if fn == nil || def == nil || def.Kind != ast.InputObject || def.Fields.ForName(name) == nil {
+		if fn == nil || def == nil || def.Kind != ast.InputObject ||
+			def.Fields.ForName(name) == nil {
 			panic("runtime: invalid input resolver " + key)
 		}
 		f := def.Fields.ForName(name)
@@ -67,7 +68,8 @@ func inputBinding(name string, ptr any) Binding {
 	t := reflect.TypeOf(ptr).Elem()
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
-		if b.inputs == nil || def == nil || def.Kind != ast.InputObject || (t.Kind() != reflect.Struct && t != reflect.TypeFor[map[string]any]()) {
+		if b.inputs == nil || def == nil || def.Kind != ast.InputObject ||
+			(t.Kind() != reflect.Struct && t != reflect.TypeFor[map[string]any]()) {
 			panic("runtime: invalid input " + name)
 		}
 		if b.inputs[name] != nil {
@@ -97,7 +99,10 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 			}
 			slot, goName := b.modelField(name, f, t)
 			slots[i] = slot
-			fields = append(fields, tableimpl.InputField[*execution]{Name: f.Name, GoName: goName, Type: typ})
+			fields = append(
+				fields,
+				tableimpl.InputField[*execution]{Name: f.Name, GoName: goName, Type: typ},
+			)
 			continue
 		}
 		want := b.goType(f.Type, true)
@@ -113,7 +118,8 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 		slots[i] = slot
 		got := t.Field(slot).Type
 		field := tableimpl.InputField[*execution]{Name: f.Name, GoName: goName}
-		if b.ownCodec(f.Type, got) || b.pointerVariant(f.Type, got, want) || (f.Type.Elem != nil && (reflect.PointerTo(got).Implements(reflect.TypeFor[graphql.Unmarshaler]()) || got.Implements(reflect.TypeFor[graphql.Unmarshaler]()))) {
+		if b.ownCodec(f.Type, got) || b.pointerVariant(f.Type, got, want) ||
+			(f.Type.Elem != nil && (reflect.PointerTo(got).Implements(reflect.TypeFor[graphql.Unmarshaler]()) || got.Implements(reflect.TypeFor[graphql.Unmarshaler]()))) {
 			field.Type = typeOf(got)
 			fields = append(fields, field)
 			continue
@@ -193,19 +199,33 @@ func inputTypeName(t reflect.Type, aliases map[string]string) string {
 
 func (b *builder) bindMapInput(def *ast.Definition) {
 	var in tableimpl.Input[*execution]
-	in.Init(b.e.tables, tableimpl.Input[*execution]{Name: def.Name, GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: func(dst any, i int, v any) error {
-		(*dst.(*map[string]any))[def.Fields[i].Name] = v
-		return nil
-	}}, nil)
+	in.Init(
+		b.e.tables,
+		tableimpl.Input[*execution]{
+			Name:   def.Name,
+			GoType: "map[string]any",
+			Zero:   (*map[string]any)(nil),
+			IsMap:  true,
+			Sparse: true,
+			Set: func(dst any, i int, v any) error {
+				(*dst.(*map[string]any))[def.Fields[i].Name] = v
+				return nil
+			},
+		},
+		nil,
+	)
 	decode := func(ctx context.Context, ec *execution, v any) (map[string]any, error) {
 		res, err := tableimpl.InputValue[*execution, map[string]any](ctx, ec, &in, v)
 		return res, graphql.ErrorOnPath(ctx, err)
 	}
 	b.e.tables.RegisterIn(def.Name+"!", tableimpl.InOf(decode).In)
-	b.e.tables.RegisterIn(def.Name, tableimpl.InOf(func(ctx context.Context, ec *execution, v any) (map[string]any, error) {
-		if v == nil {
-			return nil, nil
-		}
-		return decode(ctx, ec, v)
-	}).In)
+	b.e.tables.RegisterIn(
+		def.Name,
+		tableimpl.InOf(func(ctx context.Context, ec *execution, v any) (map[string]any, error) {
+			if v == nil {
+				return nil, nil
+			}
+			return decode(ctx, ec, v)
+		}).In,
+	)
 }

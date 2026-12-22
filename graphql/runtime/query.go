@@ -12,10 +12,12 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-type empty struct{}
-type execution struct {
-	*graphql.ExecutionContextState[empty, empty, empty]
-}
+type (
+	empty     struct{}
+	execution struct {
+		*graphql.ExecutionContextState[empty, empty, empty]
+	}
+)
 
 func (e *execution) OpCtx() *graphql.OperationContext { return e.OperationContext }
 func (e *execution) AddDeferred(n int32)              { atomic.AddInt32(&e.Deferred, n) }
@@ -38,7 +40,13 @@ func Complexity(root any) Binding {
 		b.complexity = root
 	}
 }
-func (e *executable) Complexity(ctx context.Context, parent, name string, child int, args map[string]any) (int, bool) {
+
+func (e *executable) Complexity(
+	ctx context.Context,
+	parent, name string,
+	child int,
+	args map[string]any,
+) (int, bool) {
 	if e.complexityEC != nil {
 		return e.tables.Complexity(ctx, e.complexityEC, e.complexities, parent, name, child, args)
 	}
@@ -49,11 +57,16 @@ func (e *executable) Complexity(ctx context.Context, parent, name string, child 
 // Plain subscriptions keep their existing response middleware ordering.
 type eventExecutable struct{ *executable }
 
-func (e *eventExecutable) ExecWithEventContext(ctx context.Context) graphql.ResponseHandlerWithContext {
+func (e *eventExecutable) ExecWithEventContext(
+	ctx context.Context,
+) graphql.ResponseHandlerWithContext {
 	op := graphql.GetOperationContext(ctx)
 	if op.Operation.Operation != ast.Subscription {
 		return func(ctx context.Context) (context.Context, *graphql.Response) {
-			return ctx, graphql.ErrorResponse(ctx, "ExecWithEventContext only handles subscriptions")
+			return ctx, graphql.ErrorResponse(
+				ctx,
+				"ExecWithEventContext only handles subscriptions",
+			)
 		}
 	}
 	ec := &execution{graphql.NewExecutionContextState(op, &e.state, e.Schema(), nil)}
@@ -81,9 +94,15 @@ func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 		if len(op.Operation.Directives) == 0 {
 			next = e.subscription.Subscribe(ctx, ec, op.Operation.SelectionSet)
 		} else {
-			next = applyOperation(ctx, e, ec, func(ctx context.Context) func(context.Context) graphql.Marshaler {
-				return e.subscription.Subscribe(ctx, ec, op.Operation.SelectionSet)
-			}, graphql.NullStream())
+			next = applyOperation(
+				ctx,
+				e,
+				ec,
+				func(ctx context.Context) func(context.Context) graphql.Marshaler {
+					return e.subscription.Subscribe(ctx, ec, op.Operation.SelectionSet)
+				},
+				graphql.NullStream(),
+			)
 		}
 		if next == nil {
 			return func(context.Context) *graphql.Response { return nil }
@@ -139,9 +158,20 @@ func (e *executable) Exec(ctx context.Context) graphql.ResponseHandler {
 	}
 }
 
-func applyOperation[T any](ctx context.Context, e *executable, ec *execution, resolve func(context.Context) T, fallback T) T {
+func applyOperation[T any](
+	ctx context.Context,
+	e *executable,
+	ec *execution,
+	resolve func(context.Context) T,
+	fallback T,
+) T {
 	op := ec.OpCtx().Operation
-	next := e.tables.WrapExecutable(ec, op, op.Directives, func(ctx context.Context) (any, error) { return resolve(ctx), nil })
+	next := e.tables.WrapExecutable(
+		ec,
+		op,
+		op.Directives,
+		func(ctx context.Context) (any, error) { return resolve(ctx), nil },
+	)
 	v, err := next(ctx)
 	if err != nil {
 		ec.Error(ctx, err)

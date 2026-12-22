@@ -42,7 +42,12 @@ func TestStoredEnumList(t *testing.T) {
 	require.JSONEq(t, `{"ticket":{"history":["OPEN","CLOSED"]}}`, string(resp.Data))
 	require.PanicsWithValue(t, "runtime: missing resolver Ticket.history", func() {
 		schema := sdl
-		runtime.MustNewExecutableSchema(schema, runtime.Enum[status]("Status"), runtime.Object[ticket]("Ticket"), runtime.Query("ticket", resolve))
+		runtime.MustNewExecutableSchema(
+			schema,
+			runtime.Enum[status]("Status"),
+			runtime.Object[ticket]("Ticket"),
+			runtime.Query("ticket", resolve),
+		)
 	})
 }
 
@@ -50,7 +55,14 @@ func TestStoredFieldTypeMismatch(t *testing.T) {
 	type ticket struct{ Label int }
 	schema := "type Query { ticket: Ticket } type Ticket { label(prefix:String!):String! }"
 	require.PanicsWithValue(t, "runtime: incompatible field Ticket.label", func() {
-		runtime.MustNewExecutableSchema(schema, runtime.Object[ticket]("Ticket"), runtime.StoredField("Ticket", "label"),
-			runtime.Query("ticket", func(context.Context, struct{}) (*ticket, error) { return nil, nil }))
+		runtime.MustNewExecutableSchema(
+			schema,
+			runtime.Object[ticket]("Ticket"),
+			runtime.StoredField("Ticket", "label"),
+			runtime.Query(
+				"ticket",
+				func(context.Context, struct{}) (*ticket, error) { return nil, nil },
+			),
+		)
 	})
 }

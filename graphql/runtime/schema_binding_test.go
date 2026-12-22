@@ -14,8 +14,10 @@ import (
 	"github.com/99designs/gqlgen/graphql/runtime"
 )
 
-type guarded interface{ item() }
-type guardedItem struct{ Name string }
+type (
+	guarded     interface{ item() }
+	guardedItem struct{ Name string }
+)
 
 func (*guardedItem) item() {}
 
@@ -34,14 +36,20 @@ func TestTypeDirectiveGuards(t *testing.T) {
 				"type Query" + guard("Query") + " {item:Item node:Node}"
 			calls, checks := 0, 0
 			allow := false
-			es := runtime.MustNewExecutableSchema(sdl, runtime.Interface[guarded]("Node"), runtime.Object[guardedItem]("Item"),
-				runtime.Directive("guard", func(ctx context.Context, _ any, next graphql.Resolver, a struct{ Level int }) (any, error) {
-					checks++
-					if !allow || a.Level != 7 {
-						return nil, errors.New("denied")
-					}
-					return next(ctx)
-				}),
+			es := runtime.MustNewExecutableSchema(
+				sdl,
+				runtime.Interface[guarded]("Node"),
+				runtime.Object[guardedItem]("Item"),
+				runtime.Directive(
+					"guard",
+					func(ctx context.Context, _ any, next graphql.Resolver, a struct{ Level int }) (any, error) {
+						checks++
+						if !allow || a.Level != 7 {
+							return nil, errors.New("denied")
+						}
+						return next(ctx)
+					},
+				),
 				runtime.Query("item", runtime.NoArgs(func(context.Context) (*guardedItem, error) {
 					calls++
 					return &guardedItem{"ok"}, nil
@@ -49,7 +57,8 @@ func TestTypeDirectiveGuards(t *testing.T) {
 				runtime.Query("node", runtime.NoArgs(func(context.Context) (guarded, error) {
 					calls++
 					return &guardedItem{"ok"}, nil
-				})))
+				})),
+			)
 			q := "{result:item{name}}"
 			if where == "Node" {
 				q = "{result:node{name}}"
@@ -79,16 +88,24 @@ func TestInt64Binding(t *testing.T) {
 		Options options
 		IDs     []int64
 	}
-	es := runtime.MustNewExecutableSchema(sdl,
+	es := runtime.MustNewExecutableSchema(
+		sdl,
 		runtime.Input[options]("Options"),
 		runtime.ScalarFunc("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
-		runtime.Directive("limit", func(ctx context.Context, _ any, next graphql.Resolver, a struct{ Max int64 }) (any, error) {
-			if a.Max != 4 {
-				return nil, errors.New("wrong limit")
-			}
-			return next(ctx)
-		}),
-		runtime.Query("echo", func(_ context.Context, a args) ([]int64, error) { return append(a.IDs, *a.N, a.Options.Count), nil }))
+		runtime.Directive(
+			"limit",
+			func(ctx context.Context, _ any, next graphql.Resolver, a struct{ Max int64 }) (any, error) {
+				if a.Max != 4 {
+					return nil, errors.New("wrong limit")
+				}
+				return next(ctx)
+			},
+		),
+		runtime.Query(
+			"echo",
+			func(_ context.Context, a args) ([]int64, error) { return append(a.IDs, *a.N, a.Options.Count), nil },
+		),
+	)
 	got := request(t, executor.New(es), "{echo(n:1,options:{count:2},ids:[3,4])}")
 	require.Empty(t, got.Errors)
 	require.JSONEq(t, `{"echo":[3,4,1,2]}`, string(got.Data))
@@ -96,10 +113,15 @@ func TestInt64Binding(t *testing.T) {
 
 func TestNonNullTimeErrorPresenter(t *testing.T) {
 	type entry struct{ CreatedAt time.Time }
-	es := runtime.MustNewExecutableSchema("scalar DateTime type Entry {createdAt:DateTime!} type Query {entries:[Entry!]!}",
+	es := runtime.MustNewExecutableSchema(
+		"scalar DateTime type Entry {createdAt:DateTime!} type Query {entries:[Entry!]!}",
 		runtime.ScalarFunc("DateTime", graphql.MarshalTime, graphql.UnmarshalTime),
 		runtime.Object[entry]("Entry"),
-		runtime.Query("entries", runtime.NoArgs(func(context.Context) ([]*entry, error) { return []*entry{{}}, nil })))
+		runtime.Query(
+			"entries",
+			runtime.NoArgs(func(context.Context) ([]*entry, error) { return []*entry{{}}, nil }),
+		),
+	)
 	const legacy = "the requested element is null which the schema does not allow"
 	e := executor.New(es)
 	e.SetErrorPresenter(func(ctx context.Context, err error) *gqlerror.Error {
@@ -117,11 +139,20 @@ func TestNonNullTimeErrorPresenter(t *testing.T) {
 
 func TestInt64FieldBinding(t *testing.T) {
 	type item struct{}
-	es := runtime.MustNewExecutableSchema("type Item { double(n:Int!):Int! } type Query { item:Item! }",
+	es := runtime.MustNewExecutableSchema(
+		"type Item { double(n:Int!):Int! } type Query { item:Item! }",
 		runtime.Object[item]("Item"),
-		runtime.Field("Item", "double", func(_ context.Context, _ *item, n int64) (int64, error) { return 2 * n, nil }),
+		runtime.Field(
+			"Item",
+			"double",
+			func(_ context.Context, _ *item, n int64) (int64, error) { return 2 * n, nil },
+		),
 		runtime.ScalarFunc("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
-		runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) { return &item{}, nil })))
+		runtime.Query(
+			"item",
+			runtime.NoArgs(func(context.Context) (*item, error) { return &item{}, nil }),
+		),
+	)
 	got := request(t, executor.New(es), "{item{double(n:3)}}")
 	require.Empty(t, got.Errors)
 	require.JSONEq(t, `{"item":{"double":6}}`, string(got.Data))
@@ -129,9 +160,14 @@ func TestInt64FieldBinding(t *testing.T) {
 
 func TestNestedInt64Binding(t *testing.T) {
 	type args struct{ Rows [][]*int64 }
-	es := runtime.MustNewExecutableSchema("type Query { echo(rows:[[Int]!]!):[[Int]!]! }",
+	es := runtime.MustNewExecutableSchema(
+		"type Query { echo(rows:[[Int]!]!):[[Int]!]! }",
 		runtime.ScalarFunc("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
-		runtime.Query("echo", func(_ context.Context, a args) ([][]*int64, error) { return a.Rows, nil }))
+		runtime.Query(
+			"echo",
+			func(_ context.Context, a args) ([][]*int64, error) { return a.Rows, nil },
+		),
+	)
 	got := request(t, executor.New(es), "{echo(rows:[[1,null],[]])}")
 	require.Empty(t, got.Errors)
 	require.JSONEq(t, `{"echo":[[1,null],[]]}`, string(got.Data))

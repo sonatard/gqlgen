@@ -12,7 +12,15 @@ import (
 	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 )
 
-func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete, federated bool, overrides map[string]string) {
+func checkDirectives(
+	pass *analysis.Pass,
+	s *gql.Schema,
+	c *ast.CallExpr,
+	models map[string]types.Type,
+	regs []registration,
+	complete, federated bool,
+	overrides map[string]string,
+) {
 	seen := map[string]bool{}
 	for _, reg := range regs {
 		at := reg.at
@@ -44,7 +52,17 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 			continue
 		}
 		sig := reg.typ.(*types.Signature)
-		checkArgs(pass, reg.fn, "@"+reg.name, def.Arguments, s, models, sig.Params().At(3).Type(), complete, false)
+		checkArgs(
+			pass,
+			reg.fn,
+			"@"+reg.name,
+			def.Arguments,
+			s,
+			models,
+			sig.Params().At(3).Type(),
+			complete,
+			false,
+		)
 	}
 	if !complete {
 		return
@@ -57,16 +75,23 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	missing := func(dirs gql.DirectiveList, where string, root *gql.Definition) {
 		for _, d := range dirs {
 			model := root != nil && root != s.Query && root != s.Mutation && root != s.Subscription
-			if g, ok := directives.ParseGoField(d); ok && root != nil && !seen[d.Name] && (g.Type == "" || model) {
-				if model && g.ForceResolver && (overrides[where] == "" || overrides[where] == "StoredField") {
+			if g, ok := directives.ParseGoField(
+				d,
+			); ok && root != nil && !seen[d.Name] &&
+				(g.Type == "" || model) {
+				if model && g.ForceResolver &&
+					(overrides[where] == "" || overrides[where] == "StoredField") {
 					pass.Reportf(c.Pos(), "missing resolver for %s", where)
 				}
 				continue
 			}
-			if federated && root != nil && len(subgraph.ResolvableKeys(root)) > 0 && subgraph.EntityDirective(d.Name) {
+			if federated && root != nil && len(subgraph.ResolvableKeys(root)) > 0 &&
+				subgraph.EntityDirective(d.Name) {
 				continue
 			}
-			if d.Name == "deprecated" || (root != nil && root == s.Subscription && d.Name == "subscriptionContext") || seen[d.Name] {
+			if d.Name == "deprecated" ||
+				(root != nil && root == s.Subscription && d.Name == "subscriptionContext") ||
+				seen[d.Name] {
 				continue
 			}
 			seen[d.Name] = true
@@ -75,7 +100,8 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	}
 	var names []string
 	for name, def := range s.Types {
-		if def.BuiltIn || def.Kind != gql.Object && def.Kind != gql.InputObject && def.Kind != gql.Interface {
+		if def.BuiltIn ||
+			def.Kind != gql.Object && def.Kind != gql.InputObject && def.Kind != gql.Interface {
 			continue
 		}
 		if def == s.Query || def == s.Mutation || def == s.Subscription || models[name] != nil {

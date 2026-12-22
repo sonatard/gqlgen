@@ -14,8 +14,12 @@ func Unsupported(def *ast.DirectiveDefinition) ast.DirectiveLocation {
 	supported := false
 	for _, loc := range def.Locations {
 		switch loc {
-		case ast.LocationFieldDefinition, ast.LocationArgumentDefinition, ast.LocationInputFieldDefinition,
-			ast.LocationInputObject, ast.LocationObject, ast.LocationInterface:
+		case ast.LocationFieldDefinition,
+			ast.LocationArgumentDefinition,
+			ast.LocationInputFieldDefinition,
+			ast.LocationInputObject,
+			ast.LocationObject,
+			ast.LocationInterface:
 			supported = true
 		case ast.LocationScalar, ast.LocationEnum:
 		default:
