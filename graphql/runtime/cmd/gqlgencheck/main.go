@@ -14,6 +14,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/unitchecker"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 )
 
 var analyzer = &analysis.Analyzer{
@@ -68,7 +70,7 @@ func run(pass *analysis.Pass) (any, error) {
 		if source == nil {
 			return
 		}
-		schema, err := gqlparser.LoadSchema(source)
+		schema, err := loadSchema(pass, c, source)
 		if err != nil {
 			pass.Reportf(c.Args[0].Pos(), "invalid GraphQL schema: %s", err)
 			return
@@ -76,6 +78,14 @@ func run(pass *analysis.Pass) (any, error) {
 		check(pass, c, schema)
 	})
 	return nil, nil
+}
+
+func loadSchema(pass *analysis.Pass, c *ast.CallExpr, source *gql.Source) (*gql.Schema, error) {
+	if callee(pass.TypesInfo, c) == "MustNewExecutableSchema" {
+		return gqlparser.LoadSchema(source)
+	}
+	schema, _, err := subgraph.Load(source)
+	return schema, err
 }
 
 // An empty function name includes package-level initializers.
@@ -90,8 +100,11 @@ func visitSchemas(pass *analysis.Pass, name string, visit func(*ast.CallExpr)) {
 			}
 			ast.Inspect(decl, func(n ast.Node) bool {
 				c, ok := n.(*ast.CallExpr)
-				if ok && len(c.Args) > 0 && callee(pass.TypesInfo, c) == "MustNewExecutableSchema" {
-					visit(c)
+				if ok && len(c.Args) > 0 {
+					switch callee(pass.TypesInfo, c) {
+					case "MustNewExecutableSchema", "MustNewFederatedSchema", "MustNewFederatedSchemaFor":
+						visit(c)
+					}
 				}
 				return true
 			})
@@ -130,6 +143,14 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		}
 		r.typ = info.TypeOf(ix.Index)
 		return r, true
+	case "Entity":
+		if len(call.Args) != 2 {
+			return r, false
+		}
+		lookup := info.TypeOf(call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
+		r.typ = lookup.Results().At(0).Type().(*types.Pointer).Elem()
+		r.nilFn = info.Types[call.Args[1]].IsNil()
+		return r, true
 	case "ScalarFunc":
 		// Use the instantiated marshal signature even when T was inferred.
 		params := info.TypeOf(call.Fun).(*types.Signature).Params()
@@ -163,6 +184,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	if s.Query == nil && s.Mutation == nil && s.Subscription == nil {
 		pass.Reportf(c.Pos(), "expected a root operation")
 	}
+	federated := callee(pass.TypesInfo, c) != "MustNewExecutableSchema"
 	models := map[string]types.Type{}
 	roots := map[string]*gql.Definition{"Query": s.Query, "Mutation": s.Mutation, "Subscription": s.Subscription}
 	var bindings []registration
@@ -174,7 +196,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		switch r.kind {
 		case "Query", "Mutation", "Subscription", "EventSubscription":
 			bindings = append(bindings, r)
-		case "Object", "Interface", "Union", "Input", "Scalar", "ScalarFunc", "Enum":
+		case "Object", "Entity", "Interface", "Union", "Input", "Scalar", "ScalarFunc", "Enum":
 			if models[r.name] != nil {
 				pass.Reportf(r.at, "duplicate type registration for %s", r.name)
 				continue
@@ -196,6 +218,16 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	}
 	for _, reg := range registrations {
 		switch reg.kind {
+		case "Entity":
+			if !federated || reg.nilFn {
+				pass.Reportf(reg.at, "invalid entity %s", reg.name)
+				continue
+			}
+			if _, err := subgraph.EntityKey(s.Types[reg.name], reg.name); err != nil {
+				pass.Reportf(reg.at, "%s", err)
+				continue
+			}
+			checkModel(pass, s, models, reg, overrides, complete)
 		case "Object", "Input":
 			checkModel(pass, s, models, reg, overrides, complete)
 		case "Interface", "Union":
@@ -207,7 +239,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	for _, field := range fields {
 		checkField(pass, s, models, field, complete)
 	}
-	checkDirectives(pass, s, c, models, directives, complete)
+	checkDirectives(pass, s, c, models, directives, complete, federated)
 	seen := map[string]bool{}
 	for _, b := range bindings {
 		kind := b.kind
@@ -256,6 +288,9 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 				continue
 			}
 			for _, f := range root.Fields {
+				if federated && root == s.Query && (f.Name == "_service" || f.Name == "_entities") {
+					continue
+				}
 				key := root.Name + "." + f.Name
 				if !strings.HasPrefix(f.Name, "__") && !seen[key] {
 					pass.Reportf(c.Pos(), "missing resolver for %s%s", key, schemaLocation(f))

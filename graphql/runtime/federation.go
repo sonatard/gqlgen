@@ -5,28 +5,18 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
+
 	"sync"
 
 	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
-	"github.com/vektah/gqlparser/v2/validator"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 	"github.com/99designs/gqlgen/plugin/federation/fedruntime"
 )
 
 type entityResolver func(context.Context, map[string]any) (any, error)
-
-const federationKey = `
-scalar _FieldSet
-directive @external on FIELD_DEFINITION
-directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
-directive @link(import: [String!], url: String!) repeatable on SCHEMA
-directive @key(fields: _FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE
-directive @computedRequires on FIELD_DEFINITION
-`
 
 // MustNewFederatedSchema adds service and entity queries. The SDL must define
 // Query. Federation 2 schemas can import @key through @link.
@@ -36,68 +26,9 @@ func MustNewFederatedSchema(sdl string, bindings ...Binding) graphql.ExecutableS
 
 // MustNewFederatedSchemaFor uses I as the interface of entities returned to middleware.
 func MustNewFederatedSchemaFor[I any](sdl string, bindings ...Binding) graphql.ExecutableSchema {
-	source := &ast.Source{Input: sdl}
-	key := &ast.Source{Input: federationKey, BuiltIn: true}
-	// Collect keys from definitions and extensions before validation so we
-	// can merge the router fields without parsing the application SDL twice.
-	doc, err := parser.ParseSchemas(validator.Prelude, source, key)
+	schema, names, err := subgraph.Load(&ast.Source{Input: sdl})
 	if err != nil {
-		panic(err)
-	}
-	normalizeFederationImports(doc)
-	var names []string
-	hasQuery := false
-	for _, defs := range []ast.DefinitionList{doc.Definitions, doc.Extensions} {
-		for _, def := range defs {
-			if def.Kind != ast.Object {
-				continue
-			}
-			if def.Name == "Query" {
-				hasQuery = true
-			}
-			if len(resolvableKeys(def)) > 0 {
-				names = append(names, def.Name)
-			}
-		}
-	}
-	if !hasQuery {
-		panic("runtime: federation requires Query")
-	}
-	slices.Sort(names)
-	names = slices.Compact(names)
-	extra := &ast.Source{BuiltIn: true, Input: `
-type _Service { sdl: String }
-extend type Query { _service: _Service! }
-`}
-	if len(names) > 0 {
-		extra.Input += `
-scalar _RequiresMap
-directive @populateFromRepresentations on ARGUMENT_DEFINITION
-scalar _Any
-extend type Query { _entities(representations: [_Any!]!): [_Entity]! }
-union _Entity = ` + strings.Join(names, " | ")
-	}
-	router, err := parser.ParseSchema(extra)
-	if err != nil {
-		panic(err)
-	}
-	doc.Merge(router)
-	schema, err := validator.ValidateSchemaDocument(doc)
-	if err != nil {
-		panic(err)
-	}
-	if schema.Query == nil || schema.Query.Name != "Query" {
-		panic("runtime: federation requires Query")
-	}
-	for _, def := range schema.Types {
-		if def.Directives.ForName("key") == nil {
-			continue
-		}
-		for _, d := range def.Directives {
-			if d.Name != "key" && d.Name != "entityResolver" {
-				panic("runtime: unsupported entity directive @" + d.Name)
-			}
-		}
+		panic(err.Error())
 	}
 	setup := func(b *builder) {
 		entities := make(map[string]entityResolver, len(names))
@@ -133,36 +64,20 @@ union _Entity = ` + strings.Join(names, " | ")
 	return linkSchema(schema, append([]Binding{setup}, bindings...))
 }
 
-// Keep reference-only keys in the public SDL but never route lookups to them.
-func resolvableKeys(def *ast.Definition) ast.DirectiveList {
-	var keys ast.DirectiveList
-	if def == nil {
-		return nil
-	}
-	for _, d := range def.Directives {
-		if d.Name != "key" {
-			continue
-		}
-		if arg := d.Arguments.ForName("resolvable"); arg == nil || arg.Value.Raw != "false" {
-			keys = append(keys, d)
-		}
-	}
-	return keys
-}
+func resolvableKeys(def *ast.Definition) ast.DirectiveList { return subgraph.ResolvableKeys(def) }
 
 // Entity registers the object model and lookup function for one @key type.
 func Entity[T any](name string, lookup func(context.Context, string) (*T, error)) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
-		keys := resolvableKeys(def)
-		if b.entities == nil || lookup == nil || len(keys) != 1 {
+		if b.entities == nil || lookup == nil {
 			panic("runtime: invalid entity " + name)
 		}
-		key := strings.TrimSpace(keys[0].Arguments.ForName("fields").Value.Raw)
-		field := def.Fields.ForName(key)
-		if field == nil || (field.Type.String() != "ID!" && field.Type.String() != "String!") {
-			panic("runtime: unsupported key for " + name)
+		field, err := subgraph.EntityKey(def, name)
+		if err != nil {
+			panic("runtime: " + err.Error())
 		}
+		key := field.Name
 		decode := graphql.UnmarshalID
 		if field.Type.Name() == "String" {
 			decode = graphql.UnmarshalString

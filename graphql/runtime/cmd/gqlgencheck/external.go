@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 
-	"github.com/vektah/gqlparser/v2"
 	gql "github.com/vektah/gqlparser/v2/ast"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
@@ -47,10 +46,6 @@ func checkExternal(path, pattern, name string, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	schema, err := gqlparser.LoadSchema(&gql.Source{Name: path, Input: string(data)})
-	if err != nil {
-		return err
-	}
 	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax}, pattern)
 	if err != nil {
 		return err
@@ -74,7 +69,11 @@ func checkExternal(path, pattern, name string, stderr io.Writer) error {
 	var calls []*ast.CallExpr
 	visitSchemas(pass, name, func(call *ast.CallExpr) { calls = append(calls, call) })
 	if len(calls) != 1 {
-		return fmt.Errorf("expected one runtime.MustNewExecutableSchema call in %s, found %d (select the registration function with -func)", p.PkgPath, len(calls))
+		return fmt.Errorf("expected one runtime schema constructor call in %s, found %d (select the registration function with -func)", p.PkgPath, len(calls))
+	}
+	schema, err := loadSchema(pass, calls[0], &gql.Source{Name: path, Input: string(data)})
+	if err != nil {
+		return err
 	}
 	if !check(pass, calls[0], schema) {
 		pass.Reportf(calls[0].Pos(), "cannot verify all registrations: use direct bindings or static registration groups with constant names")

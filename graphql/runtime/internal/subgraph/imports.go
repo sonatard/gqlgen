@@ -1,6 +1,7 @@
-package runtime
+package subgraph
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -8,7 +9,7 @@ import (
 
 // Normalize only the execution document. The router must receive the
 // original import names and directives from _service.sdl.
-func normalizeFederationImports(doc *ast.SchemaDocument) {
+func normalizeFederationImports(doc *ast.SchemaDocument) error {
 	aliases := make(map[string]string)
 	for _, schemas := range []ast.SchemaDefinitionList{doc.Schema, doc.SchemaExtension} {
 		for _, schema := range schemas {
@@ -21,13 +22,15 @@ func normalizeFederationImports(doc *ast.SchemaDocument) {
 					continue
 				}
 				for _, item := range imports.Value.Children {
-					normalizeFederationImport(doc.Directives, aliases, item)
+					if err := normalizeFederationImport(doc.Directives, aliases, item); err != nil {
+						return err
+					}
 				}
 			}
 		}
 	}
 	if len(aliases) == 0 {
-		return
+		return nil
 	}
 	normalize := func(ds ast.DirectiveList) {
 		for _, d := range ds {
@@ -44,29 +47,31 @@ func normalizeFederationImports(doc *ast.SchemaDocument) {
 			}
 		}
 	}
+	return nil
 }
 
-func normalizeFederationImport(directives ast.DirectiveDefinitionList, aliases map[string]string, item *ast.ChildValue) {
+func normalizeFederationImport(directives ast.DirectiveDefinitionList, aliases map[string]string, item *ast.ChildValue) error {
 	v := item.Value
 	if v.Kind != ast.ObjectValue {
-		return
+		return nil
 	}
 	name, as := v.Children.ForName("name"), v.Children.ForName("as")
 	if len(v.Children) != 2 || name == nil || as == nil || name.Kind != ast.StringValue || as.Kind != ast.StringValue || !strings.HasPrefix(as.Raw, "@") {
-		panic("runtime: invalid federation directive import")
+		return errors.New("runtime: invalid federation directive import")
 	}
 	switch name.Raw {
 	case "@key", "@external", "@requires":
 	default:
-		panic("runtime: unsupported federation import " + name.Raw)
+		return errors.New("runtime: unsupported federation import " + name.Raw)
 	}
 	alias := as.Raw[1:]
 	if !validAlias(alias) || directives.ForName(alias) != nil || aliases[alias] != "" {
-		panic("runtime: invalid federation alias " + as.Raw)
+		return errors.New("runtime: invalid federation alias " + as.Raw)
 	}
 
 	aliases[alias] = name.Raw[1:]
 	item.Value = name
+	return nil
 }
 
 func validAlias(name string) bool {
