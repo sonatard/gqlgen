@@ -9,7 +9,7 @@ import (
 
 	"github.com/99designs/gqlgen/_examples/large-project-structure/integration"
 	"github.com/99designs/gqlgen/_examples/large-project-structure/main/graph"
-	_ "github.com/99designs/gqlgen/_examples/large-project-structure/shared"
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/99designs/gqlgen/graphql/handler/lru"
@@ -26,12 +26,14 @@ func main() {
 	}
 
 	// Create a new executable schema with the composed resolver
-	srv := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{
-		Resolvers: &graph.Resolver{
-			ExternalQueryResolver: &integration.Resolver{},
-			// Add other team resolvers here
-		},
-	}))
+	r := &graph.Resolver{ExternalQueryResolver: &integration.Resolver{}}
+	var schema graphql.ExecutableSchema
+	if os.Getenv("GQLGEN_RUNTIME") == "1" {
+		schema = newRuntimeSchema(r)
+	} else {
+		schema = graph.NewExecutableSchema(graph.Config{Resolvers: r})
+	}
+	srv := handler.NewDefaultServer(schema)
 
 	srv.AddTransport(transport.Options{})
 	srv.AddTransport(transport.GET{})

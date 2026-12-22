@@ -1,6 +1,6 @@
 package shared
 
-import "embed"
+import _ "embed"
 
-//go:embed "schema.graphqls"
-var sourcesFS embed.FS
+//go:embed schema.graphqls
+var SDL string
