@@ -247,8 +247,8 @@ func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 	if o := s.defaultBuiltinOut(typ); o != nil {
 		return o
 	}
-	// Compose outer dimensions around the registered or typed inner list.
-	if typ.Elem != nil && typ.Elem.Elem != nil {
+	// Compose lists around explicitly registered codecs as well as nested lists.
+	if typ.Elem != nil && (typ.Elem.Elem != nil || s.defaultOuts[typ.Elem.String()] != nil) {
 		key := keyOf(typ, nil)
 		if cached := s.outs[key]; cached != nil {
 			return cached
@@ -278,8 +278,8 @@ func (s *Schema[EC]) defaultIn(typ *ast.Type) *In[EC] {
 	if in := s.defaultBuiltinIn(typ); in != nil {
 		return in
 	}
-	// Compose outer dimensions around the registered or typed inner list.
-	if typ.Elem != nil && typ.Elem.Elem != nil {
+	// Compose lists around explicitly registered codecs as well as nested lists.
+	if typ.Elem != nil && (typ.Elem.Elem != nil || s.defaultIns[typ.Elem.String()] != nil) {
 		key := keyOf(typ, nil)
 		if cached := s.ins[key]; cached != nil {
 			return cached

@@ -431,13 +431,8 @@ func (s *Schema[EC]) linkObjectField(
 	}
 	s.checkDecl(name+"."+f.Name, f.Decl, fd)
 	f.link(s, fd, sequential, o.sparse)
-	switch {
-	case f.ResolveBatch != nil:
-	case f.Case == 0 && slots != nil && !f.IsResolver && !f.IsMethod && !f.rootValue:
-		f.reader = slots.reader(o.Name, f.Name)
-	case f.Case != 0 && f.resolver == nil,
-		f.Case == 0 && (resolved || o.sparse && (f.IsResolver || f.IsMethod)):
-		s.mismatch(fmt.Sprintf("tableimpl:no Resolve for %s.%s", name, f.Name))
+	if s.RootDirectives && len(o.directives) > 0 && s.isRoot(def) {
+		f.directives = append(f.directives, o.directives...)
 	}
 	if f.Out == nil {
 		s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))

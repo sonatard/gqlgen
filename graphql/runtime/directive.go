@@ -82,6 +82,9 @@ func bindDirective[A any](name string, fn func(context.Context, any, graphql.Res
 func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
 directivesLoop:
 	for _, d := range f.Directives {
+		if b.objects[parent] != nil && directives.FieldType(d) != "" {
+			continue
+		}
 		if directives.ForceResolver(d) && !b.directives[d.Name] {
 			for i := range b.fields[parent] {
 				field := &b.fields[parent][i]
@@ -99,6 +102,17 @@ directivesLoop:
 		}
 		if d.Name != "deprecated" && !b.directives[d.Name] {
 			panic("runtime: missing field directive @" + d.Name)
+		}
+	}
+}
+
+func (b *builder) checkTypeDirectives(def *ast.Definition) {
+	for _, d := range def.Directives {
+		if b.entities != nil && (d.Name == "key" || d.Name == "entityResolver") {
+			continue
+		}
+		if !b.directives[d.Name] {
+			panic("runtime: missing type directive @" + d.Name + " on " + def.Name)
 		}
 	}
 }

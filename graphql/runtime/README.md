@@ -286,11 +286,33 @@ retains request values. A nil event context falls back to the iteration
 context. Plain and marked fields can share one subscription root.
 
 See [abstract types and directives](abstract_test.go), [batch resolution](batch_test.go)
-and [subscription tests](subscription_test.go). Directives on model objects run around fields
-returning those objects. A missing field directive fails schema construction
+and [subscription tests](subscription_test.go). Directives on objects and interfaces wrap fields whose
+declared result has that type, including lists. The runtime applies directives on
+an operation root to each root field. A guard can reject the request before
+calling the resolver. Check this behavior when migrating older generated schemas
+that ignored directives on roots. A missing field directive fails schema construction
 unless explicitly registered with MissingDirective. The analyzer checks
 a subset of these bindings. Use startup linking and execution tests for the
 advanced bindings and dynamically transformed schemas.
+
+## Reusing existing Go models
+
+Register `runtime.ScalarFunc("Int", graphql.MarshalInt64, graphql.UnmarshalInt64)`
+when the schema uses Go `int64` throughout. Match nullable arguments with
+`*int64`. The default Go type remains `int`. This option changes the Go binding
+and leaves GraphQL validation in place.
+
+For a field-specific type, declare `@goField(type: String) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION`
+as a directive in the SDL. For example, `id: ID! @goField(type: "example.org/app/model.OrderID")`
+requires a stored field of exactly that named type. The runtime checks the
+package path and uses the model's `MarshalGQL` for output or `UnmarshalGQL`
+for input. A named slice can handle the entire list. The annotation does not
+load Go packages. Register the model through `Object` or `Input` as usual.
+
+Older generated servers may return a generic message for a null result at a
+non-null field. The runtime reports the field and cause. If clients rely on the
+old message, use an error presenter that matches `graphql.ErrInvalidNull` and
+preserves the response path. See [the migration tests](schema_binding_test.go).
 
 ## Federation experiment
 

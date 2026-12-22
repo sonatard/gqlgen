@@ -10,9 +10,10 @@ func Unsupported(def *ast.DirectiveDefinition) ast.DirectiveLocation {
 	supported := false
 	for _, loc := range def.Locations {
 		switch loc {
-		case ast.LocationFieldDefinition, ast.LocationArgumentDefinition, ast.LocationInputFieldDefinition, ast.LocationInputObject:
+		case ast.LocationFieldDefinition, ast.LocationArgumentDefinition, ast.LocationInputFieldDefinition,
+			ast.LocationInputObject, ast.LocationObject, ast.LocationInterface:
 			supported = true
-		case ast.LocationObject, ast.LocationScalar, ast.LocationEnum:
+		case ast.LocationScalar, ast.LocationEnum:
 		default:
 			return loc
 		}
@@ -36,11 +37,23 @@ func UnsupportedExecutable(def *ast.DirectiveDefinition) ast.DirectiveLocation {
 }
 
 // ForceResolver recognizes the generator marker that can be satisfied by
-// an explicit resolver binding. Other goField options require a schema mutator.
+// an explicit resolver binding. FieldType handles the separate type-only form.
 func ForceResolver(d *ast.Directive) bool {
 	if d.Name != "goField" || len(d.Arguments) != 1 {
 		return false
 	}
 	a := d.Arguments[0]
 	return a.Name == "forceResolver" && a.Value.Kind == ast.BooleanValue && a.Value.Raw == "true"
+}
+
+// FieldType recognizes a fully qualified Go model type on a stored field.
+func FieldType(d *ast.Directive) string {
+	if d == nil || d.Name != "goField" || len(d.Arguments) != 1 {
+		return ""
+	}
+	a := d.Arguments[0]
+	if a.Name != "type" || a.Value.Kind != ast.StringValue {
+		return ""
+	}
+	return a.Value.Raw
 }

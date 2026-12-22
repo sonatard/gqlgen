@@ -64,7 +64,7 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 		_, ptr := t.Underlying().(*types.Pointer)
 		if def == nil || def.Kind != gql.Scalar || ptr || reg.nilFn {
 			pass.Reportf(reg.at, "invalid scalar %s", reg.name)
-		} else if def.BuiltIn && !generic(t) && !types.Identical(t, builtinScalar(reg.name)) {
+		} else if def.BuiltIn && !generic(t) && !types.Identical(t, builtinScalar(reg.name)) && !int64Binding(reg.name, t) {
 			pass.Reportf(reg.at, "incompatible scalar %s", reg.name)
 		}
 		return
@@ -80,11 +80,15 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 	if generic(t) {
 		return
 	}
+	if !implementsUnmarshaler(t) {
+		pass.Reportf(reg.at, "%s %s requires UnmarshalGQL(any) error on *%s", label, reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
+	}
+}
+
+func implementsUnmarshaler(t types.Type) bool {
 	fn := types.NewFunc(0, nil, "UnmarshalGQL", types.NewSignatureType(nil, nil, nil,
 		types.NewTuple(types.NewVar(0, nil, "", types.Universe.Lookup("any").Type())),
 		types.NewTuple(types.NewVar(0, nil, "", types.Universe.Lookup("error").Type())), false))
 	iface := types.NewInterfaceType([]*types.Func{fn}, nil).Complete()
-	if !types.Implements(types.NewPointer(t), iface) {
-		pass.Reportf(reg.at, "%s %s requires UnmarshalGQL(any) error on *%s", label, reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
-	}
+	return types.Implements(types.NewPointer(t), iface)
 }

@@ -29,6 +29,7 @@ func abstractType[I any](name string, kind ast.DefinitionKind) Binding {
 func (b *builder) validateAbstractTypes() {
 	s := b.e.Schema()
 	for name, t := range b.abstract {
+		b.checkTypeDirectives(s.Types[name])
 		seen := map[reflect.Type]bool{}
 		for _, obj := range s.GetPossibleTypes(s.Types[name]) {
 			if obj.Kind != ast.Object {

@@ -50,6 +50,9 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	// visited by the runtime and report each missing registration once.
 	missing := func(dirs gql.DirectiveList, where string, root *gql.Definition) {
 		for _, d := range dirs {
+			if root != nil && root != s.Query && root != s.Mutation && root != s.Subscription && directives.FieldType(d) != "" {
+				continue
+			}
 			if root != nil && directives.ForceResolver(d) && !seen[d.Name] {
 				if root != s.Query && root != s.Mutation && root != s.Subscription && (overrides[where] == "" || overrides[where] == "StoredField") {
 					pass.Reportf(c.Pos(), "missing resolver for %s", where)
@@ -68,7 +71,7 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	}
 	var names []string
 	for name, def := range s.Types {
-		if def.BuiltIn || def.Kind != gql.Object && def.Kind != gql.InputObject {
+		if def.BuiltIn || def.Kind != gql.Object && def.Kind != gql.InputObject && def.Kind != gql.Interface {
 			continue
 		}
 		if def == s.Query || def == s.Mutation || def == s.Subscription || models[name] != nil {
@@ -78,8 +81,11 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	slices.Sort(names)
 	for _, name := range names {
 		def := s.Types[name]
-		if def.Kind == gql.InputObject {
+		if !federated || def.Directives.ForName("key") == nil {
 			missing(def.Directives, name, nil)
+		}
+		if def.Kind == gql.Interface {
+			continue
 		}
 		for _, f := range def.Fields {
 			key := name + "." + f.Name
