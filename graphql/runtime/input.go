@@ -119,14 +119,10 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 		}
 		if !f.Type.NonNull && f.Type.Elem == nil {
 			switch f.Type.Name() {
-			case "String", "ID":
-				setters[i] = omittableSetter[string](slot, got)
-			case "Int":
-				setters[i] = omittableSetter[int](slot, got)
-			case "Float":
-				setters[i] = omittableSetter[float64](slot, got)
-			case "Boolean":
-				setters[i] = omittableSetter[bool](slot, got)
+			case "String", "ID", "Int", "Float", "Boolean":
+				if set := graphql.OmittableSetter(got, want); set != nil {
+					setters[i] = func(dst reflect.Value, x any) { set(dst.Field(slot).Addr().Interface(), x) }
+				}
 			}
 		}
 		if setters[i] == nil {
@@ -151,19 +147,6 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 	}
 	var in tableimpl.Input[*execution]
 	in.Init(b.e.tables, spec, fields)
-}
-
-func omittableSetter[T any](slot int, t reflect.Type) func(reflect.Value, any) {
-	if t != reflect.TypeFor[graphql.Omittable[*T]]() {
-		return nil
-	}
-	return func(dst reflect.Value, x any) {
-		var v *T
-		if x != nil {
-			v = x.(*T)
-		}
-		*dst.Field(slot).Addr().Interface().(*graphql.Omittable[*T]) = graphql.OmittableOf(v)
-	}
 }
 
 // Disambiguate package names in input directive errors in registration order.
