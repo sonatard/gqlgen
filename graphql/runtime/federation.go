@@ -44,6 +44,7 @@ func MustNewFederatedSchemaFor[I any](sdl string, bindings ...Binding) graphql.E
 	if err != nil {
 		panic(err)
 	}
+	normalizeFederationImports(doc)
 	var names []string
 	hasQuery := false
 	for _, defs := range []ast.DefinitionList{doc.Definitions, doc.Extensions} {

@@ -254,7 +254,10 @@ world := runtime.EntityKeys("World",
 ```
 
 Pass world to MustNewFederatedSchema. The prototype accepts Federation 2
-@link declarations with string imports and unaliased directives. Key leaves
+@link declarations with string imports and aliases for @key, @requires
+and @external. For example, `import: [{name: "@key", as: "@identity"}]`
+lets a type use `@identity(fields: "id")`. Only the execution schema uses
+canonical directive names. The router still receives the original SDL. Key leaves
 must be non-null built-in scalars. For @requires, mark the top-level field @external.
 Nested selections such as `dimensions { width height }` can traverse Go
 structs and pointers to structs. The linker checks scalar leaves and the
@@ -269,7 +272,7 @@ for preloaded and computed requirements. Keys with `resolvable: false` do not re
 a lookup. Register reference-only models with Object. When no object has
 a resolvable key, the router exposes only _service. The linker parses the
 application SDL once and merges the router definitions before validation.
-Directive aliases remain unsupported.
+Namespace aliases and other Federation directives are outside this subset.
 
 ## Three-mode request coverage
 
