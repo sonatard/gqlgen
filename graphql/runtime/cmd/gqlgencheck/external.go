@@ -7,6 +7,7 @@ import (
 	"go/types"
 	"io"
 	"os"
+	"strings"
 
 	gql "github.com/vektah/gqlparser/v2/ast"
 	"golang.org/x/tools/go/analysis"
@@ -18,10 +19,17 @@ import (
 func checkCommand(args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("gqlgencheck check", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	path := flags.String("schema", "", "GraphQL schema file")
+	var paths []string
+	flags.Func("schema", "GraphQL schema file (repeat for multiple files)", func(path string) error {
+		if path == "" {
+			return fmt.Errorf("empty schema path")
+		}
+		paths = append(paths, path)
+		return nil
+	})
 	name := flags.String("func", "", "function containing the registration (required if ambiguous)")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "usage: gqlgencheck check -schema file [-func name] package")
+		fmt.Fprintln(stderr, "usage: gqlgencheck check -schema file [-schema file ...] [-func name] package")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -30,21 +38,25 @@ func checkCommand(args []string, stderr io.Writer) int {
 		}
 		return 2
 	}
-	if *path == "" || flags.NArg() != 1 {
+	if len(paths) == 0 || flags.NArg() != 1 {
 		flags.Usage()
 		return 2
 	}
-	if err := checkExternal(*path, flags.Arg(0), *name, stderr); err != nil {
+	if err := checkExternal(paths, flags.Arg(0), *name, stderr); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
 	return 0
 }
 
-func checkExternal(path, pattern, name string, stderr io.Writer) error {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
+func checkExternal(paths []string, pattern, name string, stderr io.Writer) error {
+	sources := make([]*gql.Source, len(paths))
+	for i, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		sources[i] = &gql.Source{Name: path, Input: string(data)}
 	}
 	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadSyntax}, pattern)
 	if err != nil {
@@ -71,7 +83,7 @@ func checkExternal(path, pattern, name string, stderr io.Writer) error {
 	if len(calls) != 1 {
 		return fmt.Errorf("expected one runtime schema constructor call in %s, found %d (select the registration function with -func)", p.PkgPath, len(calls))
 	}
-	schema, err := loadSchema(pass, calls[0], &gql.Source{Name: path, Input: string(data)})
+	schema, err := loadSchema(pass, calls[0], sources...)
 	if err != nil {
 		return err
 	}
@@ -79,7 +91,7 @@ func checkExternal(path, pattern, name string, stderr io.Writer) error {
 		pass.Reportf(calls[0].Pos(), "cannot verify all registrations: use direct bindings or static registration groups with constant names")
 	}
 	if count > 0 {
-		return fmt.Errorf("schema check failed for %s (%d errors)", path, count)
+		return fmt.Errorf("schema check failed for %s (%d errors)", strings.Join(paths, ", "), count)
 	}
 	return nil
 }

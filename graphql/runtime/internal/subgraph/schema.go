@@ -21,11 +21,11 @@ directive @computedRequires on FIELD_DEFINITION
 `
 
 // Load merges the router fields and returns the sorted resolvable objects.
-func Load(source *ast.Source) (*ast.Schema, []string, error) {
+func Load(sources ...*ast.Source) (*ast.Schema, []string, error) {
 	key := &ast.Source{Input: federationKey, BuiltIn: true}
 	// Collect keys from definitions and extensions before validation so we
 	// can merge the router fields without parsing the application SDL twice.
-	doc, err := parser.ParseSchemas(validator.Prelude, source, key)
+	doc, err := parser.ParseSchemas(slices.Concat([]*ast.Source{validator.Prelude}, sources, []*ast.Source{key})...)
 	if err != nil {
 		return nil, nil, err
 	}
