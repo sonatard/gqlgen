@@ -30,10 +30,13 @@ type Schema[EC Context] struct {
 	FieldDirectives bool
 	// RootDirectives applies operation type directives to each top-level field.
 	RootDirectives bool
-	schema         *ast.Schema
-	objects        map[string]*Object[EC]
-	inputs         map[string]*Input[EC]
-	directives     map[string]*DirectiveDef[EC]
+	// ComposeLists derives the default codec of a list from the codec registered for its
+	// elements. The generator does not, so generated tables leave it unset.
+	ComposeLists bool
+	schema       *ast.Schema
+	objects      map[string]*Object[EC]
+	inputs       map[string]*Input[EC]
+	directives   map[string]*DirectiveDef[EC]
 	// parts holds what ExtendObject registered, by the name of the object.
 	parts map[string][]objectPart[EC]
 	// inputIns are the Ins that InputIn returned, which Link completes from the Go types

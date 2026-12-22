@@ -33,6 +33,7 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		panic("runtime: expected a root operation")
 	}
 	e := &executable{tables: tableimpl.NewSchema[*execution](s)}
+	e.tables.ComposeLists = true
 	e.state.SchemaData = s
 	b := builder{
 		batch: make(map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])),
