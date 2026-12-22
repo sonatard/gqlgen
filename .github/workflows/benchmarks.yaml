@@ -44,15 +44,19 @@ jobs:
         # regression.
         version: v0.2.0
 
-        # Allocations are what gets gated, at zero tolerance. B/op and allocs/op barely move
+        # Allocations are what gets gated, at a tolerance of 0.1 percent. B/op and allocs/op barely move
         # with runner load, so a change in them is a change in this code rather than in the
         # weather, and a parser that starts allocating per token will say so here on the
         # pull request that did it. Wall time is measured and reported in the job summary but
         # does not block: ns/op on a shared runner is noisy enough that gating it teaches
         # people to re-run the job until it passes. Add a second job with
         # `metrics: ns/op` and a loose tolerance once these runners' real variance is known.
+        #
+        # Zero tolerance failed on differences of 0.01% or less in code that a pull request
+        # did not touch, because about 180 comparisons run at once. One more allocation still
+        # fails any benchmark that makes fewer than 1000.
         metrics: B/op allocs/op
-        tolerance: '0'
+        tolerance: '0.1'
         fail-on-regression: 'true'
 
         # Six rounds is the minimum that can produce a significant result at the default
