@@ -14,7 +14,10 @@ import (
 
 // The map input binding stores every declared field under its GraphQL name.
 func mapInput(t types.Type) bool {
-	return types.Identical(t, types.NewMap(types.Typ[types.String], types.Universe.Lookup("any").Type()))
+	return types.Identical(
+		t,
+		types.NewMap(types.Typ[types.String], types.Universe.Lookup("any").Type()),
+	)
 }
 
 // fieldMapping holds the registered StructTag and FieldName options.
@@ -39,11 +42,24 @@ func (m fieldMapping) find(st *types.Struct, key string, f *gql.FieldDefinition)
 func findField(st *types.Struct, name, tag string) int {
 	return names.Find(st.NumFields(), func(i int) names.Field {
 		f := st.Field(i)
-		return names.Field{Name: f.Name(), Tag: st.Tag(i), Exported: f.Exported(), Embedded: f.Embedded()}
+		return names.Field{
+			Name:     f.Name(),
+			Tag:      st.Tag(i),
+			Exported: f.Exported(),
+			Embedded: f.Embedded(),
+		}
 	}, name, tag)
 }
 
-func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, overrides map[string]string, mapping fieldMapping, complete bool) {
+func checkModel(
+	pass *analysis.Pass,
+	s *gql.Schema,
+	models map[string]types.Type,
+	reg registration,
+	overrides map[string]string,
+	mapping fieldMapping,
+	complete bool,
+) {
 	def := s.Types[reg.name]
 	input := reg.kind == "Input"
 	kind := gql.Object
@@ -68,7 +84,10 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		key := reg.name + "." + f.Name
 		override := overrides[key]
 		annotation := directives.FieldType(f.Directives.ForName("goField"))
-		if g, _ := directives.ParseGoField(f.Directives.ForName("goField")); !input && g.ForceResolver && override != "" && override != "StoredField" {
+		if g, _ := directives.ParseGoField(
+			f.Directives.ForName("goField"),
+		); !input && g.ForceResolver && override != "" &&
+			override != "StoredField" {
 			// The type only shapes the generated model.
 			continue
 		}
@@ -103,7 +122,8 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		got := field.Type()
 		if annotation != "" {
 			k := s.Types[f.Type.Name()].Kind
-			if (k != gql.Scalar && k != gql.Enum) || !validFieldType(got, f.Type, annotation, input, schemaType(f.Type.Name(), models)) {
+			if (k != gql.Scalar && k != gql.Enum) ||
+				!validFieldType(got, f.Type, annotation, input, schemaType(f.Type.Name(), models)) {
 				pass.Reportf(pos, "incompatible @goField type %s on %s", annotation, key)
 			}
 			continue
@@ -113,7 +133,9 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 			continue
 		}
 		if input && !f.Type.NonNull && f.Type.Elem == nil && s.Types[f.Type.Name()].BuiltIn {
-			if n, ok := types.Unalias(got).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "github.com/99designs/gqlgen/graphql" && n.Obj().Name() == "Omittable" {
+			if n, ok := types.Unalias(got).(*types.Named); ok && n.Obj().Pkg() != nil &&
+				n.Obj().Pkg().Path() == "github.com/99designs/gqlgen/graphql" &&
+				n.Obj().Name() == "Omittable" {
 				checkType(pass, pos, key, s, models, f.Type, n.TypeArgs().At(0))
 				continue
 			}
@@ -158,15 +180,17 @@ func expandModels(info *types.Info, call *ast.CallExpr, r registration) ([]regis
 		kind = "Input"
 	}
 	regs := make([]registration, 0, st.NumFields()*(1+len(stored)))
-	for i := range st.NumFields() {
-		f := st.Field(i)
+	for f := range st.Fields() {
 		ptr, ok := types.Unalias(f.Type()).Underlying().(*types.Pointer)
 		if !ok || !f.Exported() {
 			return invalid("expected exported pointer field in model group: " + f.Name())
 		}
 		regs = append(regs, registration{at: r.at, kind: kind, name: f.Name(), typ: ptr.Elem()})
 		for _, field := range stored {
-			regs = append(regs, registration{at: r.at, kind: "StoredField", name: f.Name() + "." + field})
+			regs = append(
+				regs,
+				registration{at: r.at, kind: "StoredField", name: f.Name() + "." + field},
+			)
 		}
 	}
 	return regs, true
@@ -181,7 +205,13 @@ func validFieldType(t types.Type, field *gql.Type, name string, input bool, mode
 		return false
 	}
 	_, slice := n.Underlying().(*types.Slice)
-	if !directives.TypeMatches(name, n.Obj().Pkg().Path()+"."+n.Obj().Name(), pointer, slice, field) {
+	if !directives.TypeMatches(
+		name,
+		n.Obj().Pkg().Path()+"."+n.Obj().Name(),
+		pointer,
+		slice,
+		field,
+	) {
 		return false
 	}
 	if model != nil && types.Identical(n, model) {

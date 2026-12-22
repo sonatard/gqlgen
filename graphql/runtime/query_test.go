@@ -22,7 +22,14 @@ func (r root) Query() table.QueryResolver                   { return r }
 func (r root) Users(context.Context) ([]*model.User, error) { return r.users, nil }
 
 func listSchema(sdl, name string, r root) graphql.ExecutableSchema {
-	return runtime.MustNewExecutableSchema(sdl, runtime.Object[model.User]("User"), runtime.Query(name, func(ctx context.Context, _ struct{}) ([]*model.User, error) { return r.Users(ctx) }))
+	return runtime.MustNewExecutableSchema(
+		sdl,
+		runtime.Object[model.User]("User"),
+		runtime.Query(
+			name,
+			func(ctx context.Context, _ struct{}) ([]*model.User, error) { return r.Users(ctx) },
+		),
+	)
 }
 
 func modes(users []*model.User) map[string]*executor.Executor {
@@ -56,6 +63,7 @@ func TestList(t *testing.T) {
 		}
 	}
 }
+
 func TestInvalidBinding(t *testing.T) {
 	require.Panics(t, func() { listSchema(table.SDL, "missing", root{}) })
 	require.Panics(t, func() {
@@ -89,10 +97,18 @@ func TestOptionalStringRejectsArguments(t *testing.T) {
 	require.PanicsWithValue(t, "runtime: invalid optional method Item.label", func() {
 		// Exercise startup validation for SDL supplied at runtime.
 		sdl := "type Query { item: Item } type Item { label(lang: String): String }"
-		runtime.MustNewExecutableSchema(sdl,
+		runtime.MustNewExecutableSchema(
+			sdl,
 			runtime.Object[item]("Item"),
-			runtime.Query("item", func(context.Context, struct{}) (*item, error) { return nil, nil }),
-			runtime.OptionalString("Item", "label", func(*item) (string, bool) { return "", false }),
+			runtime.Query(
+				"item",
+				func(context.Context, struct{}) (*item, error) { return nil, nil },
+			),
+			runtime.OptionalString(
+				"Item",
+				"label",
+				func(*item) (string, bool) { return "", false },
+			),
 		)
 	})
 }

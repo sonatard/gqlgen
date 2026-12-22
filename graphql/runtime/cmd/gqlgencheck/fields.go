@@ -8,7 +8,13 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type, reg registration, complete bool) {
+func checkField(
+	pass *analysis.Pass,
+	s *gql.Schema,
+	models map[string]types.Type,
+	reg registration,
+	complete bool,
+) {
 	parent, name, _ := strings.Cut(reg.name, ".")
 	def := s.Types[parent]
 	at := reg.at
@@ -50,7 +56,13 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		want := types.NewPointer(model)
 		if !generic(receiver) && !generic(want) && !types.Identical(receiver, want) {
 			q := types.RelativeTo(pass.Pkg)
-			pass.Reportf(reg.fn, "%s parent expects %s, got %s", reg.name, types.TypeString(want, q), types.TypeString(receiver, q))
+			pass.Reportf(
+				reg.fn,
+				"%s parent expects %s, got %s",
+				reg.name,
+				types.TypeString(want, q),
+				types.TypeString(receiver, q),
+			)
 		}
 	} else if complete {
 		pass.Reportf(at, "%s requires %s registration for %s", reg.name, registration, parent)
@@ -62,28 +74,69 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 	switch reg.kind {
 	case "OptionalString":
 		if f.Type.String() != "String" || len(f.Arguments) != 0 {
-			pass.Reportf(at, "OptionalString %s requires a nullable String without arguments", reg.name)
+			pass.Reportf(
+				at,
+				"OptionalString %s requires a nullable String without arguments",
+				reg.name,
+			)
 		}
 		return
 	case "Resolver", "ModelMethod":
-		checkArgs(pass, reg.fn, reg.name, f.Arguments, s, models, sig.Params().At(2).Type(), complete, reg.kind == "ModelMethod")
+		checkArgs(
+			pass,
+			reg.fn,
+			reg.name,
+			f.Arguments,
+			s,
+			models,
+			sig.Params().At(2).Type(),
+			complete,
+			reg.kind == "ModelMethod",
+		)
 	case "BatchArg":
 		if len(f.Arguments) != 1 {
 			pass.Reportf(at, "BatchArg %s requires one argument", reg.name)
 			return
 		}
 		arg := f.Arguments[0]
-		checkType(pass, reg.fn, reg.name+"."+arg.Name, s, models, arg.Type, sig.Params().At(2).Type())
+		checkType(
+			pass,
+			reg.fn,
+			reg.name+"."+arg.Name,
+			s,
+			models,
+			arg.Type,
+			sig.Params().At(2).Type(),
+		)
 	case "Field", "Method":
-		if len(f.Arguments) != 1 || !requiredScalar(s, f.Arguments[0].Type) || !requiredScalar(s, f.Type) {
-			pass.Reportf(at, "%s %s requires one non-null built-in scalar argument and a non-null built-in scalar result", reg.kind, reg.name)
+		if len(f.Arguments) != 1 || !requiredScalar(s, f.Arguments[0].Type) ||
+			!requiredScalar(s, f.Type) {
+			pass.Reportf(
+				at,
+				"%s %s requires one non-null built-in scalar argument and a non-null built-in scalar result",
+				reg.kind,
+				reg.name,
+			)
 			return
 		}
 		arg := f.Arguments[0]
-		checkType(pass, reg.fn, reg.name+"."+arg.Name, s, models, arg.Type, sig.Params().At(parentIndex+1).Type())
+		checkType(
+			pass,
+			reg.fn,
+			reg.name+"."+arg.Name,
+			s,
+			models,
+			arg.Type,
+			sig.Params().At(parentIndex+1).Type(),
+		)
 	default:
 		if len(f.Arguments) != 0 {
-			pass.Reportf(at, "%s resolver for %s cannot accept GraphQL arguments", reg.kind, reg.name)
+			pass.Reportf(
+				at,
+				"%s resolver for %s cannot accept GraphQL arguments",
+				reg.kind,
+				reg.name,
+			)
 		}
 	}
 	switch reg.kind {

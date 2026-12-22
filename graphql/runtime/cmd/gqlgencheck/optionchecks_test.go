@@ -28,10 +28,19 @@ func TestOptionBindings(t *testing.T) {
 	}
 	e := executor.New(optionchecks.Valid())
 	ctx := graphql.StartOperationTrace(t.Context())
-	oc, errs := e.CreateOperationContext(ctx, &graphql.RawParams{Query: `{item(filter:{owner_id:"1",label:"a"},dry_run:true){id created_at label kind}}`})
+	oc, errs := e.CreateOperationContext(
+		ctx,
+		&graphql.RawParams{
+			Query: `{item(filter:{owner_id:"1",label:"a"},dry_run:true){id created_at label kind}}`,
+		},
+	)
 	require.Empty(t, errs)
 	next, ctx := e.DispatchOperation(ctx, oc)
 	got := next(ctx)
 	require.Empty(t, got.Errors)
-	require.JSONEq(t, `{"item":{"id":"1","created_at":"now","label":"a","kind":"k"}}`, string(got.Data))
+	require.JSONEq(
+		t,
+		`{"item":{"id":"1","created_at":"now","label":"a","kind":"k"}}`,
+		string(got.Data),
+	)
 }

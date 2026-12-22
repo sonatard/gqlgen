@@ -360,7 +360,10 @@ func (s *Schema[EC]) abstractBatches(def *ast.Definition) *abstractBatchPlan {
 		for i := range obj.fields {
 			if obj.fields[i].ResolveBatch != nil {
 				if plan == nil {
-					plan = &abstractBatchPlan{names: make(map[reflect.Type]string), fields: make(map[string]bool)}
+					plan = &abstractBatchPlan{
+						names:  make(map[reflect.Type]string),
+						fields: make(map[string]bool),
+					}
 				}
 				plan.names[t] = impl.Name
 				plan.names[t.Elem()] = impl.Name
@@ -392,7 +395,11 @@ func (p *abstractBatchPlan) needed(sel ast.SelectionSet) bool {
 	return false
 }
 
-func withAbstractBatchParents(ctx context.Context, list reflect.Value, names map[reflect.Type]string) context.Context {
+func withAbstractBatchParents(
+	ctx context.Context,
+	list reflect.Value,
+	names map[reflect.Type]string,
+) context.Context {
 	type group struct {
 		parents reflect.Value
 		indices map[int]int

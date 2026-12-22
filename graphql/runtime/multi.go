@@ -21,7 +21,8 @@ func EntityBatch[A, T any](name string, fn func(context.Context, []*A) ([]*T, er
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[A]()
-		if b.multi == nil || len(resolvableKeys(def)) == 0 || def.Kind != ast.Object || fn == nil || t.Kind() != reflect.Struct {
+		if b.multi == nil || len(resolvableKeys(def)) == 0 || def.Kind != ast.Object || fn == nil ||
+			t.Kind() != reflect.Struct {
 			panic("runtime: invalid batch entity " + name)
 		}
 		Object[T](name)(b)
@@ -30,7 +31,8 @@ func EntityBatch[A, T any](name string, fn func(context.Context, []*A) ([]*T, er
 		for i := range parts {
 			sf := t.Field(i)
 			f := subgraph.BatchField(def, sf.Name)
-			if !sf.IsExported() || f == nil || fields[f.Name] || scalarTypes[f.Type.Name()] != sf.Type {
+			if !sf.IsExported() || f == nil || fields[f.Name] ||
+				scalarTypes[f.Type.Name()] != sf.Type {
 				panic("runtime: invalid representation " + name + "." + t.Field(i).Name)
 			}
 			fields[f.Name] = true
@@ -44,7 +46,11 @@ func EntityBatch[A, T any](name string, fn func(context.Context, []*A) ([]*T, er
 			for i, index := range indices {
 				a := new(A)
 				for _, p := range parts {
-					if err := p.set(ctx, reflect.ValueOf(a).Elem(), reps[index][p.path[0]]); err != nil {
+					if err := p.set(
+						ctx,
+						reflect.ValueOf(a).Elem(),
+						reps[index][p.path[0]],
+					); err != nil {
 						return err
 					}
 				}
@@ -111,12 +117,33 @@ func (b *builder) linkComputedRequires() {
 	s := b.e.tables
 	s.ArgumentDirectivesWithNull = true
 	b.directives["populateFromRepresentations"] = true
-	s.RegisterIn("_RequiresMap", tableimpl.InOf(tableimpl.UnmarshalFunc[*execution](graphql.UnmarshalMap)).In)
+	s.RegisterIn(
+		"_RequiresMap",
+		tableimpl.InOf(tableimpl.UnmarshalFunc[*execution](graphql.UnmarshalMap)).In,
+	)
 	var d tableimpl.DirectiveDef[*execution]
-	d.Init(s, "populateFromRepresentations", nil, func(ctx context.Context, _ *execution, _ any, _ graphql.Resolver, _ []any) (any, error) {
-		return graphql.FederationRequires(ctx)
-	}, nil)
+	d.Init(
+		s,
+		"populateFromRepresentations",
+		nil,
+		func(ctx context.Context, _ *execution, _ any, _ graphql.Resolver, _ []any) (any, error) {
+			return graphql.FederationRequires(ctx)
+		},
+		nil,
+	)
 	for _, f := range fields {
-		f.Arguments = append(f.Arguments, &ast.ArgumentDefinition{Name: "_federationRequires", Type: ast.NamedType("_RequiresMap", nil), Directives: ast.DirectiveList{&ast.Directive{Name: "populateFromRepresentations", Definition: b.e.Schema().Directives["populateFromRepresentations"]}}})
+		f.Arguments = append(
+			f.Arguments,
+			&ast.ArgumentDefinition{
+				Name: "_federationRequires",
+				Type: ast.NamedType("_RequiresMap", nil),
+				Directives: ast.DirectiveList{
+					&ast.Directive{
+						Name:       "populateFromRepresentations",
+						Definition: b.e.Schema().Directives["populateFromRepresentations"],
+					},
+				},
+			},
+		)
 	}
 }

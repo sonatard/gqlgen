@@ -64,7 +64,13 @@ func FederationRequiresForBatch(
 		//   - indexMap set (interface/union lists): keys are original list indices, values are batch positions.
 		//   - count == 1: use the entity's Index from FieldContext (the _entities array slot).
 		//   - otherwise: batchIdx == repIdx (homogeneous slice aligned with representations order).
-		requires[batchIdx], err = representationForParent(ctx, representations, batchIdx, count, indexMap)
+		requires[batchIdx], err = representationForParent(
+			ctx,
+			representations,
+			batchIdx,
+			count,
+			indexMap,
+		)
 		if err != nil {
 			return nil, err
 		}
@@ -82,7 +88,12 @@ func FederationRequires(ctx context.Context) (map[string]any, error) {
 	return representationForParent(ctx, reps, 0, 1, nil)
 }
 
-func representationForParent(ctx context.Context, reps []map[string]any, batchIdx, count int, indexMap map[int]int) (map[string]any, error) {
+func representationForParent(
+	ctx context.Context,
+	reps []map[string]any,
+	batchIdx, count int,
+	indexMap map[int]int,
+) (map[string]any, error) {
 	index, err := federationRepresentationIndex(ctx, batchIdx, count, indexMap)
 	if err != nil {
 		return nil, err

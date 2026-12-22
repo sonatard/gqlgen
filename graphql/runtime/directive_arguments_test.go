@@ -19,17 +19,23 @@ func TestDirectiveArgumentOrderAndReuse(t *testing.T) {
 	}
 	greeting := runtime.NoArgs(func(context.Context) (string, error) { return "ok", nil })
 	var seen []params
-	e := executor.New(runtime.MustNewExecutableSchema(`
+	e := executor.New(runtime.MustNewExecutableSchema(
+		`
  directive @test(prefix:String!,count:Int!,suffix:String) on FIELD_DEFINITION
  type Query {
  first:String! @test(prefix:"a",count:1,suffix:"end")
  second:String! @test(prefix:"b",count:2)
  }`,
-		runtime.Query("first", greeting), runtime.Query("second", greeting),
-		runtime.Directive("test", func(ctx context.Context, _ any, next graphql.Resolver, a params) (any, error) {
-			seen = append(seen, a)
-			return next(ctx)
-		})))
+		runtime.Query("first", greeting),
+		runtime.Query("second", greeting),
+		runtime.Directive(
+			"test",
+			func(ctx context.Context, _ any, next graphql.Resolver, a params) (any, error) {
+				seen = append(seen, a)
+				return next(ctx)
+			},
+		),
+	))
 	for _, q := range []string{"{first}", "{second}"} {
 		require.Empty(t, request(t, e, q).Errors)
 	}

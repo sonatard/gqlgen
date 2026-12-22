@@ -18,7 +18,8 @@ func abstractType[I any](name string, kind ast.DefinitionKind) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[I]()
-		if b.abstract == nil || def == nil || def.Kind != kind || t.Kind() != reflect.Interface || b.abstract[name] != nil {
+		if b.abstract == nil || def == nil || def.Kind != kind || t.Kind() != reflect.Interface ||
+			b.abstract[name] != nil {
 			panic("runtime: invalid abstract type " + name)
 		}
 		b.abstract[name] = t
@@ -64,7 +65,10 @@ func leaf[T graphql.Marshaler](name string, kind ast.DefinitionKind) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[T]()
-		if b.scalars == nil || def == nil || def.Kind != kind || def.BuiltIn || b.scalars[name] != nil || t.Kind() == reflect.Pointer || !reflect.PointerTo(t).Implements(reflect.TypeFor[graphql.Unmarshaler]()) {
+		if b.scalars == nil || def == nil || def.Kind != kind || def.BuiltIn ||
+			b.scalars[name] != nil ||
+			t.Kind() == reflect.Pointer ||
+			!reflect.PointerTo(t).Implements(reflect.TypeFor[graphql.Unmarshaler]()) {
 			if kind == ast.Enum {
 				panic("runtime: invalid enum " + name)
 			}

@@ -40,7 +40,7 @@ func embeddings(pass *analysis.Pass) map[types.Object]embedFile {
 				}
 				for _, c := range doc.List {
 					text, ok := strings.CutPrefix(c.Text, "//go:embed")
-					if !ok || len(text) == 0 || (text[0] != ' ' && text[0] != '\t') {
+					if !ok || text == "" || (text[0] != ' ' && text[0] != '\t') {
 						continue
 					}
 					name := strings.TrimSpace(text)
@@ -93,7 +93,11 @@ func embeddings(pass *analysis.Pass) map[types.Object]embedFile {
 	return files
 }
 
-func schemaSource(pass *analysis.Pass, expr ast.Expr, files map[types.Object]embedFile) *gql.Source {
+func schemaSource(
+	pass *analysis.Pass,
+	expr ast.Expr,
+	files map[types.Object]embedFile,
+) *gql.Source {
 	if value, ok := literal(pass.TypesInfo, expr); ok {
 		return &gql.Source{Input: value}
 	}

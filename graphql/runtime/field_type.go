@@ -12,7 +12,12 @@ import (
 
 // A goField type is a constraint on an existing model field. The field's
 // own codec handles the entire value, including a named slice.
-func (b *builder) fieldType(parent string, f *ast.FieldDefinition, model reflect.Type, input bool) any {
+func (b *builder) fieldType(
+	parent string,
+	f *ast.FieldDefinition,
+	model reflect.Type,
+	input bool,
+) any {
 	name := b.fieldTypeName(f)
 	if name == "" {
 		return nil
@@ -51,7 +56,14 @@ func typeMatches(name string, typ *ast.Type, t reflect.Type) bool {
 	if pointer {
 		t = t.Elem()
 	}
-	return t.PkgPath() != "" && directives.TypeMatches(name, t.PkgPath()+"."+t.Name(), pointer, t.Kind() == reflect.Slice, typ)
+	return t.PkgPath() != "" &&
+		directives.TypeMatches(
+			name,
+			t.PkgPath()+"."+t.Name(),
+			pointer,
+			t.Kind() == reflect.Slice,
+			typ,
+		)
 }
 
 // result checks the Go type a resolver returns. It reports the type to derive

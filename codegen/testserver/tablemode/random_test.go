@@ -135,7 +135,13 @@ func compareRequest(
 			req.query, req.variables, want, got)
 	}
 	if got := run(t, runtimeSchema, req); got != want {
-		t.Fatalf("query: %s\nvariables: %v\nfunctions: %s\nruntime: %s", req.query, req.variables, want, got)
+		t.Fatalf(
+			"query: %s\nvariables: %v\nfunctions: %s\nruntime: %s",
+			req.query,
+			req.variables,
+			want,
+			got,
+		)
 	}
 }
 

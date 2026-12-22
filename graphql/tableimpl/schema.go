@@ -262,7 +262,13 @@ func (s *Schema[EC]) applied(dirs ast.DirectiveList, field ast.DirectiveLocation
 		if def == nil {
 			continue
 		}
-		if field != "" && !def.declares(field, ast.LocationObject, ast.LocationInterface, ast.LocationInputObject) {
+		if field != "" &&
+			!def.declares(
+				field,
+				ast.LocationObject,
+				ast.LocationInterface,
+				ast.LocationInputObject,
+			) {
 			continue
 		}
 		args := s.literalArgs(def, d)

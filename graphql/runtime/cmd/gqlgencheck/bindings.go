@@ -56,7 +56,9 @@ func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]registration, bool) {
 			}
 			fn := typeutil.StaticCallee(info, x)
 			// A variadic expansion of a slice of groups may be dynamic.
-			if fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "slices" && fn.Name() == "Concat" && !x.Ellipsis.IsValid() {
+			if fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "slices" &&
+				fn.Name() == "Concat" &&
+				!x.Ellipsis.IsValid() {
 				for _, group := range x.Args {
 					if !expand(group) {
 						return false
@@ -67,7 +69,8 @@ func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]registration, bool) {
 			if lit := helpers[fn]; lit != nil {
 				return expand(lit)
 			}
-			if fn != nil && fn.Pkg() != pass.Pkg && fn.Signature().Recv() == nil && pass.ImportObjectFact != nil {
+			if fn != nil && fn.Pkg() != pass.Pkg && fn.Signature().Recv() == nil &&
+				pass.ImportObjectFact != nil {
 				var fact groupFact
 				if !pass.ImportObjectFact(fn, &fact) {
 					return false
@@ -93,7 +96,12 @@ func bindingList(pass *analysis.Pass, c *ast.CallExpr) ([]registration, bool) {
 // localParts accepts a declaration followed by zero or more assignments of
 // the form bindings = append(bindings, group()...) and a direct return.
 // Reject other uses, including aliases passed to a group or the SDL loader.
-func localParts(info *types.Info, block []ast.Stmt, c *ast.CallExpr, id *ast.Ident) ([]ast.Expr, bool) {
+func localParts(
+	info *types.Info,
+	block []ast.Stmt,
+	c *ast.CallExpr,
+	id *ast.Ident,
+) ([]ast.Expr, bool) {
 	var parts []ast.Expr
 	obj := info.Uses[id]
 	allowed := map[*ast.Ident]bool{id: true}
@@ -126,7 +134,8 @@ func localParts(info *types.Info, block []ast.Stmt, c *ast.CallExpr, id *ast.Ide
 			started = true
 			continue
 		}
-		if ret, ok := stmt.(*ast.ReturnStmt); ok && len(ret.Results) == 1 && ast.Unparen(ret.Results[0]) == c {
+		if ret, ok := stmt.(*ast.ReturnStmt); ok && len(ret.Results) == 1 &&
+			ast.Unparen(ret.Results[0]) == c {
 			for use, target := range info.Uses {
 				if target == obj && !allowed[use] {
 					return nil, false
@@ -155,5 +164,6 @@ func localParts(info *types.Info, block []ast.Stmt, c *ast.CallExpr, id *ast.Ide
 
 func isAppend(info *types.Info, c *ast.CallExpr) bool {
 	id, ok := ast.Unparen(c.Fun).(*ast.Ident)
-	return ok && info.Uses[id] == types.Universe.Lookup("append") && c.Ellipsis.IsValid() && len(c.Args) == 2
+	return ok && info.Uses[id] == types.Universe.Lookup("append") && c.Ellipsis.IsValid() &&
+		len(c.Args) == 2
 }

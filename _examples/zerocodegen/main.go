@@ -31,7 +31,11 @@ func server(path string) (http.Handler, error) {
 }
 
 func main() {
-	schema := flag.String("schema", "", "read SDL from this file at startup instead of using the embedded schema")
+	schema := flag.String(
+		"schema",
+		"",
+		"read SDL from this file at startup instead of using the embedded schema",
+	)
 	flag.Parse()
 	h, err := server(*schema)
 	if err != nil {

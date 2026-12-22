@@ -47,10 +47,19 @@ func (l *load) run() {
 
 type optionsRoot struct{ load *load }
 
-func (r *optionsRoot) Account(_ context.Context, f model.AccountFilter, dryRun bool) (*model.Account, error) {
+func (r *optionsRoot) Account(
+	_ context.Context,
+	f model.AccountFilter,
+	dryRun bool,
+) (*model.Account, error) {
 	return &model.Account{
-		ID: f.AccountID, CreatedAt: strconv.FormatBool(dryRun), Title: f.Title, OwnerName: f.OwnerName,
-		Kind: 1, Category: f.Category, Labels: append([]string{}, f.Labels...),
+		ID:        f.AccountID,
+		CreatedAt: strconv.FormatBool(dryRun),
+		Title:     f.Title,
+		OwnerName: f.OwnerName,
+		Kind:      1,
+		Category:  f.Category,
+		Labels:    append([]string{}, f.Labels...),
 	}, nil
 }
 
@@ -89,15 +98,22 @@ func optionBindings(r *optionsRoot, extra ...runtime.Binding) []runtime.Binding 
 		runtime.FieldName("AccountFilter", "owner", "OwnerName"),
 		runtime.Object[model.Account]("Account"),
 		runtime.Input[model.AccountFilter]("AccountFilter"),
-		runtime.Resolver("Account", "load", func(ctx context.Context, a *model.Account, _ struct{}) (int, error) {
-			return accountLoad(*r).Load(ctx, a)
-		}),
+		runtime.Resolver(
+			"Account",
+			"load",
+			func(ctx context.Context, a *model.Account, _ struct{}) (int, error) {
+				return accountLoad(*r).Load(ctx, a)
+			},
+		),
 		runtime.Query("account", func(ctx context.Context, a accountArgs) (*model.Account, error) {
 			return r.Account(ctx, a.Filter, a.DryRun)
 		}),
-		runtime.Query("accounts", func(ctx context.Context, a struct{ Count int }) ([]*model.Account, error) {
-			return r.Accounts(ctx, a.Count)
-		}),
+		runtime.Query(
+			"accounts",
+			func(ctx context.Context, a struct{ Count int }) ([]*model.Account, error) {
+				return r.Accounts(ctx, a.Count)
+			},
+		),
 	}, extra...)
 }
 
@@ -109,8 +125,16 @@ func TestGeneratorOptions(t *testing.T) {
 		`{__type(name:"Account"){fields{name}} __schema{directives{name locations args{name}}}}`,
 		`{accounts(count:3){id load kind}}`,
 	} {
-		generated := executor.New(options.NewExecutableSchema(options.Config{Resolvers: optionsConfig{&optionsRoot{newLoad(1)}}}))
-		linked := executor.New(runtime.MustNewExecutableSchema(options.SDL, optionBindings(&optionsRoot{newLoad(1)})...))
+		generated := executor.New(
+			options.NewExecutableSchema(
+				options.Config{Resolvers: optionsConfig{&optionsRoot{newLoad(1)}}},
+			),
+		)
+		linked := executor.New(
+			runtime.MustNewExecutableSchema(
+				options.SDL,
+				optionBindings(&optionsRoot{newLoad(1)})...),
+		)
 		generated.Use(extension.Introspection{})
 		linked.Use(extension.Introspection{})
 		want := request(t, generated, q)
@@ -118,9 +142,16 @@ func TestGeneratorOptions(t *testing.T) {
 		require.Equal(t, want, request(t, linked, q), q)
 	}
 	r := &optionsRoot{newLoad(1)}
-	got := request(t, executor.New(runtime.MustNewExecutableSchema(options.SDL, optionBindings(r)...)),
-		`{account(filter:{account_id:"1",label:"a",owner:"o",tags:["x"]},dry_run:true){id created_at label owner kind tags}}`)
-	require.JSONEq(t, `{"account":{"id":"1","created_at":"true","label":"a","owner":"o","kind":"basic","tags":["x"]}}`, string(got.Data))
+	got := request(
+		t,
+		executor.New(runtime.MustNewExecutableSchema(options.SDL, optionBindings(r)...)),
+		`{account(filter:{account_id:"1",label:"a",owner:"o",tags:["x"]},dry_run:true){id created_at label owner kind tags}}`,
+	)
+	require.JSONEq(
+		t,
+		`{"account":{"id":"1","created_at":"true","label":"a","owner":"o","kind":"basic","tags":["x"]}}`,
+		string(got.Data),
+	)
 }
 
 func TestWorkerLimit(t *testing.T) {
@@ -170,8 +201,17 @@ func TestWorkerLimitListBindings(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			for _, limit := range []uint{0, 2} {
 				l := newLoad(count)
-				es := runtime.MustNewExecutableSchema(sdl, append(bindings, runtime.WorkerLimit(limit),
-					runtime.Resolver("Item", "load", func(context.Context, *limitedItem, struct{}) (int, error) { l.run(); return 1, nil }))...)
+				es := runtime.MustNewExecutableSchema(
+					sdl,
+					append(
+						bindings,
+						runtime.WorkerLimit(limit),
+						runtime.Resolver(
+							"Item",
+							"load",
+							func(context.Context, *limitedItem, struct{}) (int, error) { l.run(); return 1, nil },
+						),
+					)...)
 				require.Empty(t, request(t, executor.New(es), "{items{rank load}}").Errors)
 				if limit == 0 {
 					require.EqualValues(t, count, l.peak.Load())
@@ -191,17 +231,27 @@ func TestFieldNameSetters(t *testing.T) {
 		Owner string
 		User  string
 	}
-	es := runtime.MustNewExecutableSchema(`input Patch {label:String owner_id:String! user:String!} type Query {show(patch:Patch!):String!}`,
+	es := runtime.MustNewExecutableSchema(
+		`input Patch {label:String owner_id:String! user:String!} type Query {show(patch:Patch!):String!}`,
 		runtime.Input[patch]("Patch"),
 		runtime.FieldName("Patch", "label", "Title"),
 		runtime.FieldName("Patch", "owner_id", "Owner"),
 		runtime.Query("show", func(_ context.Context, a struct{ Patch patch }) (string, error) {
 			title, set := a.Patch.Title.ValueOK()
 			return fmt.Sprintf("%t %t %s %s", set, title == nil, a.Patch.Owner, a.Patch.User), nil
-		}))
+		}),
+	)
 	e := executor.New(es)
-	require.JSONEq(t, `{"show":"true true o u"}`, string(request(t, e, `{show(patch:{label:null,owner_id:"o",user:"u"})}`).Data))
-	require.JSONEq(t, `{"show":"false true o u"}`, string(request(t, e, `{show(patch:{owner_id:"o",user:"u"})}`).Data))
+	require.JSONEq(
+		t,
+		`{"show":"true true o u"}`,
+		string(request(t, e, `{show(patch:{label:null,owner_id:"o",user:"u"})}`).Data),
+	)
+	require.JSONEq(
+		t,
+		`{"show":"false true o u"}`,
+		string(request(t, e, `{show(patch:{owner_id:"o",user:"u"})}`).Data),
+	)
 }
 
 func TestInvalidOptions(t *testing.T) {
@@ -211,9 +261,18 @@ directive @mark on FIELD_DEFINITION
 type Item {name:String! @mark} type Query {item:Item!}`
 	base := []runtime.Binding{
 		runtime.Object[item]("Item"),
-		runtime.Query("item", runtime.NoArgs(func(context.Context) (*item, error) { return &item{Name: "n", Other: "o"}, nil })),
+		runtime.Query(
+			"item",
+			runtime.NoArgs(
+				func(context.Context) (*item, error) { return &item{Name: "n", Other: "o"}, nil },
+			),
+		),
 	}
-	name := runtime.Computed("Item", "name", func(context.Context, *item) (string, error) { return "", nil })
+	name := runtime.Computed(
+		"Item",
+		"name",
+		func(context.Context, *item) (string, error) { return "", nil },
+	)
 	skip := runtime.SkipDirective("mark")
 	for _, tc := range []struct {
 		message  string
@@ -238,7 +297,12 @@ type Item {name:String! @mark} type Query {item:Item!}`
 		})
 	}
 	// A registered name takes precedence over the annotation in the SDL.
-	es := runtime.MustNewExecutableSchema(strings.Replace(sdl, "@mark}", `@goField(name:"Absent")}`, 1),
+	es := runtime.MustNewExecutableSchema(
+		strings.Replace(sdl, "@mark}", `@goField(name:"Absent")}`, 1),
 		append(base, runtime.FieldName("Item", "name", "Other"))...)
-	require.JSONEq(t, `{"item":{"name":"o"}}`, string(request(t, executor.New(es), "{item{name}}").Data))
+	require.JSONEq(
+		t,
+		`{"item":{"name":"o"}}`,
+		string(request(t, executor.New(es), "{item{name}}").Data),
+	)
 }

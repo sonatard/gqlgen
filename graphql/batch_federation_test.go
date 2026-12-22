@@ -140,7 +140,10 @@ func TestFederationRequiresForBatch_outsideEntities(t *testing.T) {
 
 func TestFederationRequires(t *testing.T) {
 	reps := []map[string]any{{"id": "first"}, {"id": "second"}}
-	ctx := WithFieldContext(context.Background(), &FieldContext{Args: map[string]any{"representations": reps}})
+	ctx := WithFieldContext(
+		context.Background(),
+		&FieldContext{Args: map[string]any{"representations": reps}},
+	)
 	for _, i := range []int{-1, 0, 1, 2} {
 		child := WithFieldContext(ctx, &FieldContext{Index: &i})
 		single, err := FederationRequires(child)

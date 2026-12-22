@@ -16,20 +16,32 @@ import (
 
 // Directive binds a field, argument or input field directive. A has one exported field per
 // argument, or is struct{} when the directive has no arguments.
-func Directive[A any](name string, fn func(context.Context, any, graphql.Resolver, A) (any, error)) Binding {
+func Directive[A any](
+	name string,
+	fn func(context.Context, any, graphql.Resolver, A) (any, error),
+) Binding {
 	return bindDirective(name, fn, false)
 }
 
 // ExecutableDirective binds directives written on operations and selected fields.
-func ExecutableDirective[A any](name string, fn func(context.Context, any, graphql.Resolver, A) (any, error)) Binding {
+func ExecutableDirective[A any](
+	name string,
+	fn func(context.Context, any, graphql.Resolver, A) (any, error),
+) Binding {
 	return bindDirective(name, fn, true)
 }
 
-func bindDirective[A any](name string, fn func(context.Context, any, graphql.Resolver, A) (any, error), executable bool) Binding {
+func bindDirective[A any](
+	name string,
+	fn func(context.Context, any, graphql.Resolver, A) (any, error),
+	executable bool,
+) Binding {
 	return func(b *builder) {
 		def := b.e.Schema().Directives[name]
 		t := reflect.TypeFor[A]()
-		if b.directives == nil || def == nil || fn == nil || b.directives[name] || t.Kind() != reflect.Struct || t.NumField() != len(def.Arguments) {
+		if b.directives == nil || def == nil || fn == nil || b.directives[name] ||
+			t.Kind() != reflect.Struct ||
+			t.NumField() != len(def.Arguments) {
 			panic("runtime: invalid directive @" + name)
 		}
 		if executable {
@@ -59,40 +71,56 @@ func bindDirective[A any](name string, fn func(context.Context, any, graphql.Res
 			var d tableimpl.DirectiveDef[*execution]
 			var zero A
 			pool := sync.Pool{New: func() any { return newArgumentFrame(t, slots) }}
-			d.Init(b.e.tables, name, args, func(ctx context.Context, _ *execution, obj any, next graphql.Resolver, values []any) (any, error) {
-				if len(slots) == 0 {
-					return fn(ctx, obj, next, zero)
-				}
-				frame := pool.Get().(*argumentFrame)
-				for i, x := range values {
-					if x != nil {
-						frame.set[i](x)
+			d.Init(
+				b.e.tables,
+				name,
+				args,
+				func(ctx context.Context, _ *execution, obj any, next graphql.Resolver, values []any) (any, error) {
+					if len(slots) == 0 {
+						return fn(ctx, obj, next, zero)
 					}
-				}
-				tmp := frame.ptr.(*A)
-				a := *tmp
-				*tmp = zero
-				pool.Put(frame)
-				return fn(ctx, obj, next, a)
-			}, nil)
+					frame := pool.Get().(*argumentFrame)
+					for i, x := range values {
+						if x != nil {
+							frame.set[i](x)
+						}
+					}
+					tmp := frame.ptr.(*A)
+					a := *tmp
+					*tmp = zero
+					pool.Put(frame)
+					return fn(ctx, obj, next, a)
+				},
+				nil,
+			)
 		})
 	}
 }
 
 func (b *builder) checkDirectives(parent string, f *ast.FieldDefinition) {
 	for _, d := range f.Directives {
-		if g, ok := directives.ParseGoField(d); ok && !b.directives[d.Name] && (g.Type == "" || b.objects[parent] != nil) {
-			if g.ForceResolver && !slices.ContainsFunc(b.fields[parent], func(field tableimpl.Field[*execution]) bool {
-				return field.Name == f.Name && (field.Resolve != nil || field.ResolveBatch != nil)
-			}) {
+		if g, ok := directives.ParseGoField(
+			d,
+		); ok && !b.directives[d.Name] &&
+			(g.Type == "" || b.objects[parent] != nil) {
+			if g.ForceResolver &&
+				!slices.ContainsFunc(
+					b.fields[parent],
+					func(field tableimpl.Field[*execution]) bool {
+						return field.Name == f.Name &&
+							(field.Resolve != nil || field.ResolveBatch != nil)
+					},
+				) {
 				panic("runtime: missing resolver " + parent + "." + f.Name)
 			}
 			continue
 		}
-		if d.Name == "subscriptionContext" && b.e.Schema().Subscription == b.e.Schema().Types[parent] {
+		if d.Name == "subscriptionContext" &&
+			b.e.Schema().Subscription == b.e.Schema().Types[parent] {
 			continue
 		}
-		if (b.entities[parent] != nil || b.multi[parent] != nil) && subgraph.EntityDirective(d.Name) {
+		if (b.entities[parent] != nil || b.multi[parent] != nil) &&
+			subgraph.EntityDirective(d.Name) {
 			continue
 		}
 		if d.Name != "deprecated" && !b.directives[d.Name] {
@@ -146,6 +174,12 @@ func MissingDirective(name string) Binding {
 		}
 		b.directives[name] = true
 		var d tableimpl.DirectiveDef[*execution]
-		d.Init(b.e.tables, name, nil, func(context.Context, *execution, any, graphql.Resolver, []any) (any, error) { panic("unreachable") }, func(*execution) bool { return false })
+		d.Init(
+			b.e.tables,
+			name,
+			nil,
+			func(context.Context, *execution, any, graphql.Resolver, []any) (any, error) { panic("unreachable") },
+			func(*execution) bool { return false },
+		)
 	}
 }

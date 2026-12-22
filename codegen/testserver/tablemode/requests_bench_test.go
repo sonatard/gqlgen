@@ -128,16 +128,27 @@ func benchRequest(exec *executor.Executor, params *graphql.RawParams) {
 // It includes parsing, validation, complexity, execution and draining the stream.
 // Schema setup, JSON decoding and the equivalence recorder are outside the timer.
 func BenchmarkSharedRequests(b *testing.B) {
-	suites := append([]requestSuite{{
-		name: "main", functions: functions.NewSchema, table: table.NewSchema, runtimeSchema: mainRuntime, requests: requests,
-	}}, otherSchemas(b)...)
+	suites := append([]requestSuite{
+		{
+			name:          "main",
+			functions:     functions.NewSchema,
+			table:         table.NewSchema,
+			runtimeSchema: mainRuntime,
+			requests:      requests,
+		},
+	}, otherSchemas(b)...)
 	for _, suite := range suites {
 		b.Run(suite.name, func(b *testing.B) {
 			modes := []struct {
 				name   string
 				schema graphql.ExecutableSchema
 			}{
-				{"functions", suite.functions()}, {"table", suite.table()}, {"runtime", suite.runtimeSchema()},
+				{
+					"functions",
+					suite.functions(),
+				},
+				{"table", suite.table()},
+				{"runtime", suite.runtimeSchema()},
 			}
 			// Rotate the starting mode across runs to balance order effects.
 			switch os.Getenv("GQLGEN_BENCH_FIRST") {
@@ -194,11 +205,20 @@ func benchmarkSharedRequest(b *testing.B, schema graphql.ExecutableSchema, req r
 		limit = math.MaxInt32
 	}
 	exec.Use(extension.FixedComplexityLimit(limit))
-	exec.SetRecoverFunc(func(context.Context, any) error { return gqlerror.Errorf("internal system error") })
+	exec.SetRecoverFunc(
+		func(context.Context, any) error { return gqlerror.Errorf("internal system error") },
+	)
 	if req.withoutFieldContext != "" {
 		exec.AroundFields(func(ctx context.Context, next graphql.Resolver) (any, error) {
 			if graphql.GetFieldContext(ctx).Field.Name == req.withoutFieldContext {
-				ctx = graphql.WithResponseContext(graphql.WithOperationContext(context.Background(), graphql.GetOperationContext(ctx)), graphql.DefaultErrorPresenter, graphql.DefaultRecover)
+				ctx = graphql.WithResponseContext(
+					graphql.WithOperationContext(
+						context.Background(),
+						graphql.GetOperationContext(ctx),
+					),
+					graphql.DefaultErrorPresenter,
+					graphql.DefaultRecover,
+				)
 			}
 			return next(ctx)
 		})

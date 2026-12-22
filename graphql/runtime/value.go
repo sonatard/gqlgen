@@ -15,7 +15,9 @@ func ValueObject[T any](name string) Binding {
 	return func(b *builder) {
 		Object[T](name)(b)
 		if b.values == nil {
-			b.values = make(map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution], bool))
+			b.values = make(
+				map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution], bool),
+			)
 		}
 		b.values[name] = func(s *tableimpl.Schema[*execution], o *tableimpl.Object[*execution], batch bool) {
 			elem := tableimpl.MarshalObject[*execution, T](o)
@@ -26,16 +28,18 @@ func ValueObject[T any](name string) Binding {
 					key += "!"
 				}
 				list := tableimpl.MarshalList(elem, objectList(s, nullable))
-				out := tableimpl.OutOf(func(ctx context.Context, ec *execution, sel ast.SelectionSet, v []T) graphql.Marshaler {
-					if batch {
-						parents := make([]*T, len(v))
-						for i := range v {
-							parents[i] = &v[i]
+				out := tableimpl.OutOf(
+					func(ctx context.Context, ec *execution, sel ast.SelectionSet, v []T) graphql.Marshaler {
+						if batch {
+							parents := make([]*T, len(v))
+							for i := range v {
+								parents[i] = &v[i]
+							}
+							ctx = graphql.WithBatchParents(ctx, name, parents, nil)
 						}
-						ctx = graphql.WithBatchParents(ctx, name, parents, nil)
-					}
-					return list(ctx, ec, sel, v)
-				})
+						return list(ctx, ec, sel, v)
+					},
+				)
 				s.RegisterOut(key, out.Out)
 			}
 		}
@@ -43,17 +47,28 @@ func ValueObject[T any](name string) Binding {
 }
 
 // Resolver binds a model field with an argument struct, like Query.
-func Resolver[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R, error)) Binding {
+func Resolver[P, A, R any](
+	parent, name string,
+	fn func(context.Context, *P, A) (R, error),
+) Binding {
 	return modelResolver(parent, name, fn, false, false)
 }
 
 // ModelMethod binds a method in Go argument order. Set concurrent for methods
 // that take a context and can run concurrently with sibling fields.
-func ModelMethod[P, A, R any](parent, name string, concurrent bool, fn func(context.Context, *P, A) (R, error)) Binding {
+func ModelMethod[P, A, R any](
+	parent, name string,
+	concurrent bool,
+	fn func(context.Context, *P, A) (R, error),
+) Binding {
 	return modelResolver(parent, name, fn, true, concurrent)
 }
 
-func modelResolver[P, A, R any](parent, name string, fn func(context.Context, *P, A) (R, error), method, concurrent bool) Binding {
+func modelResolver[P, A, R any](
+	parent, name string,
+	fn func(context.Context, *P, A) (R, error),
+	method, concurrent bool,
+) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Types[parent]
@@ -77,11 +92,15 @@ func modelResolver[P, A, R any](parent, name string, fn func(context.Context, *P
 				if slots[i] != "" {
 					panic("runtime: duplicate argument " + key)
 				}
-				if t.Field(i).Type == b.goType(arg.Type, true) {
+				switch typ := t.Field(i).Type; {
+				case typ == b.goType(arg.Type, true):
 					args[i] = b.e.tables.DefaultArg(arg)
-				} else if method && arg.DefaultValue != nil && b.scalars[arg.Type.Name()] == t.Field(i).Type {
-					args[i] = tableimpl.Arg[*execution]{Name: arg.Name, Type: reflect.Zero(reflect.PointerTo(t.Field(i).Type)).Interface()}
-				} else {
+				case method && arg.DefaultValue != nil && b.scalars[arg.Type.Name()] == typ:
+					args[i] = tableimpl.Arg[*execution]{
+						Name: arg.Name,
+						Type: reflect.Zero(reflect.PointerTo(typ)).Interface(),
+					}
+				default:
 					panic("runtime: incompatible argument " + key + "." + arg.Name)
 				}
 				slots[i] = arg.Name
@@ -92,9 +111,20 @@ func modelResolver[P, A, R any](parent, name string, fn func(context.Context, *P
 				}
 			}
 			decoder := newArgumentDecoder(t, slots)
-			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, Type: typ, IsMethod: method, Concurrent: concurrent, IsResolver: !method, Args: args, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
-				return fn(ctx, obj.(*P), decodeArguments[A](decoder, args))
-			}})
+			b.fields[parent] = append(
+				b.fields[parent],
+				tableimpl.Field[*execution]{
+					Name:       name,
+					Type:       typ,
+					IsMethod:   method,
+					Concurrent: concurrent,
+					IsResolver: !method,
+					Args:       args,
+					Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
+						return fn(ctx, obj.(*P), decodeArguments[A](decoder, args))
+					},
+				},
+			)
 		})
 	}
 }
@@ -104,16 +134,27 @@ func OptionalString[P any](parent, name string, fn func(*P) (string, bool)) Bind
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Types[parent]
-			if _, ok := b.objects[parent].(**P); !ok || fn == nil || def == nil || def.Fields.ForName(name) == nil || def.Fields.ForName(name).Type.String() != "String" || len(def.Fields.ForName(name).Arguments) != 0 {
+			if _, ok := b.objects[parent].(**P); !ok || fn == nil || def == nil ||
+				def.Fields.ForName(name) == nil ||
+				def.Fields.ForName(name).Type.String() != "String" ||
+				len(def.Fields.ForName(name).Arguments) != 0 {
 				panic("runtime: invalid optional method " + parent + "." + name)
 			}
-			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, IsMethod: true, Out: b.e.tables.Scalars.String.Nullable.Out, Resolve: func(_ context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
-				v, ok := fn(obj.(*P))
-				if !ok {
-					return nil, nil
-				}
-				return v, nil
-			}})
+			b.fields[parent] = append(
+				b.fields[parent],
+				tableimpl.Field[*execution]{
+					Name:     name,
+					IsMethod: true,
+					Out:      b.e.tables.Scalars.String.Nullable.Out,
+					Resolve: func(_ context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
+						v, ok := fn(obj.(*P))
+						if !ok {
+							return nil, nil
+						}
+						return v, nil
+					},
+				},
+			)
 		})
 	}
 }

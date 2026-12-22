@@ -22,10 +22,19 @@ func ComputedMethod[P, R any](parent, name string, fn func(*P) (R, error)) Bindi
 	if fn == nil {
 		panic("runtime: invalid method " + parent + "." + name)
 	}
-	return computedField(parent, name, func(_ context.Context, p *P) (R, error) { return fn(p) }, true)
+	return computedField(
+		parent,
+		name,
+		func(_ context.Context, p *P) (R, error) { return fn(p) },
+		true,
+	)
 }
 
-func computedField[P, R any](parent, name string, fn func(context.Context, *P) (R, error), method bool) Binding {
+func computedField[P, R any](
+	parent, name string,
+	fn func(context.Context, *P) (R, error),
+	method bool,
+) Binding {
 	return func(b *builder) {
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Types[parent]
@@ -46,7 +55,10 @@ func computedField[P, R any](parent, name string, fn func(context.Context, *P) (
 				}
 			}
 			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{
-				Name: name, Type: typ, IsMethod: method, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
+				Name:     name,
+				Type:     typ,
+				IsMethod: method,
+				Resolve: func(ctx context.Context, _ *execution, obj any, _ int, _ map[string]any) (any, error) {
 					return fn(ctx, obj.(*P))
 				},
 			})
@@ -64,7 +76,13 @@ type externalField struct {
 
 type externalFields []externalField
 
-func (fields *externalFields) add(b *builder, def *ast.Definition, parent string, t reflect.Type, p keyPart) {
+func (fields *externalFields) add(
+	b *builder,
+	def *ast.Definition,
+	parent string,
+	t reflect.Type,
+	p keyPart,
+) {
 	name := p.path[0]
 	f := def.Fields.ForName(name)
 	p.slot, _ = b.modelField(def.Name, f, t)
@@ -96,7 +114,11 @@ func (fields *externalFields) add(b *builder, def *ast.Definition, parent string
 	field.children.add(b, b.e.Schema().Types[f.Type.Name()], parent+"."+name, ft, p)
 }
 
-func (fields externalFields) populate(ctx context.Context, dst reflect.Value, rep map[string]any) error {
+func (fields externalFields) populate(
+	ctx context.Context,
+	dst reflect.Value,
+	rep map[string]any,
+) error {
 	for i := range fields {
 		f := &fields[i]
 		raw := rep[f.name]
@@ -112,12 +134,12 @@ func (fields externalFields) populate(ctx context.Context, dst reflect.Value, re
 		}
 		child := dst.Field(f.part.slot)
 		if child.Kind() == reflect.Pointer {
-			copy := reflect.New(child.Type().Elem())
+			clone := reflect.New(child.Type().Elem())
 			if !child.IsNil() {
-				copy.Elem().Set(child.Elem())
+				clone.Elem().Set(child.Elem())
 			}
-			child.Set(copy)
-			child = copy.Elem()
+			child.Set(clone)
+			child = clone.Elem()
 		}
 		if err := f.children.populate(ctx, child, sub); err != nil {
 			return fmt.Errorf("external field %s: %w", f.name, err)
@@ -140,7 +162,13 @@ func registerEntity[T any](b *builder, def *ast.Definition, resolve entityResolv
 	// Field names and struct tags may be registered after the entity.
 	b.pending = append(b.pending, func(b *builder) {
 		for _, field := range parts {
-			required.add(b, def, def.Name, reflect.TypeFor[T](), keyPart{path: field.Path, typ: field.Type})
+			required.add(
+				b,
+				def,
+				def.Name,
+				reflect.TypeFor[T](),
+				keyPart{path: field.Path, typ: field.Type},
+			)
 		}
 	})
 	b.entities[def.Name] = func(ctx context.Context, rep map[string]any) (any, error) {

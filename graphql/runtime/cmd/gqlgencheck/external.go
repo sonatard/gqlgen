@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"go/ast"
@@ -20,16 +21,23 @@ func checkCommand(args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("gqlgencheck check", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var paths []string
-	flags.Func("schema", "GraphQL schema file (repeat for multiple files)", func(path string) error {
-		if path == "" {
-			return fmt.Errorf("empty schema path")
-		}
-		paths = append(paths, path)
-		return nil
-	})
+	flags.Func(
+		"schema",
+		"GraphQL schema file (repeat for multiple files)",
+		func(path string) error {
+			if path == "" {
+				return errors.New("empty schema path")
+			}
+			paths = append(paths, path)
+			return nil
+		},
+	)
 	name := flags.String("func", "", "function containing the registration (required if ambiguous)")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "usage: gqlgencheck check -schema file [-schema file ...] [-func name] package")
+		fmt.Fprintln(
+			stderr,
+			"usage: gqlgencheck check -schema file [-schema file ...] [-func name] package",
+		)
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -81,17 +89,28 @@ func checkExternal(paths []string, pattern, name string, stderr io.Writer) error
 	var calls []*ast.CallExpr
 	visitSchemas(pass, name, func(call *ast.CallExpr) { calls = append(calls, call) })
 	if len(calls) != 1 {
-		return fmt.Errorf("expected one runtime schema constructor call in %s, found %d (select the registration function with -func)", p.PkgPath, len(calls))
+		return fmt.Errorf(
+			"expected one runtime schema constructor call in %s, found %d (select the registration function with -func)",
+			p.PkgPath,
+			len(calls),
+		)
 	}
 	schema, err := loadSchema(pass, calls[0], sources...)
 	if err != nil {
 		return err
 	}
 	if !check(pass, calls[0], schema) {
-		pass.Reportf(calls[0].Pos(), "cannot verify all registrations: use direct bindings or static registration groups with constant names")
+		pass.Reportf(
+			calls[0].Pos(),
+			"cannot verify all registrations: use direct bindings or static registration groups with constant names",
+		)
 	}
 	if count > 0 {
-		return fmt.Errorf("schema check failed for %s (%d errors)", strings.Join(paths, ", "), count)
+		return fmt.Errorf(
+			"schema check failed for %s (%d errors)",
+			strings.Join(paths, ", "),
+			count,
+		)
 	}
 	return nil
 }
@@ -114,9 +133,16 @@ func externalGroups() func(types.Object, analysis.Fact) bool {
 				return false
 			}
 			p := pkgs[0]
-			exportGroups(&analysis.Pass{Fset: p.Fset, Files: p.Syntax, TypesInfo: p.TypesInfo, ExportObjectFact: func(fn types.Object, fact analysis.Fact) {
-				groups[fn.Name()] = fact.(*groupFact)
-			}})
+			exportGroups(
+				&analysis.Pass{
+					Fset:      p.Fset,
+					Files:     p.Syntax,
+					TypesInfo: p.TypesInfo,
+					ExportObjectFact: func(fn types.Object, fact analysis.Fact) {
+						groups[fn.Name()] = fact.(*groupFact)
+					},
+				},
+			)
 		}
 		fact := groups[obj.Name()]
 		if fact == nil {

@@ -13,7 +13,14 @@ import (
 
 func TestModelGroups(t *testing.T) {
 	messages, _ := analyze(t, "modelgroups")
-	require.Equal(t, []string{"expected exported pointer field in model group: User", "duplicate type registration for User"}, messages)
+	require.Equal(
+		t,
+		[]string{
+			"expected exported pointer field in model group: User",
+			"duplicate type registration for User",
+		},
+		messages,
+	)
 	require.PanicsWithValue(t, "runtime: "+messages[0], modelgroups.BadField)
 	require.PanicsWithValue(t, "runtime: duplicate object User", modelgroups.Duplicate)
 	srv := handler.New(modelgroups.Valid())

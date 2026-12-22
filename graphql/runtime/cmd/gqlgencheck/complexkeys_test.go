@@ -44,12 +44,12 @@ func TestImportedEntityKeys(t *testing.T) {
 	shop, product, ok := strings.Cut(complexkeys.Schema, "type Product")
 	require.True(t, ok)
 	product = "type Product" + product
-	require.NoError(t, os.WriteFile(paths[0], []byte(shop), 0600))
+	require.NoError(t, os.WriteFile(paths[0], []byte(shop), 0o600))
 	var out bytes.Buffer
-	require.NoError(t, os.WriteFile(paths[1], []byte(product), 0600))
+	require.NoError(t, os.WriteFile(paths[1], []byte(product), 0o600))
 	require.NoError(t, checkExternal(paths, "./testdata/complexkeys", "Valid", &out), out.String())
 	changed := strings.Replace(product, "sku: Int!", "sku: String!", 1)
-	require.NoError(t, os.WriteFile(paths[1], []byte(changed), 0600))
+	require.NoError(t, os.WriteFile(paths[1], []byte(changed), 0o600))
 	require.Error(t, checkExternal(paths, "./testdata/complexkeys", "Valid", &out))
 	require.Contains(t, out.String(), "incompatible key field sku")
 }

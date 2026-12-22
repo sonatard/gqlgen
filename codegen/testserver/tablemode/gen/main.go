@@ -41,7 +41,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "failed to load config", err.Error())
 		os.Exit(2)
 	}
-	if err := api.Generate(cfg, api.AddPlugin(guard.Plugin{}), api.AddPlugin(callers{})); err != nil {
+	if err := api.Generate(
+		cfg,
+		api.AddPlugin(guard.Plugin{}),
+		api.AddPlugin(callers{}),
+	); err != nil {
 		fmt.Fprintln(os.Stderr, err.Error())
 		os.Exit(3)
 	}

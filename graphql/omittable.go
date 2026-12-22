@@ -164,10 +164,11 @@ func OmittableSetter(field, value reflect.Type) func(dst, x any) {
 	// Exclude promoted methods on application structs, including nil embedded
 	// pointers. Referencing a concrete Omittable here would link its JSON codecs
 	// even in applications that never use an omittable field.
-	if field == nil || field.Kind() != reflect.Struct || field.PkgPath() != reflect.TypeFor[omittable]().PkgPath() {
+	if field == nil || field.Kind() != reflect.Struct ||
+		field.PkgPath() != reflect.TypeFor[omittable]().PkgPath() {
 		return nil
 	}
-	v, ok := reflect.Zero(field).Interface().(omittable)
+	v, ok := reflect.TypeAssert[omittable](reflect.Zero(field))
 	if !ok {
 		return nil
 	}

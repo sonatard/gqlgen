@@ -31,16 +31,28 @@ func (r *library) Node(_ context.Context, id string) (model.Node, error) {
 		return nil, nil
 	}
 }
-func (r *library) Search(context.Context) ([]model.Result, error)             { return r.items, nil }
+
+func (r *library) Search(
+	context.Context,
+) ([]model.Result, error) {
+	return r.items, nil
+}
 func (r *library) Echo(_ context.Context, c *model.Code) (*model.Code, error) { return c, nil }
 
-func decorate(ctx context.Context, _ any, next graphql.Resolver, prefix string, enabled bool) (any, error) {
+func decorate(
+	ctx context.Context,
+	_ any,
+	next graphql.Resolver,
+	prefix string,
+	enabled bool,
+) (any, error) {
 	v, err := next(ctx)
 	if err != nil || !enabled {
 		return v, err
 	}
 	return prefix + v.(string), nil
 }
+
 func (r *library) guard(ctx context.Context, _ any, next graphql.Resolver) (any, error) {
 	if r.denied {
 		return nil, errors.New("access denied")
@@ -56,34 +68,63 @@ type decoration struct {
 func libraryModes(n int, denied bool) map[string]*executor.Executor {
 	r := &library{denied: denied}
 	for range n {
-		r.items = append(r.items, &model.Book{ID: "1", Title: "Go", Code: "abc"}, &model.Author{ID: "2", Name: "Ann"})
+		r.items = append(
+			r.items,
+			&model.Book{ID: "1", Title: "Go", Code: "abc"},
+			&model.Author{ID: "2", Name: "Ann"},
+		)
 	}
-	e := runtime.MustNewExecutableSchema(abstract.SDL,
+	e := runtime.MustNewExecutableSchema(
+		abstract.SDL,
 		runtime.Interface[model.Node]("Node"),
 		runtime.Union[model.Result]("Result"),
 		runtime.Object[model.Book]("Book"),
 		runtime.Object[model.Author]("Author"),
 		runtime.Scalar[model.Code]("Code"),
-		runtime.Query("node", func(ctx context.Context, a struct{ ID string }) (model.Node, error) { return r.Node(ctx, a.ID) }),
-		runtime.Query("search", func(ctx context.Context, _ struct{}) ([]model.Result, error) { return r.Search(ctx) }),
-		runtime.Query("echo", func(ctx context.Context, a struct{ Code *model.Code }) (*model.Code, error) {
-			return r.Echo(ctx, a.Code)
-		}),
-		runtime.Directive("decorate", func(ctx context.Context, obj any, next graphql.Resolver, a decoration) (any, error) {
-			return decorate(ctx, obj, next, a.Prefix, a.Enabled)
-		}),
-		runtime.Directive("require", func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
-			return r.guard(ctx, obj, next)
-		}),
+		runtime.Query(
+			"node",
+			func(ctx context.Context, a struct{ ID string }) (model.Node, error) { return r.Node(ctx, a.ID) },
+		),
+		runtime.Query(
+			"search",
+			func(ctx context.Context, _ struct{}) ([]model.Result, error) { return r.Search(ctx) },
+		),
+		runtime.Query(
+			"echo",
+			func(ctx context.Context, a struct{ Code *model.Code }) (*model.Code, error) {
+				return r.Echo(ctx, a.Code)
+			},
+		),
+		runtime.Directive(
+			"decorate",
+			func(ctx context.Context, obj any, next graphql.Resolver, a decoration) (any, error) {
+				return decorate(ctx, obj, next, a.Prefix, a.Enabled)
+			},
+		),
+		runtime.Directive(
+			"require",
+			func(ctx context.Context, obj any, next graphql.Resolver, _ struct{}) (any, error) {
+				return r.guard(ctx, obj, next)
+			},
+		),
 	)
 	return map[string]*executor.Executor{
 		"runtime": executor.New(e),
-		"table":   executor.New(abstract.NewExecutableSchema(abstract.Config{Resolvers: r, Directives: abstract.DirectiveRoot{Decorate: decorate, Require: r.guard}})),
+		"table": executor.New(
+			abstract.NewExecutableSchema(
+				abstract.Config{
+					Resolvers:  r,
+					Directives: abstract.DirectiveRoot{Decorate: decorate, Require: r.guard},
+				},
+			),
+		),
 	}
 }
 
-const search = `{search{__typename ... on Book { title code } ... on Author { name } }}`
-const nodes = `{a:node(id:"1"){id ... on Book{title}} b:node(id:"2"){id ... on Author{name}} c:node(id:"3"){id}}`
+const (
+	search = `{search{__typename ... on Book { title code } ... on Author { name } }}`
+	nodes  = `{a:node(id:"1"){id ... on Book{title}} b:node(id:"2"){id ... on Author{name}} c:node(id:"3"){id}}`
+)
 
 func TestAbstract(t *testing.T) {
 	for _, tc := range []struct {
@@ -132,7 +173,11 @@ func TestAbstractRegistrationErrors(t *testing.T) {
 			runtime.Query("n", func(context.Context, struct{}) (int, error) { return 1, nil }))
 	})
 	require.PanicsWithValue(t, "runtime: Author must implement Node", func() {
-		runtime.MustNewExecutableSchema(abstract.SDL, runtime.Interface[model.Node]("Node"), runtime.Object[model.Book]("Book"))
+		runtime.MustNewExecutableSchema(
+			abstract.SDL,
+			runtime.Interface[model.Node]("Node"),
+			runtime.Object[model.Book]("Book"),
+		)
 	})
 	require.PanicsWithValue(t, "runtime: invalid scalar String", func() {
 		runtime.MustNewExecutableSchema(abstract.SDL, runtime.Scalar[model.Code]("String"))
