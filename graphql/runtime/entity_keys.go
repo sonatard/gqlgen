@@ -6,10 +6,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
-
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 	"github.com/99designs/gqlgen/plugin/federation/fedruntime"
 )
 
@@ -64,31 +62,25 @@ func EntityKeys[T any](name string, lookups ...EntityLookup[T]) Binding {
 	return func(b *builder) {
 		s := b.e.Schema()
 		def := s.Types[name]
-		keys := resolvableKeys(def)
-		if b.entities == nil || len(lookups) == 0 || len(keys) != len(lookups) {
+		if b.entities == nil {
 			panic("runtime: expected one lookup per key on " + name)
 		}
-		byKey := map[string]EntityLookup[T]{}
-		for _, lookup := range lookups {
-			_, id := parseKey(s, def, lookup.fields)
-			if byKey[id].bind != nil {
-				panic("runtime: duplicate entity lookup on " + name)
-			}
-			byKey[id] = lookup
+		selections := make([]string, len(lookups))
+		for i, l := range lookups {
+			selections[i] = l.fields
+		}
+		matches, err := subgraph.MatchKeys(s, name, selections)
+		if err != nil {
+			panic("runtime: " + err.Error())
 		}
 		type plan struct {
 			parts   []keyPart
 			resolve entityResolver
 		}
-		plans := make([]plan, 0, len(lookups))
-		for _, d := range keys {
-			parts, id := parseKey(s, def, d.Arguments.ForName("fields").Value.Raw)
-			lookup := byKey[id]
-			if lookup.bind == nil {
-				panic("runtime: missing lookup for " + name + "." + id)
-			}
-			delete(byKey, id)
-			plans = append(plans, plan{parts, lookup.bind(parts)})
+		plans := make([]plan, len(matches))
+		for i, m := range matches {
+			parts := keyParts(m.Fields)
+			plans[i] = plan{parts, lookups[m.Index].bind(parts)}
 		}
 		registerEntity[T](b, def, func(ctx context.Context, rep map[string]any) (any, error) {
 			for _, plan := range plans {
@@ -111,44 +103,17 @@ func EntityKeys[T any](name string, lookups ...EntityLookup[T]) Binding {
 	}
 }
 
-func parseKey(s *ast.Schema, def *ast.Definition, fields string) ([]keyPart, string) {
-	doc, err := parser.ParseQuery(&ast.Source{Input: "{" + fields + "}"})
-	if err != nil || len(doc.Operations) != 1 || len(doc.Fragments) != 0 {
-		panic("runtime: malformed key on " + def.Name)
-	}
-	var parts []keyPart
-	var names []string
-	var visit func(*ast.Definition, ast.SelectionSet, []string)
-	visit = func(parent *ast.Definition, set ast.SelectionSet, path []string) {
-		for _, sel := range set {
-			f, ok := sel.(*ast.Field)
-			if !ok || f.Alias != f.Name || len(f.Directives) > 0 || len(f.Arguments) > 0 {
-				panic("runtime: invalid key selection on " + def.Name)
-			}
-			fd := parent.Fields.ForName(f.Name)
-			if fd == nil || fd.Type.Elem != nil || len(fd.Arguments) > 0 {
-				panic("runtime: invalid key field " + parent.Name + "." + f.Name)
-			}
-			next := append(path[:len(path):len(path)], f.Name)
-			if len(f.SelectionSet) > 0 && s.Types[fd.Type.Name()].Kind == ast.Object {
-				visit(s.Types[fd.Type.Name()], f.SelectionSet, next)
-				continue
-			}
-			if len(f.SelectionSet) > 0 || !fd.Type.NonNull || scalarTypes[fd.Type.Name()] == nil {
-				panic("runtime: unsupported key field " + f.Name)
-			}
-			// Missing fields are normal when trying alternate keys. Format diagnostics once.
-			part := keyPart{path: next, typ: fd.Type.Name()}
-			for _, k := range next {
-				part.missing = append(part.missing, fmt.Sprintf("missing Key Field %q", k))
-				part.invalid = append(part.invalid, fmt.Sprintf("nested Key Field %q value not matching map[string]any", k))
-			}
-			parts = append(parts, part)
-			names = append(names, strings.Join(next, "."))
+func keyParts(fields []subgraph.KeyField) []keyPart {
+	parts := make([]keyPart, len(fields))
+	for i, f := range fields {
+		part := keyPart{path: f.Path, typ: f.Type}
+		for _, k := range f.Path {
+			part.missing = append(part.missing, fmt.Sprintf("missing Key Field %q", k))
+			part.invalid = append(part.invalid, fmt.Sprintf("nested Key Field %q value not matching map[string]any", k))
 		}
+		parts[i] = part
 	}
-	visit(def, doc.Operations[0].SelectionSet, nil)
-	return parts, strings.Join(names, " ")
+	return parts
 }
 
 func (p keyPart) read(rep map[string]any) (any, string) {

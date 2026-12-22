@@ -10,6 +10,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
@@ -93,7 +94,7 @@ directivesLoop:
 		if d.Name == "subscriptionContext" && b.e.Schema().Subscription == b.e.Schema().Types[parent] {
 			continue
 		}
-		if (b.entities[parent] != nil || b.multi[parent] != nil) && (d.Name == "requires" || d.Name == "external" || d.Name == "computedRequires" || d.Name == "goField") {
+		if (b.entities[parent] != nil || b.multi[parent] != nil) && subgraph.EntityDirective(d.Name) {
 			continue
 		}
 		if d.Name != "deprecated" && !b.directives[d.Name] {

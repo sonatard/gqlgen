@@ -161,10 +161,25 @@ Dynamic bindings suppress checks that depend on a complete registration
 list. Embedded variables that are reassigned or addressed, glob patterns,
 imported SDL variables and dynamic schemas are outside the automatic vet
 check. Both checkers use the runtime subgraph parser for MustNewFederatedSchema
-and MustNewFederatedSchemaFor. They check direct Entity registrations
-with a single resolvable ID! or String! key, model fields and root bindings.
-Router-provided fields need no registration. Complex key groups, batch
-lookups and dynamic registrations still require startup validation.
+and MustNewFederatedSchemaFor. Router-provided fields need no registration.
+
+- Entity accepts a single resolvable ID! or String! key. InterfaceEntity
+  requires one ID! key.
+- EntityKeys accepts direct Key calls with constant field sets. Each
+  resolvable key must have one lookup. Nested paths map to concatenated
+  exported Go names. For example, `shop { id } code` maps to ShopID and Code.
+  Keys may be registered in any order. Fields within a key use SDL order.
+- EntityBatch checks exported fields, scalar types and the presence of a
+  complete flat key. Additional preloaded fields are allowed. A partial
+  representation that omits all complete keys now fails at startup.
+- Entity and EntityKeys validate the selection and top-level @external
+  marker of preloaded @requires fields. Use execution tests for the actual
+  representation data and computed batch fields.
+
+The checker follows these registrations through static binding helpers,
+including imported ones. Passing a dynamic lookup or expanding a slice
+of EntityLookup values still requires startup validation. The standalone
+checker reports incomplete registration lists.
 The analyzer adds no dependency to request handling.
 
 ## Check SDL supplied by another package or a file

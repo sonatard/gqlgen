@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 	"reflect"
-	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 	"github.com/99designs/gqlgen/plugin/federation/fedruntime"
 )
@@ -21,23 +21,23 @@ func EntityBatch[A, T any](name string, fn func(context.Context, []*A) ([]*T, er
 	return func(b *builder) {
 		def := b.e.Schema().Types[name]
 		t := reflect.TypeFor[A]()
-		if b.multi == nil || len(resolvableKeys(def)) == 0 || fn == nil || t.Kind() != reflect.Struct {
+		if b.multi == nil || len(resolvableKeys(def)) == 0 || def.Kind != ast.Object || fn == nil || t.Kind() != reflect.Struct {
 			panic("runtime: invalid batch entity " + name)
 		}
 		Object[T](name)(b)
 		parts := make([]keyPart, t.NumField())
+		fields := make(map[string]bool, len(parts))
 		for i := range parts {
-			var f *ast.FieldDefinition
-			for _, field := range def.Fields {
-				if strings.EqualFold(field.Name, t.Field(i).Name) {
-					f = field
-					break
-				}
-			}
-			if f == nil || !f.Type.NonNull || scalarTypes[f.Type.Name()] != t.Field(i).Type {
+			sf := t.Field(i)
+			f := subgraph.BatchField(def, sf.Name)
+			if !sf.IsExported() || f == nil || fields[f.Name] || scalarTypes[f.Type.Name()] != sf.Type {
 				panic("runtime: invalid representation " + name + "." + t.Field(i).Name)
 			}
+			fields[f.Name] = true
 			parts[i] = keyPart{path: []string{f.Name}, slot: i, typ: f.Type.Name()}
+		}
+		if err := subgraph.BatchKey(b.e.Schema(), def, fields); err != nil {
+			panic("runtime: " + err.Error())
 		}
 		b.multi[name] = func(ctx context.Context, ec *execution, reps []map[string]any, indices []int, out []any) error {
 			args := make([]*A, len(indices))
@@ -77,13 +77,12 @@ func InterfaceEntity[I any](name string, fn func(context.Context, string) (I, er
 	return func(b *builder) {
 		Interface[I](name)(b)
 		def := b.e.Schema().Types[name]
-		keys := resolvableKeys(def)
-		if b.entities == nil || fn == nil || len(keys) != 1 {
+		if b.entities == nil || fn == nil {
 			panic("runtime: invalid interface entity " + name)
 		}
-		key := keys[0].Arguments.ForName("fields").Value.Raw
-		if f := def.Fields.ForName(key); f == nil || f.Type.String() != "ID!" {
-			panic("runtime: expected ID key on " + name)
+		key, err := subgraph.InterfaceKey(def, name)
+		if err != nil {
+			panic("runtime: " + err.Error())
 		}
 		b.entities[name] = func(ctx context.Context, rep map[string]any) (any, error) {
 			id, err := graphql.UnmarshalID(rep[key])
