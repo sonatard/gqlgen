@@ -8,6 +8,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
@@ -123,19 +124,12 @@ func (fields externalFields) populate(ctx context.Context, dst reflect.Value, re
 func registerEntity[T any](b *builder, def *ast.Definition, resolve entityResolver) {
 	Object[T](def.Name)(b)
 	var required externalFields
-	for _, f := range def.Fields {
-		d := f.Directives.ForName("requires")
-		if d == nil {
-			continue
-		}
-		parts, _ := parseKey(b.e.Schema(), def, d.Arguments.ForName("fields").Value.Raw)
-		for _, p := range parts {
-			name := p.path[0]
-			if def.Fields.ForName(name).Directives.ForName("external") == nil {
-				panic("runtime: expected an external field for " + def.Name + "." + f.Name)
-			}
-			required.add(def.Name, reflect.TypeFor[T](), p)
-		}
+	parts, err := subgraph.Requirements(b.e.Schema(), def)
+	if err != nil {
+		panic("runtime: " + err.Error())
+	}
+	for _, field := range parts {
+		required.add(def.Name, reflect.TypeFor[T](), keyPart{path: field.Path, typ: field.Type})
 	}
 	if len(required) == 0 {
 		b.entities[def.Name] = resolve

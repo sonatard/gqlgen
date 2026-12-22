@@ -19,7 +19,12 @@ type groupFact struct {
 	Types    []byte
 }
 
+type keyFact struct {
+	Fields string
+	NilFn  bool
+}
 type bindingFact struct {
+	Keys       []keyFact
 	Kind, Name string
 	NilFn      bool
 }
@@ -85,7 +90,12 @@ func exportGroups(pass *analysis.Pass) {
 			pkg := types.NewPackage(groupPath(obj), "bindings")
 			var fact groupFact
 			for i, r := range regs {
-				fact.Bindings = append(fact.Bindings, bindingFact{r.kind, r.name, r.nilFn})
+				b := bindingFact{Kind: r.kind, Name: r.name, NilFn: r.nilFn}
+				for j, k := range r.keys {
+					b.Keys = append(b.Keys, keyFact{k.fields, k.nilFn})
+					pkg.Scope().Insert(types.NewVar(token.NoPos, pkg, "K"+strconv.Itoa(i)+"_"+strconv.Itoa(j), k.args))
+				}
+				fact.Bindings = append(fact.Bindings, b)
 				if r.typ != nil {
 					pkg.Scope().Insert(types.NewVar(token.NoPos, pkg, "B"+strconv.Itoa(i), r.typ))
 				}
@@ -139,6 +149,13 @@ func (f *groupFact) read(imports map[string]*types.Package, fn *types.Func, at t
 	var regs []registration
 	for i, b := range f.Bindings {
 		r := registration{at: at, fn: at, kind: b.Kind, name: b.Name, nilFn: b.NilFn}
+		for j, k := range b.Keys {
+			v := pkg.Scope().Lookup("K" + strconv.Itoa(i) + "_" + strconv.Itoa(j))
+			if v == nil {
+				return nil, false
+			}
+			r.keys = append(r.keys, entityKey{k.Fields, v.Type(), k.NilFn})
+		}
 		if v := pkg.Scope().Lookup("B" + strconv.Itoa(i)); v != nil {
 			r.typ = v.Type()
 		}

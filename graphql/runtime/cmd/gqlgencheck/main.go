@@ -113,6 +113,7 @@ func visitSchemas(pass *analysis.Pass, name string, visit func(*ast.CallExpr)) {
 }
 
 type registration struct {
+	keys       []entityKey
 	at, fn     token.Pos
 	kind, name string
 	typ        types.Type
@@ -151,14 +152,8 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		}
 		r.typ = info.TypeOf(ix.Index)
 		return r, true
-	case "Entity":
-		if len(call.Args) != 2 {
-			return r, false
-		}
-		lookup := info.TypeOf(call.Fun).(*types.Signature).Params().At(1).Type().(*types.Signature)
-		r.typ = lookup.Results().At(0).Type().(*types.Pointer).Elem()
-		r.nilFn = info.Types[call.Args[1]].IsNil()
-		return r, true
+	case "Entity", "EntityKeys", "EntityBatch", "InterfaceEntity":
+		return describeEntity(info, call, r)
 	case "ScalarFunc":
 		// Use the instantiated marshal signature even when T was inferred.
 		params := info.TypeOf(call.Fun).(*types.Signature).Params()
@@ -207,7 +202,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		switch r.kind {
 		case "Query", "Mutation", "Subscription", "EventSubscription":
 			bindings = append(bindings, r)
-		case "Object", "Entity", "Interface", "Union", "Input", "Scalar", "ScalarFunc", "Enum":
+		case "Object", "Entity", "EntityKeys", "EntityBatch", "InterfaceEntity", "Interface", "Union", "Input", "Scalar", "ScalarFunc", "Enum":
 			if models[r.name] != nil {
 				pass.Reportf(r.at, "duplicate type registration for %s", r.name)
 				continue
@@ -231,16 +226,15 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	}
 	for _, reg := range registrations {
 		switch reg.kind {
-		case "Entity":
-			if !federated || reg.nilFn {
-				pass.Reportf(reg.at, "invalid entity %s", reg.name)
+		case "Entity", "EntityKeys", "EntityBatch", "InterfaceEntity":
+			if !checkEntity(pass, s, reg, federated) {
 				continue
 			}
-			if _, err := subgraph.EntityKey(s.Types[reg.name], reg.name); err != nil {
-				pass.Reportf(reg.at, "%s", err)
-				continue
+			if reg.kind == "InterfaceEntity" {
+				checkAbstract(pass, s, models, reg, complete)
+			} else {
+				checkModel(pass, s, models, reg, overrides, complete)
 			}
-			checkModel(pass, s, models, reg, overrides, complete)
 		case "Object", "Input":
 			checkModel(pass, s, models, reg, overrides, complete)
 		case "Interface", "Union":

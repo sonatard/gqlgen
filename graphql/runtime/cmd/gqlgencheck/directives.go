@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/subgraph"
 )
 
 func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete, federated bool, overrides map[string]string) {
@@ -55,7 +56,7 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 				}
 				continue
 			}
-			if federated && (d.Name == "requires" || d.Name == "external" || d.Name == "computedRequires") {
+			if federated && root != nil && len(subgraph.ResolvableKeys(root)) > 0 && subgraph.EntityDirective(d.Name) {
 				continue
 			}
 			if d.Name == "deprecated" || (root != nil && root == s.Subscription && d.Name == "subscriptionContext") || seen[d.Name] {
