@@ -124,7 +124,11 @@ nullable scalar inputs wrapped in graphql.Omittable.
 Dynamic bindings suppress checks that depend on a complete registration
 list. Embedded variables that are reassigned or addressed, glob patterns,
 imported SDL variables and dynamic schemas are outside the automatic vet
-check. Neither checker supports Federation. Startup validation still applies.
+check. Both checkers use the runtime subgraph parser for MustNewFederatedSchema
+and MustNewFederatedSchemaFor. They check direct Entity registrations
+with a single resolvable ID! or String! key, model fields and root bindings.
+Router-provided fields need no registration. Complex key groups, batch
+lookups and dynamic registrations still require startup validation.
 The analyzer adds no dependency to request handling.
 
 ## Check SDL supplied by another package or a file

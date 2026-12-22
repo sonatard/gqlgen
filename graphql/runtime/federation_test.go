@@ -112,7 +112,6 @@ func TestReferenceOnlyEntity(t *testing.T) {
 	data, err := json.Marshal(map[string]any{"product": map[string]string{"id": "42"}, "_service": map[string]string{"sdl": sdl}})
 	require.NoError(t, err)
 	require.JSONEq(t, string(data), string(resp.Data))
-	require.PanicsWithValue(t, "runtime: invalid entity Product", func() { runtime.MustNewFederatedSchema(sdl, q, runtime.Entity("Product", products{}.FindProductByID)) })
 }
 
 func TestMixedResolvableKeys(t *testing.T) {

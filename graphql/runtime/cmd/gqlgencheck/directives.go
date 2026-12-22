@@ -11,7 +11,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 )
 
-func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete bool) {
+func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models map[string]types.Type, regs []registration, complete, federated bool) {
 	seen := map[string]bool{}
 	for _, reg := range regs {
 		at := reg.at
@@ -49,6 +49,9 @@ func checkDirectives(pass *analysis.Pass, s *gql.Schema, c *ast.CallExpr, models
 	// visited by the runtime and report each missing registration once.
 	missing := func(dirs gql.DirectiveList, where string, subscription bool) {
 		for _, d := range dirs {
+			if federated && (d.Name == "requires" || d.Name == "external" || d.Name == "computedRequires") {
+				continue
+			}
 			if d.Name == "deprecated" || (subscription && d.Name == "subscriptionContext") || seen[d.Name] {
 				continue
 			}
