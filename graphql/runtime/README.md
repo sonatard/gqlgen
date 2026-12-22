@@ -272,7 +272,7 @@ fixtures is used only as a reference for response and cost comparisons.
 | ValueObject[T] | Use T for non-null objects and []T for lists of non-null objects. |
 | MapObject[M] | Read nullable string fields from a named map with string keys and any values. |
 | QueryReference[T], BatchQueryReference[T] | Execute a nested selection on the query root. Use the batch variant for the resolver metadata of `@goField(batch: true)`. |
-| ScalarFunc | Register marshal and unmarshal functions for custom scalars or override built-in scalar codecs, including introspection. |
+| ScalarFunc | Register marshal and unmarshal functions for custom scalars, enums and named string IDs, or override built-in scalar codecs, including introspection. |
 | Matrix | Register a non-null two-dimensional scalar list with non-null rows and elements. |
 | BatchArg | Bind a batch resolver with one typed argument shared by the batch. |
 | ExecutableDirective | Bind a directive on FIELD, QUERY, MUTATION or SUBSCRIPTION. |
@@ -304,12 +304,31 @@ when the schema uses Go `int64` throughout. Match nullable arguments with
 `*int64`. The default Go type remains `int`. This option changes the Go binding
 and leaves GraphQL validation in place.
 
-For a field-specific type, declare `@goField(type: String) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION`
+A named string type without codec methods works the same way. ScalarFunc binds
+it to ID, a custom scalar or an enum:
+
+```go
+runtime.ScalarFunc("ID",
+    func(id model.ID) graphql.Marshaler { return graphql.MarshalString(string(id)) },
+    func(v any) (model.ID, error) { s, err := graphql.UnmarshalString(v); return model.ID(s), err },
+)
+```
+
+Stored fields, input fields and results of Query, Mutation, Resolver,
+ModelMethod, Computed and ComputedMethod can also use another type. As in the
+generator, any type with both `MarshalGQL` and `UnmarshalGQL` fits a scalar or
+enum. Stored and input fields can differ from the registered type in a pointer:
+a nullable String can be a `string`, and a required input object can be the
+`*T` that gqlgen's model generator writes. A value stores null as its zero value.
+
+To pin a field-specific type, declare `@goField(type: String) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION`
 as a directive in the SDL. For example, `id: ID! @goField(type: "example.org/app/model.OrderID")`
-requires a stored field of exactly that named type. The runtime checks the
-package path and uses the model's `MarshalGQL` for output or `UnmarshalGQL`
-for input. A named slice can handle the entire list. The annotation does not
-load Go packages. Register the model through `Object` or `Input` as usual.
+requires a stored field of exactly that named type. A leading `*` requires a
+pointer. The generator ignores a type that disagrees with an existing model,
+but the runtime reports it at startup. With `forceResolver`, the type only
+shapes the generated model. A named slice can handle the entire list. The
+annotation does not load Go packages. Register the model through `Object` or
+`Input` as usual.
 
 Older generated servers may return a generic message for a null result at a
 non-null field. The runtime reports the field and cause. If clients rely on the
@@ -353,6 +372,7 @@ Names match without regard to case, then without underscores, so
 the generator, the runtime does not bind promoted fields of embedded structs
 or methods by name. Register methods with ModelMethod or ComputedMethod.
 `@goField(batch:)` and `@goField(autoBindGetterHaser:)` are unsupported.
+`@goModel`, `@goExtraField`, `@goTag` and `@goEnum` have no effect.
 
 ## Federation experiment
 

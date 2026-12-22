@@ -8,6 +8,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
@@ -26,6 +27,7 @@ type builder struct {
 	inputs         map[string]reflect.Type
 	abstract       map[string]reflect.Type
 	scalars        map[string]reflect.Type
+	scalarFuncs    map[string]*scalarCodecs
 	directives     map[string]bool
 	inputDefs      []*ast.Definition
 	pending        []func(*builder)
@@ -156,6 +158,10 @@ func (b *builder) linkObjects() {
 			}
 			b.checkDirectives(def.Name, f)
 			bound := slices.IndexFunc(overrides, func(o tableimpl.Field[*execution]) bool { return o.Name == f.Name })
+			if g, ok := directives.ParseGoField(f.Directives.ForName("goField")); ok && g.ForceResolver && bound >= 0 && overrides[bound].Resolve != nil {
+				// The binding already checked its result against the type.
+				continue
+			}
 			if typ := b.fieldType(name, f, t, false); typ != nil {
 				if bound >= 0 {
 					panic("runtime: @goField type requires a stored field " + name + "." + f.Name)
@@ -180,14 +186,22 @@ func (b *builder) linkObjects() {
 			switch {
 			case f.Type.Elem != nil && got.Implements(reflect.TypeFor[graphql.Marshaler]()):
 				field.Type = reflect.Zero(reflect.PointerTo(got)).Interface()
-			case f.Type.NonNull && f.Type.NamedType == "String" && got == reflect.TypeFor[*string]():
-				field.Out = b.e.tables.Scalars.String.NonNullPtr.Out
 			case got.Implements(reflect.TypeFor[graphql.Marshaler]()) && scalarTypes[f.Type.Name()] != nil:
 				// The tables write self-marshaling values as they are.
+			case b.ownCodec(f.Type, got):
+				field.Type = typeOf(got)
 			case bound >= 0 || b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil || scalarTypes[f.Type.Name()] != nil:
-				if got != b.goType(f.Type, false) {
+				want := b.goType(f.Type, false)
+				if got == want {
+					break
+				}
+				if field.Out = b.fieldOut(f.Type, got); field.Out != nil {
+					break
+				}
+				if !b.pointerVariant(f.Type, got, want) {
 					panic("runtime: incompatible field " + name + "." + f.Name)
 				}
+				field.Type = typeOf(got)
 			}
 			if bound >= 0 {
 				overrides[bound] = field

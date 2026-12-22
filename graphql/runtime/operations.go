@@ -11,6 +11,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
@@ -41,6 +42,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	}
 	for _, bind := range bindings {
 		bind(&b)
+	}
+	for _, name := range directives.Generator {
+		b.directives[name] = true
 	}
 	b.validateAbstractTypes()
 	aliases := make(map[string]string)
@@ -252,7 +256,12 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType
 					b.eventContext = true
 				}
 			}
-			if f == nil || b.goType(f.Type, false) != result {
+			var typ any
+			ok := f != nil
+			if ok {
+				typ, ok = b.result(f, result)
+			}
+			if !ok {
 				panic("runtime: invalid result for " + def.Name + "." + name)
 			}
 			if t.Kind() != reflect.Struct || t.NumField() != len(f.Arguments) {
@@ -282,7 +291,7 @@ func bindRoot(op ast.Operation, name string, stream *tableimpl.Stream, eventType
 			}
 			decoder := newArgumentDecoder(t, slots)
 			call := resolver.resolve(decoder)
-			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Resolve: call, Stream: stream, Args: args})
+			b.fields[def.Name] = append(b.fields[def.Name], tableimpl.Field[*execution]{Name: name, Type: typ, Resolve: call, Stream: stream, Args: args})
 		})
 	}
 }

@@ -66,7 +66,8 @@ func modelResolver[P, A, R any](parent, name string, fn func(context.Context, *P
 			if f == nil || t.Kind() != reflect.Struct || len(f.Arguments) != t.NumField() {
 				panic("runtime: incompatible resolver " + key)
 			}
-			if b.goType(f.Type, false) != reflect.TypeFor[R]() {
+			typ, ok := b.result(f, reflect.TypeFor[R]())
+			if !ok {
 				panic("runtime: incompatible result " + key)
 			}
 			slots := make([]string, t.NumField())
@@ -91,7 +92,7 @@ func modelResolver[P, A, R any](parent, name string, fn func(context.Context, *P
 				}
 			}
 			decoder := newArgumentDecoder(t, slots)
-			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, IsMethod: method, Concurrent: concurrent, IsResolver: !method, Args: args, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
+			b.fields[parent] = append(b.fields[parent], tableimpl.Field[*execution]{Name: name, Type: typ, IsMethod: method, Concurrent: concurrent, IsResolver: !method, Args: args, Resolve: func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
 				return fn(ctx, obj.(*P), decodeArguments[A](decoder, args))
 			}})
 		})

@@ -86,6 +86,12 @@ func checkField(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 			pass.Reportf(at, "%s resolver for %s cannot accept GraphQL arguments", reg.kind, reg.name)
 		}
 	}
+	switch reg.kind {
+	case "Resolver", "ModelMethod", "Computed", "ComputedMethod":
+		if ownCodec(s.Types[f.Type.Name()], result) {
+			return
+		}
+	}
 	checkType(pass, reg.fn, reg.name+" result", s, models, f.Type, result)
 }
 

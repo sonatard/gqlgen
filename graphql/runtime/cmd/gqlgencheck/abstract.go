@@ -62,9 +62,9 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 	def := s.Types[reg.name]
 	if reg.kind == "ScalarFunc" {
 		_, ptr := t.Underlying().(*types.Pointer)
-		if def == nil || def.Kind != gql.Scalar || ptr || reg.nilFn {
+		if def == nil || !def.IsLeafType() || ptr || reg.nilFn {
 			pass.Reportf(reg.at, "invalid scalar %s", reg.name)
-		} else if def.BuiltIn && !generic(t) && !types.Identical(t, builtinScalar(reg.name)) && !int64Binding(reg.name, t) {
+		} else if def.BuiltIn && !generic(t) && !types.Identical(t, builtinScalar(reg.name)) && !replacesBuiltin(reg.name, t) {
 			pass.Reportf(reg.at, "incompatible scalar %s", reg.name)
 		}
 		return
@@ -83,6 +83,57 @@ func checkScalar(pass *analysis.Pass, s *gql.Schema, reg registration, t types.T
 	if !implementsUnmarshaler(t) {
 		pass.Reportf(reg.at, "%s %s requires UnmarshalGQL(any) error on *%s", label, reg.name, types.TypeString(t, types.RelativeTo(pass.Pkg)))
 	}
+}
+
+// acceptsField reports whether a model field can hold t even though its Go type
+// is not the one registered for the schema. As in the generator, a scalar or
+// enum type with its own codec fits, and so does a difference in pointers.
+func acceptsField(s *gql.Schema, models map[string]types.Type, t *gql.Type, got types.Type) bool {
+	def := s.Types[t.Name()]
+	if ownCodec(def, got) {
+		return true
+	}
+	want := schemaType(def.Name, models)
+	if want == nil || (!def.IsLeafType() && (def.Kind != gql.InputObject || mapInput(want))) {
+		return false
+	}
+	got = withoutPointer(got)
+	if t.Elem != nil && def.IsLeafType() && !ownCodec(def, want) {
+		return false
+	}
+	for ; t.Elem != nil; t = t.Elem {
+		slice, ok := types.Unalias(got).(*types.Slice)
+		if !ok {
+			return false
+		}
+		got = withoutPointer(slice.Elem())
+	}
+	return types.Identical(got, want)
+}
+
+// ownCodec reports whether t is a type for def that marshals and unmarshals itself.
+func ownCodec(def *gql.Definition, t types.Type) bool {
+	return def.IsLeafType() && implementsMarshaler(t) && implementsUnmarshaler(withoutPointer(t))
+}
+
+func withoutPointer(t types.Type) types.Type {
+	if p, ok := types.Unalias(t).(*types.Pointer); ok {
+		return p.Elem()
+	}
+	return t
+}
+
+func implementsMarshaler(t types.Type) bool {
+	m, _, _ := types.LookupFieldOrMethod(t, false, nil, "MarshalGQL")
+	if m == nil {
+		return false
+	}
+	sig, ok := m.Type().(*types.Signature)
+	if !ok || sig.Params().Len() != 1 || sig.Results().Len() != 0 {
+		return false
+	}
+	w, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Named)
+	return ok && w.Obj().Pkg() != nil && w.Obj().Pkg().Path() == "io" && w.Obj().Name() == "Writer"
 }
 
 func implementsUnmarshaler(t types.Type) bool {

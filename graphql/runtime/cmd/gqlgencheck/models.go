@@ -68,6 +68,10 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		key := reg.name + "." + f.Name
 		override := overrides[key]
 		annotation := directives.FieldType(f.Directives.ForName("goField"))
+		if g, _ := directives.ParseGoField(f.Directives.ForName("goField")); !input && g.ForceResolver && override != "" && override != "StoredField" {
+			// The type only shapes the generated model.
+			continue
+		}
 		if annotation != "" && override != "" {
 			pass.Reportf(at, "@goField type requires a stored field %s", key)
 			continue
@@ -99,7 +103,7 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		got := field.Type()
 		if annotation != "" {
 			k := s.Types[f.Type.Name()].Kind
-			if (k != gql.Scalar && k != gql.Enum) || !validFieldType(got, f.Type, annotation, input) {
+			if (k != gql.Scalar && k != gql.Enum) || !validFieldType(got, f.Type, annotation, input, schemaType(f.Type.Name(), models)) {
 				pass.Reportf(pos, "incompatible @goField type %s on %s", annotation, key)
 			}
 			continue
@@ -110,8 +114,12 @@ func checkModel(pass *analysis.Pass, s *gql.Schema, models map[string]types.Type
 		}
 		if input && !f.Type.NonNull && f.Type.Elem == nil && s.Types[f.Type.Name()].BuiltIn {
 			if n, ok := types.Unalias(got).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "github.com/99designs/gqlgen/graphql" && n.Obj().Name() == "Omittable" {
-				got = n.TypeArgs().At(0)
+				checkType(pass, pos, key, s, models, f.Type, n.TypeArgs().At(0))
+				continue
 			}
+		}
+		if acceptsField(s, models, f.Type, got) {
+			continue
 		}
 		checkType(pass, pos, key, s, models, f.Type, got)
 	}
@@ -165,34 +173,22 @@ func expandModels(info *types.Info, call *ast.CallExpr, r registration) ([]regis
 }
 
 // Check the named codec on the model itself, not the schema-wide ID mapping.
-func validFieldType(t types.Type, field *gql.Type, name string, input bool) bool {
-	t = types.Unalias(t)
-	ptr, nullable := t.(*types.Pointer)
-	if nullable {
-		t = types.Unalias(ptr.Elem())
-	}
-	n, ok := t.(*types.Named)
-	if !ok || n.Obj().Pkg() == nil || n.Obj().Pkg().Path()+"."+n.Obj().Name() != name {
+// The type registered for the schema needs no codec of its own.
+func validFieldType(t types.Type, field *gql.Type, name string, input bool, model types.Type) bool {
+	_, pointer := types.Unalias(t).(*types.Pointer)
+	n, ok := types.Unalias(withoutPointer(t)).(*types.Named)
+	if !ok || n.Obj().Pkg() == nil {
 		return false
 	}
-	_, list := n.Underlying().(*types.Slice)
-	if list != (field.Elem != nil) || nullable != (!field.NonNull && !list) {
+	_, slice := n.Underlying().(*types.Slice)
+	if !directives.TypeMatches(name, n.Obj().Pkg().Path()+"."+n.Obj().Name(), pointer, slice, field) {
 		return false
+	}
+	if model != nil && types.Identical(n, model) {
+		return true
 	}
 	if input {
 		return implementsUnmarshaler(n)
 	}
-	if nullable {
-		t = ptr
-	}
-	m, _, _ := types.LookupFieldOrMethod(t, false, nil, "MarshalGQL")
-	if m == nil {
-		return false
-	}
-	sig, ok := m.Type().(*types.Signature)
-	if !ok || sig.Params().Len() != 1 || sig.Results().Len() != 0 {
-		return false
-	}
-	w, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Named)
-	return ok && w.Obj().Pkg() != nil && w.Obj().Pkg().Path() == "io" && w.Obj().Name() == "Writer"
+	return implementsMarshaler(t)
 }
