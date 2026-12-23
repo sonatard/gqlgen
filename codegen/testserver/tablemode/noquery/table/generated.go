@@ -208,10 +208,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -229,39 +229,58 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initObjectMutation()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-var _Mutation_table tableObject
-var _Query_table tableObject
+func (t *tables) initTables() {
+	t.initObjectMutation()
+
+}
 
 func (t *tables) initObjectMutation() {
-	_Mutation_table.InitSparse(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
-		{Name: "ping", IsResolver: true},
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
+			{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
+		}},
 	})
+
 	_Query_table.Init(t.schema, "Query", _Query_resolve, []tableField{
-		{Name: "__type", IsMethod: true, Args: []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}},
-		{Name: "__schema", IsMethod: true},
+		{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}},
+		{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 	})
+
 }
 
-func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Mutation_table tableObject
+
+const (
+	_Mutationᚐping = iota + 1
+)
+
+func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Mutationᚐping:
 		return ec.Resolvers.Mutation().Ping(ctx)
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐ__type = iota + 1
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 1:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }

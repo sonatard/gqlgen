@@ -198,10 +198,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -231,7 +231,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directivePass.Init(t.schema, "pass", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Pass(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Pass != nil })
-	t.initObjectQuery()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -269,47 +269,68 @@ func UnmarshalMapDefaultsInput(ctx context.Context, raw any) (map[string]any, er
 	return out, err
 }
 
-var _Query_table tableObject
-var _DefaultsInput_table tableInput
-var _MapDefaultsInput_table tableInput
-
-func (t *tables) initObjectQuery() {
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "echo", IsResolver: true, Args: []tableArg{{Name: "input", Type: (*models.DefaultsInput)(nil)}, {Name: "asMap", In: t.inUnmarshalNMapDefaultsInput2map.In}}},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "echo", Case: _Queryᚐecho, IsResolver: true, Args: []tableArg{{Name: "input", Type: (*models.DefaultsInput)(nil)}, {Name: "asMap", In: t.inUnmarshalNMapDefaultsInput2map.In}}},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
-	_DefaultsInput_table.InitSparse(t.schema, "DefaultsInput", (*models.DefaultsInput)(nil), nil)
+
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_DefaultsInput_table, Name: "DefaultsInput", Zero: (*models.DefaultsInput)(nil)},
+	})
+
 	_MapDefaultsInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapDefaultsInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapDefaultsInput_set}, nil)
+
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐecho = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐecho:
 		return ec.Resolvers.Query().Echo(ctx, fieldArgs["input"].(models.DefaultsInput), fieldArgs["asMap"].(map[string]any))
-	case 1:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 2:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _MapDefaultsInput_set(inputValue any, fieldIndex int, v any) error {
+var _DefaultsInput_table tableInput
+
+var _MapDefaultsInput_table tableInput
+
+func _MapDefaultsInput_set(inputValue any, fieldName string, v any) error {
 	m := *inputValue.(*map[string]any)
-	switch fieldIndex {
-	case 0:
+	switch fieldName {
+	case "data":
 		x, ok := v.(map[string]any)
 		if !ok && v != nil {
 			return fmt.Errorf("unexpected type %T for MapDefaultsInput.data", v)
 		}
 		m["data"] = x
+	default:
+		return tableimpl.NoField(fieldName)
 	}
 	return nil
 }
 
 func _() {
-	_ = models.DefaultsInput{Data: (map[string]any)(nil)}
+	{
+		var inputValue *models.DefaultsInput
+		inputValue.Data = (map[string]any)(nil)
+	}
+
 }
 
 func unmarshalNMap2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {

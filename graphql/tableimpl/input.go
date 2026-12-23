@@ -170,11 +170,10 @@ type Input[EC Context] struct {
 	// Sparse is set when fields passed to Init only list non-default overrides and Link
 	// populates all fields in schema order.
 	Sparse bool
-	// Set stores v, a value of the Go type of the field at index field of the table or
-	// nil for its zero value, in it, a pointer to the input's Go type. When Set is nil
-	// on a struct input, store writes directly into the matching exported struct field
-	// via reflect.
-	Set func(it any, field int, v any) error
+	// Set stores v, a value of the Go type of the field called field or nil for its zero
+	// value, in it, a pointer to the input's Go type. When Set is nil on a struct input,
+	// store writes directly into the matching exported struct field via reflect.
+	Set func(it any, field string, v any) error
 
 	// fields are processed in this order, which is the order of the schema definition.
 	fields []inputField[EC]
@@ -207,9 +206,6 @@ type InputField[EC Context] struct {
 type inputField[EC Context] struct {
 	InputField[EC]
 
-	// index is the position of the field in the table, by which the Set of the input
-	// stores it.
-	index int
 	// structField is the index of the Go struct field in Input.Type when Set is nil.
 	structField int
 	// setDirect unmarshals and stores common built-in scalar/slice fields directly into
@@ -251,7 +247,7 @@ func (in *Input[EC]) Init(s *Schema[EC], def Input[EC], fields []InputField[EC])
 	if len(fields) > 0 {
 		fs = make([]inputField[EC], len(fields))
 		for i := range fields {
-			fs[i] = inputField[EC]{InputField: fields[i], index: i}
+			fs[i] = inputField[EC]{InputField: fields[i]}
 		}
 	}
 	in.fields = fs
@@ -274,20 +270,21 @@ func (in *Input[EC]) InitSparse(
 	in.Init(s, Input[EC]{Name: name, Zero: zero, Sparse: true}, overrides)
 }
 
-// SparseInput describes a sparse struct input with no field overrides for InitSparseInputs.
+// SparseInput is an input that InitSparseInputs registers: what InitSparse takes.
 type SparseInput[EC Context] struct {
-	// Table is the input to initialize.
-	Table *Input[EC]
-	Name  string
-	Zero  any
+	Table  *Input[EC]
+	Name   string
+	Zero   any
+	Fields []InputField[EC]
 }
 
-// InitSparseInputs initializes the Table of each entry in specs.
+// InitSparseInputs calls InitSparse for each of inputs, as InitSparseObjects does.
 //
 //go:noinline
-func InitSparseInputs[EC Context](s *Schema[EC], specs []SparseInput[EC]) {
-	for i := range specs {
-		specs[i].Table.InitSparse(s, specs[i].Name, specs[i].Zero, nil)
+func InitSparseInputs[EC Context](s *Schema[EC], inputs []SparseInput[EC]) {
+	for i := range inputs {
+		in := &inputs[i]
+		in.Table.InitSparse(s, in.Name, in.Zero, in.Fields)
 	}
 }
 
@@ -306,7 +303,7 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 				f = ov
 				delete(byName, fd.Name)
 			}
-			fs[i] = inputField[EC]{InputField: f, index: i}
+			fs[i] = inputField[EC]{InputField: f}
 		}
 		for extra := range byName {
 			s.mismatch(fmt.Sprintf("tableimpl:input %s has no field %s", name, extra))
@@ -633,7 +630,7 @@ func (in *Input[EC]) store(
 			(*m)[f.Name] = nil
 			return nil
 		}
-		return in.Set(it, f.index, v)
+		return in.Set(it, f.Name, v)
 	}
 	fv := elem.Field(f.structField)
 	if v == nil {

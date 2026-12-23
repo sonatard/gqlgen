@@ -1,6 +1,7 @@
 package tablecodegen
 
 import (
+	"fmt"
 	"go/types"
 	"os"
 	"path/filepath"
@@ -124,33 +125,34 @@ func TestShortTypeIdentifier(t *testing.T) {
 	}
 }
 
+// A type that is added to a file moves no other type to another function, and does not change
+// the name of the first, which the root file calls.
 func TestGroupTables(t *testing.T) {
-	a := tableInitFields - 10
-	b := 10
-	c := 5
-	big := tableInitFields + 4
-	var tables []*codegen.Object
-	for _, n := range []int{a, b, c, big, 1} {
-		tables = append(
-			tables,
-			&codegen.Object{
-				Definition: &ast.Definition{Kind: ast.Object},
-				Fields:     make([]*codegen.Field, n),
-			},
-		)
-	}
-	var sizes [][]int
 	d := newData(&codegen.Data{Config: &config.Config{}})
-	for _, group := range d.groupTablesWeighted(tables) {
-		var s []int
-		for _, o := range group {
-			s = append(s, len(o.Fields))
-		}
-		sizes = append(sizes, s)
+	var tables []*codegen.Object
+	for i := range 200 {
+		tables = append(tables, &codegen.Object{
+			Definition: &ast.Definition{Kind: ast.Object, Name: fmt.Sprintf("Type%d", i)},
+		})
 	}
-	// Tables share a function while their fields fit in tableInitFields; a table with
-	// more fields than that gets a function of its own.
-	require.Equal(t, [][]int{{a, b}, {c}, {big}, {1}}, sizes)
+	funcs := func(tables []*codegen.Object) map[string]string {
+		groups := d.groupTables("initFile_a", tables, nil)
+		require.Equal(t, "initFile_a", groups[0].Func)
+		require.Greater(t, len(groups), 1)
+		require.Len(t, groups[0].Calls, len(groups)-1)
+		res := map[string]string{}
+		for _, group := range groups {
+			for _, o := range group.Tables {
+				res[o.Name] = group.Func
+			}
+		}
+		require.Len(t, res, len(tables))
+		return res
+	}
+	all := funcs(tables)
+	for name, fn := range funcs(tables[1:]) {
+		require.Equal(t, all[name], fn, name)
+	}
 }
 
 func TestTableFieldLines(t *testing.T) {
@@ -813,7 +815,7 @@ func TestTableDerived(t *testing.T) {
 		for _, ref := range refs {
 			d.ReferencedTypes[ref.GQL.String()] = ref
 		}
-		d.info, d.groups = newTableInfo(d)
+		d.info = newTableInfo(d)
 		return d
 	}
 
@@ -851,7 +853,7 @@ func TestPluginCalls(t *testing.T) {
 
 	d = data()
 	d.shared.pluginCalls = map[string]callForms{list.UnmarshalFunc(): {method: true}}
-	d.info, d.groups = newTableInfo(d)
+	d.info = newTableInfo(d)
 	require.Equal(t, "ec.tables.unmarshalNString2ᚕstringᚄ.Unmarshal", d.UnmarshalCall(list))
 }
 
@@ -865,6 +867,6 @@ func newData(data *codegen.Data) *Data {
 			goTypes:         map[*codegen.Field]types.Type{},
 		},
 	}
-	d.info, d.groups = newTableInfo(d)
+	d.info = newTableInfo(d)
 	return d
 }

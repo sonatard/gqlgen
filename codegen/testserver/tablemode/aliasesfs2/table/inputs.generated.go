@@ -7,6 +7,7 @@ import (
 
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/aliases/a/model"
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
 // UnmarshalAInput unmarshals raw into the AInput input type, using the
@@ -21,12 +22,19 @@ func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	return out, err
 }
 
-var _AInput_table tableInput
+func (t *tables) initFile_inputs() {
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
+	})
 
-func (t *tables) initInputAInput() {
-	_AInput_table.InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
 }
 
+var _AInput_table tableInput
+
 func _() {
-	_ = model.Input{X: (*int)(nil)}
+	{
+		var inputValue *model.Input
+		inputValue.X = (*int)(nil)
+	}
+
 }

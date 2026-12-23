@@ -120,7 +120,7 @@ func filename(p *ast.Position, config *config.Config) string {
 
 // addBuild adds the Data of the file called filename to builds, which holds only some of
 // the types of data, with what table mode derives from the whole schema of data, and the
-// groups of tables of its own types.
+// groups of tables of its own types and parts.
 func addBuild(filename string, p *ast.Position, data *Data, builds *map[string]*Data) {
 	buildConfig := *data.Config
 	if p != nil {
@@ -147,7 +147,6 @@ func addBuild(filename string, p *ast.Position, data *Data, builds *map[string]*
 		shared: data.shared,
 		info:   info,
 		groups: info.groupsByFile[filename],
-		parts:  info.partsByFile[filename],
 	}
 }
 
@@ -291,6 +290,7 @@ func GenerateCode(d *Data) error {
 	if tableRuntimeIntrospection(root.Objects) {
 		root.tableDropIntrospection()
 	}
-	root.info, root.groups = newTableInfo(root)
+	root.info = newTableInfo(root)
+	root.groups = root.info.groupsByFile[""]
 	return generateCode(root)
 }

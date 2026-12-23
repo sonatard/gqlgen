@@ -234,7 +234,7 @@ input In { s: Shout }
 	in.Init(s, Input[*testEC]{
 		Name: "In",
 		Type: reflect.TypeFor[struct{ S *shout }](),
-		Set:  func(any, int, any) error { return nil },
+		Set:  func(any, string, any) error { return nil },
 	}, []InputField[*testEC]{{Name: "s", Type: (**shout)(nil)}})
 	s.Link()
 
@@ -291,7 +291,7 @@ input In {
 	in.Init(s, Input[*testEC]{
 		Name: "In",
 		Zero: (*inModel)(nil),
-		Set:  func(any, int, any) error { return nil },
+		Set:  func(any, string, any) error { return nil },
 	}, []InputField[*testEC]{
 		{Name: "name"},
 		{Name: "count"},
@@ -357,15 +357,13 @@ type Extra {
 	var query Object[*testEC]
 	var objs [2]Object[*testEC]
 
-	query.InitSparse(s, "Query", nil, nil, []Field[*testEC]{
-		{Name: "item", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
+	query.InitSparse(s, "Query", resolvePart("item", "__type", "__schema"), nil, []Field[*testEC]{
+		{Name: "item", Case: 1, IsResolver: true},
+		{Name: "__type", Case: 2, IsMethod: true},
+		{Name: "__schema", Case: 3, IsMethod: true},
 	})
-	InitSparseObjects(s, []SparseObject[*testEC]{
-		{Table: &objs[0], Name: "Item", Zero: (**itemModel)(nil)},
-		{Table: &objs[1], Name: "Extra", Zero: (**extraModel)(nil)},
-	})
+	objs[0].InitSparse(s, "Item", nil, (**itemModel)(nil), nil)
+	objs[1].InitSparse(s, "Extra", nil, (**extraModel)(nil), nil)
 	s.RegisterOut("String!", s.Scalars.String.NonNull.Out)
 	s.RegisterIn("ID!", s.Scalars.ID.InValue.In)
 	s.Link()
@@ -437,25 +435,25 @@ type Query {
 		s,
 		"PtrNode",
 		func(_ context.Context, _ *opTestEC, o any, field int, _ map[string]any) (any, error) {
-			if field == 0 {
+			if field == 1 {
 				return o.(*nodePtr).ID, nil
 			}
-			return nil, NoField(field)
+			return nil, NoCase(field)
 		},
 		(**nodePtr)(nil),
-		nil,
+		[]Field[*opTestEC]{{Name: "id", Case: 1}},
 	)
 	valObj.InitSparse(
 		s,
 		"ValNode",
 		func(_ context.Context, _ *opTestEC, o any, field int, _ map[string]any) (any, error) {
-			if field == 0 {
+			if field == 1 {
 				return o.(*nodeVal).ID, nil
 			}
-			return nil, NoField(field)
+			return nil, NoCase(field)
 		},
 		(**nodeVal)(nil),
-		nil,
+		[]Field[*opTestEC]{{Name: "id", Case: 1}},
 	)
 	s.RegisterTypes([]TypeSpec{{Name: "Node", Zero: (*testNode)(nil)}})
 	s.Link()

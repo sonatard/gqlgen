@@ -6,16 +6,12 @@
 	{{- end }}
 {{ end }}
 
-{{- define "tableInput" }}
+{{- /* tableSparseInput writes the entry of an input of InitSparseInputs. */}}
+{{- define "tableSparseInput" }}
 {{- $data := .Data }}
 {{- $input := .Input }}
-{{- $T := $input.Type | ref }}
-{{- $sparse := $data.TableInputSparse $input }}
-{{- $fields := $input.Fields }}
-{{- if $sparse }}{{- $fields = $data.TableInputOverrides $input }}{{- end }}
-{{- if $data.TableInputUseInitSparse $input $T }}
-{{- if $fields }}
-	{{ $data.TableVar $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), []tableInputField{
+		{Table: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $input.Type | ref }})(nil)
+		{{- with $fields := $data.TableInputOverrides $input }}, Fields: []tableInputField{
 	{{- range $field := $fields }}
 		{{- /* The runtime reads the default and directives of the field from the schema. */}}
 		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
@@ -27,10 +23,18 @@
 			}
 		{{- end }}},
 	{{- end }}
-	})
-{{- else }}
-	{{ $data.TableVar $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), nil)
+		}{{ end }}},
 {{- end }}
+
+{{- /* tableInput writes the statement of an input that InitSparseInputs does not register. */}}
+{{- define "tableInput" }}
+{{- $data := .Data }}
+{{- $input := .Input }}
+{{- $T := $input.Type | ref }}
+{{- $sparse := $data.TableInputSparse $input }}
+{{- $fields := $input.Fields }}
+{{- if $sparse }}{{- $fields = $data.TableInputOverrides $input }}{{- end }}
+{{- if $data.TableInputUseInitSparse $input $T }}
 {{- else if $fields }}
 	{{ $data.TableVar $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
 	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
@@ -49,17 +53,17 @@
 		{{- end }}},
 	{{- end }}
 	})
-{{- else }}
+{{ else }}
 	{{ $data.TableVar $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
 	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
 	{{- if $input.IsMap }}, IsMap: true{{ end }}
 	{{- if $sparse }}, Sparse: true{{ end }}
 	{{- if $data.TableInputNeedsSet $input }}, Set: {{ $data.TableFunc $input }}{{ end }}}, nil)
-{{- end }}
+{{ end }}
 {{- end }}
 
-{{- /* tableInputSet writes the Set of an input, which stores its fields by their index in
-   the table: one function for the input rather than a closure per field, as for the
+{{- /* tableInputSet writes the Set of an input, which stores its fields by their
+   names: one function for the input rather than a closure per field, as for the
    tableimpl.Resolve of an object. See Data.TableSetStmt. */}}
 {{- define "tableInputSet" }}
 {{- $data := .Data }}
@@ -67,21 +71,23 @@
 {{- $T := $input.Type | ref }}
 {{- if $data.TableInputNeedsSet $input }}
 
-func {{ $data.TableFunc $input }}(inputValue any, fieldIndex int, v any) error {
+func {{ $data.TableFunc $input }}(inputValue any, fieldName string, v any) error {
 	{{- if $input.IsMap }}
 	m := *inputValue.(*map[string]any)
 	{{- else }}
 	p := inputValue.(*{{ $T }})
 	{{- end }}
-	switch fieldIndex {
-	{{- range $i, $field := $input.Fields }}
+	switch fieldName {
+	{{- range $field := $input.Fields }}
 	{{- if not $field.IsResolver }}
-	case {{ $i }}:
+	case {{ $field.Name | quote }}:
 		{{ $data.TableSetStmt $field }}
 	{{- end }}
 	{{- end }}
+	default:
+		return tableimpl.NoField(fieldName)
 	}
- return nil
+	return nil
 }
 {{- end }}
 {{- end }}

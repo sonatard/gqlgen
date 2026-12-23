@@ -59,13 +59,9 @@ type Data struct {
 	// info is what table mode derives from the whole schema, which the files of the
 	// follow-schema layout share. See tableInfo.
 	info *tableInfo
-	// groups are the groups of tables that the generated file of this Data builds: those
-	// of its own types for a file of the follow-schema layout, and all of them for the
-	// root file and the single-file layout. See TableInitGroups.
-	groups [][]*codegen.Object
-	// parts are the parts of the objects that the generated file of this Data resolves,
-	// in the follow-schema layout. See TablePart.
-	parts []*TablePart
+	// groups are the groups of tables that the generated file of this Data builds. See
+	// TableInitGroups.
+	groups []*TableInitGroup
 	// runtimeObjects are the types of introspection, whose tables the runtime builds, which
 	// tableDropIntrospection left out of the objects. Their Go types stay those of their
 	// type references.

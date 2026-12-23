@@ -214,10 +214,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -241,7 +241,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.initObjectAuthor()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -301,50 +301,68 @@ func (ec *executionContext) resolveBatch_User_posts(ctx context.Context, field g
 	)
 }
 
-var _Author_table tableObject
-var _Post_table tableObject
-var _Query_table tableObject
-var _User_table tableObject
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
 
-func (t *tables) initObjectAuthor() {
-	_Author_table.InitSparse(t.schema, "Author", nil, (**model.Author)(nil), nil)
-	_Post_table.InitSparse(t.schema, "Post", nil, (**model.Post)(nil), []tableField{
-		{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-			return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
+		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil), Fields: []tableField{
+			{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
+			}},
+		}},
+
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "users", Case: _Queryᚐusers, IsResolver: true, Out: t.outMarshalNUser2ᚕᚖmodelᚐUserᚄ.Out},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+
+		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil), Fields: []tableField{
+			{Name: "posts", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_User_posts(ctx, collectedField, o.(*model.User))
+			}, Out: t.outMarshalNPost2ᚕᚖmodelᚐPostᚄ.Out},
 		}},
 	})
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "users", IsResolver: true, Out: t.outMarshalNUser2ᚕᚖmodelᚐUserᚄ.Out},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
-	_User_table.InitSparse(t.schema, "User", nil, (**model.User)(nil), []tableField{
-		{Name: "posts", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-			return ec.resolveBatch_User_posts(ctx, collectedField, o.(*model.User))
-		}, Out: t.outMarshalNPost2ᚕᚖmodelᚐPostᚄ.Out},
-	})
+
 }
+
+var _Author_table tableObject
+
 func _() {
 	var obj *model.Author
 	var _ string = obj.ID
 }
+
+var _Post_table tableObject
+
 func _() {
 	var obj *model.Post
 	var _ string = obj.ID
 	var _ string = obj.Title
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐusers = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐusers:
 		return ec.Resolvers.Query().Users(ctx)
-	case 1:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 2:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
+
+var _User_table tableObject
+
 func _() {
 	var obj *model.User
 	var _ string = obj.ID

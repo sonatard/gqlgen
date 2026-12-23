@@ -15,27 +15,37 @@ type QueryResolver interface {
 	A(ctx context.Context, in *model.Input) (*string, error)
 }
 
-var _Query_table tableObject
-
-func (t *tables) initObjectQuery() {
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "holder", IsResolver: true},
-		{Name: "a", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
+func (t *tables) initFile_schema() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "holder", Case: _Queryᚐholder, IsResolver: true},
+			{Name: "a", Case: _Queryᚐa, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
+
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐholder = iota + 1
+	_Queryᚐa
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐholder:
 		return ec.Resolvers.Query().Holder(ctx)
-	case 1:
+	case _Queryᚐa:
 		return ec.Resolvers.Query().A(ctx, fieldArgs["in"].(*model.Input))
-	case 2:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 3:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }

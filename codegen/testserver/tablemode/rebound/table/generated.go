@@ -181,10 +181,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -227,7 +227,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.initObjectQuery()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -270,196 +270,273 @@ func (t *tables) initMarshalers0() {
 	t.schema.RegisterIn("Boolean", t.unmarshalOBoolean2bool.In)
 }
 
-var _Query_table tableObject
-var ___Directive_table tableObject
-var ___EnumValue_table tableObject
-var ___Field_table tableObject
-var ___InputValue_table tableObject
-var ___Schema_table tableObject
-var ___Type_table tableObject
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "name", Case: _Queryᚐname, IsResolver: true},
+			{Name: "old", Case: _Queryᚐold, IsResolver: true},
+			{Name: "flag", Case: _Queryᚐflag, IsResolver: true, Args: []tableArg{{Name: "on", In: t.unmarshalOBoolean2ᚖbool.In}}, Out: t.marshalOBoolean2ᚖbool.Out},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", In: t.unmarshalNString2string.In}}},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 
-func (t *tables) initObjectQuery() {
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "name", IsResolver: true},
-		{Name: "old", IsResolver: true},
-		{Name: "flag", IsResolver: true, Args: []tableArg{{Name: "on", In: t.unmarshalOBoolean2ᚖbool.In}}, Out: t.marshalOBoolean2ᚖbool.Out},
-		{Name: "__type", IsMethod: true, Args: []tableArg{{Name: "name", In: t.unmarshalNString2string.In}}},
-		{Name: "__schema", IsMethod: true},
+		{Table: &___Directive_table, Name: "__Directive", Resolve: ___Directive_resolve, Zero: (**introspection.Directive)(nil), Fields: []tableField{
+			{Name: "description", Case: ___Directiveᚐdescription, IsMethod: true},
+			{Name: "locations", Out: t.marshalN__DirectiveLocation2ᚕstringᚄ},
+			{Name: "args", Case: ___Directiveᚐargs, IsMethod: true},
+		}},
+
+		{Table: &___EnumValue_table, Name: "__EnumValue", Resolve: ___EnumValue_resolve, Zero: (**introspection.EnumValue)(nil), Fields: []tableField{
+			{Name: "description", Case: ___EnumValueᚐdescription, IsMethod: true},
+			{Name: "isDeprecated", Case: ___EnumValueᚐisDeprecated, IsMethod: true},
+			{Name: "deprecationReason", Case: ___EnumValueᚐdeprecationReason, IsMethod: true},
+		}},
+
+		{Table: &___Field_table, Name: "__Field", Resolve: ___Field_resolve, Zero: (**introspection.Field)(nil), Fields: []tableField{
+			{Name: "description", Case: ___Fieldᚐdescription, IsMethod: true},
+			{Name: "args", Case: ___Fieldᚐargs, IsMethod: true},
+			{Name: "isDeprecated", Case: ___FieldᚐisDeprecated, IsMethod: true},
+			{Name: "deprecationReason", Case: ___FieldᚐdeprecationReason, IsMethod: true},
+		}},
+
+		{Table: &___InputValue_table, Name: "__InputValue", Resolve: ___InputValue_resolve, Zero: (**introspection.InputValue)(nil), Fields: []tableField{
+			{Name: "description", Case: ___InputValueᚐdescription, IsMethod: true},
+			{Name: "isDeprecated", Case: ___InputValueᚐisDeprecated, IsMethod: true},
+			{Name: "deprecationReason", Case: ___InputValueᚐdeprecationReason, IsMethod: true},
+		}},
+
+		{Table: &___Schema_table, Name: "__Schema", Resolve: ___Schema_resolve, Zero: (**introspection.Schema)(nil), Fields: []tableField{
+			{Name: "description", Case: ___Schemaᚐdescription, IsMethod: true},
+			{Name: "types", Case: ___Schemaᚐtypes, IsMethod: true, Out: t.marshalN__Type2ᚕintrospectionᚐTypeᚄ},
+			{Name: "queryType", Case: ___SchemaᚐqueryType, IsMethod: true},
+			{Name: "mutationType", Case: ___SchemaᚐmutationType, IsMethod: true},
+			{Name: "subscriptionType", Case: ___SchemaᚐsubscriptionType, IsMethod: true},
+			{Name: "directives", Case: ___Schemaᚐdirectives, IsMethod: true, Out: t.marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ},
+		}},
+
+		{Table: &___Type_table, Name: "__Type", Resolve: ___Type_resolve, Zero: (**introspection.Type)(nil), Fields: []tableField{
+			{Name: "kind", Case: ___Typeᚐkind, IsMethod: true, Out: t.marshalN__TypeKind2string.Out},
+			{Name: "name", Case: ___Typeᚐname, IsMethod: true},
+			{Name: "description", Case: ___Typeᚐdescription, IsMethod: true},
+			{Name: "specifiedByURL", Case: ___TypeᚐspecifiedByURL, IsMethod: true},
+			{Name: "fields", Case: ___Typeᚐfields, IsMethod: true, Out: t.marshalO__Field2ᚕintrospectionᚐFieldᚄ},
+			{Name: "interfaces", Case: ___Typeᚐinterfaces, IsMethod: true},
+			{Name: "possibleTypes", Case: ___TypeᚐpossibleTypes, IsMethod: true},
+			{Name: "enumValues", Case: ___TypeᚐenumValues, IsMethod: true, Out: t.marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ},
+			{Name: "inputFields", Case: ___TypeᚐinputFields, IsMethod: true, Out: t.marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ},
+			{Name: "ofType", Case: ___TypeᚐofType, IsMethod: true},
+			{Name: "isOneOf", Case: ___TypeᚐisOneOf, IsMethod: true, Out: t.marshalOBoolean2bool.Out},
+		}},
 	})
-	___Directive_table.InitSparse(t.schema, "__Directive", ___Directive_resolve, (**introspection.Directive)(nil), []tableField{
-		{Name: "description", IsMethod: true},
-		{Name: "locations", Out: t.marshalN__DirectiveLocation2ᚕstringᚄ},
-		{Name: "args", IsMethod: true},
-	})
-	___EnumValue_table.InitSparse(t.schema, "__EnumValue", ___EnumValue_resolve, (**introspection.EnumValue)(nil), []tableField{
-		{Name: "description", IsMethod: true},
-		{Name: "isDeprecated", IsMethod: true},
-		{Name: "deprecationReason", IsMethod: true},
-	})
-	___Field_table.InitSparse(t.schema, "__Field", ___Field_resolve, (**introspection.Field)(nil), []tableField{
-		{Name: "description", IsMethod: true},
-		{Name: "args", IsMethod: true},
-		{Name: "isDeprecated", IsMethod: true},
-		{Name: "deprecationReason", IsMethod: true},
-	})
-	___InputValue_table.InitSparse(t.schema, "__InputValue", ___InputValue_resolve, (**introspection.InputValue)(nil), []tableField{
-		{Name: "description", IsMethod: true},
-		{Name: "isDeprecated", IsMethod: true},
-		{Name: "deprecationReason", IsMethod: true},
-	})
-	___Schema_table.InitSparse(t.schema, "__Schema", ___Schema_resolve, (**introspection.Schema)(nil), []tableField{
-		{Name: "description", IsMethod: true},
-		{Name: "types", IsMethod: true, Out: t.marshalN__Type2ᚕintrospectionᚐTypeᚄ},
-		{Name: "queryType", IsMethod: true},
-		{Name: "mutationType", IsMethod: true},
-		{Name: "subscriptionType", IsMethod: true},
-		{Name: "directives", IsMethod: true, Out: t.marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ},
-	})
-	___Type_table.InitSparse(t.schema, "__Type", ___Type_resolve, (**introspection.Type)(nil), []tableField{
-		{Name: "kind", IsMethod: true, Out: t.marshalN__TypeKind2string.Out},
-		{Name: "name", IsMethod: true},
-		{Name: "description", IsMethod: true},
-		{Name: "specifiedByURL", IsMethod: true},
-		{Name: "fields", IsMethod: true, Out: t.marshalO__Field2ᚕintrospectionᚐFieldᚄ},
-		{Name: "interfaces", IsMethod: true},
-		{Name: "possibleTypes", IsMethod: true},
-		{Name: "enumValues", IsMethod: true, Out: t.marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ},
-		{Name: "inputFields", IsMethod: true, Out: t.marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ},
-		{Name: "ofType", IsMethod: true},
-		{Name: "isOneOf", IsMethod: true, Out: t.marshalOBoolean2bool.Out},
-	})
+
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐname = iota + 1
+	_Queryᚐold
+	_Queryᚐflag
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐname:
 		return ec.Resolvers.Query().Name(ctx)
-	case 1:
+	case _Queryᚐold:
 		return ec.Resolvers.Query().Old(ctx)
-	case 2:
+	case _Queryᚐflag:
 		return ec.Resolvers.Query().Flag(ctx, fieldArgs["on"].(*bool))
-	case 3:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 4:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func ___Directive_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var ___Directive_table tableObject
+
+func _() {
+	var obj *introspection.Directive
+	var _ string = obj.Name
+	var _ bool = obj.IsRepeatable
+	var _ []string = obj.Locations
+}
+
+const (
+	___Directiveᚐdescription = iota + 1
+	___Directiveᚐargs
+)
+
+func ___Directive_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.Directive)
-	switch fieldIndex {
-	case 0:
-		return obj.Name, nil
-	case 1:
+	switch fieldCase {
+	case ___Directiveᚐdescription:
 		return obj.Description(), nil
-	case 2:
-		return obj.IsRepeatable, nil
-	case 3:
-		return obj.Locations, nil
-	case 4:
+	case ___Directiveᚐargs:
 		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func ___EnumValue_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var ___EnumValue_table tableObject
+
+func _() {
+	var obj *introspection.EnumValue
+	var _ string = obj.Name
+}
+
+const (
+	___EnumValueᚐdescription = iota + 1
+	___EnumValueᚐisDeprecated
+	___EnumValueᚐdeprecationReason
+)
+
+func ___EnumValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.EnumValue)
-	switch fieldIndex {
-	case 0:
-		return obj.Name, nil
-	case 1:
+	switch fieldCase {
+	case ___EnumValueᚐdescription:
 		return obj.Description(), nil
-	case 2:
+	case ___EnumValueᚐisDeprecated:
 		return obj.IsDeprecated(), nil
-	case 3:
+	case ___EnumValueᚐdeprecationReason:
 		return obj.DeprecationReason(), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func ___Field_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var ___Field_table tableObject
+
+func _() {
+	var obj *introspection.Field
+	var _ string = obj.Name
+	var _ *introspection.Type = obj.Type
+}
+
+const (
+	___Fieldᚐdescription = iota + 1
+	___Fieldᚐargs
+	___FieldᚐisDeprecated
+	___FieldᚐdeprecationReason
+)
+
+func ___Field_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.Field)
-	switch fieldIndex {
-	case 0:
-		return obj.Name, nil
-	case 1:
+	switch fieldCase {
+	case ___Fieldᚐdescription:
 		return obj.Description(), nil
-	case 2:
+	case ___Fieldᚐargs:
 		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
-	case 3:
-		return obj.Type, nil
-	case 4:
+	case ___FieldᚐisDeprecated:
 		return obj.IsDeprecated(), nil
-	case 5:
+	case ___FieldᚐdeprecationReason:
 		return obj.DeprecationReason(), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func ___InputValue_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var ___InputValue_table tableObject
+
+func _() {
+	var obj *introspection.InputValue
+	var _ string = obj.Name
+	var _ *introspection.Type = obj.Type
+	var _ *string = obj.DefaultValue
+}
+
+const (
+	___InputValueᚐdescription = iota + 1
+	___InputValueᚐisDeprecated
+	___InputValueᚐdeprecationReason
+)
+
+func ___InputValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.InputValue)
-	switch fieldIndex {
-	case 0:
-		return obj.Name, nil
-	case 1:
+	switch fieldCase {
+	case ___InputValueᚐdescription:
 		return obj.Description(), nil
-	case 2:
-		return obj.Type, nil
-	case 3:
-		return obj.DefaultValue, nil
-	case 4:
+	case ___InputValueᚐisDeprecated:
 		return obj.IsDeprecated(), nil
-	case 5:
+	case ___InputValueᚐdeprecationReason:
 		return obj.DeprecationReason(), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func ___Schema_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var ___Schema_table tableObject
+
+const (
+	___Schemaᚐdescription = iota + 1
+	___Schemaᚐtypes
+	___SchemaᚐqueryType
+	___SchemaᚐmutationType
+	___SchemaᚐsubscriptionType
+	___Schemaᚐdirectives
+)
+
+func ___Schema_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.Schema)
-	switch fieldIndex {
-	case 0:
+	switch fieldCase {
+	case ___Schemaᚐdescription:
 		return obj.Description(), nil
-	case 1:
+	case ___Schemaᚐtypes:
 		return obj.Types(), nil
-	case 2:
+	case ___SchemaᚐqueryType:
 		return obj.QueryType(), nil
-	case 3:
+	case ___SchemaᚐmutationType:
 		return obj.MutationType(), nil
-	case 4:
+	case ___SchemaᚐsubscriptionType:
 		return obj.SubscriptionType(), nil
-	case 5:
+	case ___Schemaᚐdirectives:
 		return obj.Directives(), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func ___Type_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var ___Type_table tableObject
+
+const (
+	___Typeᚐkind = iota + 1
+	___Typeᚐname
+	___Typeᚐdescription
+	___TypeᚐspecifiedByURL
+	___Typeᚐfields
+	___Typeᚐinterfaces
+	___TypeᚐpossibleTypes
+	___TypeᚐenumValues
+	___TypeᚐinputFields
+	___TypeᚐofType
+	___TypeᚐisOneOf
+)
+
+func ___Type_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.Type)
-	switch fieldIndex {
-	case 0:
+	switch fieldCase {
+	case ___Typeᚐkind:
 		return obj.Kind(), nil
-	case 1:
+	case ___Typeᚐname:
 		return obj.Name(), nil
-	case 2:
+	case ___Typeᚐdescription:
 		return obj.Description(), nil
-	case 3:
+	case ___TypeᚐspecifiedByURL:
 		return obj.SpecifiedByURL(), nil
-	case 4:
+	case ___Typeᚐfields:
 		return obj.Fields(fieldArgs["includeDeprecated"].(bool)), nil
-	case 5:
+	case ___Typeᚐinterfaces:
 		return obj.Interfaces(), nil
-	case 6:
+	case ___TypeᚐpossibleTypes:
 		return obj.PossibleTypes(), nil
-	case 7:
+	case ___TypeᚐenumValues:
 		return obj.EnumValues(fieldArgs["includeDeprecated"].(bool)), nil
-	case 8:
+	case ___TypeᚐinputFields:
 		return obj.VisibleInputFields(fieldArgs["includeDeprecated"].(bool)), nil
-	case 9:
+	case ___TypeᚐofType:
 		return obj.OfType(), nil
-	case 10:
+	case ___TypeᚐisOneOf:
 		return obj.IsOneOf(), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }

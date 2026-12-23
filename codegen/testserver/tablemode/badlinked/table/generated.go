@@ -228,10 +228,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -266,7 +266,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveTrimArg.Init(t.schema, "trimArg", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.TrimArg(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.TrimArg != nil })
-	t.initObjectQuery()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -289,42 +289,61 @@ func UnmarshalMarkInput(ctx context.Context, raw any) (MarkInput, error) {
 	return out, err
 }
 
-var _Query_table tableObject
-var _MarkInput_table tableInput
-
-func (t *tables) initObjectQuery() {
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "pluginMisplaced", IsResolver: true},
-		{Name: "pluginObjectOnField", IsResolver: true},
-		{Name: "pluginInputObjectOnField", IsResolver: true},
-		{Name: "pluginTyped", IsResolver: true, Out: t.marshalOTagged2ᚖstring.Out},
-		{Name: "pluginInput", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "pluginMisplaced", Case: _QueryᚐpluginMisplaced, IsResolver: true},
+			{Name: "pluginObjectOnField", Case: _QueryᚐpluginObjectOnField, IsResolver: true},
+			{Name: "pluginInputObjectOnField", Case: _QueryᚐpluginInputObjectOnField, IsResolver: true},
+			{Name: "pluginTyped", Case: _QueryᚐpluginTyped, IsResolver: true, Out: t.marshalOTagged2ᚖstring.Out},
+			{Name: "pluginInput", Case: _QueryᚐpluginInput, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
+
 	_MarkInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MarkInput", GoType: "MarkInput", Zero: (*MarkInput)(nil), Sparse: true}, nil)
+
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_QueryᚐpluginMisplaced = iota + 1
+	_QueryᚐpluginObjectOnField
+	_QueryᚐpluginInputObjectOnField
+	_QueryᚐpluginTyped
+	_QueryᚐpluginInput
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _QueryᚐpluginMisplaced:
 		return ec.Resolvers.Query().PluginMisplaced(ctx)
-	case 1:
+	case _QueryᚐpluginObjectOnField:
 		return ec.Resolvers.Query().PluginObjectOnField(ctx)
-	case 2:
+	case _QueryᚐpluginInputObjectOnField:
 		return ec.Resolvers.Query().PluginInputObjectOnField(ctx)
-	case 3:
+	case _QueryᚐpluginTyped:
 		return ec.Resolvers.Query().PluginTyped(ctx)
-	case 4:
+	case _QueryᚐpluginInput:
 		return ec.Resolvers.Query().PluginInput(ctx, fieldArgs["in"].(*MarkInput))
-	case 5:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 6:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
+var _MarkInput_table tableInput
+
 func _() {
-	_ = MarkInput{V: (*string)(nil)}
+	{
+		var inputValue *MarkInput
+		inputValue.V = (*string)(nil)
+	}
+
 }

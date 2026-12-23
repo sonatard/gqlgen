@@ -36,28 +36,49 @@ func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	return out, err
 }
 
-var _Holder_table tableObject
-var _AInput_table tableInput
-var _BInput_table tableInput
-
-func (t *tables) initObjectHolder() {
-	_Holder_table.InitSparse(t.schema, "Holder", _Holder_resolve, (**holder.Holder)(nil), []tableField{
-		{Name: "b", IsMethod: true},
+func (t *tables) initFile_inputs() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Holder_table, Name: "Holder", Resolve: _Holder_resolve, Zero: (**holder.Holder)(nil), Fields: []tableField{
+			{Name: "b", Case: _Holderᚐb, IsMethod: true},
+		}},
 	})
-	_AInput_table.InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
+
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
+	})
+
 	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
+
 }
 
-func _Holder_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var _Holder_table tableObject
+
+const (
+	_Holderᚐb = iota + 1
+)
+
+func _Holder_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*holder.Holder)
-	switch fieldIndex {
-	case 0:
+	switch fieldCase {
+	case _Holderᚐb:
 		return obj.B(fieldArgs["in"].(*model1.Input)), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
+var _AInput_table tableInput
+
+var _BInput_table tableInput
+
 func _() {
-	_ = model.Input{X: (*int)(nil)}
-	_ = model1.Input{Y: (*int)(nil)}
+	{
+		var inputValue *model.Input
+		inputValue.X = (*int)(nil)
+	}
+
+	{
+		var inputValue *model1.Input
+		inputValue.Y = (*int)(nil)
+	}
+
 }

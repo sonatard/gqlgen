@@ -74,54 +74,54 @@ func (s *Schema[EC]) initIntrospection() {
 	s.defaultTypes["__Type"] = reflect.TypeFor[*introspection.Type]()
 
 	schema.Init(s, "__Schema", resolveSchema[EC], []Field[EC]{
-		{Name: "description", IsMethod: true, Out: stringPtr},
-		{Name: "types", IsMethod: true, Out: types},
-		{Name: "queryType", IsMethod: true, Type: typePtr},
-		{Name: "mutationType", IsMethod: true, Type: typePtr},
-		{Name: "subscriptionType", IsMethod: true, Type: typePtr},
-		{Name: "directives", IsMethod: true, Out: directives},
+		{Name: "description", Case: 1, IsMethod: true, Out: stringPtr},
+		{Name: "types", Case: 2, IsMethod: true, Out: types},
+		{Name: "queryType", Case: 3, IsMethod: true, Type: typePtr},
+		{Name: "mutationType", Case: 4, IsMethod: true, Type: typePtr},
+		{Name: "subscriptionType", Case: 5, IsMethod: true, Type: typePtr},
+		{Name: "directives", Case: 6, IsMethod: true, Out: directives},
 	})
 	typ.Init(s, "__Type", resolveType[EC], []Field[EC]{
-		{Name: "kind", IsMethod: true, Out: typeKind},
-		{Name: "name", IsMethod: true, Out: stringPtr},
-		{Name: "description", IsMethod: true, Out: stringPtr},
-		{Name: "specifiedByURL", IsMethod: true, Out: stringPtr},
-		{Name: "fields", IsMethod: true, Args: includeDeprecated, Out: fields},
-		{Name: "interfaces", IsMethod: true, Out: typesOrNull},
-		{Name: "possibleTypes", IsMethod: true, Out: typesOrNull},
-		{Name: "enumValues", IsMethod: true, Args: includeDeprecated, Out: enumValues},
-		{Name: "inputFields", IsMethod: true, Args: includeDeprecated, Out: inputFields},
-		{Name: "ofType", IsMethod: true, Type: typePtr},
-		{Name: "isOneOf", IsMethod: true, Out: boolean},
+		{Name: "kind", Case: 1, IsMethod: true, Out: typeKind},
+		{Name: "name", Case: 2, IsMethod: true, Out: stringPtr},
+		{Name: "description", Case: 3, IsMethod: true, Out: stringPtr},
+		{Name: "specifiedByURL", Case: 4, IsMethod: true, Out: stringPtr},
+		{Name: "fields", Case: 5, IsMethod: true, Args: includeDeprecated, Out: fields},
+		{Name: "interfaces", Case: 6, IsMethod: true, Out: typesOrNull},
+		{Name: "possibleTypes", Case: 7, IsMethod: true, Out: typesOrNull},
+		{Name: "enumValues", Case: 8, IsMethod: true, Args: includeDeprecated, Out: enumValues},
+		{Name: "inputFields", Case: 9, IsMethod: true, Args: includeDeprecated, Out: inputFields},
+		{Name: "ofType", Case: 10, IsMethod: true, Type: typePtr},
+		{Name: "isOneOf", Case: 11, IsMethod: true, Out: boolean},
 	})
 	field.Init(s, "__Field", resolveField[EC], []Field[EC]{
-		{Name: "name", Out: nonNullString},
-		{Name: "description", IsMethod: true, Out: stringPtr},
-		{Name: "args", IsMethod: true, Args: includeDeprecated, Out: args},
-		{Name: "type", Type: typePtr},
-		{Name: "isDeprecated", IsMethod: true, Out: nonNullBoolean},
-		{Name: "deprecationReason", IsMethod: true, Out: stringPtr},
+		{Name: "name", Case: 1, Out: nonNullString},
+		{Name: "description", Case: 2, IsMethod: true, Out: stringPtr},
+		{Name: "args", Case: 3, IsMethod: true, Args: includeDeprecated, Out: args},
+		{Name: "type", Case: 4, Type: typePtr},
+		{Name: "isDeprecated", Case: 5, IsMethod: true, Out: nonNullBoolean},
+		{Name: "deprecationReason", Case: 6, IsMethod: true, Out: stringPtr},
 	})
 	inputValue.Init(s, "__InputValue", resolveInputValue[EC], []Field[EC]{
-		{Name: "name", Out: nonNullString},
-		{Name: "description", IsMethod: true, Out: stringPtr},
-		{Name: "type", Type: typePtr},
-		{Name: "defaultValue", Out: stringPtr},
-		{Name: "isDeprecated", IsMethod: true, Out: nonNullBoolean},
-		{Name: "deprecationReason", IsMethod: true, Out: stringPtr},
+		{Name: "name", Case: 1, Out: nonNullString},
+		{Name: "description", Case: 2, IsMethod: true, Out: stringPtr},
+		{Name: "type", Case: 3, Type: typePtr},
+		{Name: "defaultValue", Case: 4, Out: stringPtr},
+		{Name: "isDeprecated", Case: 5, IsMethod: true, Out: nonNullBoolean},
+		{Name: "deprecationReason", Case: 6, IsMethod: true, Out: stringPtr},
 	})
 	enumValue.Init(s, "__EnumValue", resolveEnumValue[EC], []Field[EC]{
-		{Name: "name", Out: nonNullString},
-		{Name: "description", IsMethod: true, Out: stringPtr},
-		{Name: "isDeprecated", IsMethod: true, Out: nonNullBoolean},
-		{Name: "deprecationReason", IsMethod: true, Out: stringPtr},
+		{Name: "name", Case: 1, Out: nonNullString},
+		{Name: "description", Case: 2, IsMethod: true, Out: stringPtr},
+		{Name: "isDeprecated", Case: 3, IsMethod: true, Out: nonNullBoolean},
+		{Name: "deprecationReason", Case: 4, IsMethod: true, Out: stringPtr},
 	})
 	directive.Init(s, "__Directive", resolveDirective[EC], []Field[EC]{
-		{Name: "name", Out: nonNullString},
-		{Name: "description", IsMethod: true, Out: stringPtr},
-		{Name: "isRepeatable", Out: nonNullBoolean},
-		{Name: "locations", Out: locations},
-		{Name: "args", IsMethod: true, Args: includeDeprecated, Out: args},
+		{Name: "name", Case: 1, Out: nonNullString},
+		{Name: "description", Case: 2, IsMethod: true, Out: stringPtr},
+		{Name: "isRepeatable", Case: 3, Out: nonNullBoolean},
+		{Name: "locations", Case: 4, Out: locations},
+		{Name: "args", Case: 5, IsMethod: true, Args: includeDeprecated, Out: args},
 	})
 }
 
@@ -137,20 +137,20 @@ func resolveSchema[EC any](
 ) (any, error) {
 	obj := o.(*introspection.Schema)
 	switch field {
-	case 0:
+	case 1: // description
 		return obj.Description(), nil
-	case 1:
+	case 2: // types
 		return obj.Types(), nil
-	case 2:
+	case 3: // queryType
 		return obj.QueryType(), nil
-	case 3:
+	case 4: // mutationType
 		return obj.MutationType(), nil
-	case 4:
+	case 5: // subscriptionType
 		return obj.SubscriptionType(), nil
-	case 5:
+	case 6: // directives
 		return obj.Directives(), nil
 	}
-	return nil, NoField(field)
+	return nil, NoCase(field)
 }
 
 func resolveType[EC any](
@@ -162,30 +162,30 @@ func resolveType[EC any](
 ) (any, error) {
 	obj := o.(*introspection.Type)
 	switch field {
-	case 0:
+	case 1: // kind
 		return obj.Kind(), nil
-	case 1:
+	case 2: // name
 		return obj.Name(), nil
-	case 2:
+	case 3: // description
 		return obj.Description(), nil
-	case 3:
+	case 4: // specifiedByURL
 		return obj.SpecifiedByURL(), nil
-	case 4:
+	case 5: // fields
 		return obj.Fields(args["includeDeprecated"].(bool)), nil
-	case 5:
+	case 6: // interfaces
 		return obj.Interfaces(), nil
-	case 6:
+	case 7: // possibleTypes
 		return obj.PossibleTypes(), nil
-	case 7:
+	case 8: // enumValues
 		return obj.EnumValues(args["includeDeprecated"].(bool)), nil
-	case 8:
+	case 9: // inputFields
 		return obj.VisibleInputFields(args["includeDeprecated"].(bool)), nil
-	case 9:
+	case 10: // ofType
 		return obj.OfType(), nil
-	case 10:
+	case 11: // isOneOf
 		return obj.IsOneOf(), nil
 	}
-	return nil, NoField(field)
+	return nil, NoCase(field)
 }
 
 func resolveField[EC any](
@@ -197,20 +197,20 @@ func resolveField[EC any](
 ) (any, error) {
 	obj := o.(*introspection.Field)
 	switch field {
-	case 0:
+	case 1: // name
 		return obj.Name, nil
-	case 1:
+	case 2: // description
 		return obj.Description(), nil
-	case 2:
+	case 3: // args
 		return obj.VisibleArgs(args["includeDeprecated"].(bool)), nil
-	case 3:
+	case 4: // type
 		return obj.Type, nil
-	case 4:
+	case 5: // isDeprecated
 		return obj.IsDeprecated(), nil
-	case 5:
+	case 6: // deprecationReason
 		return obj.DeprecationReason(), nil
 	}
-	return nil, NoField(field)
+	return nil, NoCase(field)
 }
 
 func resolveInputValue[EC any](
@@ -222,20 +222,20 @@ func resolveInputValue[EC any](
 ) (any, error) {
 	obj := o.(*introspection.InputValue)
 	switch field {
-	case 0:
+	case 1: // name
 		return obj.Name, nil
-	case 1:
+	case 2: // description
 		return obj.Description(), nil
-	case 2:
+	case 3: // type
 		return obj.Type, nil
-	case 3:
+	case 4: // defaultValue
 		return obj.DefaultValue, nil
-	case 4:
+	case 5: // isDeprecated
 		return obj.IsDeprecated(), nil
-	case 5:
+	case 6: // deprecationReason
 		return obj.DeprecationReason(), nil
 	}
-	return nil, NoField(field)
+	return nil, NoCase(field)
 }
 
 func resolveEnumValue[EC any](
@@ -247,16 +247,16 @@ func resolveEnumValue[EC any](
 ) (any, error) {
 	obj := o.(*introspection.EnumValue)
 	switch field {
-	case 0:
+	case 1: // name
 		return obj.Name, nil
-	case 1:
+	case 2: // description
 		return obj.Description(), nil
-	case 2:
+	case 3: // isDeprecated
 		return obj.IsDeprecated(), nil
-	case 3:
+	case 4: // deprecationReason
 		return obj.DeprecationReason(), nil
 	}
-	return nil, NoField(field)
+	return nil, NoCase(field)
 }
 
 func resolveDirective[EC any](
@@ -268,16 +268,16 @@ func resolveDirective[EC any](
 ) (any, error) {
 	obj := o.(*introspection.Directive)
 	switch field {
-	case 0:
+	case 1: // name
 		return obj.Name, nil
-	case 1:
+	case 2: // description
 		return obj.Description(), nil
-	case 2:
+	case 3: // isRepeatable
 		return obj.IsRepeatable, nil
-	case 3:
+	case 4: // locations
 		return obj.Locations, nil
-	case 4:
+	case 5: // args
 		return obj.VisibleArgs(args["includeDeprecated"].(bool)), nil
 	}
-	return nil, NoField(field)
+	return nil, NoCase(field)
 }

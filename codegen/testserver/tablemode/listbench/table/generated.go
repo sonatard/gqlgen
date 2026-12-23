@@ -297,10 +297,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -326,7 +326,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveHasRole.Init(t.schema, "hasRole", []tableArg{{Name: "roles", In: t.unmarshalNString2ᚕstringᚄ.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.HasRole(ctx, directiveObj, n, directiveArgs[0].([]string))
 	}, func(ec *executionContext) bool { return ec.Directives.HasRole != nil })
-	t.initObjectMoney()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -338,120 +338,163 @@ func (t *tables) initMarshalers0() {
 	t.schema.RegisterType("Status", (*model.Status)(nil))
 }
 
-var _Money_table tableObject
-var _PageInfo_table tableObject
-var _Product_table tableObject
-var _ProductConnection_table tableObject
-var _Query_table tableObject
-var _Variant_table tableObject
-var _VariantConnection_table tableObject
+func (t *tables) initTables() {
+	t.initObjectMoney()
+
+}
 
 func (t *tables) initObjectMoney() {
-	_Money_table.InitSparse(t.schema, "Money", nil, (**model.Money)(nil), []tableField{
-		{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil), Fields: []tableField{
+			{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
+		}},
+
+		{Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil)},
+
+		{Table: &_Product_table, Name: "Product", Resolve: _Product_resolve, Zero: (**model.Product)(nil), Fields: []tableField{
+			{Name: "title", Case: _Productᚐtitle, IsResolver: true},
+			{Name: "description", Case: _Productᚐdescription, IsResolver: true},
+			{Name: "vendor", Case: _Productᚐvendor, IsResolver: true},
+			{Name: "tags", Case: _Productᚐtags, IsResolver: true},
+			{Name: "totalVariants", Case: _ProductᚐtotalVariants, IsResolver: true},
+			{Name: "variants", Case: _Productᚐvariants, IsResolver: true},
+		}},
+
+		{Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
+
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "products", Case: _Queryᚐproducts, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+
+		{Table: &_Variant_table, Name: "Variant", Resolve: _Variant_resolve, Zero: (**model.Variant)(nil), Fields: []tableField{
+			{Name: "title", Case: _Variantᚐtitle, IsResolver: true},
+			{Name: "barcode", Case: _Variantᚐbarcode, IsResolver: true},
+			{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
+			{Name: "stock", Case: _Variantᚐstock, IsResolver: true},
+		}},
+
+		{Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
 	})
-	_PageInfo_table.InitSparse(t.schema, "PageInfo", nil, (**model.PageInfo)(nil), nil)
-	_Product_table.InitSparse(t.schema, "Product", _Product_resolve, (**model.Product)(nil), []tableField{
-		{Name: "title", IsResolver: true},
-		{Name: "description", IsResolver: true},
-		{Name: "vendor", IsResolver: true},
-		{Name: "tags", IsResolver: true},
-		{Name: "totalVariants", IsResolver: true},
-		{Name: "variants", IsResolver: true},
-	})
-	_ProductConnection_table.InitSparse(t.schema, "ProductConnection", nil, (**model.ProductConnection)(nil), nil)
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "products", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
-	_Variant_table.InitSparse(t.schema, "Variant", _Variant_resolve, (**model.Variant)(nil), []tableField{
-		{Name: "title", IsResolver: true},
-		{Name: "barcode", IsResolver: true},
-		{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
-		{Name: "stock", IsResolver: true},
-	})
-	_VariantConnection_table.InitSparse(t.schema, "VariantConnection", nil, (**model.VariantConnection)(nil), nil)
+
 }
+
+var _Money_table tableObject
+
 func _() {
 	var obj *model.Money
 	var _ int = obj.Amount
 	var _ model.CurrencyCode = obj.CurrencyCode
 }
+
+var _PageInfo_table tableObject
+
 func _() {
 	var obj *model.PageInfo
 	var _ bool = obj.HasNextPage
 	var _ string = obj.EndCursor
 }
 
-func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var _Product_table tableObject
+
+func _() {
+	var obj *model.Product
+	var _ string = obj.ID
+	var _ string = obj.Code
+	var _ string = obj.CreatedAt
+	var _ string = obj.UpdatedAt
+	var _ model.Status = obj.Status
+}
+
+const (
+	_Productᚐtitle = iota + 1
+	_Productᚐdescription
+	_Productᚐvendor
+	_Productᚐtags
+	_ProductᚐtotalVariants
+	_Productᚐvariants
+)
+
+func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.Product)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	case 1:
-		return obj.Code, nil
-	case 2:
-		return obj.CreatedAt, nil
-	case 3:
-		return obj.UpdatedAt, nil
-	case 4:
+	switch fieldCase {
+	case _Productᚐtitle:
 		return ec.Resolvers.Product().Title(ctx, obj)
-	case 5:
+	case _Productᚐdescription:
 		return ec.Resolvers.Product().Description(ctx, obj)
-	case 6:
-		return obj.Status, nil
-	case 7:
+	case _Productᚐvendor:
 		return ec.Resolvers.Product().Vendor(ctx, obj)
-	case 8:
+	case _Productᚐtags:
 		return ec.Resolvers.Product().Tags(ctx, obj)
-	case 9:
+	case _ProductᚐtotalVariants:
 		return ec.Resolvers.Product().TotalVariants(ctx, obj)
-	case 10:
+	case _Productᚐvariants:
 		return ec.Resolvers.Product().Variants(ctx, obj, fieldArgs["first"].(int))
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
+
+var _ProductConnection_table tableObject
+
 func _() {
 	var obj *model.ProductConnection
 	var _ []*model.Product = obj.Nodes
 	var _ *model.PageInfo = obj.PageInfo
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐproducts = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐproducts:
 		return ec.Resolvers.Query().Products(ctx, fieldArgs["first"].(int))
-	case 1:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 2:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Variant_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.Variant)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	case 1:
-		return obj.SKU, nil
-	case 2:
-		return obj.Index, nil
-	case 3:
-		return ec.Resolvers.Variant().Title(ctx, obj)
-	case 4:
-		return ec.Resolvers.Variant().Barcode(ctx, obj)
-	case 5:
-		return obj.Price, nil
-	case 6:
-		return ec.Resolvers.Variant().Stock(ctx, obj)
-	case 7:
-		return obj.Status, nil
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+var _Variant_table tableObject
+
+func _() {
+	var obj *model.Variant
+	var _ string = obj.ID
+	var _ string = obj.SKU
+	var _ int = obj.Index
+	var _ model.Money = obj.Price
+	var _ model.Status = obj.Status
 }
+
+const (
+	_Variantᚐtitle = iota + 1
+	_Variantᚐbarcode
+	_Variantᚐstock
+)
+
+func _Variant_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*model.Variant)
+	switch fieldCase {
+	case _Variantᚐtitle:
+		return ec.Resolvers.Variant().Title(ctx, obj)
+	case _Variantᚐbarcode:
+		return ec.Resolvers.Variant().Barcode(ctx, obj)
+	case _Variantᚐstock:
+		return ec.Resolvers.Variant().Stock(ctx, obj)
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _VariantConnection_table tableObject
+
 func _() {
 	var obj *model.VariantConnection
 	var _ []*model.Variant = obj.Nodes

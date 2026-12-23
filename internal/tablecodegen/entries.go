@@ -200,58 +200,45 @@ func (d *Data) TableObjectVar(o *codegen.Object) string {
 	return "object" + o.Name
 }
 
-// TableLinkStruct reports whether Link can match all non-batch fields directly
-// to exported Go fields. Retain the switch for methods, conversions, embedded
-// fields and ambiguous names.
-func (d *Data) TableLinkStruct(o *codegen.Object) bool {
-	if !d.TableObjectSparse(o) || len(o.Fields) == 0 {
-		return false
+// tableStruct returns the struct that the object o is bound to a pointer to, whose fields
+// Link can read, or nil.
+func (d *Data) tableStruct(o *codegen.Object) *types.Struct {
+	if !d.TableObjectSparse(o) || o.Root {
+		return nil
 	}
 	p, ok := d.info.defaultTypes[o.Name].(*types.Pointer)
 	if !ok {
-		return false
+		return nil
 	}
-	st, ok := p.Elem().Underlying().(*types.Struct)
-	if !ok {
-		return false
-	}
-	eligible := false
-	for _, f := range o.Fields {
-		if d.TableBatch(f) {
-			continue
-		}
-		if !f.IsVariable() || f.TypeReference.IsRoot ||
-			!strings.EqualFold(f.Name, f.GoFieldName) || d.tableGetExpr(f) == "" {
-			return false
-		}
-		eligible = true
-		n := 0
-		for sf := range st.Fields() {
-			if sf.Exported() && strings.EqualFold(sf.Name(), f.Name) {
-				if sf.Name() != f.GoFieldName || !types.Identical(sf.Type(), f.TypeReference.GO) {
-					return false
-				}
-				n++
-			}
-		}
-		if n != 1 {
-			return false
-		}
-	}
-	return eligible
+	st, _ := p.Elem().Underlying().(*types.Struct)
+	return st
 }
 
-// TableObjectResolver leaves the resolver nil when Link supplies it.
-func (d *Data) TableObjectResolver(o *codegen.Object) string {
-	if d.TableLinkStruct(o) || d.tableSplit(o) {
-		return "nil"
+// TableLinkField reports whether Link reads the field f from the struct of its object by its
+// name. The generated switch resolves the others: resolvers, methods, conversions, and
+// embedded and ambiguous fields. What Link reads does not depend on the other fields of
+// the type, so that a change to one field leaves the code of the others as it is.
+func (d *Data) TableLinkField(f *codegen.Field) bool {
+	st := d.tableStruct(f.Object)
+	if st == nil || !f.IsVariable() || f.TypeReference.IsRoot ||
+		!strings.EqualFold(f.Name, f.GoFieldName) || d.tableGetExpr(f) == "" {
+		return false
 	}
-	return d.TableFunc(o)
+	n := 0
+	for sf := range st.Fields() {
+		if sf.Exported() && strings.EqualFold(sf.Name(), f.Name) {
+			if sf.Name() != f.GoFieldName || !types.Identical(sf.Type(), f.TypeReference.GO) {
+				return false
+			}
+			n++
+		}
+	}
+	return n == 1
 }
 
 // TableFunc returns the name of the function that table mode generates for the object or
-// input o: the tableimpl.Resolve that resolves the fields of an object by their index, or the
-// Set that stores the fields of an input.
+// input o: the tableimpl.Resolve that resolves the fields of an object, or the Set that
+// stores the fields of an input.
 func (d *Data) TableFunc(o *codegen.Object) string {
 	if name := d.shared.funcs[o]; name != "" {
 		return name
@@ -268,7 +255,7 @@ func tableFuncName(o *codegen.Object) string {
 }
 
 // TableComplexityFunc returns the name of the tableimpl.ComplexityOf that table mode
-// generates for the object o, which computes the complexity of its fields by their index.
+// generates for the object o, which computes the complexity of its fields by their names.
 func (d *Data) TableComplexityFunc(o *codegen.Object) string {
 	if name := d.shared.complexityFuncs[o]; name != "" {
 		return name
@@ -387,24 +374,19 @@ func (d *Data) TableNeedSetComplexity(o *codegen.Object) bool {
 
 // TableSetComplexity returns the arguments of the tableimpl.Object.SetComplexity of the
 // object o: the name of the field of the ComplexityRoot that holds the functions of its
-// fields, the names of those that the runtime reads by the index of their fields, without
-// the trailing empty ones, and its tableimpl.ComplexityOf, or nil.
+// fields, the names of those that the runtime reads with the names of their fields, and its
+// tableimpl.ComplexityOf, or nil.
 func (d *Data) TableSetComplexity(o *codegen.Object) string {
 	list := "nil"
 	if !tableAutoComplexityNames(o) {
 		var names []string
-		for i, f := range o.Fields {
+		for _, f := range o.Fields {
 			if !f.IsReserved() && tableRuntimeComplexity(o, f) {
-				names = append(names, make([]string, i-len(names))...)
-				names = append(names, f.GoFieldName)
+				names = append(names, fmt.Sprintf("{%q, %q},\n", f.Name, f.GoFieldName))
 			}
 		}
 		if len(names) > 0 {
-			quoted := make([]string, len(names))
-			for i, name := range names {
-				quoted[i] = fmt.Sprintf("%q", name)
-			}
-			list = "[]string{" + strings.Join(quoted, ", ") + "}"
+			list = "[]tableimpl.ComplexityName{\n" + strings.Join(names, "") + "}"
 		}
 	}
 	c := "nil"
@@ -442,8 +424,8 @@ func (d *Data) TableReadsObject(p *TablePart) bool {
 	if p.Object.Root {
 		return false
 	}
-	for _, f := range p.Fields {
-		if !f.TypeReference.IsRoot && !d.TableBatch(f) {
+	for _, f := range d.TableSwitchFields(p) {
+		if !f.TypeReference.IsRoot {
 			return true
 		}
 	}
@@ -500,28 +482,18 @@ func (d *Data) TableInputNeedsSet(o *codegen.Object) bool {
 	return false
 }
 
-// TableInputTypeChecks returns compile-time struct literal check statements for the
-// inputs in group that omit a generated _<Name>_set function, so that every field name
-// and Go type is still strictly type-checked by the compiler inside func _() with zero
-// compiled backend functions.
-func (d *Data) TableInputTypeChecks(group []*codegen.Object) []string {
+// TableInputTypeChecks returns the assignments that check the Go names and types of the
+// fields of the input o when it has no generated _<Name>_set function, one per field. They
+// are for a func _, which the compiler checks without generating code for it.
+func (d *Data) TableInputTypeChecks(o *codegen.Object) []string {
+	if !d.TableSetsFields(o) || d.TableInputNeedsSet(o) {
+		return nil
+	}
 	var checks []string
-	for _, o := range group {
-		if o.Kind != ast.InputObject || !d.TableSetsFields(o) || d.TableInputNeedsSet(o) {
-			continue
-		}
-		var parts []string
-		for _, f := range o.Fields {
-			if f.IsResolver {
-				continue
-			}
-			parts = append(parts, f.GoFieldName+": "+tableTypedZero(f.TypeReference.GO))
-		}
-		if len(parts) > 0 {
+	for _, f := range o.Fields {
+		if !f.IsResolver {
 			checks = append(checks, fmt.Sprintf(
-				"_ = %s{%s}",
-				templates.CurrentImports.LookupType(o.Type),
-				strings.Join(parts, ", "),
+				"inputValue.%s = %s", f.GoFieldName, tableTypedZero(f.TypeReference.GO),
 			))
 		}
 	}
