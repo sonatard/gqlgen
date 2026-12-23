@@ -102,12 +102,16 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
@@ -150,6 +154,9 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	{{- end }}
 	{{- range $group := .TableInitGroups }}
 	t.init{{ $.TableObjectVar (index $group 0) | ucFirst }}()
+	{{- end }}
+	{{- range $func := .TablePartFuncs }}
+	t.{{ $func }}()
 	{{- end }}
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
@@ -212,7 +219,7 @@ func (ec *executionContext) FieldMiddleware(ctx context.Context, obj any, next g
 {{- /* The Go type of the input, which the functions mode unmarshals, so that a reference
    bound to another model fails to compile in the same way. */}}
 {{- define "unmarshalInputCall" }}
-					res, err := tableimpl.Input{{ if .Type.PointersInUnmarshalInput }}Pointer{{ else }}Value{{ end }}[*executionContext, {{ .Data.TableGoType .Type.GQL.Name | ref }}](ctx, ec, &ec.tables.{{ .Data.TableInputExpr .Type.GQL.Name }}, v)
+					res, err := tableimpl.Input{{ if .Type.PointersInUnmarshalInput }}Pointer{{ else }}Value{{ end }}[*executionContext, {{ .Data.TableGoType .Type.GQL.Name | ref }}](ctx, ec, &{{ .Data.TableInputVar .Type.GQL.Name }}, v)
 {{- end }}
 
 {{- define "objectMarshalReturn" }}

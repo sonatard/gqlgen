@@ -28,13 +28,16 @@ func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	return out, err
 }
 
+var _Query_table tableObject
+var _BInput_table tableInput
+
 func (t *tables) initObjectQuery() {
-	t.objects[0].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "b", Args: []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.inputs[1].Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
+	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
 }
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {

@@ -21,8 +21,10 @@ func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	return out, err
 }
 
+var _AInput_table tableInput
+
 func (t *tables) initInputAInput() {
-	t.inputs[0].InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
+	_AInput_table.InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
 }
 
 func _() {

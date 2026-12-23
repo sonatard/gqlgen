@@ -33,8 +33,8 @@ func (d *Data) ObjectMarshal(name, sel, value string) string {
 			value = "nil"
 		}
 		return fmt.Sprintf(
-			"ec.tables.%s.Marshal(ctx, ec, %s, %s)",
-			d.tableObjectExprByName(name),
+			"%s.Marshal(ctx, ec, %s, %s)",
+			d.tableVar(name),
 			sel,
 			value,
 		)
@@ -51,8 +51,8 @@ func (d *Data) ObjectMarshal(name, sel, value string) string {
 // top, a field of the type is marshaled by ObjectMarshal, as any other object.
 func (d *Data) OperationMarshal(name, sel string) string {
 	return fmt.Sprintf(
-		"ec.tables.%s.MarshalOperation(ctx, ec, %s)",
-		d.tableObjectExprByName(name),
+		"%s.MarshalOperation(ctx, ec, %s)",
+		d.tableVar(name),
 		sel,
 	)
 }
@@ -1000,14 +1000,14 @@ func (d *Data) tableMarshalTyped(t *config.TypeReference) string {
 	case t.Definition.Kind == ast.Object:
 		if isPtr {
 			return fmt.Sprintf(
-				"tableimpl.MarshalObjectPtr[*executionContext, %s](%s, &t.%s)",
-				tableType(t.GO), typ, d.tableObjectExprByName(t.Definition.Name),
+				"tableimpl.MarshalObjectPtr[*executionContext, %s](%s, &%s)",
+				tableType(t.GO), typ, d.tableVar(t.Definition.Name),
 			)
 		}
 		return fmt.Sprintf(
-			"tableimpl.MarshalObject[*executionContext, %s](&t.%s)",
+			"tableimpl.MarshalObject[*executionContext, %s](&%s)",
 			tableType(t.GO),
-			d.tableObjectExprByName(t.Definition.Name),
+			d.tableVar(t.Definition.Name),
 		)
 	case t.Definition.Kind == ast.Interface || t.Definition.Kind == ast.Union:
 		return fmt.Sprintf("tableimpl.MarshalInterface(%s, _%s)", typ, t.Definition.Name)
@@ -1062,8 +1062,8 @@ func (d *Data) tableMarshalErased(t *config.TypeReference) string {
 		)
 	case t.Definition.Kind == ast.Object:
 		return fmt.Sprintf(
-			"tableimpl.ObjectPtrOut(%s, &t.%s, (%s)(nil))",
-			typ, d.tableObjectExprByName(t.Definition.Name), tableType(t.GO),
+			"tableimpl.ObjectPtrOut(%s, &%s, (%s)(nil))",
+			typ, d.tableVar(t.Definition.Name), tableType(t.GO),
 		)
 	case t.Definition.Kind == ast.Interface || t.Definition.Kind == ast.Union:
 		return fmt.Sprintf(
@@ -1201,14 +1201,14 @@ func (d *Data) tableUnmarshalTyped(t *config.TypeReference) string {
 	case t.Definition.Kind == ast.InputObject:
 		if isPtr {
 			return fmt.Sprintf(
-				"tableimpl.UnmarshalInputPtr[*executionContext, %s](%t, &t.%s)",
-				tableType(t.GO), nullable, d.tableInputExprByName(t.Definition.Name),
+				"tableimpl.UnmarshalInputPtr[*executionContext, %s](%t, &%s)",
+				tableType(t.GO), nullable, d.tableVar(t.Definition.Name),
 			)
 		}
 		return fmt.Sprintf(
-			"tableimpl.UnmarshalInput[*executionContext, %s](&t.%s)",
+			"tableimpl.UnmarshalInput[*executionContext, %s](&%s)",
 			tableType(t.GO),
-			d.tableInputExprByName(t.Definition.Name),
+			d.tableVar(t.Definition.Name),
 		)
 	}
 	panic("codegen: no typed unmarshaler for " + t.UnmarshalFunc())
@@ -1255,14 +1255,14 @@ func (d *Data) tableUnmarshalErased(t *config.TypeReference) string {
 	case t.Definition.Kind == ast.InputObject:
 		if t.IsPtr() {
 			return fmt.Sprintf(
-				"tableimpl.InputPtrIn(t.schema, %t, &t.%s)",
+				"tableimpl.InputPtrIn(t.schema, %t, &%s)",
 				nullable,
-				d.tableInputExprByName(t.Definition.Name),
+				d.tableVar(t.Definition.Name),
 			)
 		}
 		return fmt.Sprintf(
-			"tableimpl.InputIn(t.schema, &t.%s)",
-			d.tableInputExprByName(t.Definition.Name),
+			"tableimpl.InputIn(t.schema, &%s)",
+			d.tableVar(t.Definition.Name),
 		)
 	}
 	panic("codegen: no erased unmarshaler for " + t.UnmarshalFunc())
@@ -1706,27 +1706,11 @@ func (d *Data) TableFields() []TableField {
 }
 
 // tableFieldGroups returns the fields of the tables struct, one per line, in groups:
-// the tables of the objects and inputs, those of the directives, the shared directive
-// lists, the combinators, and the tableimpl.Out and tableimpl.In of the generated functions.
+// those of the directives, the combinators, and the tableimpl.Out and tableimpl.In of the generated functions.
 func (d *Data) tableFieldGroups() [][]TableField {
 	const ec = "*executionContext"
 	var groups [][]TableField
-	info := d.info
 	var group []TableField
-	if info.objectCount > 0 {
-		group = append(group, TableField{
-			Name: "objects",
-			Type: fmt.Sprintf("[%d]tableimpl.Object[%s]", info.objectCount, ec),
-		})
-	}
-	if info.inputCount > 0 {
-		group = append(group, TableField{
-			Name: "inputs",
-			Type: fmt.Sprintf("[%d]tableimpl.Input[%s]", info.inputCount, ec),
-		})
-	}
-	groups = append(groups, group)
-	group = nil
 	for _, dir := range d.TableDirectiveDefs() {
 		group = append(group, TableField{
 			Name: d.TableDirectiveVar(dir),
@@ -2158,7 +2142,10 @@ type tableInfo struct {
 	// builtins maps the marshalers and unmarshalers that tableimpl.Scalars holds to their
 	// fields there. See tableBuiltins.
 	builtins map[string]string
-	tableIndices
+	// tableVars maps the objects and inputs to the variables of their tables. See TableVar.
+	tableVars map[string]string
+	// partsByFile holds the parts of the objects that several files declare. See TablePart.
+	partsByFile map[string][]*TablePart
 	tableDefaults
 }
 
@@ -2167,32 +2154,27 @@ type tableDefaultType struct {
 	goType types.Type
 }
 
-// TableObjectExpr returns the expression on tables (e.g. "objects[3]" or "inputs[2]")
-// for the table of o.
-func (d *Data) TableObjectExpr(o *codegen.Object) string {
-	if o.Kind == ast.InputObject {
-		return d.tableInputExprByName(o.Name)
-	}
-	return d.tableObjectExprByName(o.Name)
+// TableVar returns the name of the package variable that holds the table of the object or
+// input o. Each is declared in the file of its type: a table in an array of all of them
+// would change its index, and with it the files of other types, whenever a type is added,
+// and two branches that add types would merge into tables with the wrong indices.
+func (d *Data) TableVar(o *codegen.Object) string {
+	return d.tableVar(o.Name)
 }
 
-// TableInputExpr returns the expression on tables (e.g. "inputs[2]") for the input named name.
-func (d *Data) TableInputExpr(name string) string {
-	return d.tableInputExprByName(name)
+// TableInputVar is TableVar for the input called name.
+func (d *Data) TableInputVar(name string) string {
+	if d.info.tableVars[name] == "" {
+		panic(fmt.Errorf("table mode: no input table for %s", name))
+	}
+	return d.tableVar(name)
 }
 
-func (d *Data) tableObjectExprByName(name string) string {
-	if idx, ok := d.info.objectIndex[name]; ok {
-		return fmt.Sprintf("objects[%d]", idx)
+func (d *Data) tableVar(name string) string {
+	if v, ok := d.info.tableVars[name]; ok {
+		return v
 	}
-	panic(fmt.Errorf("table mode: no object table for %s", name))
-}
-
-func (d *Data) tableInputExprByName(name string) string {
-	if idx, ok := d.info.inputIndex[name]; ok {
-		return fmt.Sprintf("inputs[%d]", idx)
-	}
-	panic(fmt.Errorf("table mode: no input table for %s", name))
+	panic(fmt.Errorf("table mode: no table for %s", name))
 }
 
 // newTableInfo uses a private copy of Data for the helpers that read the
@@ -2205,10 +2187,11 @@ func newTableInfo(data *Data) (*tableInfo, [][]*codegen.Object) {
 	info.typedCalls = d.tableTypedCalls()
 	info.noDeriveOut, info.noDeriveIn = d.tableNoDerive()
 	info.builtins = d.tableBuiltins()
-	info.tableIndices = d.tableIndices()
+	info.tableVars = d.tableVars()
 	info.tableDefaults = d.tableDefaults()
 	groups, byFile := d.tableInitGroups()
 	info.groupsByFile = byFile
+	info.partsByFile = d.tableParts()
 	return info, groups
 }
 
@@ -2240,19 +2223,23 @@ func (d *Data) tableBindings() tableBindings {
 	return info
 }
 
-func (d *Data) tableIndices() (idx tableIndices) {
-	idx.objectIndex = map[string]int{}
-	idx.inputIndex = map[string]int{}
-	for _, o := range d.tableObjects() {
-		if o.Kind == ast.InputObject {
-			idx.inputIndex[o.Name] = idx.inputCount
-			idx.inputCount++
-		} else {
-			idx.objectIndex[o.Name] = idx.objectCount
-			idx.objectCount++
-		}
+// tableVars returns the names of the variables of TableVar by the names of the types, such
+// as _User_table, with underscores added while a type of the schema has the name, as
+// tableFuncNames does.
+func (d *Data) tableVars() map[string]string {
+	vars := map[string]string{}
+	var types map[string]*ast.Definition
+	if d.Config != nil && d.Config.Schema != nil {
+		types = d.Config.Schema.Types
 	}
-	return idx
+	for _, o := range d.tableObjects() {
+		n := o.Name + "_table"
+		for types[n] != nil {
+			n += "_"
+		}
+		vars[o.Name] = "_" + n
+	}
+	return vars
 }
 
 // tableName returns the name of the field of the tables for the marshaler or unmarshaler
@@ -2915,85 +2902,41 @@ func (d *Data) TableInterfaceChecks() []string {
 }
 
 // TableGroupStep is one initialization statement inside a generated init* function: either
-// a single object/input init call or a contiguous batch of plain sparse objects/inputs.
+// a single object/input init call or a run of plain sparse objects/inputs.
 type TableGroupStep struct {
 	Kind  string // "objects", "inputs", "object", "input"
-	Start int
-	End   int
 	Items []*codegen.Object
 	Item  *codegen.Object
 }
 
-// TableGroupSteps splits group into contiguous batches of plain sparse objects/inputs
-// (initialized in one static-table call) and individual entries for everything else.
+// TableGroupSteps splits group into runs of plain sparse objects/inputs (initialized in
+// one static-table call) and individual entries for everything else.
 func (d *Data) TableGroupSteps(group []*codegen.Object) []TableGroupStep {
-	info := d.info
-	isBatchObject := func(o *codegen.Object) (int, bool) {
-		if o.Kind == ast.InputObject || !d.TableObjectSparse(o) ||
-			d.TableObjectAllResolvers(o) || len(d.TableObjectOverrides(o)) > 0 ||
-			d.TableNeedSetComplexity(o) {
-			return 0, false
+	kind := func(o *codegen.Object) (kind string, plain bool) {
+		if o.Kind == ast.InputObject {
+			return "input", d.TableInputUseInitSparse(
+				o, templates.CurrentImports.LookupType(o.Type),
+			) && len(d.TableInputOverrides(o)) == 0
 		}
-		idx, ok := info.objectIndex[o.Name]
-		return idx, ok
-	}
-	isBatchInput := func(o *codegen.Object) (int, bool) {
-		if o.Kind != ast.InputObject ||
-			!d.TableInputUseInitSparse(o, templates.CurrentImports.LookupType(o.Type)) ||
-			len(d.TableInputOverrides(o)) > 0 {
-			return 0, false
-		}
-		idx, ok := info.inputIndex[o.Name]
-		return idx, ok
+		return "object", d.TableObjectSparse(o) && !d.TableObjectAllResolvers(o) &&
+			len(d.TableObjectOverrides(o)) == 0 && !d.TableNeedSetComplexity(o)
 	}
 	var steps []TableGroupStep
 	for i := 0; i < len(group); {
-		o := group[i]
-		if start, ok := isBatchObject(o); ok {
-			j := i + 1
-			for j < len(group) {
-				nextIdx, ok := isBatchObject(group[j])
-				if !ok || nextIdx != start+(j-i) {
-					break
-				}
-				j++
+		k, plain := kind(group[i])
+		j := i + 1
+		for plain && j < len(group) {
+			if nextKind, nextPlain := kind(group[j]); nextKind != k || !nextPlain {
+				break
 			}
-			if j-i >= 2 {
-				steps = append(steps, TableGroupStep{
-					Kind:  "objects",
-					Start: start,
-					End:   start + (j - i),
-					Items: group[i:j],
-				})
-				i = j
-				continue
-			}
-		} else if start, ok := isBatchInput(o); ok {
-			j := i + 1
-			for j < len(group) {
-				nextIdx, ok := isBatchInput(group[j])
-				if !ok || nextIdx != start+(j-i) {
-					break
-				}
-				j++
-			}
-			if j-i >= 2 {
-				steps = append(steps, TableGroupStep{
-					Kind:  "inputs",
-					Start: start,
-					End:   start + (j - i),
-					Items: group[i:j],
-				})
-				i = j
-				continue
-			}
+			j++
 		}
-		kind := "object"
-		if o.Kind == ast.InputObject {
-			kind = "input"
+		if j-i >= 2 {
+			steps = append(steps, TableGroupStep{Kind: k + "s", Items: group[i:j]})
+		} else {
+			steps = append(steps, TableGroupStep{Kind: k, Item: group[i]})
 		}
-		steps = append(steps, TableGroupStep{Kind: kind, Item: o})
-		i++
+		i = j
 	}
 	return steps
 }
@@ -3024,14 +2967,6 @@ type tableBindings struct {
 	// batchParents holds the objects that resolve a field through a batch resolver, and
 	// the interfaces and unions that one of them implements, by name. See tableBatchList.
 	batchParents map[string]bool
-}
-
-type tableIndices struct {
-	// objectIndex and inputIndex map GraphQL object and input names to their indices in
-	// tables.objects and tables.inputs, so that tables holds two arrays rather than one
-	// struct field per type (which makes Go's compiler do O(N^2) field lookups).
-	objectIndex, inputIndex map[string]int
-	objectCount, inputCount int
 }
 
 type tableDefaults struct {

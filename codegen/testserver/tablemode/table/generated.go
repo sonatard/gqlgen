@@ -343,7 +343,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
 				data = _queryMiddleware(ctx, ec, opCtx.Operation, func(ctx context.Context) (any, error) {
-					return ec.tables.objects[6].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet), nil
+					return _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet), nil
 				})
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
@@ -373,7 +373,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			first = false
 			ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
 			data := _mutationMiddleware(ctx, ec, opCtx.Operation, func(ctx context.Context) (any, error) {
-				return ec.tables.objects[4].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet), nil
+				return _Mutation_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet), nil
 			})
 			var buf bytes.Buffer
 			data.MarshalGQL(&buf)
@@ -1102,20 +1102,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	inputs  [11]tableimpl.Input[*executionContext]
-	objects [12]tableimpl.Object[*executionContext]
-
+	schema                                                                                                  *tableimpl.Schema[*executionContext]
 	directiveAuth, directiveNote, directiveOrder, directiveProbe, directiveUpper, directiveLength           tableimpl.DirectiveDef[*executionContext]
 	directiveNulled, directiveRetype, directiveTagged, directiveArgNote, directiveExplode, directiveMissing tableimpl.DirectiveDef[*executionContext]
 
@@ -1232,7 +1233,7 @@ func (t *tables) initMarshalers0() {
 	t.marshalNFragile2modelsᚐFragile = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Fragile!", models.MarshalFragile))
 	t.marshalNLabel2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Label!", graphql.MarshalString))
 	t.marshalNSearchResult2modelsᚐSearchResult = tableimpl.OutOf(tableimpl.MarshalInterface("SearchResult!", _SearchResult))
-	t.marshalNStarship2ᚖmodelsᚐStarship = tableimpl.OutOf(tableimpl.MarshalObjectPtr[*executionContext, *models.Starship]("Starship!", &t.objects[8]))
+	t.marshalNStarship2ᚖmodelsᚐStarship = tableimpl.OutOf(tableimpl.MarshalObjectPtr[*executionContext, *models.Starship]("Starship!", &_Starship_table))
 	t.marshalN__DirectiveLocation2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("__DirectiveLocation!", graphql.MarshalString))
 	t.marshalN__TypeKind2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("__TypeKind!", graphql.MarshalString))
 	t.marshalOFragile2ᚖmodelsᚐFragile = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("Fragile", models.MarshalFragile))
@@ -1881,14 +1882,14 @@ func _Character(ctx context.Context, ec *executionContext, sel ast.SelectionSet,
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[3].Marshal(ctx, ec, sel, obj)
+		return _Human_table.Marshal(ctx, ec, sel, obj)
 	case models.Droid:
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, &obj)
+		return _Droid_table.Marshal(ctx, ec, sel, &obj)
 	case *models.Droid:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, obj)
+		return _Droid_table.Marshal(ctx, ec, sel, obj)
 	default:
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
@@ -1906,14 +1907,14 @@ func _Node(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj 
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[3].Marshal(ctx, ec, sel, obj)
+		return _Human_table.Marshal(ctx, ec, sel, obj)
 	case models.Droid:
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, &obj)
+		return _Droid_table.Marshal(ctx, ec, sel, &obj)
 	case *models.Droid:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, obj)
+		return _Droid_table.Marshal(ctx, ec, sel, obj)
 	case models.Character:
 		if obj == nil {
 			return graphql.Null
@@ -1936,19 +1937,19 @@ func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionS
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[3].Marshal(ctx, ec, sel, obj)
+		return _Human_table.Marshal(ctx, ec, sel, obj)
 	case models.Droid:
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, &obj)
+		return _Droid_table.Marshal(ctx, ec, sel, &obj)
 	case *models.Droid:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, obj)
+		return _Droid_table.Marshal(ctx, ec, sel, obj)
 	case *models.Starship:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[8].Marshal(ctx, ec, sel, obj)
+		return _Starship_table.Marshal(ctx, ec, sel, obj)
 	default:
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
@@ -1958,19 +1959,43 @@ func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionS
 	}
 }
 
+var _Bag_table tableObject
+var _BagHolder_table tableObject
+var _Droid_table tableObject
+var _Human_table tableObject
+var _Mutation_table tableObject
+var _NullChain_table tableObject
+var _Query_table tableObject
+var _Review_table tableObject
+var _Starship_table tableObject
+var _Subscription_table tableObject
+var _Summary_table tableObject
+var _Tick_table tableObject
+var _MapInput_table tableInput
+var _MissingInput_table tableInput
+var _NestedInput_table tableInput
+var _NoteInput_table tableInput
+var _OmittableInput_table tableInput
+var _ProbeInput_table tableInput
+var _ResolvedInput_table tableInput
+var _RetypeInput_table tableInput
+var _ReviewInput_table tableInput
+var _ShapesInput_table tableInput
+var _TagInput_table tableInput
+
 func (t *tables) initObjectBag() {
-	t.objects[0].InitSparse(t.schema, "Bag", _Bag_resolve, nil, nil)
-	t.objects[1].InitSparse(t.schema, "BagHolder", nil, (**models.BagHolder)(nil), []tableField{
+	_Bag_table.InitSparse(t.schema, "Bag", _Bag_resolve, nil, nil)
+	_BagHolder_table.InitSparse(t.schema, "BagHolder", nil, (**models.BagHolder)(nil), []tableField{
 		{Name: "bag", Out: t.outMarshalOBag2modelsᚐBag.Out},
 	})
-	t.objects[2].InitSparse(t.schema, "Droid", _Droid_resolve, (**models.Droid)(nil), []tableField{
+	_Droid_table.InitSparse(t.schema, "Droid", _Droid_resolve, (**models.Droid)(nil), []tableField{
 		{Name: "friends", IsResolver: true},
 		{Name: "primaryFunction", Concurrent: true, IsMethod: true},
 		{Name: "lastSeen", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 			return ec.resolveBatch_Droid_lastSeen(ctx, collectedField, o.(*models.Droid))
 		}},
 	})
-	t.objects[3].InitSparse(t.schema, "Human", _Human_resolve, (**models.Human)(nil), []tableField{
+	_Human_table.InitSparse(t.schema, "Human", _Human_resolve, (**models.Human)(nil), []tableField{
 		{Name: "friends", IsResolver: true},
 		{Name: "height", IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
 		{Name: "starships", IsResolver: true, Out: t.outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
@@ -1984,13 +2009,13 @@ func (t *tables) initObjectBag() {
 		{Name: "matrixA", Type: (*models.Matrix)(nil)},
 		{Name: "matrixB", Type: (*models.Matrix)(nil)},
 	})
-	t.objects[4].InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
+	_Mutation_table.InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
 		{Name: "setRole", Args: []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}},
 	})
-	t.objects[5].InitSparse(t.schema, "NullChain", nil, (**models.NullChain)(nil), []tableField{
+	_NullChain_table.InitSparse(t.schema, "NullChain", nil, (**models.NullChain)(nil), []tableField{
 		{Name: "required", Out: t.schema.Scalars.String.NonNullPtr.Out},
 	})
-	t.objects[6].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "search", Out: t.outMarshalNSearchResult2ᚕmodelsᚐSearchResultᚄ.Out},
 		{Name: "echoMap", Args: []tableArg{{Name: "input", In: t.inUnmarshalOMapInput2map.In}}, Out: t.outMarshalNMap2map.Out},
 		{Name: "tag", Out: t.marshalNLabel2string.Out},
@@ -2005,10 +2030,10 @@ func (t *tables) initObjectBag() {
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[7].InitSparse(t.schema, "Review", nil, (**models.Review)(nil), []tableField{
+	_Review_table.InitSparse(t.schema, "Review", nil, (**models.Review)(nil), []tableField{
 		{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
 	})
-	t.objects[8].InitSparse(t.schema, "Starship", _Starship_resolve, (**models.Starship)(nil), []tableField{
+	_Starship_table.InitSparse(t.schema, "Starship", _Starship_resolve, (**models.Starship)(nil), []tableField{
 		{Name: "length", IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
 		{Name: "history", Out: t.marshalNInt2ᚕᚕintᚄ.Out},
 		{Name: "crew", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
@@ -2022,7 +2047,7 @@ func (t *tables) initObjectBag() {
 		}},
 		{Name: "query", IsResolver: true, Out: t.outMarshalNQuery2ᚖmodelsᚐQuery.Out},
 	})
-	t.objects[9].Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
+	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
 		{Name: "ticks", IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}, {Name: "failAt", In: t.schema.Scalars.Int.InPtr.In}, {Name: "nullAt", In: t.schema.Scalars.Int.InPtr.In}}, Stream: tableimpl.StreamOf[*models.Tick]()},
 		{Name: "requiredTicks", IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}, {Name: "nullAt", In: t.schema.Scalars.Int.InPtr.In}}, Stream: tableimpl.StreamOf[*models.Tick]()},
 		{Name: "tickBatches", IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[[]*models.Tick]()},
@@ -2030,24 +2055,24 @@ func (t *tables) initObjectBag() {
 		{Name: "panickingStream", IsResolver: true, Stream: tableimpl.StreamOf[*int]()},
 		{Name: "secretTicks", IsResolver: true, Stream: tableimpl.StreamOf[*int]()},
 	})
-	t.objects[10].InitSparse(t.schema, "Summary", _Summary_resolve, (**models.Summary)(nil), []tableField{
+	_Summary_table.InitSparse(t.schema, "Summary", _Summary_resolve, (**models.Summary)(nil), []tableField{
 		{Name: "extra", Out: t.outMarshalOMap2map.Out},
 		{Name: "query", Out: t.outMarshalNQuery2modelsᚐQuery.Out},
 	})
-	t.objects[11].InitSparse(t.schema, "Tick", _Tick_resolve, (**models.Tick)(nil), []tableField{
+	_Tick_table.InitSparse(t.schema, "Tick", _Tick_resolve, (**models.Tick)(nil), []tableField{
 		{Name: "fail", IsMethod: true},
 	})
-	t.inputs[0].Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapInput_set}, nil)
-	tableimpl.InitSparseInputs(t.schema, t.inputs[1:3], []tableimpl.SparseInput{
-		{Name: "MissingInput", Zero: (*models.MissingInput)(nil)},
-		{Name: "NestedInput", Zero: (*models.NestedInput)(nil)},
+	_MapInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapInput_set}, nil)
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_MissingInput_table, Name: "MissingInput", Zero: (*models.MissingInput)(nil)},
+		{Table: &_NestedInput_table, Name: "NestedInput", Zero: (*models.NestedInput)(nil)},
 	})
-	t.inputs[3].InitSparse(t.schema, "NoteInput", (*models.NoteInput)(nil), []tableInputField{
+	_NoteInput_table.InitSparse(t.schema, "NoteInput", (*models.NoteInput)(nil), []tableInputField{
 		{Name: "s", In: t.unmarshalONoted2ᚖstring.In},
 	})
-	t.inputs[4].Init(t.schema, tableimpl.Input[*executionContext]{Name: "OmittableInput", Zero: (*models.OmittableInput)(nil), Sparse: true, Set: _OmittableInput_set}, nil)
-	t.inputs[5].InitSparse(t.schema, "ProbeInput", (*models.ProbeInput)(nil), nil)
-	t.inputs[6].InitSparse(t.schema, "ResolvedInput", (*models.ResolvedInput)(nil), []tableInputField{
+	_OmittableInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "OmittableInput", Zero: (*models.OmittableInput)(nil), Sparse: true, Set: _OmittableInput_set}, nil)
+	_ProbeInput_table.InitSparse(t.schema, "ProbeInput", (*models.ProbeInput)(nil), nil)
+	_ResolvedInput_table.InitSparse(t.schema, "ResolvedInput", (*models.ResolvedInput)(nil), []tableInputField{
 		{Name: "shout", SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
 			fieldValue, ok := v.(*string)
 			if !ok && v != nil {
@@ -2056,17 +2081,17 @@ func (t *tables) initObjectBag() {
 			return ec.Resolvers.ResolvedInput().Shout(ctx, inputValue.(*models.ResolvedInput), fieldValue)
 		}},
 	})
-	t.inputs[7].InitSparse(t.schema, "RetypeInput", (*models.RetypeInput)(nil), []tableInputField{
+	_RetypeInput_table.InitSparse(t.schema, "RetypeInput", (*models.RetypeInput)(nil), []tableInputField{
 		{Name: "extra", In: t.inUnmarshalOMap2map.In, GoType: "map[string]interface{}"},
 		{Name: "blob", GoType: "[]byte"},
 	})
-	t.inputs[8].InitSparse(t.schema, "ReviewInput", (*models.ReviewInput)(nil), nil)
-	t.inputs[9].InitSparse(t.schema, "ShapesInput", (*models.ShapesInput)(nil), []tableInputField{
+	_ReviewInput_table.InitSparse(t.schema, "ReviewInput", (*models.ReviewInput)(nil), nil)
+	_ShapesInput_table.InitSparse(t.schema, "ShapesInput", (*models.ShapesInput)(nil), []tableInputField{
 		{Name: "tagList", Type: (*models.Tags)(nil)},
 		{Name: "counts", Type: (*models.Counts)(nil)},
 		{Name: "wordsPtr", Type: (**models.Words)(nil)},
 	})
-	t.inputs[10].InitSparse(t.schema, "TagInput", (*models.TagInput)(nil), []tableInputField{
+	_TagInput_table.InitSparse(t.schema, "TagInput", (*models.TagInput)(nil), []tableInputField{
 		{Name: "label", In: t.unmarshalNLabel2string.In},
 		{Name: "mood", Type: (**models.Mood)(nil)},
 		{Name: "words", Type: (*models.Words)(nil)},
@@ -2421,7 +2446,7 @@ func _() {
 }
 
 func _Subscription(ctx context.Context, ec *executionContext, sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {
-	return ec.tables.objects[9].Subscribe(ctx, ec, sel)
+	return _Subscription_table.Subscribe(ctx, ec, sel)
 }
 
 func marshalNCharacter2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐCharacterᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []models.Character) graphql.Marshaler {
@@ -2469,7 +2494,7 @@ func marshalNMap2map(ctx context.Context, ec *executionContext, sel ast.Selectio
 }
 
 func marshalNQuery2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐQuery(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v models.Query) graphql.Marshaler {
-	return ec.tables.objects[6].Marshal(ctx, ec, sel, nil)
+	return _Query_table.Marshal(ctx, ec, sel, nil)
 }
 
 func marshalNQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐQuery(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v *models.Query) graphql.Marshaler {
@@ -2477,7 +2502,7 @@ func marshalNQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserver�
 		graphql.AddInvalidNullError(ctx, "Query!")
 		return graphql.Null
 	}
-	return ec.tables.objects[6].Marshal(ctx, ec, sel, nil)
+	return _Query_table.Marshal(ctx, ec, sel, nil)
 }
 
 func marshalNSearchResult2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐSearchResultᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []models.SearchResult) graphql.Marshaler {
@@ -2529,7 +2554,7 @@ func marshalOBag2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtabl
 		return graphql.Null
 	}
 	var obj map[string]any = v
-	return ec.tables.objects[0].Marshal(ctx, ec, sel, obj)
+	return _Bag_table.Marshal(ctx, ec, sel, obj)
 }
 
 func unmarshalOBytes2ᚕbyte(ctx context.Context, ec *executionContext, v any) ([]byte, error) {
@@ -2572,7 +2597,7 @@ func unmarshalOMapInput2map(ctx context.Context, ec *executionContext, v any) (m
 	if v == nil {
 		return nil, nil
 	}
-	res, err := tableimpl.InputValue[*executionContext, map[string]any](ctx, ec, &ec.tables.inputs[0], v)
+	res, err := tableimpl.InputValue[*executionContext, map[string]any](ctx, ec, &_MapInput_table, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 

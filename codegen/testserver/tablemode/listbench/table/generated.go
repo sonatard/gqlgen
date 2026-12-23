@@ -153,7 +153,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[4].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -297,19 +297,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	objects [7]tableimpl.Object[*executionContext]
-
+	schema           *tableimpl.Schema[*executionContext]
 	directiveHasRole tableimpl.DirectiveDef[*executionContext]
 
 	marshalNMoney2modelᚐMoney tableimpl.OutFor[*executionContext, model.Money]
@@ -331,17 +333,25 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initMarshalers0() {
-	t.marshalNMoney2modelᚐMoney = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.Money](&t.objects[0]))
+	t.marshalNMoney2modelᚐMoney = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.Money](&_Money_table))
 	t.unmarshalNString2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.schema.Scalars.String.InValue.Unmarshal))
 	t.schema.RegisterType("Status", (*model.Status)(nil))
 }
 
+var _Money_table tableObject
+var _PageInfo_table tableObject
+var _Product_table tableObject
+var _ProductConnection_table tableObject
+var _Query_table tableObject
+var _Variant_table tableObject
+var _VariantConnection_table tableObject
+
 func (t *tables) initObjectMoney() {
-	t.objects[0].InitSparse(t.schema, "Money", nil, (**model.Money)(nil), []tableField{
+	_Money_table.InitSparse(t.schema, "Money", nil, (**model.Money)(nil), []tableField{
 		{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
 	})
-	t.objects[1].InitSparse(t.schema, "PageInfo", nil, (**model.PageInfo)(nil), nil)
-	t.objects[2].InitSparse(t.schema, "Product", _Product_resolve, (**model.Product)(nil), []tableField{
+	_PageInfo_table.InitSparse(t.schema, "PageInfo", nil, (**model.PageInfo)(nil), nil)
+	_Product_table.InitSparse(t.schema, "Product", _Product_resolve, (**model.Product)(nil), []tableField{
 		{Name: "title", IsResolver: true},
 		{Name: "description", IsResolver: true},
 		{Name: "vendor", IsResolver: true},
@@ -349,18 +359,18 @@ func (t *tables) initObjectMoney() {
 		{Name: "totalVariants", IsResolver: true},
 		{Name: "variants", IsResolver: true},
 	})
-	t.objects[3].InitSparse(t.schema, "ProductConnection", nil, (**model.ProductConnection)(nil), nil)
-	t.objects[4].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_ProductConnection_table.InitSparse(t.schema, "ProductConnection", nil, (**model.ProductConnection)(nil), nil)
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[5].InitSparse(t.schema, "Variant", _Variant_resolve, (**model.Variant)(nil), []tableField{
+	_Variant_table.InitSparse(t.schema, "Variant", _Variant_resolve, (**model.Variant)(nil), []tableField{
 		{Name: "title", IsResolver: true},
 		{Name: "barcode", IsResolver: true},
 		{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
 		{Name: "stock", IsResolver: true},
 	})
-	t.objects[6].InitSparse(t.schema, "VariantConnection", nil, (**model.VariantConnection)(nil), nil)
+	_VariantConnection_table.InitSparse(t.schema, "VariantConnection", nil, (**model.VariantConnection)(nil), nil)
 }
 func _() {
 	var obj *model.Money

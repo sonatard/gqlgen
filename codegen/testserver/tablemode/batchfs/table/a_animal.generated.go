@@ -48,19 +48,19 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 	case nil:
 		return graphql.Null
 	case model.Dog:
-		return ec.tables.objects[1].Marshal(ctx, ec, sel, &obj)
+		return _Dog_table.Marshal(ctx, ec, sel, &obj)
 	case *model.Dog:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[1].Marshal(ctx, ec, sel, obj)
+		return _Dog_table.Marshal(ctx, ec, sel, obj)
 	case model.Cat:
-		return ec.tables.objects[0].Marshal(ctx, ec, sel, &obj)
+		return _Cat_table.Marshal(ctx, ec, sel, &obj)
 	case *model.Cat:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[0].Marshal(ctx, ec, sel, obj)
+		return _Cat_table.Marshal(ctx, ec, sel, obj)
 	default:
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
@@ -70,13 +70,16 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 	}
 }
 
+var _Dog_table tableObject
+var _Query_table tableObject
+
 func (t *tables) initObjectDog() {
-	t.objects[1].InitSparse(t.schema, "Dog", nil, (**model.Dog)(nil), []tableField{
+	_Dog_table.InitSparse(t.schema, "Dog", nil, (**model.Dog)(nil), []tableField{
 		{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 			return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
 		}},
 	})
-	t.objects[2].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "animals", Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},

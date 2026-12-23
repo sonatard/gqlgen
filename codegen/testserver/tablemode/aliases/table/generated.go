@@ -94,7 +94,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[0].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -188,20 +188,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	inputs  [2]tableimpl.Input[*executionContext]
-	objects [1]tableimpl.Object[*executionContext]
-
+	schema               *tableimpl.Schema[*executionContext]
 	directiveRetypeInput tableimpl.DirectiveDef[*executionContext]
 }
 
@@ -242,13 +243,17 @@ func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	return out, err
 }
 
+var _Query_table tableObject
+var _AInput_table tableInput
+var _BInput_table tableInput
+
 func (t *tables) initObjectQuery() {
-	t.objects[0].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.inputs[0].InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
-	t.inputs[1].Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
+	_AInput_table.InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
+	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
 }
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {

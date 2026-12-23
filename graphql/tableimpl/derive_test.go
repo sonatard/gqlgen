@@ -361,9 +361,9 @@ type Extra {
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	InitSparseObjects(s, objs[:], []SparseObject[*testEC]{
-		{Name: "Item", Zero: (**itemModel)(nil)},
-		{Name: "Extra", Zero: (**extraModel)(nil)},
+	InitSparseObjects(s, []SparseObject[*testEC]{
+		{Table: &objs[0], Name: "Item", Zero: (**itemModel)(nil)},
+		{Table: &objs[1], Name: "Extra", Zero: (**extraModel)(nil)},
 	})
 	s.RegisterOut("String!", s.Scalars.String.NonNull.Out)
 	s.RegisterIn("ID!", s.Scalars.ID.InValue.In)
@@ -384,13 +384,6 @@ type Extra {
 	require.Len(t, objs[1].fields, 2)
 	require.NotNil(t, objs[1].fields[0].Out)
 	require.NotNil(t, objs[1].fields[1].Out)
-
-	require.Panics(t, func() {
-		InitSparseObjects(s, objs[:1], []SparseObject[*testEC]{
-			{Name: "A"},
-			{Name: "B"},
-		})
-	})
 
 	sBad := NewSchema[*testEC](
 		gqlparser.MustLoadSchema(&ast.Source{Input: `type Query { id: ID! }`}),

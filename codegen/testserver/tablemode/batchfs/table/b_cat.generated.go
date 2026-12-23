@@ -37,8 +37,10 @@ func (ec *executionContext) resolveBatch_Cat_batchProp(ctx context.Context, fiel
 	)
 }
 
+var _Cat_table tableObject
+
 func (t *tables) initObjectCat() {
-	t.objects[0].InitSparse(t.schema, "Cat", nil, (**model.Cat)(nil), []tableField{
+	_Cat_table.InitSparse(t.schema, "Cat", nil, (**model.Cat)(nil), []tableField{
 		{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 			return ec.resolveBatch_Cat_batchProp(ctx, collectedField, o.(*model.Cat))
 		}},

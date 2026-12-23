@@ -15,8 +15,10 @@ type QueryResolver interface {
 	A(ctx context.Context, in *model.Input) (*string, error)
 }
 
+var _Query_table tableObject
+
 func (t *tables) initObjectQuery() {
-	t.objects[1].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

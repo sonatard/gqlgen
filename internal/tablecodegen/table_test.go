@@ -35,18 +35,18 @@ func TestObjectMarshal(t *testing.T) {
 
 	require.Equal(
 		t,
-		"ec.tables.objects[1].Marshal(ctx, ec, sel, &v)",
+		"_User_table.Marshal(ctx, ec, sel, &v)",
 		data.ObjectMarshal("User", "sel", "&v"),
 	)
 	require.Equal(
 		t,
-		"ec.tables.objects[0].Marshal(ctx, ec, sel, nil)",
+		"_Query_table.Marshal(ctx, ec, sel, nil)",
 		data.ObjectMarshal("Query", "sel", ""),
 	)
 	require.Equal(t, "_Character(ctx, ec, sel, v)", data.ObjectMarshal("Character", "sel", "v"))
 	require.Equal(
 		t,
-		"ec.tables.objects[0].MarshalOperation(ctx, ec, sel)",
+		"_Query_table.MarshalOperation(ctx, ec, sel)",
 		data.OperationMarshal("Query", "sel"),
 	)
 }

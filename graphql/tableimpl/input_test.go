@@ -393,9 +393,9 @@ input B {
 	var query Object[*testEC]
 	query.InitSparse(s, "Query", nil, nil, nil)
 	var ins [2]Input[*testEC]
-	InitSparseInputs(s, ins[:], []SparseInput{
-		{Name: "A", Zero: (*aModel)(nil)},
-		{Name: "B", Zero: (*bModel)(nil)},
+	InitSparseInputs(s, []SparseInput[*testEC]{
+		{Table: &ins[0], Name: "A", Zero: (*aModel)(nil)},
+		{Table: &ins[1], Name: "B", Zero: (*bModel)(nil)},
 	})
 	s.Link()
 
@@ -411,10 +411,6 @@ input B {
 	gotB, err := InputValue[*testEC, bModel](ctx, nil, &ins[1], map[string]any{"count": 7})
 	require.NoError(t, err)
 	require.Equal(t, bModel{Count: 7}, gotB)
-
-	require.Panics(t, func() {
-		InitSparseInputs(s, ins[:1], []SparseInput{{Name: "A"}, {Name: "B"}})
-	})
 }
 
 func TestStoreRejectsWrongType(t *testing.T) {
