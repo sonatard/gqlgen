@@ -33,8 +33,8 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Mutation() MutationResolver
 	Query() QueryResolver
+	Mutation() MutationResolver
 }
 
 type DirectiveRoot struct {
@@ -42,10 +42,6 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Mutation struct {
-		Ping func(childComplexity int) int
-	}
-
 	Query struct {
 		Name           func(childComplexity int) int
 		Plan           func(childComplexity int, id string) int
@@ -56,15 +52,19 @@ type ComplexityRoot struct {
 		Fail func(childComplexity int) int
 		Name func(childComplexity int) int
 	}
+
+	Mutation struct {
+		Ping func(childComplexity int) int
+	}
 }
 
-type MutationResolver interface {
-	Ping(ctx context.Context) (*int, error)
-}
 type QueryResolver interface {
 	PluginRequired(ctx context.Context) (string, error)
 	Plan(ctx context.Context, id string) (*model.Subscription, error)
 	Name(ctx context.Context) (*string, error)
+}
+type MutationResolver interface {
+	Ping(ctx context.Context) (*int, error)
 }
 
 type executableSchema struct {
@@ -286,16 +286,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initTables() {
-	t.initObjectMutation()
-
-}
-
-func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
-			{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
-		}},
-
 		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
 			{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true},
 			{Name: "plan", Case: _Queryᚐplan, IsResolver: true},
@@ -309,20 +300,8 @@ func (t *tables) initObjectMutation() {
 		}},
 	})
 
-}
+	t.initObjectMutation()
 
-var _Mutation_table tableObject
-
-const (
-	_Mutationᚐping = iota + 1
-)
-
-func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _Mutationᚐping:
-		return ec.Resolvers.Mutation().Ping(ctx)
-	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Query_table tableObject
@@ -367,6 +346,29 @@ func _Subscription_resolve(ctx context.Context, ec *executionContext, o any, fie
 	switch fieldCase {
 	case _Subscriptionᚐfail:
 		return obj.Fail()
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+func (t *tables) initObjectMutation() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
+			{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
+		}},
+	})
+
+}
+
+var _Mutation_table tableObject
+
+const (
+	_Mutationᚐping = iota + 1
+)
+
+func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Mutationᚐping:
+		return ec.Resolvers.Mutation().Ping(ctx)
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }

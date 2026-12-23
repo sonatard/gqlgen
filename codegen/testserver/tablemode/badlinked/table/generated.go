@@ -306,6 +306,8 @@ func (t *tables) initTables() {
 
 }
 
+var _MarkInput_table tableInput
+
 var _Query_table tableObject
 
 const (
@@ -337,8 +339,6 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }
-
-var _MarkInput_table tableInput
 
 func _() {
 	{

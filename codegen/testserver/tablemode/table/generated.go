@@ -36,12 +36,12 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Droid() DroidResolver
 	Human() HumanResolver
-	Mutation() MutationResolver
-	Query() QueryResolver
+	Droid() DroidResolver
 	Starship() StarshipResolver
+	Query() QueryResolver
 	Subscription() SubscriptionResolver
+	Mutation() MutationResolver
 	ResolvedInput() ResolvedInputResolver
 }
 
@@ -68,24 +68,6 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Bag struct {
-		Name func(childComplexity int) int
-	}
-
-	BagHolder struct {
-		Bag func(childComplexity int) int
-	}
-
-	Droid struct {
-		AppearsIn       func(childComplexity int) int
-		Friends         func(childComplexity int) int
-		ID              func(childComplexity int) int
-		LastSeen        func(childComplexity int) int
-		Name            func(childComplexity int) int
-		PrimaryFunction func(childComplexity int) int
-		Serial          func(childComplexity int) int
-	}
-
 	Human struct {
 		AppearsIn  func(childComplexity int) int
 		Code       func(childComplexity int) int
@@ -110,9 +92,34 @@ type ComplexityRoot struct {
 		WordsPtr   func(childComplexity int) int
 	}
 
-	Mutation struct {
-		CreateReview func(childComplexity int, episode models.Episode, review models.ReviewInput) int
-		SetRole      func(childComplexity int, role models.Role) int
+	Droid struct {
+		AppearsIn       func(childComplexity int) int
+		Friends         func(childComplexity int) int
+		ID              func(childComplexity int) int
+		LastSeen        func(childComplexity int) int
+		Name            func(childComplexity int) int
+		PrimaryFunction func(childComplexity int) int
+		Serial          func(childComplexity int) int
+	}
+
+	Starship struct {
+		Crew     func(childComplexity int) int
+		History  func(childComplexity int) int
+		ID       func(childComplexity int) int
+		Length   func(childComplexity int, unit models.LengthUnit) int
+		Miscount func(childComplexity int) int
+		Name     func(childComplexity int) int
+		Query    func(childComplexity int) int
+		Rating   func(childComplexity int, scale *int) int
+	}
+
+	Review struct {
+		Code       func(childComplexity int) int
+		Commentary func(childComplexity int) int
+		Episode    func(childComplexity int) int
+		Stars      func(childComplexity int) int
+		Tags       func(childComplexity int) int
+		Time       func(childComplexity int) int
 	}
 
 	NullChain struct {
@@ -120,6 +127,21 @@ type ComplexityRoot struct {
 		Optional      func(childComplexity int) int
 		Required      func(childComplexity int) int
 		RequiredChild func(childComplexity int) int
+	}
+
+	Summary struct {
+		Count func(childComplexity int) int
+		Extra func(childComplexity int) int
+		Label func(childComplexity int) int
+		Query func(childComplexity int) int
+	}
+
+	Bag struct {
+		Name func(childComplexity int) int
+	}
+
+	BagHolder struct {
+		Bag func(childComplexity int) int
 	}
 
 	Query struct {
@@ -174,24 +196,10 @@ type ComplexityRoot struct {
 		WithDefaults    func(childComplexity int, a *int, b *string, c []models.Episode, d *models.NestedInput) int
 	}
 
-	Review struct {
-		Code       func(childComplexity int) int
-		Commentary func(childComplexity int) int
-		Episode    func(childComplexity int) int
-		Stars      func(childComplexity int) int
-		Tags       func(childComplexity int) int
-		Time       func(childComplexity int) int
-	}
-
-	Starship struct {
-		Crew     func(childComplexity int) int
-		History  func(childComplexity int) int
-		ID       func(childComplexity int) int
-		Length   func(childComplexity int, unit models.LengthUnit) int
-		Miscount func(childComplexity int) int
-		Name     func(childComplexity int) int
-		Query    func(childComplexity int) int
-		Rating   func(childComplexity int, scale *int) int
+	Tick struct {
+		Fail  func(childComplexity int) int
+		Label func(childComplexity int) int
+		N     func(childComplexity int) int
 	}
 
 	Subscription struct {
@@ -203,33 +211,27 @@ type ComplexityRoot struct {
 		Ticks           func(childComplexity int, count int, failAt *int, nullAt *int) int
 	}
 
-	Summary struct {
-		Count func(childComplexity int) int
-		Extra func(childComplexity int) int
-		Label func(childComplexity int) int
-		Query func(childComplexity int) int
-	}
-
-	Tick struct {
-		Fail  func(childComplexity int) int
-		Label func(childComplexity int) int
-		N     func(childComplexity int) int
+	Mutation struct {
+		CreateReview func(childComplexity int, episode models.Episode, review models.ReviewInput) int
+		SetRole      func(childComplexity int, role models.Role) int
 	}
 }
 
-type DroidResolver interface {
-	Friends(ctx context.Context, obj *models.Droid) ([]models.Character, error)
-
-	LastSeen(ctx context.Context, objs []*models.Droid) ([]*string, error)
-}
 type HumanResolver interface {
 	Friends(ctx context.Context, obj *models.Human) ([]models.Character, error)
 
 	Starships(ctx context.Context, obj *models.Human) ([]*models.Starship, error)
 }
-type MutationResolver interface {
-	CreateReview(ctx context.Context, episode models.Episode, review models.ReviewInput) (*models.Review, error)
-	SetRole(ctx context.Context, role models.Role) (models.Role, error)
+type DroidResolver interface {
+	Friends(ctx context.Context, obj *models.Droid) ([]models.Character, error)
+
+	LastSeen(ctx context.Context, objs []*models.Droid) ([]*string, error)
+}
+type StarshipResolver interface {
+	Crew(ctx context.Context, objs []*models.Starship) ([]*int, error)
+	Rating(ctx context.Context, objs []*models.Starship, scale *int) ([]float64, error)
+	Miscount(ctx context.Context, objs []*models.Starship) ([]*int, error)
+	Query(ctx context.Context, objs []*models.Starship) ([]*models.Query, error)
 }
 type QueryResolver interface {
 	Hero(ctx context.Context, episode *models.Episode) (models.Character, error)
@@ -282,12 +284,6 @@ type QueryResolver interface {
 	Fleet(ctx context.Context) ([]*models.Starship, error)
 	Fleets(ctx context.Context) ([][]*models.Starship, error)
 }
-type StarshipResolver interface {
-	Crew(ctx context.Context, objs []*models.Starship) ([]*int, error)
-	Rating(ctx context.Context, objs []*models.Starship, scale *int) ([]float64, error)
-	Miscount(ctx context.Context, objs []*models.Starship) ([]*int, error)
-	Query(ctx context.Context, objs []*models.Starship) ([]*models.Query, error)
-}
 type SubscriptionResolver interface {
 	Ticks(ctx context.Context, count int, failAt *int, nullAt *int) (<-chan *models.Tick, error)
 	RequiredTicks(ctx context.Context, count int, nullAt *int) (<-chan *models.Tick, error)
@@ -295,6 +291,10 @@ type SubscriptionResolver interface {
 	FailingStream(ctx context.Context) (<-chan *int, error)
 	PanickingStream(ctx context.Context) (<-chan *int, error)
 	SecretTicks(ctx context.Context) (<-chan *int, error)
+}
+type MutationResolver interface {
+	CreateReview(ctx context.Context, episode models.Episode, review models.ReviewInput) (*models.Review, error)
+	SetRole(ctx context.Context, role models.Role) (models.Role, error)
 }
 
 type ResolvedInputResolver interface {
@@ -1742,27 +1742,15 @@ func (ec *executionContext) resolveBatch_Starship_query(ctx context.Context, fie
 	)
 }
 
-// UnmarshalMapInput unmarshals raw into the MapInput input type, using the
+// UnmarshalReviewInput unmarshals raw into the ReviewInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
 // object that was not passed as a field argument.
 //
 // ctx must come from a gqlgen request; outside one there is no unmarshaler to use
 // and the returned error says so.
-func UnmarshalMapInput(ctx context.Context, raw any) (map[string]any, error) {
-	var out map[string]any
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "MapInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalMissingInput unmarshals raw into the MissingInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalMissingInput(ctx context.Context, raw any) (models.MissingInput, error) {
-	var out models.MissingInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "MissingInput", raw, &out)
+func UnmarshalReviewInput(ctx context.Context, raw any) (models.ReviewInput, error) {
+	var out models.ReviewInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ReviewInput", raw, &out)
 	return out, err
 }
 
@@ -1778,39 +1766,15 @@ func UnmarshalNestedInput(ctx context.Context, raw any) (models.NestedInput, err
 	return out, err
 }
 
-// UnmarshalNoteInput unmarshals raw into the NoteInput input type, using the
+// UnmarshalMapInput unmarshals raw into the MapInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
 // object that was not passed as a field argument.
 //
 // ctx must come from a gqlgen request; outside one there is no unmarshaler to use
 // and the returned error says so.
-func UnmarshalNoteInput(ctx context.Context, raw any) (models.NoteInput, error) {
-	var out models.NoteInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "NoteInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalOmittableInput unmarshals raw into the OmittableInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalOmittableInput(ctx context.Context, raw any) (models.OmittableInput, error) {
-	var out models.OmittableInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "OmittableInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalProbeInput unmarshals raw into the ProbeInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalProbeInput(ctx context.Context, raw any) (models.ProbeInput, error) {
-	var out models.ProbeInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProbeInput", raw, &out)
+func UnmarshalMapInput(ctx context.Context, raw any) (map[string]any, error) {
+	var out map[string]any
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "MapInput", raw, &out)
 	return out, err
 }
 
@@ -1826,6 +1790,54 @@ func UnmarshalResolvedInput(ctx context.Context, raw any) (models.ResolvedInput,
 	return out, err
 }
 
+// UnmarshalTagInput unmarshals raw into the TagInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalTagInput(ctx context.Context, raw any) (models.TagInput, error) {
+	var out models.TagInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "TagInput", raw, &out)
+	return out, err
+}
+
+// UnmarshalMissingInput unmarshals raw into the MissingInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalMissingInput(ctx context.Context, raw any) (models.MissingInput, error) {
+	var out models.MissingInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "MissingInput", raw, &out)
+	return out, err
+}
+
+// UnmarshalProbeInput unmarshals raw into the ProbeInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalProbeInput(ctx context.Context, raw any) (models.ProbeInput, error) {
+	var out models.ProbeInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProbeInput", raw, &out)
+	return out, err
+}
+
+// UnmarshalNoteInput unmarshals raw into the NoteInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalNoteInput(ctx context.Context, raw any) (models.NoteInput, error) {
+	var out models.NoteInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "NoteInput", raw, &out)
+	return out, err
+}
+
 // UnmarshalRetypeInput unmarshals raw into the RetypeInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
 // object that was not passed as a field argument.
@@ -1835,18 +1847,6 @@ func UnmarshalResolvedInput(ctx context.Context, raw any) (models.ResolvedInput,
 func UnmarshalRetypeInput(ctx context.Context, raw any) (models.RetypeInput, error) {
 	var out models.RetypeInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "RetypeInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalReviewInput unmarshals raw into the ReviewInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalReviewInput(ctx context.Context, raw any) (models.ReviewInput, error) {
-	var out models.ReviewInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ReviewInput", raw, &out)
 	return out, err
 }
 
@@ -1862,15 +1862,15 @@ func UnmarshalShapesInput(ctx context.Context, raw any) (models.ShapesInput, err
 	return out, err
 }
 
-// UnmarshalTagInput unmarshals raw into the TagInput input type, using the
+// UnmarshalOmittableInput unmarshals raw into the OmittableInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
 // object that was not passed as a field argument.
 //
 // ctx must come from a gqlgen request; outside one there is no unmarshaler to use
 // and the returned error says so.
-func UnmarshalTagInput(ctx context.Context, raw any) (models.TagInput, error) {
-	var out models.TagInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "TagInput", raw, &out)
+func UnmarshalOmittableInput(ctx context.Context, raw any) (models.OmittableInput, error) {
+	var out models.OmittableInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "OmittableInput", raw, &out)
 	return out, err
 }
 
@@ -1961,22 +1961,6 @@ func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionS
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Bag_table, Name: "Bag", Resolve: _Bag_resolve, Fields: []tableField{
-			{Name: "name", Case: _Bagᚐname},
-		}},
-
-		{Table: &_BagHolder_table, Name: "BagHolder", Zero: (**models.BagHolder)(nil), Fields: []tableField{
-			{Name: "bag", Out: t.outMarshalOBag2modelsᚐBag.Out},
-		}},
-
-		{Table: &_Droid_table, Name: "Droid", Resolve: _Droid_resolve, Zero: (**models.Droid)(nil), Fields: []tableField{
-			{Name: "friends", Case: _Droidᚐfriends, IsResolver: true},
-			{Name: "primaryFunction", Case: _DroidᚐprimaryFunction, Concurrent: true, IsMethod: true},
-			{Name: "lastSeen", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Droid_lastSeen(ctx, collectedField, o.(*models.Droid))
-			}},
-		}},
-
 		{Table: &_Human_table, Name: "Human", Resolve: _Human_resolve, Zero: (**models.Human)(nil), Fields: []tableField{
 			{Name: "friends", Case: _Humanᚐfriends, IsResolver: true},
 			{Name: "height", Case: _Humanᚐheight, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
@@ -1991,131 +1975,49 @@ func (t *tables) initTables() {
 			{Name: "matrixA", Type: (*models.Matrix)(nil)},
 			{Name: "matrixB", Type: (*models.Matrix)(nil)},
 		}},
-	})
 
-	t.initObjectMutation()
+		{Table: &_Droid_table, Name: "Droid", Resolve: _Droid_resolve, Zero: (**models.Droid)(nil), Fields: []tableField{
+			{Name: "friends", Case: _Droidᚐfriends, IsResolver: true},
+			{Name: "primaryFunction", Case: _DroidᚐprimaryFunction, Concurrent: true, IsMethod: true},
+			{Name: "lastSeen", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Droid_lastSeen(ctx, collectedField, o.(*models.Droid))
+			}},
+		}},
 
-}
+		{Table: &_Starship_table, Name: "Starship", Resolve: _Starship_resolve, Zero: (**models.Starship)(nil), Fields: []tableField{
+			{Name: "length", Case: _Starshipᚐlength, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
+			{Name: "history", Out: t.marshalNInt2ᚕᚕintᚄ.Out},
+			{Name: "crew", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Starship_crew(ctx, collectedField, o.(*models.Starship))
+			}},
+			{Name: "rating", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Starship_rating(ctx, collectedField, o.(*models.Starship))
+			}},
+			{Name: "miscount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Starship_miscount(ctx, collectedField, o.(*models.Starship))
+			}},
+			{Name: "query", Case: _Starshipᚐquery, IsResolver: true, Out: t.outMarshalNQuery2ᚖmodelsᚐQuery.Out},
+		}},
 
-var _Bag_table tableObject
-
-const (
-	_Bagᚐname = iota + 1
-)
-
-func _Bag_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(map[string]any)
-	switch fieldCase {
-	case _Bagᚐname:
-		switch v := obj["name"].(type) {
-		case *string:
-			return v, nil
-		case string:
-			return &v, nil
-		case nil:
-			return (*string)(nil), nil
-		default:
-			return nil, fmt.Errorf("unexpected type %T for field %s", v, "name")
-		}
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var _BagHolder_table tableObject
-
-func _() {
-	var obj *models.BagHolder
-	var _ models.Bag = obj.Bag
-}
-
-var _Droid_table tableObject
-
-func _() {
-	var obj *models.Droid
-	var _ string = obj.ID
-	var _ string = obj.Name
-	var _ []models.Episode = obj.AppearsIn
-	var _ *int = obj.Serial
-}
-
-const (
-	_Droidᚐfriends = iota + 1
-	_DroidᚐprimaryFunction
-)
-
-func _Droid_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.Droid)
-	switch fieldCase {
-	case _Droidᚐfriends:
-		return ec.Resolvers.Droid().Friends(ctx, obj)
-	case _DroidᚐprimaryFunction:
-		return obj.PrimaryFunction(ctx)
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var _Human_table tableObject
-
-func _() {
-	var obj *models.Human
-	var _ string = obj.ID
-	var _ string = obj.Name
-	var _ []models.Episode = obj.AppearsIn
-	var _ *float64 = obj.Mass
-	var _ *float64 = obj.MassIn
-	var _ *string = obj.Secret
-	var _ []*string = obj.Tags
-	var _ *models.Money = obj.Wallet
-	var _ models.Code = obj.Code
-	var _ models.Words = obj.Words
-	var _ models.Tags = obj.TagList
-	var _ models.Counts = obj.Counts
-	var _ *models.Words = obj.WordsPtr
-	var _ models.Matrix = obj.MatrixA
-	var _ models.Matrix = obj.MatrixB
-}
-
-const (
-	_Humanᚐfriends = iota + 1
-	_Humanᚐheight
-	_Humanᚐstarships
-	_Humanᚐnickname
-	_Humanᚐgreet
-	_HumanᚐgreetOrder
-)
-
-func _Human_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.Human)
-	switch fieldCase {
-	case _Humanᚐfriends:
-		return ec.Resolvers.Human().Friends(ctx, obj)
-	case _Humanᚐheight:
-		return obj.Height(fieldArgs["unit"].(models.LengthUnit)), nil
-	case _Humanᚐstarships:
-		return ec.Resolvers.Human().Starships(ctx, obj)
-	case _Humanᚐnickname:
-		v, ok := obj.Nickname()
-		if !ok {
-			return nil, nil
-		}
-		return v, nil
-	case _Humanᚐgreet:
-		return obj.Greet(fieldArgs["b"].(models.Money), fieldArgs["a"].(models.Money)), nil
-	case _HumanᚐgreetOrder:
-		return obj.GreetOrder(fieldArgs["b"].(string), fieldArgs["a"].(string)), nil
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-func (t *tables) initObjectMutation() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
-			{Name: "createReview", Case: _MutationᚐcreateReview, IsResolver: true},
-			{Name: "setRole", Case: _MutationᚐsetRole, IsResolver: true, Args: []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}},
+		{Table: &_Review_table, Name: "Review", Zero: (**models.Review)(nil), Fields: []tableField{
+			{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
 		}},
 
 		{Table: &_NullChain_table, Name: "NullChain", Zero: (**models.NullChain)(nil), Fields: []tableField{
 			{Name: "required", Out: t.schema.Scalars.String.NonNullPtr.Out},
+		}},
+
+		{Table: &_Summary_table, Name: "Summary", Resolve: _Summary_resolve, Zero: (**models.Summary)(nil), Fields: []tableField{
+			{Name: "extra", Out: t.outMarshalOMap2map.Out},
+			{Name: "query", Case: _Summaryᚐquery, Out: t.outMarshalNQuery2modelsᚐQuery.Out},
+		}},
+
+		{Table: &_Bag_table, Name: "Bag", Resolve: _Bag_resolve, Fields: []tableField{
+			{Name: "name", Case: _Bagᚐname},
+		}},
+
+		{Table: &_BagHolder_table, Name: "BagHolder", Zero: (**models.BagHolder)(nil), Fields: []tableField{
+			{Name: "bag", Out: t.outMarshalOBag2modelsᚐBag.Out},
 		}},
 
 		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
@@ -2172,45 +2074,15 @@ func (t *tables) initObjectMutation() {
 			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 		}},
 
-		{Table: &_Review_table, Name: "Review", Zero: (**models.Review)(nil), Fields: []tableField{
-			{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
-		}},
-
-		{Table: &_Starship_table, Name: "Starship", Resolve: _Starship_resolve, Zero: (**models.Starship)(nil), Fields: []tableField{
-			{Name: "length", Case: _Starshipᚐlength, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
-			{Name: "history", Out: t.marshalNInt2ᚕᚕintᚄ.Out},
-			{Name: "crew", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Starship_crew(ctx, collectedField, o.(*models.Starship))
-			}},
-			{Name: "rating", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Starship_rating(ctx, collectedField, o.(*models.Starship))
-			}},
-			{Name: "miscount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Starship_miscount(ctx, collectedField, o.(*models.Starship))
-			}},
-			{Name: "query", Case: _Starshipᚐquery, IsResolver: true, Out: t.outMarshalNQuery2ᚖmodelsᚐQuery.Out},
-		}},
-
-		{Table: &_Summary_table, Name: "Summary", Resolve: _Summary_resolve, Zero: (**models.Summary)(nil), Fields: []tableField{
-			{Name: "extra", Out: t.outMarshalOMap2map.Out},
-			{Name: "query", Case: _Summaryᚐquery, Out: t.outMarshalNQuery2modelsᚐQuery.Out},
-		}},
-
 		{Table: &_Tick_table, Name: "Tick", Resolve: _Tick_resolve, Zero: (**models.Tick)(nil), Fields: []tableField{
 			{Name: "fail", Case: _Tickᚐfail, IsMethod: true},
 		}},
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{Table: &_MissingInput_table, Name: "MissingInput", Zero: (*models.MissingInput)(nil)},
+		{Table: &_ReviewInput_table, Name: "ReviewInput", Zero: (*models.ReviewInput)(nil)},
 
 		{Table: &_NestedInput_table, Name: "NestedInput", Zero: (*models.NestedInput)(nil)},
-
-		{Table: &_NoteInput_table, Name: "NoteInput", Zero: (*models.NoteInput)(nil), Fields: []tableInputField{
-			{Name: "s", In: t.unmarshalONoted2ᚖstring.In},
-		}},
-
-		{Table: &_ProbeInput_table, Name: "ProbeInput", Zero: (*models.ProbeInput)(nil)},
 
 		{Table: &_ResolvedInput_table, Name: "ResolvedInput", Zero: (*models.ResolvedInput)(nil), Fields: []tableInputField{
 			{Name: "shout", SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
@@ -2222,25 +2094,35 @@ func (t *tables) initObjectMutation() {
 			}},
 		}},
 
+		{Table: &_TagInput_table, Name: "TagInput", Zero: (*models.TagInput)(nil), Fields: []tableInputField{
+			{Name: "label", In: t.unmarshalNLabel2string.In},
+			{Name: "mood", Type: (**models.Mood)(nil)},
+			{Name: "words", Type: (*models.Words)(nil)},
+		}},
+
+		{Table: &_MissingInput_table, Name: "MissingInput", Zero: (*models.MissingInput)(nil)},
+
+		{Table: &_ProbeInput_table, Name: "ProbeInput", Zero: (*models.ProbeInput)(nil)},
+
+		{Table: &_NoteInput_table, Name: "NoteInput", Zero: (*models.NoteInput)(nil), Fields: []tableInputField{
+			{Name: "s", In: t.unmarshalONoted2ᚖstring.In},
+		}},
+
 		{Table: &_RetypeInput_table, Name: "RetypeInput", Zero: (*models.RetypeInput)(nil), Fields: []tableInputField{
 			{Name: "extra", In: t.inUnmarshalOMap2map.In, GoType: "map[string]interface{}"},
 			{Name: "blob", GoType: "[]byte"},
 		}},
-
-		{Table: &_ReviewInput_table, Name: "ReviewInput", Zero: (*models.ReviewInput)(nil)},
 
 		{Table: &_ShapesInput_table, Name: "ShapesInput", Zero: (*models.ShapesInput)(nil), Fields: []tableInputField{
 			{Name: "tagList", Type: (*models.Tags)(nil)},
 			{Name: "counts", Type: (*models.Counts)(nil)},
 			{Name: "wordsPtr", Type: (**models.Words)(nil)},
 		}},
-
-		{Table: &_TagInput_table, Name: "TagInput", Zero: (*models.TagInput)(nil), Fields: []tableInputField{
-			{Name: "label", In: t.unmarshalNLabel2string.In},
-			{Name: "mood", Type: (**models.Mood)(nil)},
-			{Name: "words", Type: (*models.Words)(nil)},
-		}},
 	})
+
+	_MapInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapInput_set}, nil)
+
+	_OmittableInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "OmittableInput", Zero: (*models.OmittableInput)(nil), Sparse: true, Set: _OmittableInput_set}, nil)
 
 	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
 		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}, {Name: "failAt", In: t.schema.Scalars.Int.InPtr.In}, {Name: "nullAt", In: t.schema.Scalars.Int.InPtr.In}}, Stream: tableimpl.StreamOf[*models.Tick]()},
@@ -2251,27 +2133,124 @@ func (t *tables) initObjectMutation() {
 		{Name: "secretTicks", Case: _SubscriptionᚐsecretTicks, IsResolver: true, Stream: tableimpl.StreamOf[*int]()},
 	})
 
-	_MapInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapInput_set}, nil)
-
-	_OmittableInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "OmittableInput", Zero: (*models.OmittableInput)(nil), Sparse: true, Set: _OmittableInput_set}, nil)
+	t.initObjectMutation()
 
 }
 
-var _Mutation_table tableObject
+var _Human_table tableObject
+
+func _() {
+	var obj *models.Human
+	var _ string = obj.ID
+	var _ string = obj.Name
+	var _ []models.Episode = obj.AppearsIn
+	var _ *float64 = obj.Mass
+	var _ *float64 = obj.MassIn
+	var _ *string = obj.Secret
+	var _ []*string = obj.Tags
+	var _ *models.Money = obj.Wallet
+	var _ models.Code = obj.Code
+	var _ models.Words = obj.Words
+	var _ models.Tags = obj.TagList
+	var _ models.Counts = obj.Counts
+	var _ *models.Words = obj.WordsPtr
+	var _ models.Matrix = obj.MatrixA
+	var _ models.Matrix = obj.MatrixB
+}
 
 const (
-	_MutationᚐcreateReview = iota + 1
-	_MutationᚐsetRole
+	_Humanᚐfriends = iota + 1
+	_Humanᚐheight
+	_Humanᚐstarships
+	_Humanᚐnickname
+	_Humanᚐgreet
+	_HumanᚐgreetOrder
 )
 
-func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+func _Human_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*models.Human)
 	switch fieldCase {
-	case _MutationᚐcreateReview:
-		return ec.Resolvers.Mutation().CreateReview(ctx, fieldArgs["episode"].(models.Episode), fieldArgs["review"].(models.ReviewInput))
-	case _MutationᚐsetRole:
-		return ec.Resolvers.Mutation().SetRole(ctx, fieldArgs["role"].(models.Role))
+	case _Humanᚐfriends:
+		return ec.Resolvers.Human().Friends(ctx, obj)
+	case _Humanᚐheight:
+		return obj.Height(fieldArgs["unit"].(models.LengthUnit)), nil
+	case _Humanᚐstarships:
+		return ec.Resolvers.Human().Starships(ctx, obj)
+	case _Humanᚐnickname:
+		v, ok := obj.Nickname()
+		if !ok {
+			return nil, nil
+		}
+		return v, nil
+	case _Humanᚐgreet:
+		return obj.Greet(fieldArgs["b"].(models.Money), fieldArgs["a"].(models.Money)), nil
+	case _HumanᚐgreetOrder:
+		return obj.GreetOrder(fieldArgs["b"].(string), fieldArgs["a"].(string)), nil
 	}
 	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _Droid_table tableObject
+
+func _() {
+	var obj *models.Droid
+	var _ string = obj.ID
+	var _ string = obj.Name
+	var _ []models.Episode = obj.AppearsIn
+	var _ *int = obj.Serial
+}
+
+const (
+	_Droidᚐfriends = iota + 1
+	_DroidᚐprimaryFunction
+)
+
+func _Droid_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*models.Droid)
+	switch fieldCase {
+	case _Droidᚐfriends:
+		return ec.Resolvers.Droid().Friends(ctx, obj)
+	case _DroidᚐprimaryFunction:
+		return obj.PrimaryFunction(ctx)
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _Starship_table tableObject
+
+func _() {
+	var obj *models.Starship
+	var _ string = obj.ID
+	var _ string = obj.Name
+	var _ [][]int = obj.History
+}
+
+const (
+	_Starshipᚐlength = iota + 1
+	_Starshipᚐquery
+)
+
+func _Starship_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*models.Starship)
+	switch fieldCase {
+	case _Starshipᚐlength:
+		return obj.Length(fieldArgs["unit"].(models.LengthUnit))
+	case _Starshipᚐquery:
+		return &models.Query{}, nil
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _Review_table tableObject
+
+func _() {
+	var obj *models.Review
+	var _ int = obj.Stars
+	var _ *string = obj.Commentary
+	var _ *time.Time = obj.Time
+	var _ []string = obj.Tags
+	var _ *models.Episode = obj.Episode
+	var _ *models.Code = obj.Code
 }
 
 var _NullChain_table tableObject
@@ -2282,6 +2261,128 @@ func _() {
 	var _ *string = obj.Optional
 	var _ *models.NullChain = obj.Child
 	var _ *models.NullChain = obj.RequiredChild
+}
+
+var _Summary_table tableObject
+
+func _() {
+	var obj *models.Summary
+	var _ string = obj.Label
+	var _ int = obj.Count
+	var _ map[string]any = obj.Extra
+}
+
+const (
+	_Summaryᚐquery = iota + 1
+)
+
+func _Summary_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Summaryᚐquery:
+		return models.Query{}, nil
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _ReviewInput_table tableInput
+
+var _NestedInput_table tableInput
+
+var _Bag_table tableObject
+
+const (
+	_Bagᚐname = iota + 1
+)
+
+func _Bag_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(map[string]any)
+	switch fieldCase {
+	case _Bagᚐname:
+		switch v := obj["name"].(type) {
+		case *string:
+			return v, nil
+		case string:
+			return &v, nil
+		case nil:
+			return (*string)(nil), nil
+		default:
+			return nil, fmt.Errorf("unexpected type %T for field %s", v, "name")
+		}
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _BagHolder_table tableObject
+
+func _() {
+	var obj *models.BagHolder
+	var _ models.Bag = obj.Bag
+}
+
+var _MapInput_table tableInput
+
+func _MapInput_set(inputValue any, fieldName string, v any) error {
+	m := *inputValue.(*map[string]any)
+	switch fieldName {
+	case "name":
+		x, ok := v.(*string)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for MapInput.name", v)
+		}
+		m["name"] = x
+	case "size":
+		x, ok := v.(*int)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for MapInput.size", v)
+		}
+		m["size"] = x
+	case "role":
+		x, ok := v.(*models.Role)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for MapInput.role", v)
+		}
+		m["role"] = x
+	default:
+		return tableimpl.NoField(fieldName)
+	}
+	return nil
+}
+
+var _ResolvedInput_table tableInput
+
+var _TagInput_table tableInput
+
+var _MissingInput_table tableInput
+
+var _ProbeInput_table tableInput
+
+var _NoteInput_table tableInput
+
+var _RetypeInput_table tableInput
+
+var _ShapesInput_table tableInput
+
+var _OmittableInput_table tableInput
+
+func _OmittableInput_set(inputValue any, fieldName string, v any) error {
+	p := inputValue.(*models.OmittableInput)
+	switch fieldName {
+	case "value":
+		x, ok := v.(*string)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for OmittableInput.value", v)
+		}
+		p.Value = graphql.OmittableOf(x)
+	case "count":
+		x, ok := v.(*int)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for OmittableInput.count", v)
+		}
+		p.Count = graphql.OmittableOf(x)
+	default:
+		return tableimpl.NoField(fieldName)
+	}
+	return nil
 }
 
 var _Query_table tableObject
@@ -2448,39 +2549,23 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _Review_table tableObject
+var _Tick_table tableObject
 
 func _() {
-	var obj *models.Review
-	var _ int = obj.Stars
-	var _ *string = obj.Commentary
-	var _ *time.Time = obj.Time
-	var _ []string = obj.Tags
-	var _ *models.Episode = obj.Episode
-	var _ *models.Code = obj.Code
-}
-
-var _Starship_table tableObject
-
-func _() {
-	var obj *models.Starship
-	var _ string = obj.ID
-	var _ string = obj.Name
-	var _ [][]int = obj.History
+	var obj *models.Tick
+	var _ int = obj.N
+	var _ string = obj.Label
 }
 
 const (
-	_Starshipᚐlength = iota + 1
-	_Starshipᚐquery
+	_Tickᚐfail = iota + 1
 )
 
-func _Starship_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.Starship)
+func _Tick_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*models.Tick)
 	switch fieldCase {
-	case _Starshipᚐlength:
-		return obj.Length(fieldArgs["unit"].(models.LengthUnit))
-	case _Starshipᚐquery:
-		return &models.Query{}, nil
+	case _Tickᚐfail:
+		return obj.Fail()
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }
@@ -2514,153 +2599,7 @@ func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fie
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _Summary_table tableObject
-
 func _() {
-	var obj *models.Summary
-	var _ string = obj.Label
-	var _ int = obj.Count
-	var _ map[string]any = obj.Extra
-}
-
-const (
-	_Summaryᚐquery = iota + 1
-)
-
-func _Summary_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _Summaryᚐquery:
-		return models.Query{}, nil
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var _Tick_table tableObject
-
-func _() {
-	var obj *models.Tick
-	var _ int = obj.N
-	var _ string = obj.Label
-}
-
-const (
-	_Tickᚐfail = iota + 1
-)
-
-func _Tick_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.Tick)
-	switch fieldCase {
-	case _Tickᚐfail:
-		return obj.Fail()
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var _MapInput_table tableInput
-
-func _MapInput_set(inputValue any, fieldName string, v any) error {
-	m := *inputValue.(*map[string]any)
-	switch fieldName {
-	case "name":
-		x, ok := v.(*string)
-		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for MapInput.name", v)
-		}
-		m["name"] = x
-	case "size":
-		x, ok := v.(*int)
-		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for MapInput.size", v)
-		}
-		m["size"] = x
-	case "role":
-		x, ok := v.(*models.Role)
-		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for MapInput.role", v)
-		}
-		m["role"] = x
-	default:
-		return tableimpl.NoField(fieldName)
-	}
-	return nil
-}
-
-var _MissingInput_table tableInput
-
-var _NestedInput_table tableInput
-
-var _NoteInput_table tableInput
-
-var _OmittableInput_table tableInput
-
-func _OmittableInput_set(inputValue any, fieldName string, v any) error {
-	p := inputValue.(*models.OmittableInput)
-	switch fieldName {
-	case "value":
-		x, ok := v.(*string)
-		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for OmittableInput.value", v)
-		}
-		p.Value = graphql.OmittableOf(x)
-	case "count":
-		x, ok := v.(*int)
-		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for OmittableInput.count", v)
-		}
-		p.Count = graphql.OmittableOf(x)
-	default:
-		return tableimpl.NoField(fieldName)
-	}
-	return nil
-}
-
-var _ProbeInput_table tableInput
-
-var _ResolvedInput_table tableInput
-
-var _RetypeInput_table tableInput
-
-var _ReviewInput_table tableInput
-
-var _ShapesInput_table tableInput
-
-var _TagInput_table tableInput
-
-func _() {
-	{
-		var inputValue *models.MissingInput
-		inputValue.Value = (*string)(nil)
-	}
-
-	{
-		var inputValue *models.NestedInput
-		inputValue.Value = string("")
-		inputValue.Numbers = ([]int)(nil)
-		inputValue.Deeper = (*models.NestedInput)(nil)
-	}
-
-	{
-		var inputValue *models.NoteInput
-		inputValue.V = (*string)(nil)
-		inputValue.S = (*string)(nil)
-	}
-
-	{
-		var inputValue *models.ProbeInput
-		inputValue.V = (*string)(nil)
-	}
-
-	{
-		var inputValue *models.ResolvedInput
-		inputValue.Label = string("")
-	}
-
-	{
-		var inputValue *models.RetypeInput
-		inputValue.Extra = (map[string]any)(nil)
-		inputValue.Blob = ([]byte)(nil)
-	}
-
 	{
 		var inputValue *models.ReviewInput
 		inputValue.Stars = int(0)
@@ -2675,10 +2614,15 @@ func _() {
 	}
 
 	{
-		var inputValue *models.ShapesInput
-		inputValue.TagList = *new(models.Tags)
-		inputValue.Counts = *new(models.Counts)
-		inputValue.WordsPtr = (*models.Words)(nil)
+		var inputValue *models.NestedInput
+		inputValue.Value = string("")
+		inputValue.Numbers = ([]int)(nil)
+		inputValue.Deeper = (*models.NestedInput)(nil)
+	}
+
+	{
+		var inputValue *models.ResolvedInput
+		inputValue.Label = string("")
 	}
 
 	{
@@ -2690,6 +2634,62 @@ func _() {
 		inputValue.Words = *new(models.Words)
 	}
 
+	{
+		var inputValue *models.MissingInput
+		inputValue.Value = (*string)(nil)
+	}
+
+	{
+		var inputValue *models.ProbeInput
+		inputValue.V = (*string)(nil)
+	}
+
+	{
+		var inputValue *models.NoteInput
+		inputValue.V = (*string)(nil)
+		inputValue.S = (*string)(nil)
+	}
+
+	{
+		var inputValue *models.RetypeInput
+		inputValue.Extra = (map[string]any)(nil)
+		inputValue.Blob = ([]byte)(nil)
+	}
+
+	{
+		var inputValue *models.ShapesInput
+		inputValue.TagList = *new(models.Tags)
+		inputValue.Counts = *new(models.Counts)
+		inputValue.WordsPtr = (*models.Words)(nil)
+	}
+
+}
+
+func (t *tables) initObjectMutation() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
+			{Name: "createReview", Case: _MutationᚐcreateReview, IsResolver: true},
+			{Name: "setRole", Case: _MutationᚐsetRole, IsResolver: true, Args: []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}},
+		}},
+	})
+
+}
+
+var _Mutation_table tableObject
+
+const (
+	_MutationᚐcreateReview = iota + 1
+	_MutationᚐsetRole
+)
+
+func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _MutationᚐcreateReview:
+		return ec.Resolvers.Mutation().CreateReview(ctx, fieldArgs["episode"].(models.Episode), fieldArgs["review"].(models.ReviewInput))
+	case _MutationᚐsetRole:
+		return ec.Resolvers.Mutation().SetRole(ctx, fieldArgs["role"].(models.Role))
+	}
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func _Subscription(ctx context.Context, ec *executionContext, sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {

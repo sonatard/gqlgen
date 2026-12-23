@@ -1,0 +1,12 @@
+directive @goField(
+  forceResolver: Boolean, name: String, omittable: Boolean, batch: Boolean, type: String
+) on INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+type Query { t: T }
+type T {
+  r1: String @goField(forceResolver: true)
+  r2: String @goField(forceResolver: true)
+  r3: String @goField(forceResolver: true)
+  r4: String @goField(forceResolver: true)
+  r5: String @goField(forceResolver: true)
+  c(x: Int!): String @goField(forceResolver: true)
+}

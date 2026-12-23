@@ -33,23 +33,14 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Post() PostResolver
 	Query() QueryResolver
+	Post() PostResolver
 }
 
 type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Author struct {
-		ID func(childComplexity int) int
-	}
-
-	Post struct {
-		Author func(childComplexity int) int
-		ID     func(childComplexity int) int
-	}
-
 	Query struct {
 		Users func(childComplexity int) int
 	}
@@ -58,13 +49,22 @@ type ComplexityRoot struct {
 		ID    func(childComplexity int) int
 		Posts func(childComplexity int) int
 	}
+
+	Post struct {
+		Author func(childComplexity int) int
+		ID     func(childComplexity int) int
+	}
+
+	Author struct {
+		ID func(childComplexity int) int
+	}
 }
 
-type PostResolver interface {
-	Author(ctx context.Context, objs []*model.Post) ([]*model.Author, error)
-}
 type QueryResolver interface {
 	Users(ctx context.Context) ([]model.User, error)
+}
+type PostResolver interface {
+	Author(ctx context.Context, objs []*model.Post) ([]*model.Author, error)
 }
 
 type executableSchema struct {
@@ -272,14 +272,6 @@ func (ec *executionContext) resolveBatch_Post_author(ctx context.Context, field 
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
-
-		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil), Fields: []tableField{
-			{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
-			}},
-		}},
-
 		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
 			{Name: "users", Case: _Queryᚐusers, IsResolver: true, Out: t.marshalNUser2ᚕmodelᚐUserᚄ},
 			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
@@ -289,22 +281,16 @@ func (t *tables) initTables() {
 		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil), Fields: []tableField{
 			{Name: "posts", Out: t.outMarshalNPost2ᚕmodelᚐPostᚄ.Out},
 		}},
+
+		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil), Fields: []tableField{
+			{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
+			}},
+		}},
+
+		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
 	})
 
-}
-
-var _Author_table tableObject
-
-func _() {
-	var obj *model.Author
-	var _ string = obj.ID
-}
-
-var _Post_table tableObject
-
-func _() {
-	var obj *model.Post
-	var _ string = obj.ID
 }
 
 var _Query_table tableObject
@@ -333,6 +319,20 @@ func _() {
 	var obj *model.User
 	var _ string = obj.ID
 	var _ []model.Post = obj.Posts
+}
+
+var _Post_table tableObject
+
+func _() {
+	var obj *model.Post
+	var _ string = obj.ID
+}
+
+var _Author_table tableObject
+
+func _() {
+	var obj *model.Author
+	var _ string = obj.ID
 }
 
 func marshalNPost2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchvaluesᚋmodelᚐPostᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []model.Post) graphql.Marshaler {

@@ -1,0 +1,5 @@
+schema: [schema.graphql]
+exec:
+  layout: follow-schema
+  dir: graph
+  package: graph

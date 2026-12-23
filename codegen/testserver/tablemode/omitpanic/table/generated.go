@@ -33,14 +33,18 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Mutation() MutationResolver
 	Query() QueryResolver
+	Mutation() MutationResolver
 }
 
 type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	Query struct {
+		Ok func(childComplexity int) int
+	}
+
 	Holder struct {
 		Value func(childComplexity int) int
 	}
@@ -50,19 +54,15 @@ type ComplexityRoot struct {
 		Panics func(childComplexity int) int
 		Parses func(childComplexity int, v *models.Boom) int
 	}
-
-	Query struct {
-		Ok func(childComplexity int) int
-	}
 }
 
+type QueryResolver interface {
+	Ok(ctx context.Context) (*string, error)
+}
 type MutationResolver interface {
 	Panics(ctx context.Context) (*string, error)
 	Parses(ctx context.Context, v *models.Boom) (*string, error)
 	Holder(ctx context.Context, value models.Boom) (*models.Holder, error)
-}
-type QueryResolver interface {
-	Ok(ctx context.Context) (*string, error)
 }
 
 type executableSchema struct {
@@ -254,11 +254,37 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "ok", Case: _Queryᚐok, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+
 		{Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil)},
 	})
 
 	t.initObjectMutation()
 
+}
+
+var _Query_table tableObject
+
+const (
+	_Queryᚐok = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐok:
+		return ec.Resolvers.Query().Ok(ctx)
+	case _Queryᚐ__type:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case _Queryᚐ__schema:
+		return ec.IntrospectSchema()
+	}
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Holder_table tableObject
@@ -274,12 +300,6 @@ func (t *tables) initObjectMutation() {
 			{Name: "panics", Case: _Mutationᚐpanics, IsResolver: true},
 			{Name: "parses", Case: _Mutationᚐparses, IsResolver: true},
 			{Name: "holder", Case: _Mutationᚐholder, IsResolver: true},
-		}},
-
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "ok", Case: _Queryᚐok, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 		}},
 	})
 
@@ -301,26 +321,6 @@ func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCa
 		return ec.Resolvers.Mutation().Parses(ctx, fieldArgs["v"].(*models.Boom))
 	case _Mutationᚐholder:
 		return ec.Resolvers.Mutation().Holder(ctx, fieldArgs["value"].(models.Boom))
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var _Query_table tableObject
-
-const (
-	_Queryᚐok = iota + 1
-	_Queryᚐ__type
-	_Queryᚐ__schema
-)
-
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _Queryᚐok:
-		return ec.Resolvers.Query().Ok(ctx)
-	case _Queryᚐ__type:
-		return ec.IntrospectType(fieldArgs["name"].(string))
-	case _Queryᚐ__schema:
-		return ec.IntrospectSchema()
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }

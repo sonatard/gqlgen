@@ -33,8 +33,8 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Product() ProductResolver
 	Query() QueryResolver
+	Product() ProductResolver
 	Variant() VariantResolver
 }
 
@@ -43,6 +43,10 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	Query struct {
+		Products func(childComplexity int, first int) int
+	}
+
 	Money struct {
 		Amount       func(childComplexity int) int
 		CurrencyCode func(childComplexity int) int
@@ -51,6 +55,11 @@ type ComplexityRoot struct {
 	PageInfo struct {
 		EndCursor   func(childComplexity int) int
 		HasNextPage func(childComplexity int) int
+	}
+
+	ProductConnection struct {
+		Nodes    func(childComplexity int) int
+		PageInfo func(childComplexity int) int
 	}
 
 	Product struct {
@@ -67,13 +76,9 @@ type ComplexityRoot struct {
 		Vendor        func(childComplexity int) int
 	}
 
-	ProductConnection struct {
+	VariantConnection struct {
 		Nodes    func(childComplexity int) int
 		PageInfo func(childComplexity int) int
-	}
-
-	Query struct {
-		Products func(childComplexity int, first int) int
 	}
 
 	Variant struct {
@@ -86,13 +91,11 @@ type ComplexityRoot struct {
 		Stock   func(childComplexity int) int
 		Title   func(childComplexity int) int
 	}
-
-	VariantConnection struct {
-		Nodes    func(childComplexity int) int
-		PageInfo func(childComplexity int) int
-	}
 }
 
+type QueryResolver interface {
+	Products(ctx context.Context, first int) (*model.ProductConnection, error)
+}
 type ProductResolver interface {
 	Title(ctx context.Context, obj *model.Product) (string, error)
 	Description(ctx context.Context, obj *model.Product) (string, error)
@@ -101,9 +104,6 @@ type ProductResolver interface {
 	Tags(ctx context.Context, obj *model.Product) ([]string, error)
 	TotalVariants(ctx context.Context, obj *model.Product) (int, error)
 	Variants(ctx context.Context, obj *model.Product, first int) (*model.VariantConnection, error)
-}
-type QueryResolver interface {
-	Products(ctx context.Context, first int) (*model.ProductConnection, error)
 }
 type VariantResolver interface {
 	Title(ctx context.Context, obj *model.Variant) (string, error)
@@ -339,8 +339,36 @@ func (t *tables) initMarshalers0() {
 }
 
 func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "products", Case: _Queryᚐproducts, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+	})
+
 	t.initObjectMoney()
 
+}
+
+var _Query_table tableObject
+
+const (
+	_Queryᚐproducts = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐproducts:
+		return ec.Resolvers.Query().Products(ctx, fieldArgs["first"].(int))
+	case _Queryᚐ__type:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case _Queryᚐ__schema:
+		return ec.IntrospectSchema()
+	}
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func (t *tables) initObjectMoney() {
@@ -351,6 +379,8 @@ func (t *tables) initObjectMoney() {
 
 		{Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil)},
 
+		{Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
+
 		{Table: &_Product_table, Name: "Product", Resolve: _Product_resolve, Zero: (**model.Product)(nil), Fields: []tableField{
 			{Name: "title", Case: _Productᚐtitle, IsResolver: true},
 			{Name: "description", Case: _Productᚐdescription, IsResolver: true},
@@ -360,13 +390,7 @@ func (t *tables) initObjectMoney() {
 			{Name: "variants", Case: _Productᚐvariants, IsResolver: true},
 		}},
 
-		{Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
-
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "products", Case: _Queryᚐproducts, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
 
 		{Table: &_Variant_table, Name: "Variant", Resolve: _Variant_resolve, Zero: (**model.Variant)(nil), Fields: []tableField{
 			{Name: "title", Case: _Variantᚐtitle, IsResolver: true},
@@ -374,8 +398,6 @@ func (t *tables) initObjectMoney() {
 			{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
 			{Name: "stock", Case: _Variantᚐstock, IsResolver: true},
 		}},
-
-		{Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
 	})
 
 }
@@ -394,6 +416,14 @@ func _() {
 	var obj *model.PageInfo
 	var _ bool = obj.HasNextPage
 	var _ string = obj.EndCursor
+}
+
+var _ProductConnection_table tableObject
+
+func _() {
+	var obj *model.ProductConnection
+	var _ []*model.Product = obj.Nodes
+	var _ *model.PageInfo = obj.PageInfo
 }
 
 var _Product_table tableObject
@@ -435,32 +465,12 @@ func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _ProductConnection_table tableObject
+var _VariantConnection_table tableObject
 
 func _() {
-	var obj *model.ProductConnection
-	var _ []*model.Product = obj.Nodes
+	var obj *model.VariantConnection
+	var _ []*model.Variant = obj.Nodes
 	var _ *model.PageInfo = obj.PageInfo
-}
-
-var _Query_table tableObject
-
-const (
-	_Queryᚐproducts = iota + 1
-	_Queryᚐ__type
-	_Queryᚐ__schema
-)
-
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _Queryᚐproducts:
-		return ec.Resolvers.Query().Products(ctx, fieldArgs["first"].(int))
-	case _Queryᚐ__type:
-		return ec.IntrospectType(fieldArgs["name"].(string))
-	case _Queryᚐ__schema:
-		return ec.IntrospectSchema()
-	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Variant_table tableObject
@@ -491,14 +501,6 @@ func _Variant_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 		return ec.Resolvers.Variant().Stock(ctx, obj)
 	}
 	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var _VariantConnection_table tableObject
-
-func _() {
-	var obj *model.VariantConnection
-	var _ []*model.Variant = obj.Nodes
-	var _ *model.PageInfo = obj.PageInfo
 }
 
 // The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns

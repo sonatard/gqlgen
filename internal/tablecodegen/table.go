@@ -1676,6 +1676,8 @@ func (d *Data) tableObjects() []*codegen.Object {
 			res = append(res, in)
 		}
 	}
+	// An input that one branch adds stays apart from an object that another adds elsewhere.
+	slices.SortFunc(res, d.schemaOrder())
 	return res
 }
 
