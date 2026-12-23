@@ -274,8 +274,8 @@ var _DefaultsInput_table tableInput
 var _MapDefaultsInput_table tableInput
 
 func (t *tables) initObjectQuery() {
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "echo", Args: []tableArg{{Name: "input", Type: (*models.DefaultsInput)(nil)}, {Name: "asMap", In: t.inUnmarshalNMapDefaultsInput2map.In}}},
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "echo", IsResolver: true, Args: []tableArg{{Name: "input", Type: (*models.DefaultsInput)(nil)}, {Name: "asMap", In: t.inUnmarshalNMapDefaultsInput2map.In}}},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

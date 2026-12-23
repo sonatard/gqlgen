@@ -290,8 +290,13 @@ var _Query_table tableObject
 var _Subscription_table tableObject
 
 func (t *tables) initObjectMutation() {
-	_Mutation_table.InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, nil)
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Mutation_table.InitSparse(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
+		{Name: "ping", IsResolver: true},
+	})
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "pluginRequired", IsResolver: true},
+		{Name: "plan", IsResolver: true},
+		{Name: "name", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

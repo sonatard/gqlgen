@@ -248,7 +248,9 @@ var _AInput_table tableInput
 var _BInput_table tableInput
 
 func (t *tables) initObjectQuery() {
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "a", IsResolver: true},
+		{Name: "b", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

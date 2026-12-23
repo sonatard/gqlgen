@@ -208,7 +208,8 @@ func (t *tables) initObjectCaseArgs() {
 	_CaseArgs_table.InitSparse(t.schema, "CaseArgs", _CaseArgs_resolve, (**models.CaseArgs)(nil), []tableField{
 		{Name: "f", IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
 	})
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "caseArgs", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

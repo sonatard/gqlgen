@@ -101,13 +101,6 @@ func (d *Data) TablePartsFunc(parts []*TablePart) string {
 	return "extend" + parts[0].Func
 }
 
-// TablePartOverrides is TableObjectOverrides for the fields of p.
-func (d *Data) TablePartOverrides(p *TablePart) []*codegen.Field {
-	return slices.DeleteFunc(d.TableObjectOverrides(p.Object), func(f *codegen.Field) bool {
-		return !slices.Contains(p.Fields, f)
-	})
-}
-
 // TableResolvePart returns what the template of a tableimpl.Resolve of the object o takes
 // for all of its fields.
 func (d *Data) TableResolvePart(o *codegen.Object) *TablePart {

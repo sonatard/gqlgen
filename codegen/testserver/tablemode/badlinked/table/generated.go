@@ -293,8 +293,12 @@ var _Query_table tableObject
 var _MarkInput_table tableInput
 
 func (t *tables) initObjectQuery() {
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "pluginTyped", Out: t.marshalOTagged2ᚖstring.Out},
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "pluginMisplaced", IsResolver: true},
+		{Name: "pluginObjectOnField", IsResolver: true},
+		{Name: "pluginInputObjectOnField", IsResolver: true},
+		{Name: "pluginTyped", IsResolver: true, Out: t.marshalOTagged2ᚖstring.Out},
+		{Name: "pluginInput", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

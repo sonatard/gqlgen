@@ -729,8 +729,15 @@ var _MultiHelloByNamesInput_table tableInput
 var _ProductByIDsInput_table tableInput
 
 func (t *tables) initObjectEntity() {
-	_Entity_table.InitSparseResolvers(t.schema, "Entity", _Entity_resolve, nil, []tableField{
-		{Name: "findManyProductByIDs", Out: t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out},
+	_Entity_table.InitSparse(t.schema, "Entity", _Entity_resolve, nil, []tableField{
+		{Name: "findHelloByName", IsResolver: true},
+		{Name: "findItemByID", IsResolver: true},
+		{Name: "findManyMultiHelloByNames", IsResolver: true},
+		{Name: "findNodeByID", IsResolver: true},
+		{Name: "findPlanetByName", IsResolver: true},
+		{Name: "findManyProductByIDs", IsResolver: true, Out: t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out},
+		{Name: "findWorldByHelloNameAndFoo", IsResolver: true},
+		{Name: "findWorldByBar", IsResolver: true},
 	})
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		{Table: &_Hello_table, Name: "Hello", Resolve: nil, Zero: (**model.Hello)(nil)},

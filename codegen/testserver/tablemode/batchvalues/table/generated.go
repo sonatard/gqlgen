@@ -282,8 +282,8 @@ func (t *tables) initObjectAuthor() {
 			return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
 		}},
 	})
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "users", Out: t.marshalNUser2ᚕmodelᚐUserᚄ},
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "users", IsResolver: true, Out: t.marshalNUser2ᚕmodelᚐUserᚄ},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

@@ -66,17 +66,12 @@ func _() {
 
 func (t *tables) {{ $data.TablePartsFunc . }}() {
 	{{- range $part := . }}
-	{{- $allResolvers := $data.TableObjectAllResolvers $part.Object }}
-	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $part.Func }}, []string{
-		{{- range $field := $part.Fields }}
-		{{ $field.Name | quote }},
-		{{- end }}
-	}, {{ with $data.TablePartOverrides $part }}[]tableField{
-	{{- range $field := . }}
-		{{- $entry := dict "Data" $data "Field" $field "Sparse" true "AllResolvers" $allResolvers }}
+	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $part.Func }}, []tableField{
+	{{- range $field := $part.Fields }}
+		{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
 	{{- end }}
-	}{{ else }}nil{{ end }})
+	})
 	{{- end }}
 }
 {{- range $part := . }}
@@ -89,23 +84,21 @@ func (t *tables) {{ $data.TablePartsFunc . }}() {
 {{- $data := .Data }}
 {{- $object := .Object }}
 {{- if $data.TableObjectSparse $object }}
-{{- $allResolvers := $data.TableObjectAllResolvers $object }}
-{{- $initFn := "InitSparse" }}{{ if $allResolvers }}{{ $initFn = "InitSparseResolvers" }}{{ end }}
 {{- $overrides := $data.TableObjectOverrides $object }}
 {{- if and $overrides (not ($data.TableSplit $object)) }}
-	{{ $data.TableVar $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, []tableField{
+	{{ $data.TableVar $object }}.InitSparse(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, []tableField{
 	{{- range $field := $overrides }}
-		{{- $entry := dict "Data" $data "Field" $field "Sparse" true "AllResolvers" $allResolvers }}
+		{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
 	{{- end }}
 	})
 {{- else }}
-	{{ $data.TableVar $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, nil)
+	{{ $data.TableVar $object }}.InitSparse(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, nil)
 {{- end }}
 {{- else }}
 	{{ $data.TableVar $object }}.Init(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, []tableField{
 	{{- range $field := $object.Fields }}
-		{{- $entry := dict "Data" $data "Field" $field "Sparse" false "AllResolvers" false }}
+		{{- $entry := dict "Data" $data "Field" $field "Sparse" false }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}
 		{{- if $object.Stream }}, Stream: tableimpl.{{ if $field.UsesSubscriptionContext }}Event{{ end }}StreamOf[{{ $field.TypeReference.GO | ref }}](){{ end }}},
 	{{- end }}
@@ -203,7 +196,7 @@ func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} an
 {{- $data := .Data }}
 {{- $field := .Field -}}
 Name: {{ $field.Name | quote }}
-{{- if $field.IsResolver }}{{ if not .AllResolvers }}, IsResolver: true{{ end }}
+{{- if $field.IsResolver }}, IsResolver: true
 {{- if $data.TableBatch $field }}, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 	return ec.resolveBatch_{{ $field.Object.Name }}_{{ $field.Name }}(ctx, collectedField, o.({{ $field.Object.Reference | ref }}))
 }

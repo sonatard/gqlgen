@@ -39,7 +39,12 @@ func TestGenerationIsDeterministic(t *testing.T) {
 // generated files by name.
 func generate(t *testing.T, configPath string) map[string]string {
 	t.Helper()
-	dir := generateDir(t, configPath)
+	return readGenerated(t, generateDir(t, configPath))
+}
+
+// readGenerated returns the files of dir by name.
+func readGenerated(t *testing.T, dir string) map[string]string {
+	t.Helper()
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
 	files := make(map[string]string, len(entries))
