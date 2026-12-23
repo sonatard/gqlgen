@@ -112,7 +112,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[2].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -229,19 +229,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	objects [4]tableimpl.Object[*executionContext]
-
+	schema                     *tableimpl.Schema[*executionContext]
 	marshalN_Any2ᚕmapᚄ         tableOut
 	marshalN_FieldSet2string   tableimpl.OutFor[*executionContext, string]
 	unmarshalN_Any2ᚕmapᚄ       tableIn
@@ -266,7 +268,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initMarshalers0() {
 	t.marshalN_FieldSet2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("_FieldSet!", graphql.MarshalString))
-	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&t.objects[3]))
+	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&__Service_table))
 	t.unmarshalN_FieldSet2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
 	t.marshalN_Any2ᚕmapᚄ = tableimpl.ListOut(marshalN_Any2map, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
 	t.unmarshalN_Any2ᚕmapᚄ = tableimpl.ListIn(false, unmarshalN_Any2map)
@@ -282,21 +284,28 @@ func _() {
 	_ = []fedruntime.Entity{(*model.Product)(nil)}
 }
 
+var _Entity_table tableObject
+var _Product_table tableObject
+var _Query_table tableObject
+var __Service_table tableObject
+
 func (t *tables) initObjectEntity() {
-	t.objects[0].InitSparseResolvers(t.schema, "Entity", _Entity_resolve, nil, nil)
-	t.objects[1].InitSparse(t.schema, "Product", nil, (**model.Product)(nil), nil)
-	t.objects[2].InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Entity_table.InitSparse(t.schema, "Entity", _Entity_resolve, nil, []tableField{
+		{Name: "findProductByID", IsResolver: true},
+	})
+	_Product_table.InitSparse(t.schema, "Product", nil, (**model.Product)(nil), nil)
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "count", IsResolver: true},
 		{Name: "_entities", Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}},
 		{Name: "_service", Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[2].SetComplexity("Query", nil, _Query_complexity)
-	t.objects[3].InitSparse(t.schema, "_Service", nil, (**fedruntime.Service)(nil), []tableField{
+	_Query_table.SetComplexity("Query", nil, _Query_complexity)
+	__Service_table.InitSparse(t.schema, "_Service", nil, (**fedruntime.Service)(nil), []tableField{
 		{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
 	})
-	t.objects[3].SetComplexity("_Service", nil, __Service_complexity)
+	__Service_table.SetComplexity("_Service", nil, __Service_complexity)
 }
 
 func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {

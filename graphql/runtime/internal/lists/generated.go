@@ -105,7 +105,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[0].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -194,20 +194,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	inputs  [2]tableimpl.Input[*executionContext]
-	objects [1]tableimpl.Object[*executionContext]
-
+	schema                                         *tableimpl.Schema[*executionContext]
 	directiveMax, directiveTrim, directiveValidate tableimpl.DirectiveDef[*executionContext]
 
 	marshalOInt2ᚕᚖint   tableimpl.OutFor[*executionContext, []*int]
@@ -247,7 +248,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initMarshalers0() {
-	t.unmarshalNFilter2ᚖmodelᚐFilter = tableimpl.InputPtrIn(t.schema, false, &t.inputs[0])
+	t.unmarshalNFilter2ᚖmodelᚐFilter = tableimpl.InputPtrIn(t.schema, false, &_Filter_table)
 	t.marshalNString2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.schema.Scalars.String.NonNull.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
 	t.marshalOInt2ᚕᚖint = tableimpl.OutOf(tableimpl.MarshalList(t.schema.Scalars.Int.NullablePtr.Marshal, tableimpl.ListOptions{Nullable: true, Leaf: true}))
 	t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ = tableimpl.InOf(tableimpl.UnmarshalListOf[*model.Filter](false, t.unmarshalNFilter2ᚖmodelᚐFilter))
@@ -287,16 +288,24 @@ func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
 	return out, err
 }
 
+var _Query_table tableObject
+var _Filter_table tableInput
+var _Options_table tableInput
+
 func (t *tables) initObjectQuery() {
-	t.objects[0].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "matrix", Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
-		{Name: "grid", Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "matrix", IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
+		{Name: "grid", IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
+		{Name: "values", IsResolver: true},
+		{Name: "total", IsResolver: true},
+		{Name: "labels", IsResolver: true},
+		{Name: "echo", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	tableimpl.InitSparseInputs(t.schema, t.inputs[0:2], []tableimpl.SparseInput{
-		{Name: "Filter", Zero: (*model.Filter)(nil)},
-		{Name: "Options", Zero: (*model.Options)(nil)},
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
+		{Table: &_Options_table, Name: "Options", Zero: (*model.Options)(nil)},
 	})
 }
 

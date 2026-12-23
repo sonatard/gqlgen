@@ -48,14 +48,50 @@ func TestExtendObject(t *testing.T) {
 	s.Link()
 
 	for i, name := range []string{"a", "b1", "b2"} {
-		f := query.index[name]
-		require.Equal(t, i, f.index)
-		res, err := f.resolver(t.Context(), nil, nil, f.Case, nil)
+		f := query.lookupField(name)
+		require.Equal(t, i, int(f.index))
+		res, err := f.resolver(t.Context(), nil, nil, int(f.resolveIndex), nil)
 		require.NoError(t, err)
 		require.Equal(t, name, res)
 	}
-	require.True(t, query.index["a"].IsMethod)
-	require.True(t, query.index["a"].IsResolver)
+	require.True(t, query.lookupField("a").IsMethod)
+	require.True(t, query.lookupField("a").IsResolver)
+}
+
+// The Resolve of a field itself comes before that of its part, which comes before that of
+// the object.
+func TestExtendObjectResolverPriority(t *testing.T) {
+	s := newExtendSchema()
+	var query Object[*testEC]
+	query.InitSparse(s, "Query", resolvePart("object", "wrong", "wrong"), nil, nil)
+	s.ExtendObject("Query", resolvePart("wrong", "part"), []Field[*testEC]{
+		{Name: "b2", Resolve: resolvePart("wrong", "wrong", "field")},
+		{Name: "b1", IsResolver: true},
+	})
+	s.Link()
+
+	for name, want := range map[string]string{"a": "object", "b1": "part", "b2": "field"} {
+		f := query.lookupField(name)
+		got, err := f.resolver(t.Context(), nil, nil, int(f.resolveIndex), nil)
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	}
+}
+
+// A field with a Resolve of its own needs no part.
+func TestExtendObjectIndividualResolver(t *testing.T) {
+	s := newExtendSchema()
+	var query Object[*testEC]
+	query.InitSparse(s, "Query", nil, nil, []Field[*testEC]{
+		{Name: "a", Resolve: resolvePart("a")},
+	})
+	s.ExtendObject("Query", resolvePart("b1", "b2"), resolverFields("b1", "b2"))
+	s.Link()
+
+	f := query.lookupField("a")
+	got, err := f.resolver(t.Context(), nil, nil, int(f.resolveIndex), nil)
+	require.NoError(t, err)
+	require.Equal(t, "a", got)
 }
 
 func TestExtendObjectMismatch(t *testing.T) {

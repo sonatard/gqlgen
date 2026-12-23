@@ -300,9 +300,15 @@ func (o *Object[EC]) linkParts(parts []objectPart[EC]) {
 	for _, p := range parts {
 		for i := range p.fields {
 			// link reported the fields that the type does not have.
-			if f := o.index[p.fields[i].Name]; f != nil {
+			if f := o.lookupField(p.fields[i].Name); f != nil {
 				f.resolver, f.resolveIndex = p.resolve, int32(i)
 			}
+		}
+	}
+	for i := range o.fields {
+		f := &o.fields[i]
+		if f.resolver == nil && f.Resolve == nil && f.ResolveBatch == nil && o.resolver == nil {
+			s.mismatch(fmt.Sprintf("tableimpl:no Resolve for %s.%s", name, f.Name))
 		}
 	}
 }

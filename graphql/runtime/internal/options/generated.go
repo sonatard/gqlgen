@@ -108,7 +108,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[1].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -197,20 +197,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	inputs  [1]tableimpl.Input[*executionContext]
-	objects [2]tableimpl.Object[*executionContext]
-
+	schema                                               *tableimpl.Schema[*executionContext]
 	unmarshalNString2ᚕstringᚄ, unmarshalOString2ᚕstringᚄ tableIn
 }
 
@@ -246,16 +247,22 @@ func UnmarshalAccountFilter(ctx context.Context, raw any) (model.AccountFilter, 
 	return out, err
 }
 
+var _Account_table tableObject
+var _Query_table tableObject
+var _AccountFilter_table tableInput
+
 func (t *tables) initObjectAccount() {
-	t.objects[0].InitSparse(t.schema, "Account", _Account_resolve, (**model.Account)(nil), []tableField{
+	_Account_table.InitSparse(t.schema, "Account", _Account_resolve, (**model.Account)(nil), []tableField{
 		{Name: "load", IsResolver: true},
 	})
-	t.objects[0].SetComplexity("Account", []string{"ID", "CreatedAt", "Title", "OwnerName", "Category", "Labels", "Load"}, nil)
-	t.objects[1].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Account_table.SetComplexity("Account", []string{"ID", "CreatedAt", "Title", "OwnerName", "Category", "Labels", "Load"}, nil)
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "account", IsResolver: true},
+		{Name: "accounts", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.inputs[0].Init(t.schema, tableimpl.Input[*executionContext]{Name: "AccountFilter", Zero: (*model.AccountFilter)(nil), Sparse: true, Set: _AccountFilter_set}, nil)
+	_AccountFilter_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "AccountFilter", Zero: (*model.AccountFilter)(nil), Sparse: true, Set: _AccountFilter_set}, nil)
 }
 
 func _Account_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {

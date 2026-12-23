@@ -119,7 +119,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[1].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -147,7 +147,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			}
 			first = false
 			ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-			data := ec.tables.objects[0].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+			data := _Mutation_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			var buf bytes.Buffer
 			data.MarshalGQL(&buf)
 
@@ -240,19 +240,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	inputs  [1]tableimpl.Input[*executionContext]
-	objects [4]tableimpl.Object[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -280,17 +282,29 @@ func UnmarshalPatch(ctx context.Context, raw any) (model.Patch, error) {
 	return out, err
 }
 
+var _Mutation_table tableObject
+var _Query_table tableObject
+var _Subscription_table tableObject
+var _User_table tableObject
+var _Patch_table tableInput
+
 func (t *tables) initObjectMutation() {
-	t.objects[0].InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, nil)
-	t.objects[1].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Mutation_table.InitSparse(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
+		{Name: "updateUser", IsResolver: true},
+		{Name: "clear", IsResolver: true},
+	})
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "user", IsResolver: true},
+		{Name: "users", IsResolver: true},
+		{Name: "count", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[2].Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
+	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
 		{Name: "ticks", IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[int]()},
 	})
-	t.objects[3].InitSparse(t.schema, "User", nil, (**model.User)(nil), nil)
-	t.inputs[0].Init(t.schema, tableimpl.Input[*executionContext]{Name: "Patch", Zero: (*model.Patch)(nil), Sparse: true, Set: _Patch_set}, nil)
+	_User_table.InitSparse(t.schema, "User", nil, (**model.User)(nil), nil)
+	_Patch_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "Patch", Zero: (*model.Patch)(nil), Sparse: true, Set: _Patch_set}, nil)
 }
 
 func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
@@ -346,5 +360,5 @@ func _Patch_set(inputValue any, fieldIndex int, v any) error {
 }
 
 func _Subscription(ctx context.Context, ec *executionContext, sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {
-	return ec.tables.objects[2].Subscribe(ctx, ec, sel)
+	return _Subscription_table.Subscribe(ctx, ec, sel)
 }
