@@ -176,9 +176,11 @@ func _() {
 {{- $param := "_" }}
 {{- if $data.TableReadsObject $part }}{{ $param = "o" }}{{ end }}
 
+{{- /* No field has the first line, which would change with a new first field. */}}
 const (
-	{{- range $i, $field := $fields }}
-	{{ $data.TableCase $field }}{{ if eq $i 0 }} = iota + 1{{ end }}
+	_ = iota
+	{{- range $field := $fields }}
+	{{ $data.TableCase $field }}
 	{{- end }}
 )
 

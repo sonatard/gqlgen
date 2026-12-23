@@ -753,7 +753,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐping = iota + 1
+	_ = iota
+	_Queryᚐping
 	_Queryᚐ_entities
 	_Queryᚐ_service
 	_Queryᚐ__type
@@ -815,7 +816,8 @@ func _() {
 }
 
 const (
-	_Planetᚐsize = iota + 1
+	_ = iota
+	_Planetᚐsize
 )
 
 func _Planet_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
@@ -845,7 +847,8 @@ func _() {
 }
 
 const (
-	_Productᚐtax = iota + 1
+	_ = iota
+	_Productᚐtax
 )
 
 func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
@@ -902,7 +905,8 @@ var _ProductByIDsInput_table tableInput
 var _Entity_table tableObject
 
 const (
-	_EntityᚐfindHelloByName = iota + 1
+	_ = iota
+	_EntityᚐfindHelloByName
 	_EntityᚐfindItemByID
 	_EntityᚐfindManyMultiHelloByNames
 	_EntityᚐfindNodeByID

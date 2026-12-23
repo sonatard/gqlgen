@@ -30,7 +30,8 @@ func (t *tables) initFile_schema() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐholder = iota + 1
+	_ = iota
+	_Queryᚐholder
 	_Queryᚐa
 	_Queryᚐ__type
 	_Queryᚐ__schema

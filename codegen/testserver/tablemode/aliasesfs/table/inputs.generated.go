@@ -54,7 +54,8 @@ func (t *tables) initFile_inputs() {
 var _Holder_table tableObject
 
 const (
-	_Holderᚐb = iota + 1
+	_ = iota
+	_Holderᚐb
 )
 
 func _Holder_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {

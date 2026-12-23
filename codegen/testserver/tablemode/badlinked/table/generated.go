@@ -311,7 +311,8 @@ var _MarkInput_table tableInput
 var _Query_table tableObject
 
 const (
-	_QueryᚐpluginMisplaced = iota + 1
+	_ = iota
+	_QueryᚐpluginMisplaced
 	_QueryᚐpluginObjectOnField
 	_QueryᚐpluginInputObjectOnField
 	_QueryᚐpluginTyped

@@ -225,7 +225,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐa = iota + 1
+	_ = iota
+	_Queryᚐa
 	_Queryᚐ__type
 	_Queryᚐ__schema
 )

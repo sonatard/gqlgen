@@ -266,7 +266,8 @@ func (t *tables) initObjectMutation() {
 var _Mutation_table tableObject
 
 const (
-	_Mutationᚐping = iota + 1
+	_ = iota
+	_Mutationᚐping
 )
 
 func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
@@ -280,7 +281,8 @@ func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCa
 var _Query_table tableObject
 
 const (
-	_Queryᚐ__type = iota + 1
+	_ = iota
+	_Queryᚐ__type
 	_Queryᚐ__schema
 )
 

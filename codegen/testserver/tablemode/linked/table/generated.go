@@ -307,7 +307,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_QueryᚐpluginRequired = iota + 1
+	_ = iota
+	_QueryᚐpluginRequired
 	_Queryᚐplan
 	_Queryᚐname
 	_Queryᚐ__type
@@ -338,7 +339,8 @@ func _() {
 }
 
 const (
-	_Subscriptionᚐfail = iota + 1
+	_ = iota
+	_Subscriptionᚐfail
 )
 
 func _Subscription_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
@@ -362,7 +364,8 @@ func (t *tables) initObjectMutation() {
 var _Mutation_table tableObject
 
 const (
-	_Mutationᚐping = iota + 1
+	_ = iota
+	_Mutationᚐping
 )
 
 func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {

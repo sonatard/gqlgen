@@ -100,6 +100,18 @@ func TestMergedGeneration(t *testing.T) {
 			b: mergeEdit{"r3: String" + resolver, "r3(x: Int): String" + resolver},
 		},
 		{
+			// The first resolver of a type is not special.
+			name:  "new first and last resolvers",
+			clean: true,
+			schema: `type T {
+  r1: String @goField(forceResolver: true)
+  p1: String
+}
+`,
+			a: mergeEdit{"  r1: String", "  r0: String" + resolver + "\n  r1: String"},
+			b: mergeEdit{"  p1: String\n", "  p1: String\n  r2: String" + resolver + "\n"},
+		},
+		{
 			// A resolver in one type changes the code of no other type.
 			name:  "new resolver between types",
 			clean: true,
