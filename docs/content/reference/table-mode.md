@@ -60,6 +60,12 @@ As the runtime reads the schema that the generated package embeds, regenerate th
 you change the schema or upgrade gqlgen or gqlparser. Tables that no longer match the schema,
 such as after a field or an argument was added or removed, make `NewExecutableSchema` panic.
 
+When several branches change the schema in parallel, use `layout: follow-schema` and declare
+the root fields of each domain with `extend type Query` in its own schema file. The generated
+code of a field then stays in the file of the schema file that declares it. In the single-file
+layout, adding a root field renumbers the cases of the fields after it, so branches conflict
+more often. After merging, regenerate the code.
+
 ## How the tables are linked
 
 For a pointer to a struct whose non-batch fields all map directly to exported
@@ -116,6 +122,9 @@ longer. The results depend on the schema and query.
   number. For a linked struct field, break in the resolver closure in
   `graphql/tableimpl/reader.go` and inspect `slots[index]`. The index may
   change when the schema changes.
+  With the follow-schema layout, a type extended in several schema files has one
+  function per file, such as `_Query_resolve_billing` for `billing.graphql`, whose
+  cases are numbered within the file.
 - The remaining marshalers and unmarshalers take the execution context as a parameter, as with
   `use_function_syntax_for_execution_context`. That option has no effect in table mode, but on
   the marshalers and unmarshalers that plugins call, described next.
