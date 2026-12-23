@@ -54,6 +54,7 @@ func batchBinding[P, R any](
 	fn func(context.Context, []*P) ([]R, error),
 ) Binding {
 	return func(b *builder) {
+		b.reserve(parent, name)
 		b.pending = append(b.pending, func(b *builder) {
 			key := parent + "." + name
 			if _, ok := b.objects[parent].(**P); !ok || fn == nil {
@@ -119,5 +120,55 @@ func batchBinding[P, R any](
 				},
 			})
 		})
+	}
+}
+
+func (d *discovery) batchField(
+	f *tableimpl.Field[*execution],
+	parent string,
+	t reflect.Type,
+	call func(context.Context, any, map[string]any) (any, error),
+) {
+	key := parent + "." + f.Name
+	d.batch[parent] = func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution]) {}
+	f.Resolve = nil
+	f.ResolveBatch = func(ctx context.Context, _ *execution, obj any, field graphql.CollectedField) (any, error) {
+		run := func(parents any) ([]any, error) {
+			out, err := call(ctx, parents, graphql.GetFieldContext(ctx).Args)
+			v := reflect.ValueOf(out)
+			values := make([]any, v.Len())
+			for i := range values {
+				values[i] = v.Index(i).Interface()
+			}
+			return values, err
+		}
+		if group := graphql.GetBatchParentGroup(
+			ctx,
+			parent,
+		); group != nil &&
+			reflect.TypeOf(group.Parents) == t {
+			if index, ok := graphql.BatchParentIndex(ctx); ok {
+				alias := field.Alias
+				if alias == "" {
+					alias = field.Name
+				}
+				result := group.GetFieldResult(
+					alias,
+					func() (any, error) { return run(group.Parents) },
+				)
+				return graphql.ResolveBatchGroupResult[any](
+					ctx,
+					index,
+					reflect.ValueOf(group.Parents).Len(),
+					result,
+					key,
+					group.IndexMap,
+				)
+			}
+		}
+		parents := reflect.MakeSlice(t, 1, 1)
+		parents.Index(0).Set(reflect.ValueOf(obj))
+		values, err := run(parents.Interface())
+		return graphql.ResolveBatchSingleResult(ctx, values, err, key)
 	}
 }

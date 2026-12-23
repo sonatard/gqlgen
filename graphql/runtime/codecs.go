@@ -116,6 +116,10 @@ func MapObject[M ~map[string]any](name string) Binding {
 		if def == nil || def.Kind != ast.Object {
 			panic("runtime: invalid map object " + name)
 		}
+		if b.explicit == nil {
+			b.explicit = map[string]bool{}
+		}
+		b.explicit[name] = true
 		var obj tableimpl.Object[*execution]
 		for _, f := range def.Fields {
 			if g, _ := directives.ParseGoField(f.Directives.ForName("goField")); g.Batch {

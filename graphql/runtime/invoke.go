@@ -1,0 +1,240 @@
+package runtime
+
+import (
+	"context"
+	"maps"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/vektah/gqlparser/v2/ast"
+
+	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
+	"github.com/99designs/gqlgen/graphql/tableimpl"
+)
+
+func valueOrZero(x any, t reflect.Type) reflect.Value {
+	if x == nil {
+		return reflect.Zero(t)
+	}
+	return reflect.ValueOf(x)
+}
+
+func invoke(fn reflect.Value, args []reflect.Value) (any, error) {
+	out := fn.Call(args)
+	if len(out) == 2 && !out[1].IsNil() {
+		return out[0].Interface(), out[1].Interface().(error)
+	}
+	return out[0].Interface(), nil
+}
+
+func (d *discovery) add(
+	def *ast.Definition,
+	f *ast.FieldDefinition,
+	fn reflect.Value,
+	root, method bool,
+) {
+	key := def.Name + "." + f.Name
+	t := fn.Type()
+	offset := 0
+	if method {
+		offset++
+	}
+	ctxArg := t.NumIn() > offset && t.In(offset) == reflect.TypeFor[context.Context]()
+	if ctxArg {
+		offset++
+	}
+	if !root && !method {
+		offset++
+	}
+	if (!method && !ctxArg) || t.NumIn() != offset+len(f.Arguments) || t.NumOut() < 1 ||
+		t.NumOut() > 2 ||
+		(!method && t.NumOut() != 2) ||
+		(t.NumOut() == 2 && t.Out(1) != reflect.TypeFor[error]()) {
+		panic("invalid signature; register a typed resolver")
+	}
+	g, _ := directives.ParseGoField(f.Directives.ForName("goField"))
+	result := t.Out(0)
+	if !root && !method {
+		p := t.In(1)
+		if g.Batch {
+			if p.Kind() != reflect.Slice || result.Kind() != reflect.Slice {
+				panic("expected batch slices")
+			}
+			p = p.Elem()
+			result = result.Elem()
+		}
+		if p.Kind() != reflect.Pointer {
+			panic("expected parent pointer")
+		}
+		d.infer(ast.NamedType(def.Name, nil), p)
+	}
+	for i, a := range f.Arguments {
+		d.infer(a.Type, t.In(offset+i))
+	}
+	d.infer(f.Type, result)
+	d.calls = append(d.calls, func() {
+		if d.bound(def.Name, f.Name) {
+			return
+		}
+		d.check(key, func() {
+			typ, ok := d.result(f, result)
+			if !ok {
+				if d.e.Schema().Types[f.Type.Name()].Kind == ast.Scalar &&
+					withoutPointer(result).Kind() != reflect.Struct {
+					panic(
+						"incompatible resolver result " + result.String() + " for " + f.Type.Name() + "; use one Go type per scalar or adapt the resolver",
+					)
+				}
+				panic("incompatible resolver result " + result.String())
+			}
+			field := tableimpl.Field[*execution]{
+				Name:       f.Name,
+				Type:       typ,
+				IsResolver: !root && !method,
+				IsMethod:   method,
+				Concurrent: method && ctxArg,
+			}
+			for i, a := range f.Arguments {
+				d.checkInputDirectives(a.Directives)
+				arg := d.e.tables.DefaultArg(a)
+				got := t.In(offset + i)
+				if got != d.goType(a.Type, true) {
+					if !method || a.DefaultValue == nil ||
+						got != withoutPointer(d.goType(a.Type, true)) {
+						panic(
+							"invalid argument " + a.Name + ": got " + got.String() + ", expected " + d.goType(a.Type, true).
+								String() +
+								"; use one Go type per scalar or adapt the resolver",
+						)
+					}
+					arg = tableimpl.Arg[*execution]{Name: a.Name, Type: typeOf(got)}
+				}
+				if got == reflect.TypeFor[[]byte]() {
+					arg.GoType = "[]byte"
+				}
+				field.Args = append(field.Args, arg)
+			}
+			if root {
+				d.bindRootField(def, f.Name)
+			}
+			call := func(ctx context.Context, obj any, args map[string]any) (any, error) {
+				in := make([]reflect.Value, 0, 8)
+				if method {
+					in = append(in, reflect.ValueOf(obj))
+				}
+				if ctxArg {
+					in = append(in, reflect.ValueOf(ctx))
+				}
+				if !root && !method {
+					in = append(in, reflect.ValueOf(obj))
+				}
+				for i, a := range f.Arguments {
+					in = append(in, valueOrZero(args[a.Name], t.In(offset+i)))
+				}
+				return invoke(fn, in)
+			}
+			field.Resolve = func(ctx context.Context, _ *execution, obj any, _ int, args map[string]any) (any, error) {
+				return call(ctx, obj, args)
+			}
+			switch fast := fn.Interface().(type) {
+			case func(context.Context) (string, error):
+				field.Resolve = func(ctx context.Context, _ *execution, _ any, _ int, _ map[string]any) (any, error) { return fast(ctx) }
+			case func(context.Context) (bool, error):
+				field.Resolve = func(ctx context.Context, _ *execution, _ any, _ int, _ map[string]any) (any, error) { return fast(ctx) }
+			}
+			if g.Batch {
+				d.batchField(&field, def.Name, t.In(1), call)
+			}
+			d.fields[def.Name] = append(d.fields[def.Name], field)
+		})
+	})
+}
+
+func (d *discovery) directivesFrom(v reflect.Value) {
+	if v.Kind() != reflect.Struct {
+		panic("runtime: expected directive struct")
+	}
+	for _, name := range slices.Sorted(maps.Keys(d.e.Schema().Directives)) {
+		def := d.e.Schema().Directives[name]
+		if d.directives[name] {
+			continue
+		}
+		found := false
+		for i := range v.NumField() {
+			fn := v.Field(i)
+			if !v.Type().Field(i).IsExported() ||
+				!strings.EqualFold(v.Type().Field(i).Name, name) ||
+				fn.Kind() != reflect.Func {
+				continue
+			}
+			found = true
+			d.check("@"+name, func() {
+				t := fn.Type()
+				if t.NumIn() != 3+len(def.Arguments) || t.NumOut() != 2 ||
+					t.In(0) != reflect.TypeFor[context.Context]() ||
+					t.In(1) != reflect.TypeFor[any]() ||
+					t.In(2) != reflect.TypeFor[graphql.Resolver]() ||
+					t.Out(0) != reflect.TypeFor[any]() ||
+					t.Out(1) != reflect.TypeFor[error]() {
+					panic("invalid directive signature")
+				}
+				for j, a := range def.Arguments {
+					d.infer(a.Type, t.In(j+3))
+				}
+				d.directives[name] = true
+				for _, loc := range def.Locations {
+					if loc == ast.LocationField {
+						d.e.tables.FieldDirectives = true
+					}
+				}
+				d.calls = append(d.calls, func() {
+					d.check("@"+name, func() {
+						var args []tableimpl.Arg[*execution]
+						for j, a := range def.Arguments {
+							if t.In(j+3) != d.goType(a.Type, true) {
+								panic("invalid argument " + a.Name)
+							}
+							args = append(args, d.e.tables.DefaultArg(a))
+						}
+						var dir tableimpl.DirectiveDef[*execution]
+						fast, ok := reflect.TypeAssert[func(context.Context, any, graphql.Resolver) (any, error)](
+							fn,
+						)
+						dir.Init(
+							d.e.tables,
+							name,
+							args,
+							func(ctx context.Context, _ *execution, obj any, next graphql.Resolver, values []any) (any, error) {
+								if ok {
+									return fast(ctx, obj, next)
+								}
+								// Keep common directive arguments on the caller's stack.
+								// append grows the slice for larger signatures.
+								in := make([]reflect.Value, 0, 12)
+								in = append(in,
+									reflect.ValueOf(ctx),
+									valueOrZero(obj, t.In(1)),
+									reflect.ValueOf(next))
+								for j, x := range values {
+									in = append(in, valueOrZero(x, t.In(j+3)))
+								}
+								return invoke(fn, in)
+							},
+							func(*execution) bool { return !fn.IsNil() },
+						)
+					})
+				})
+			})
+		}
+		if !found && name != "defer" && !directives.Linked(name) && def.Position != nil &&
+			def.Position.Src != nil &&
+			!def.Position.Src.BuiltIn {
+			MissingDirective(name)(d.builder)
+			if slices.Contains(def.Locations, ast.LocationField) {
+				d.e.tables.FieldDirectives = true
+			}
+		}
+	}
+}

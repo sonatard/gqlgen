@@ -15,7 +15,7 @@ func TestFieldTypes(t *testing.T) {
 	const annotation = "incompatible @goField type *github.com/99designs/gqlgen/graphql/runtime/cmd/gqlgencheck/testdata/fieldtypes.ItemID on Item.id"
 	require.Equal(t, []string{"Item.label (String) expects *string, got int", annotation}, messages)
 	require.PanicsWithValue(t, "runtime: incompatible field Item.label", fieldtypes.Mismatch)
-	require.PanicsWithValue(t, "runtime: "+annotation, fieldtypes.MissingPointer)
+	require.NotPanics(t, fieldtypes.MissingPointer)
 
 	e := executor.New(fieldtypes.Valid())
 	run := func(query, want string) {
@@ -38,4 +38,18 @@ func TestFieldTypes(t *testing.T) {
 		`{"item":{"id":"item-1","parentID":null,"owner":"","color":null,"label":"","count":4,"at":"2026-01-02T03:04:05Z","note":"q n  0","computed":""}}`,
 	)
 	run(`{first(color:BLUE)}`, `{"first":"item-BLUE"}`)
+}
+
+func TestInferredFieldType(t *testing.T) {
+	messages, _ := analyze(t, "discovery")
+	require.Equal(t, []string{"incompatible @goField type other.ID on Item.id"}, messages)
+}
+
+func TestRootDirectives(t *testing.T) {
+	messages, _ := analyze(t, "rootdirs")
+	require.Equal(t, []string{
+		"Resolvers does not execute @auth on root type Query; apply it to fields for execution",
+		"Resolvers does not execute @auth on root type Mutation; apply it to fields for execution",
+		"Resolvers does not execute @auth on root type Subscription; apply it to fields for execution",
+	}, messages)
 }

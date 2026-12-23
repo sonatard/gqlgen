@@ -7,12 +7,16 @@ import (
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 
+	batchglobalfn "github.com/99designs/gqlgen/codegen/testserver/tablemode/batchglobal/functions"
+	globalmodel "github.com/99designs/gqlgen/codegen/testserver/tablemode/batchglobal/model"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchresolvers"
+	batchvaluesfn "github.com/99designs/gqlgen/codegen/testserver/tablemode/batchvalues/functions"
 	values "github.com/99designs/gqlgen/codegen/testserver/tablemode/batchvalues/model"
 	introspected "github.com/99designs/gqlgen/codegen/testserver/tablemode/introspected/functions"
 	linked "github.com/99designs/gqlgen/codegen/testserver/tablemode/linked/functions"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/linked/model"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench"
+	listbenchfn "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/functions"
 	product "github.com/99designs/gqlgen/codegen/testserver/tablemode/listbench/model"
 	noquery "github.com/99designs/gqlgen/codegen/testserver/tablemode/noquery/functions"
 	omitpanic "github.com/99designs/gqlgen/codegen/testserver/tablemode/omitpanic/functions"
@@ -25,6 +29,17 @@ import (
 )
 
 func overrideRuntime(schema *ast.Schema) graphql.ExecutableSchema {
+	return overrideBinding(
+		schema,
+		runtime.Mutation("ping", runtime.NoArgs(noquery.Resolver{}.Ping)),
+	)
+}
+
+func overrideAuto(schema *ast.Schema) graphql.ExecutableSchema {
+	return overrideBinding(schema, runtime.Resolvers(noquery.Resolver{}))
+}
+
+func overrideBinding(schema *ast.Schema, b runtime.Binding) graphql.ExecutableSchema {
 	// The generator synthesizes an empty query root when only Mutation exists.
 	execution := gqlparser.MustLoadSchema(&ast.Source{Input: noquerySDL})
 	execution.Query = &ast.Definition{Kind: ast.Object, Name: "Query"}
@@ -33,9 +48,7 @@ func overrideRuntime(schema *ast.Schema) graphql.ExecutableSchema {
 		schema.Query.Fields.ForName("__type"),
 	}
 	execution.Types["Query"] = execution.Query
-	return runtime.MustLinkSchema(execution, runtime.ValidationSchema(schema),
-
-		runtime.Mutation("ping", runtime.NoArgs(noquery.Resolver{}.Ping)))
+	return runtime.MustLinkSchema(execution, runtime.ValidationSchema(schema), b)
 }
 
 //go:embed linked/schema.graphql
@@ -190,4 +203,63 @@ func noFieldArgs[P, R any](
 	fn func(context.Context, *P) (R, error),
 ) func(context.Context, *P, struct{}) (R, error) {
 	return func(ctx context.Context, p *P, _ struct{}) (R, error) { return fn(ctx, p) }
+}
+
+func batchglobalAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		batchglobalSDL,
+		runtime.Resolvers(batchglobalfn.Resolver{}),
+		runtime.Object[globalmodel.Post]("Post"),
+		runtime.Object[globalmodel.Author]("Author"),
+		runtime.Batch("User", "posts", batchresolvers.GlobalUser{}.Posts),
+		runtime.Batch("Post", "author", batchresolvers.GlobalPost{}.Author),
+	)
+}
+
+func batchvaluesAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		batchvaluesSDL,
+		runtime.Resolvers(batchvaluesfn.Resolver{}),
+		runtime.ValueObject[values.User]("User"),
+		runtime.ValueObject[values.Post]("Post"),
+		runtime.Object[values.Author]("Author"),
+		runtime.Batch("Post", "author", batchresolvers.ValuesPost{}.Author),
+	)
+}
+
+func linkedAuto() graphql.ExecutableSchema {
+	return runtime.MustLinkSchema(
+		guardedSchema(linkedSDL),
+		runtime.ValidationSchema(gqlparser.MustLoadSchema(&ast.Source{Input: linkedSDL})),
+		runtime.Resolvers(linked.Resolver{}),
+		runtime.Directives(linked.DirectiveRoot{Upper: resolvers.Upper}),
+	)
+}
+
+func introspectedAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		introspectedSDL,
+		runtime.Resolvers(introspected.Resolver{}),
+		runtime.Directives(introspected.DirectiveRoot{Seen: resolvers.Seen}),
+	)
+}
+
+func reboundAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		reboundSDL,
+		runtime.Resolvers(rebound.Resolver{}),
+		runtime.ScalarFunc("String", scalars.MarshalString, scalars.UnmarshalString),
+		runtime.ScalarFunc("Boolean", scalars.MarshalBoolean, scalars.UnmarshalBoolean),
+	)
+}
+
+func listbenchAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		listbenchSDL,
+		runtime.Resolvers(listbenchfn.Resolver{}),
+		runtime.Directives(listbenchfn.DirectiveRoot{HasRole: listbench.HasRole}),
+		runtime.ValueObject[product.Money]("Money"),
+		runtime.Enum[product.Status]("Status"),
+		runtime.Enum[product.CurrencyCode]("CurrencyCode"),
+	)
 }

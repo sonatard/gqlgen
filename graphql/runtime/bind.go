@@ -13,6 +13,10 @@ import (
 )
 
 type builder struct {
+	autoRoot       any
+	autoDirs       any
+	discover       func(*builder)
+	explicit       map[string]bool
 	batchRefs      map[string]bool
 	eventContext   bool
 	structTag      string

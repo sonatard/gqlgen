@@ -168,3 +168,53 @@ func TestRuntimeAbstractBatchFragments(t *testing.T) {
 		require.Equal(t, expected, run(t, got, req))
 	}
 }
+
+func noqueryAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(noquerySDL, runtime.Resolvers(noquery.Resolver{}))
+}
+
+func querytypeAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(querytypeSDL, runtime.Resolvers(querytype.Resolver{}))
+}
+
+func caseargsAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		caseargsSDL,
+		runtime.Object[models.CaseArgs]("CaseArgs"),
+		runtime.Resolvers(caseargs.Resolver{}),
+		runtime.Method(
+			"CaseArgs",
+			"f",
+			func(obj *models.CaseArgs, id string) string { return obj.F(id, id) },
+		),
+	)
+}
+
+func withnullAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		withnullSDL,
+		runtime.Resolvers(withnull.Resolver{}),
+		runtime.CallArgumentDirectivesWithNull(),
+		runtime.Directives(withnull.DirectiveRoot{FromContext: resolvers.FromContext}),
+	)
+}
+
+func aliasesAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		aliasesSDL,
+		runtime.Resolvers(aliases.Resolver{}),
+		runtime.Directives(aliases.DirectiveRoot{RetypeInput: resolvers.Retype}),
+	)
+}
+
+func batchfsAuto() graphql.ExecutableSchema {
+	return runtime.MustNewExecutableSchema(
+		animalSDL+"\n"+catSDL,
+		runtime.Resolvers(batchfs.Resolver{}),
+		runtime.Interface[animal.Animal]("Animal"),
+		runtime.Object[animal.Dog]("Dog"),
+		runtime.Object[animal.Cat]("Cat"),
+		runtime.Batch("Dog", "batchProp", batchresolvers.FSDog{}.BatchProp),
+		runtime.Batch("Cat", "batchProp", batchresolvers.FSCat{}.BatchProp),
+	)
+}

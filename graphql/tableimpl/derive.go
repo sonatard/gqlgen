@@ -451,6 +451,17 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type, elem *Out[EC]) *Out[
 	var batches *abstractBatchPlan
 	abstract := typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Interface &&
 		(def.Kind == ast.Interface || def.Kind == ast.Union) && s.interfaces[def.Name] == nil
+	directBatch := false
+	if def.Kind == ast.Object && typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Pointer {
+		if obj := s.objects[def.Name]; obj != nil {
+			for _, field := range obj.fields {
+				if field.ResolveBatch != nil {
+					directBatch = true
+					break
+				}
+			}
+		}
+	}
 	if abstract {
 		batches = s.abstractBatches(def)
 	}
@@ -472,6 +483,9 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type, elem *Out[EC]) *Out[
 			}
 			if o.Nullable && rv.IsNil() {
 				return graphql.Null
+			}
+			if directBatch {
+				ctx = graphql.WithBatchParents(ctx, def.Name, v, nil)
 			}
 			if batches != nil && batches.needed(sel) {
 				ctx = withAbstractBatchParents(ctx, rv, batches.names)

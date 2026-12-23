@@ -579,9 +579,11 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 	tableSchema := table.NewSchema()
 
 	runtimeSchema := mainRuntime()
+	auto := autoMain()
 	for _, req := range requests {
 		t.Run(req.name, func(t *testing.T) {
 			want := runOrPanic(t, functionsSchema, req)
+			require.Equal(t, want, runOrPanic(t, auto, req), "auto")
 			got := runOrPanic(t, tableSchema, req)
 			require.Equal(t, want, got)
 			t.Run(
@@ -717,6 +719,7 @@ var federationRequests = []request{
 type requestSuite struct {
 	name             string
 	functions, table func() graphql.ExecutableSchema
+	autoSchema       func() graphql.ExecutableSchema
 	runtimeSchema    func() graphql.ExecutableSchema
 	requests         []request
 }
@@ -727,6 +730,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "without a query type",
 			functions:     noqueryfunctions.NewSchema,
 			table:         noquerytable.NewSchema,
+			autoSchema:    noqueryAuto,
 			runtimeSchema: noqueryRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
@@ -741,6 +745,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "a type called Query that is not the query type",
 			functions:     querytypefunctions.NewSchema,
 			table:         querytypetable.NewSchema,
+			autoSchema:    querytypeAuto,
 			runtimeSchema: querytypeRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
@@ -757,6 +762,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 				return noqueryfunctions.NewSchemaFor(withQuery(t))
 			},
 			table:         func() graphql.ExecutableSchema { return noquerytable.NewSchemaFor(withQuery(t)) },
+			autoSchema:    func() graphql.ExecutableSchema { return overrideAuto(withQuery(t)) },
 			runtimeSchema: func() graphql.ExecutableSchema { return overrideRuntime(withQuery(t)) },
 			requests: []request{
 				{
@@ -770,6 +776,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "a method whose parameters take the same argument",
 			functions:     caseargsfunctions.NewSchema,
 			table:         caseargstable.NewSchema,
+			autoSchema:    caseargsAuto,
 			runtimeSchema: caseargsRuntime,
 			requests: []request{
 				{
@@ -783,6 +790,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "inputs bound to the types of two packages with the same name",
 			functions:     aliasesfunctions.NewSchema,
 			table:         aliasestable.NewSchema,
+			autoSchema:    aliasesAuto,
 			runtimeSchema: aliasesRuntime,
 			requests: []request{
 				{
@@ -796,6 +804,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "a schema linked to the changed schema, with a non-root type called Subscription and directives on String",
 			functions:     linkedfunctions.NewSchema,
 			table:         linkedtable.NewSchema,
+			autoSchema:    linkedAuto,
 			runtimeSchema: linkedRuntime,
 			requests: []request{
 				{
@@ -820,6 +829,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "directives on types of introspection",
 			functions:     introspectedfunctions.NewSchema,
 			table:         introspectedtable.NewSchema,
+			autoSchema:    introspectedAuto,
 			runtimeSchema: introspectedRuntime,
 			requests: []request{
 				{
@@ -838,6 +848,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "String and Boolean bound to other marshalers",
 			functions:     reboundfunctions.NewSchema,
 			table:         reboundtable.NewSchema,
+			autoSchema:    reboundAuto,
 			runtimeSchema: reboundRuntime,
 			requests: []request{
 				{
@@ -861,6 +872,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "federation",
 			functions:     federationfunctions.NewSchema,
 			table:         federationtable.NewSchema,
+			autoSchema:    federationAuto,
 			runtimeSchema: federationRuntime,
 			requests:      federationRequests,
 		},
@@ -868,6 +880,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "large list of BenchmarkListModes",
 			functions:     listbenchfunctions.NewSchema,
 			table:         listbenchtable.NewSchema,
+			autoSchema:    listbenchAuto,
 			runtimeSchema: listbenchRuntime,
 			requests: []request{
 				{
@@ -886,6 +899,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "call_argument_directives_with_null",
 			functions:     withnullfunctions.NewSchema,
 			table:         withnulltable.NewSchema,
+			autoSchema:    withnullAuto,
 			runtimeSchema: withnullRuntime,
 			requests: []request{
 				{
@@ -903,6 +917,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "batch resolvers from resolver.batch",
 			functions:     batchglobalfunctions.NewSchema,
 			table:         batchglobaltable.NewSchema,
+			autoSchema:    batchglobalAuto,
 			runtimeSchema: batchglobalRuntime,
 			requests: []request{
 				{
@@ -926,6 +941,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "batch resolvers of the values of a slice, with omit_slice_element_pointers",
 			functions:     batchvaluesfunctions.NewSchema,
 			table:         batchvaluestable.NewSchema,
+			autoSchema:    batchvaluesAuto,
 			runtimeSchema: batchvaluesRuntime,
 			requests: []request{
 				{
@@ -943,6 +959,7 @@ func otherSchemas(t testing.TB) []requestSuite {
 			name:          "batch resolvers of implementations declared in another file, in the follow-schema layout",
 			functions:     batchfsfunctions.NewSchema,
 			table:         batchfstable.NewSchema,
+			autoSchema:    batchfsAuto,
 			runtimeSchema: batchfsRuntime,
 			requests: []request{
 				{
@@ -981,9 +998,11 @@ func TestOtherSchemas(t *testing.T) {
 			require.NotPanics(t, func() { functionsSchema = tc.functions() })
 			require.NotPanics(t, func() { tableSchema = tc.table() })
 			runtimeSchema := tc.runtimeSchema()
+			auto := tc.autoSchema()
 			for _, req := range tc.requests {
 				t.Run(req.name, func(t *testing.T) {
 					want := run(t, functionsSchema, req)
+					require.Equal(t, want, run(t, auto, req), "auto")
 					got := run(t, tableSchema, req)
 					require.Equal(t, want, got)
 					t.Run(

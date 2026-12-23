@@ -187,13 +187,19 @@ func MissingDirective(name string) Binding {
 			panic("runtime: invalid directive @" + name)
 		}
 		b.directives[name] = true
-		var d tableimpl.DirectiveDef[*execution]
-		d.Init(
-			b.e.tables,
-			name,
-			nil,
-			func(context.Context, *execution, any, graphql.Resolver, []any) (any, error) { panic("unreachable") },
-			func(*execution) bool { return false },
-		)
+		b.pending = append(b.pending, func(b *builder) {
+			var args []tableimpl.Arg[*execution]
+			for _, a := range b.e.Schema().Directives[name].Arguments {
+				args = append(args, b.e.tables.DefaultArg(a))
+			}
+			var d tableimpl.DirectiveDef[*execution]
+			d.Init(
+				b.e.tables,
+				name,
+				args,
+				func(context.Context, *execution, any, graphql.Resolver, []any) (any, error) { panic("unreachable") },
+				func(*execution) bool { return false },
+			)
+		})
 	}
 }

@@ -70,6 +70,7 @@ func modelResolver[P, A, R any](
 	method, concurrent bool,
 ) Binding {
 	return func(b *builder) {
+		b.reserve(parent, name)
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Types[parent]
 			key := parent + "." + name
@@ -132,6 +133,7 @@ func modelResolver[P, A, R any](
 // OptionalString binds a method that distinguishes absent and empty strings.
 func OptionalString[P any](parent, name string, fn func(*P) (string, bool)) Binding {
 	return func(b *builder) {
+		b.reserve(parent, name)
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Types[parent]
 			if _, ok := b.objects[parent].(**P); !ok || fn == nil || def == nil ||

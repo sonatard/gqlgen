@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/federation/fedresolvers"
+	fed "github.com/99designs/gqlgen/codegen/testserver/tablemode/federation/functions"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/federation/model"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
 	"github.com/99designs/gqlgen/graphql"
@@ -17,12 +18,19 @@ import (
 var federationSDL string
 
 func federationRuntime() graphql.ExecutableSchema {
+	return federationBinding(runtime.Query("ping", runtime.NoArgs(fedresolvers.Query{}.Ping)))
+}
+
+func federationAuto() graphql.ExecutableSchema {
+	return federationBinding(runtime.Resolvers(fed.Resolver{}))
+}
+
+func federationBinding(b runtime.Binding) graphql.ExecutableSchema {
 	e, p := fedresolvers.Entity{}, fedresolvers.Product{}
 	// The generator normalizes the line endings that Windows checkouts have.
 	sdl := strings.ReplaceAll(federationSDL, "\r\n", "\n")
 	return runtime.MustNewFederatedSchemaFor[fedruntime.Entity](
-		sdl,
-		runtime.Query("ping", runtime.NoArgs(fedresolvers.Query{}.Ping)),
+		sdl, b,
 		runtime.Directive("upper", simpleDirective(resolvers.Upper)),
 		runtime.Entity("Hello", e.FindHelloByName),
 		runtime.EntityKeys(

@@ -39,7 +39,7 @@ func (b *builder) fieldType(
 		valid = valid && t.Implements(reflect.TypeFor[graphql.Marshaler]())
 	}
 	if !valid {
-		panic("runtime: incompatible @goField type " + name + " on " + parent + "." + f.Name)
+		return nil
 	}
 	return typeOf(t)
 }
