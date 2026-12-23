@@ -39,16 +39,10 @@ func buildLargeSchemaSource(numTypes int) *ast.Source {
 func newLargeTableSchema(astSchema *ast.Schema, numTypes int) *Schema[*testEC] {
 	s := NewSchema[*testEC](astSchema)
 	objs := make([]Object[*testEC], numTypes+1)
-	specs := make([]SparseObject[*testEC], numTypes+1)
-	specs[0] = SparseObject[*testEC]{Table: &objs[0], Name: "Query"}
+	objs[0].InitSparse(s, "Query", nil, nil, nil)
 	for i := range numTypes {
-		specs[i+1] = SparseObject[*testEC]{
-			Table: &objs[i+1],
-			Name:  fmt.Sprintf("Type%d", i),
-			Zero:  (**largeItem)(nil),
-		}
+		objs[i+1].InitSparse(s, fmt.Sprintf("Type%d", i), nil, (**largeItem)(nil), nil)
 	}
-	InitSparseObjects(s, specs)
 	s.Link()
 	return s
 }

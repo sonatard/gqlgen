@@ -40,14 +40,14 @@ func TestSchemaComplexity(t *testing.T) {
 		B: func(child, n int) int { return child * n },
 	}}
 	r := &root.Query
-	query.SetComplexity("Query", []string{"A", "", "", "Other"},
-		func(_ *testEC, field, child int, rawArgs FieldArgs[*testEC]) (int, bool) {
+	query.SetComplexity("Query", []ComplexityName{{"a", "A"}, {"other", "Other"}},
+		func(_ *testEC, field string, child int, rawArgs FieldArgs[*testEC]) (int, bool) {
 			switch field {
-			case 1:
+			case "b":
 				if args, ok := rawArgs.ParseIf(r.B != nil); ok {
 					return r.B(child, args["n"].(int)), true
 				}
-			case 2:
+			case "unset":
 				if args, ok := rawArgs.ParseIf(r.Unset != nil); ok {
 					return r.Unset(child, args["n"].(int)), true
 				}
@@ -140,8 +140,8 @@ func TestSchemaComplexityAutoMatch(t *testing.T) {
 	}
 	// Query omits complexityNames (auto-matching ID), while Item omits SetComplexity altogether.
 	query.SetComplexity("Query", nil,
-		func(_ *testEC, field, child int, rawArgs FieldArgs[*testEC]) (int, bool) {
-			if field == 1 {
+		func(_ *testEC, field string, child int, rawArgs FieldArgs[*testEC]) (int, bool) {
+			if field == "b" {
 				if args, ok := rawArgs.ParseIf(root.Query.B != nil); ok {
 					return root.Query.B(child, args["n"].(int)), true
 				}
@@ -184,7 +184,9 @@ func TestSchemaComplexityRuntimeArgs(t *testing.T) {
 	query.InitSparse(s, "Query", nil, nil, []Field[*testEC]{
 		{Name: "unset", Args: []Arg[*testEC]{{Name: "n", In: inCounted.In}}},
 	})
-	query.SetComplexity("Query", []string{"ID", "Scaled", "Unset", "SnakeField"}, nil)
+	query.SetComplexity("Query", []ComplexityName{
+		{"id", "ID"}, {"scaled", "Scaled"}, {"unset", "Unset"}, {"snake_field", "SnakeField"},
+	}, nil)
 	s.Link()
 
 	type queryRoot struct {

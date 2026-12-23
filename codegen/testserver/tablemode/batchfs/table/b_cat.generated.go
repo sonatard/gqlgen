@@ -7,6 +7,7 @@ import (
 
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchfs/model"
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
 type CatResolver interface {
@@ -37,15 +38,19 @@ func (ec *executionContext) resolveBatch_Cat_batchProp(ctx context.Context, fiel
 	)
 }
 
-var _Cat_table tableObject
-
-func (t *tables) initObjectCat() {
-	_Cat_table.InitSparse(t.schema, "Cat", nil, (**model.Cat)(nil), []tableField{
-		{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-			return ec.resolveBatch_Cat_batchProp(ctx, collectedField, o.(*model.Cat))
+func (t *tables) initFile_b_cat() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Cat_table, Name: "Cat", Zero: (**model.Cat)(nil), Fields: []tableField{
+			{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Cat_batchProp(ctx, collectedField, o.(*model.Cat))
+			}},
 		}},
 	})
+
 }
+
+var _Cat_table tableObject
+
 func _() {
 	var obj *model.Cat
 	var _ string = obj.ID

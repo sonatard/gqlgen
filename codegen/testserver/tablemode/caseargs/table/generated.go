@@ -174,10 +174,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -195,43 +195,58 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initObjectCaseArgs()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-var _CaseArgs_table tableObject
-var _Query_table tableObject
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_CaseArgs_table, Name: "CaseArgs", Resolve: _CaseArgs_resolve, Zero: (**models.CaseArgs)(nil), Fields: []tableField{
+			{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
+		}},
 
-func (t *tables) initObjectCaseArgs() {
-	_CaseArgs_table.InitSparse(t.schema, "CaseArgs", _CaseArgs_resolve, (**models.CaseArgs)(nil), []tableField{
-		{Name: "f", IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "caseArgs", Case: _QueryᚐcaseArgs, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "caseArgs", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
+
 }
 
-func _CaseArgs_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var _CaseArgs_table tableObject
+
+const (
+	_CaseArgsᚐf = iota + 1
+)
+
+func _CaseArgs_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*models.CaseArgs)
-	switch fieldIndex {
-	case 0:
+	switch fieldCase {
+	case _CaseArgsᚐf:
 		return obj.F(fieldArgs["id"].(string), fieldArgs["id"].(string)), nil
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_QueryᚐcaseArgs = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _QueryᚐcaseArgs:
 		return ec.Resolvers.Query().CaseArgs(ctx)
-	case 1:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 2:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }

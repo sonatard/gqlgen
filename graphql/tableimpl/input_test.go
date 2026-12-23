@@ -51,35 +51,27 @@ var (
 	inString = InOf(unmarshalString)
 )
 
-// indexed numbers fields as Init does, for the inputs that the tests build without it.
-func indexed(fields []inputField[*testEC]) []inputField[*testEC] {
-	for i := range fields {
-		fields[i].index = i
-	}
-	return fields
-}
-
 func pointInput() *Input[*testEC] {
 	return &Input[*testEC]{
 		Name: "Point",
 		Type: reflect.TypeFor[point](),
-		Set: func(it any, field int, v any) error {
+		Set: func(it any, field string, v any) error {
 			p := it.(*point)
 			switch field {
-			case 0:
+			case "x":
 				p.X, _ = v.(int)
-			case 1:
+			case "y":
 				p.Y, _ = v.(int)
-			case 2:
+			case "note":
 				p.Note, _ = v.(*string)
 			}
 			return nil
 		},
-		fields: indexed([]inputField[*testEC]{
+		fields: []inputField[*testEC]{
 			{InputField: InputField[*testEC]{Name: "x", In: inInt.In}},
 			{InputField: InputField[*testEC]{Name: "y", In: inInt.In}, defaultValue: 7},
 			{InputField: InputField[*testEC]{Name: "note", In: inString.In}},
-		}),
+		},
 	}
 }
 
@@ -268,10 +260,10 @@ func TestInputMap(t *testing.T) {
 		Name:  "Map",
 		Type:  reflect.TypeFor[map[string]any](),
 		IsMap: true,
-		Set:   func(it any, _ int, v any) error { x, _ := v.(int); (*it.(*map[string]any))["x"] = x; return nil },
-		fields: indexed([]inputField[*testEC]{
+		Set:   func(it any, _ string, v any) error { x, _ := v.(int); (*it.(*map[string]any))["x"] = x; return nil },
+		fields: []inputField[*testEC]{
 			{InputField: InputField[*testEC]{Name: "x", In: inInt.In}},
-		}),
+		},
 	}
 	m, err := InputValue[*testEC, map[string]any](
 		context.Background(),
@@ -393,10 +385,8 @@ input B {
 	var query Object[*testEC]
 	query.InitSparse(s, "Query", nil, nil, nil)
 	var ins [2]Input[*testEC]
-	InitSparseInputs(s, []SparseInput[*testEC]{
-		{Table: &ins[0], Name: "A", Zero: (*aModel)(nil)},
-		{Table: &ins[1], Name: "B", Zero: (*bModel)(nil)},
-	})
+	ins[0].InitSparse(s, "A", (*aModel)(nil), nil)
+	ins[1].InitSparse(s, "B", (*bModel)(nil), nil)
 	s.Link()
 
 	ctx := context.Background()

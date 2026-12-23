@@ -19,14 +19,13 @@ import (
 // keeps a function per object type for the fields with arguments, whose functions take
 // them unmarshaled into their Go types.
 
-// ComplexityOf computes the complexity of the field at index field of the table of an
-// object type, one with arguments or whose function ComplexitiesOf cannot read, given the
-// complexity of its children, with the function of the ComplexityRoot set for the field.
+// ComplexityOf computes the complexity of the field of an object type called field, one with
+// arguments or whose function ComplexitiesOf cannot read, given the complexity of its
+// children, with the function of the ComplexityRoot set for the field.
 // It reports false when no function is set, or when the arguments that the function takes
 // do not unmarshal. Generated code declares one per object type that has such fields, a
-// function that switches on the index, as a Resolve does, and sets it with
-// Object.SetComplexity.
-type ComplexityOf[EC Context] func(ec EC, field, childComplexity int, args FieldArgs[EC]) (int, bool)
+// function that switches on the name, and sets it with Object.SetComplexity.
+type ComplexityOf[EC Context] func(ec EC, field string, childComplexity int, args FieldArgs[EC]) (int, bool)
 
 // FieldArgs unmarshals the arguments of a field whose complexity is computed, with ParseIf.
 type FieldArgs[EC Context] struct {
@@ -61,18 +60,18 @@ func Complexity(f func(childComplexity int) int, childComplexity int) (int, bool
 	return f(childComplexity), true
 }
 
+// ComplexityName names the field of the ComplexityRoot that holds the function of a field.
+type ComplexityName struct {
+	Field, Func string
+}
+
 // SetComplexity sets how the complexity of the fields of the object is computed. root
 // names the field of the ComplexityRoot that holds the functions of the fields of the
-// object, and names name those of the fields without arguments, by the index of the
-// field in the table, with "" for the other fields. c computes the complexity of the
-// fields with arguments, and is nil when the object has none. Generated code calls it
+// object, and names name those of the fields without arguments. c computes the complexity of
+// the fields with arguments, and is nil when the object has none. Generated code calls it
 // after Init and before Link, which registers the objects that have it, for the object
 // types whose fields have functions in the ComplexityRoot.
-func (o *Object[EC]) SetComplexity(root string, names []string, c ComplexityOf[EC]) {
-	if !o.sparse && len(names) > len(o.fields) {
-		panic("tableimpl:object " + strconv.Quote(o.Name) + " has complexity names for " +
-			strconv.Itoa(len(names)) + " fields but " + strconv.Itoa(len(o.fields)))
-	}
+func (o *Object[EC]) SetComplexity(root string, names []ComplexityName, c ComplexityOf[EC]) {
 	o.complexityRoot, o.complexityNames, o.complexity = root, names, c
 }
 
@@ -190,13 +189,15 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		l.objects[i] = of.Index[0]
 		ot := typ.Field(l.objects[i]).Type
 		if o.complexityNames != nil {
-			fields := newNegSlice(len(o.complexityNames))
+			fields := newNegSlice(len(o.fields))
 			var argFields []int
-			for j, name := range o.complexityNames {
-				if name == "" {
-					continue
+			for _, name := range o.complexityNames {
+				f := o.index[name.Field]
+				if f == nil {
+					panic("tableimpl:type " + o.Name + " has no field " + name.Field)
 				}
-				fi := index(ot, name, rootName+"."+name)
+				j := f.index
+				fi := index(ot, name.Func, rootName+"."+name.Func)
 				if o.complexity != nil {
 					fields[j] = fi
 					continue
@@ -206,7 +207,7 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 					fields[j] = fi
 				} else if len(o.fields[j].args) > 0 && isArgFunc(ft, &o.fields[j], rootName) {
 					if argFields == nil {
-						argFields = newNegSlice(len(o.complexityNames))
+						argFields = newNegSlice(len(o.fields))
 					}
 					argFields[j] = fi
 				}
@@ -369,7 +370,7 @@ func (s *Schema[EC]) Complexity(
 	if f == nil {
 		return 0, false
 	}
-	return o.complexity(ec, f.index, childComplexity, FieldArgs[EC]{ctx, ec, f, rawArgs})
+	return o.complexity(ec, f.Name, childComplexity, FieldArgs[EC]{ctx, ec, f, rawArgs})
 }
 
 func (s *Schema[EC]) callArgComplexity(

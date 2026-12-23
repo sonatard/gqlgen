@@ -35,6 +35,8 @@ func TestMergedGeneration(t *testing.T) {
 	for _, tc := range []struct {
 		name, schema string
 		a, b         mergeEdit
+		// clean requires the code of the schema file to merge without conflicts.
+		clean bool
 	}{
 		{
 			// A resolver becomes a plain field where every field is a resolver.
@@ -67,12 +69,103 @@ func TestMergedGeneration(t *testing.T) {
 			a: mergeEdit{"p: String", "p: String" + resolver},
 			b: mergeEdit{"r4: String" + resolver, "r4: String" + resolver + "\n  q: String"},
 		},
+		{
+			// Neither the new field nor the renamed one changes the code of the others.
+			name:  "new field and changed resolver",
+			clean: true,
+			schema: `type T {
+  r1: String @goField(forceResolver: true)
+  p1: String
+  p2: String
+  r2: String @goField(forceResolver: true)
+  r3: String @goField(forceResolver: true)
+  p3: String
+}
+`,
+			a: mergeEdit{"  r1: String", "  p0: String\n  r1: String"},
+			b: mergeEdit{"r3: String", "r4: String"},
+		},
+		{
+			// Two neighboring resolvers change.
+			name:  "changed resolvers",
+			clean: true,
+			schema: `type T {
+  r1: String @goField(forceResolver: true)
+  r2: String @goField(forceResolver: true)
+  r3: String @goField(forceResolver: true)
+  p1: String
+}
+`,
+			a: mergeEdit{"r1: String" + resolver, "r1(x: Int): String" + resolver},
+			b: mergeEdit{"r3: String" + resolver, "r3(x: Int): String" + resolver},
+		},
+		{
+			// A resolver in one type changes the code of no other type.
+			name:  "new resolver between types",
+			clean: true,
+			schema: `type T { u: U }
+type U {
+  p1: String
+  p2: String
+}
+type V {
+  p1: String
+}
+type W {
+  p1: String
+  r: String @goField(forceResolver: true)
+}
+type X {
+  p1: String
+}
+type Y {
+  p1: String
+  p2: String
+}
+`,
+			a: mergeEdit{"type V {\n", "type V {\n  r: String" + resolver + "\n"},
+			b: mergeEdit{"type X {\n", "type X {\n  r: String" + resolver + "\n"},
+		},
+		{
+			// The first type of a file does not name what the root file calls.
+			name:  "new first type",
+			clean: true,
+			schema: `type T { u: U }
+type U {
+  p1: String
+}
+input M {
+  i1: String
+  i2: String
+  i3: String
+}
+`,
+			a: mergeEdit{"type T {", "type A { p1: String }\ntype T { a: A "},
+			b: mergeEdit{"  i3: String\n", "  i3: String\n  i4: Int\n"},
+		},
+		{
+			// A resolver in a type of plain fields changes the code of no other field.
+			name:  "new field and first resolver",
+			clean: true,
+			schema: `type T {
+  p1: String
+  p2: String
+  p3: String
+  p4: String
+}
+`,
+			a: mergeEdit{"  p1: String\n", "  p1: String\n  p0: Int\n"},
+			b: mergeEdit{"p4: String", "p4: String" + resolver},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			base := mergeDirectives + "type Query { t: T }\n" + tc.schema
 			a, b := tc.a.apply(t, base), tc.b.apply(t, base)
 			merged := tc.b.apply(t, a)
 			files := mergeGenerated(t, base, a, b)
+			if tc.clean {
+				require.Contains(t, files, "schema.generated.go")
+			}
 			for name, want := range generateSchema(t, merged) {
 				if got, ok := files[name]; ok {
 					require.Equal(t, want, got, name)

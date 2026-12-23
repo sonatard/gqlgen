@@ -219,10 +219,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -242,7 +242,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.initObjectHolder()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -252,50 +252,77 @@ func (t *tables) initMarshalers0() {
 	t.schema.RegisterType("Boom", (*models.Boom)(nil))
 }
 
-var _Holder_table tableObject
-var _Mutation_table tableObject
-var _Query_table tableObject
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil)},
+	})
 
-func (t *tables) initObjectHolder() {
-	_Holder_table.InitSparse(t.schema, "Holder", nil, (**models.Holder)(nil), nil)
-	_Mutation_table.InitSparse(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
-		{Name: "panics", IsResolver: true},
-		{Name: "parses", IsResolver: true},
-		{Name: "holder", IsResolver: true},
-	})
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "ok", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
+	t.initObjectMutation()
+
 }
+
+var _Holder_table tableObject
+
 func _() {
 	var obj *models.Holder
 	var _ models.Boom = obj.Value
 }
 
-func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
-		return ec.Resolvers.Mutation().Panics(ctx)
-	case 1:
-		return ec.Resolvers.Mutation().Parses(ctx, fieldArgs["v"].(*models.Boom))
-	case 2:
-		return ec.Resolvers.Mutation().Holder(ctx, fieldArgs["value"].(models.Boom))
-	}
-	return nil, tableimpl.NoField(fieldIndex)
+func (t *tables) initObjectMutation() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
+			{Name: "panics", Case: _Mutationᚐpanics, IsResolver: true},
+			{Name: "parses", Case: _Mutationᚐparses, IsResolver: true},
+			{Name: "holder", Case: _Mutationᚐholder, IsResolver: true},
+		}},
+
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "ok", Case: _Queryᚐok, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+	})
+
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Mutation_table tableObject
+
+const (
+	_Mutationᚐpanics = iota + 1
+	_Mutationᚐparses
+	_Mutationᚐholder
+)
+
+func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Mutationᚐpanics:
+		return ec.Resolvers.Mutation().Panics(ctx)
+	case _Mutationᚐparses:
+		return ec.Resolvers.Mutation().Parses(ctx, fieldArgs["v"].(*models.Boom))
+	case _Mutationᚐholder:
+		return ec.Resolvers.Mutation().Holder(ctx, fieldArgs["value"].(models.Boom))
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _Query_table tableObject
+
+const (
+	_Queryᚐok = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐok:
 		return ec.Resolvers.Query().Ok(ctx)
-	case 1:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 2:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 // The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns

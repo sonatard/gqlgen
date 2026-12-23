@@ -2,100 +2,109 @@
 {{- /* Table mode builds the tables of the objects and inputs of the file, and keeps the
    function of the subscription type. */}}
 {{- template "tableGroups" $ }}
-{{- template "tableParts" $ }}
 {{- range $object := .Objects }}
 {{- template "tableSubscription" (dict "Data" $ "Object" $object) }}
 {{- end }}
 
 {{- /* tableGroups builds the tables of the objects and inputs of the file, a group of
-   them per function, and writes the function of each table after the group. */}}
+   them per function, and writes the variable and the functions of each table after the
+   group. What a table is built from depends on its type alone, and an empty line keeps it
+   from that of the next, so that the changes of two branches to two types merge. */}}
 {{- define "tableGroups" }}
 {{- $data := . }}
 {{- range $group := $data.TableInitGroups }}
-{{ range $o := $group }}
-var {{ $data.TableVar $o }} {{ if eq $o.Kind "INPUT_OBJECT" }}tableInput{{ else }}tableObject{{ end }}
-{{- end }}
 
-func (t *tables) init{{ $data.TableObjectVar (index $group 0) | ucFirst }}() {
-	{{- range $step := $data.TableGroupSteps $group }}
-	{{- if eq $step.Kind "objects" }}
+func (t *tables) {{ $group.Func }}() {
+	{{- with $objects := $data.TableSparseObjects $group }}
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{{- range $o := $step.Items }}
-		{Table: &{{ $data.TableVar $o }}, Name: {{ $o.Name | quote }}, Resolve: {{ $data.TableObjectResolver $o }}, Zero: {{ $data.TableObjectZero $o }}},
-		{{- end }}
+	{{- range $o := $objects }}
+	{{- template "tableSparseObject" (dict "Data" $data "Object" $o) }}
+{{ end }}
 	})
-	{{- else if eq $step.Kind "inputs" }}
+{{ end }}
+	{{- with $inputs := $data.TableSparseInputs $group }}
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{{- range $o := $step.Items }}
-		{Table: &{{ $data.TableVar $o }}, Name: {{ $o.Name | quote }}, Zero: (*{{ $o.Type | ref }})(nil)},
-		{{- end }}
+	{{- range $o := $inputs }}
+	{{- template "tableSparseInput" (dict "Data" $data "Input" $o) }}
+{{ end }}
 	})
-	{{- else if eq $step.Kind "input" }}
-	{{- template "tableInput" (dict "Data" $data "Input" $step.Item) }}
+{{ end }}
+	{{- range $o := $group.Tables }}
+	{{- if eq $o.Kind "INPUT_OBJECT" }}
+	{{- template "tableInput" (dict "Data" $data "Input" $o) }}
 	{{- else }}
-	{{- template "tableObject" (dict "Data" $data "Object" $step.Item) }}
+	{{- template "tableObject" (dict "Data" $data "Object" $o) }}
 	{{- end }}
 	{{- end }}
-}
-{{- range $o := $group }}
-{{- if eq $o.Kind "INPUT_OBJECT" }}
-{{- template "tableInputSet" (dict "Data" $data "Input" $o) }}
-{{- else }}
-{{- if not ($data.TableSplit $o) }}
-{{- template "tableObjectResolve" (dict "Data" $data "Part" ($data.TableResolvePart $o)) }}
-{{- end }}
-{{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
-{{- end }}
-{{- end }}
-{{- with $data.TableInputTypeChecks $group }}
-
-func _() {
-	{{- range . }}
-	{{ . }}
-	{{- end }}
-}
-{{- end }}
-{{- end }}
-{{- end }}
-
-{{- /* tableParts resolves the fields that the file declares of the objects that several
-   files declare. */}}
-{{- define "tableParts" }}
-{{- $data := . }}
-{{- with $data.TableParts }}
-
-func (t *tables) {{ $data.TablePartsFunc . }}() {
-	{{- range $part := . }}
-	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $part.Func }}, []tableField{
-	{{- range $field := $part.Fields }}
+	{{- range $part := $group.Parts }}
+	{{- with $entries := $data.TablePartEntries $part }}
+	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $data.TablePartResolver $part }}, []tableField{
+	{{- range $field := $entries }}
 		{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
 	{{- end }}
 	})
+{{ end }}
 	{{- end }}
+	{{- range $call := $group.Calls }}
+	t.{{ $call }}()
+{{ end }}
 }
-{{- range $part := . }}
+{{- range $o := $group.Tables }}
+
+var {{ $data.TableVar $o }} {{ if eq $o.Kind "INPUT_OBJECT" }}tableInput{{ else }}tableObject{{ end }}
+{{- if eq $o.Kind "INPUT_OBJECT" }}
+{{- template "tableInputSet" (dict "Data" $data "Input" $o) }}
+{{- else }}
+{{- template "tableObjectResolve" (dict "Data" $data "Part" ($data.TableOwnPart $o)) }}
+{{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
+{{- end }}
+{{- end }}
+{{- with $inputs := $data.TableCheckedInputs $group }}
+
+{{- /* The compiler checks the names and types of the fields that the runtime sets. */}}
+
+func _() {
+	{{- range $o := $inputs }}
+	{
+		var inputValue *{{ $o.Type | ref }}
+		{{- range $data.TableInputTypeChecks $o }}
+		{{ . }}
+		{{- end }}
+	}
+{{ end }}
+}
+{{- end }}
+{{- range $part := $group.Parts }}
 {{- template "tableObjectResolve" (dict "Data" $data "Part" $part) }}
 {{- end }}
 {{- end }}
 {{- end }}
 
+{{- /* tableSparseObject writes the entry of an object of InitSparseObjects. */}}
+{{- define "tableSparseObject" }}
+{{- $data := .Data }}
+{{- $object := .Object }}
+{{- $part := $data.TableOwnPart $object }}
+{{- $resolver := $data.TablePartResolver $part }}
+{{- $zero := $data.TableObjectZero $object }}
+		{Table: &{{ $data.TableVar $object }}, Name: {{ $object.Name | quote }}
+		{{- if ne $resolver "nil" }}, Resolve: {{ $resolver }}{{ end }}
+		{{- if ne $zero "nil" }}, Zero: {{ $zero }}{{ end }}
+		{{- with $entries := $data.TablePartEntries $part }}, Fields: []tableField{
+		{{- range $field := $entries }}
+			{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
+			{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
+		{{- end }}
+		}{{ end }}},
+{{- end }}
+
+{{- /* tableObject writes the statements of an object that InitSparseObjects does not
+   register or whose complexity needs more than that. */}}
 {{- define "tableObject" }}
 {{- $data := .Data }}
 {{- $object := .Object }}
-{{- if $data.TableObjectSparse $object }}
-{{- $overrides := $data.TableObjectOverrides $object }}
-{{- if and $overrides (not ($data.TableSplit $object)) }}
-	{{ $data.TableVar $object }}.InitSparse(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, []tableField{
-	{{- range $field := $overrides }}
-		{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
-		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
-	{{- end }}
-	})
-{{- else }}
-	{{ $data.TableVar $object }}.InitSparse(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, nil)
-{{- end }}
-{{- else }}
+{{- if not ($data.TableObjectSparse $object) }}
 	{{ $data.TableVar $object }}.Init(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, []tableField{
 	{{- range $field := $object.Fields }}
 		{{- $entry := dict "Data" $data "Field" $field "Sparse" false }}
@@ -103,16 +112,15 @@ func (t *tables) {{ $data.TablePartsFunc . }}() {
 		{{- if $object.Stream }}, Stream: tableimpl.{{ if $field.UsesSubscriptionContext }}Event{{ end }}StreamOf[{{ $field.TypeReference.GO | ref }}](){{ end }}},
 	{{- end }}
 	})
-{{- end }}
+{{ end }}
 	{{- if $data.TableNeedSetComplexity $object }}
 	{{ $data.TableVar $object }}.SetComplexity({{ $data.TableSetComplexity $object }})
-	{{- end }}
+{{ end }}
 {{- end }}
 
 {{- /* tableObjectComplexity writes the tableimpl.ComplexityOf of an object, which computes
-   the complexity of its fields with arguments by their index in the table with the
-   functions of the ComplexityRoot, as the Complexity of the functions mode does by their
-   names. The arguments are unmarshaled only for a field whose function is set. The
+   the complexity of its fields with arguments by their names with the functions of the
+   ComplexityRoot, as the Complexity of the functions mode does. The arguments are unmarshaled only for a field whose function is set. The
    runtime reads the functions of the other fields from the ComplexityRoot by the names
    that SetComplexity gives. */}}
 {{- define "tableObjectComplexity" }}
@@ -120,12 +128,12 @@ func (t *tables) {{ $data.TablePartsFunc . }}() {
 {{- $object := .Object }}
 {{- if $data.TableHasArgsComplexity $object }}
 
-func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldIndex, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
 	r := &ec.ComplexityRoot.{{ ucFirst $object.Name }}
-	switch fieldIndex {
-	{{- range $i, $field := $object.Fields }}
+	switch fieldName {
+	{{- range $field := $object.Fields }}
 	{{- if $data.TableGeneratedComplexity $object $field }}
-	case {{ $i }}:
+	case {{ $field.Name | quote }}:
 		{{- if $field.Args }}
 		if args, ok := rawArgs.ParseIf(r.{{ $field.GoFieldName }} != nil); ok {
 			return r.{{ $field.GoFieldName }}(childComplexity, {{ $field.ComplexityArgs }}), true
@@ -142,49 +150,53 @@ func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldIndex, c
 {{- end }}
 
 {{- /* tableObjectResolve writes the tableimpl.Resolve of an object, which resolves its fields
-   by their index in the table: one function for the object rather than a closure per
+   by their constants: one function for the object rather than a closure per
    field, as what the compiler spends on a package grows with the number of its
    functions. */}}
 {{- define "tableObjectResolve" }}
 {{- $data := .Data }}
 {{- $part := .Part }}
 {{- $object := $part.Object }}
+{{- with $data.TableLinkFields $part }}
+
+{{- /* The compiler checks the names and types of the fields that the runtime reads. */}}
+
+func _() {
+	var obj {{ $object.Reference | ref }}
+	{{- range $field := . }}
+	var _ {{ $field.TypeReference.GO | ref }} = obj.{{ $field.GoFieldName }}
+	{{- end }}
+}
+{{- end }}
 {{- /* The object is asserted to its Go type once, before the switch, rather than in each
    case. */}}
 {{- /* The parameters have names that a package of the Go types the function refers to
    is unlikely to have, which they would hide. */}}
-{{- if $data.TableLinkStruct $object }}
-
-{{- /* Keep field names and types checked even without a generated resolver. */}}
-func _() {
-    var obj {{ $object.Reference | ref }}
-    {{- range $field := $object.Fields }}
-    {{- if not ($data.TableBatch $field) }}
-    var _ {{ $field.TypeReference.GO | ref }} = obj.{{ $field.GoFieldName }}
-    {{- end }}
-    {{- end }}
-}
-{{- else }}
+{{- with $fields := $data.TableSwitchFields $part }}
 {{- $param := "_" }}
 {{- if $data.TableReadsObject $part }}{{ $param = "o" }}{{ end }}
 
-func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+const (
+	{{- range $i, $field := $fields }}
+	{{ $data.TableCase $field }}{{ if eq $i 0 }} = iota + 1{{ end }}
+	{{- end }}
+)
+
+func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	{{- if $data.TableReadsObject $part }}
 	obj := o.({{ $object.Reference | ref }})
 	{{- end }}
-	switch fieldIndex {
-	{{- range $i, $field := $part.Fields }}
-	{{- if not ($data.TableBatch $field) }}
-	case {{ $i }}:
+	switch fieldCase {
+	{{- range $field := $fields }}
+	case {{ $data.TableCase $field }}:
 		{{- with $data.TableCaseBody $field }}
 		{{ . }}
 		{{- else }}
 		{{- template "fieldDefinition" $field }}
 		{{- end }}
 	{{- end }}
-	{{- end }}
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 {{- end }}
 {{- end }}
@@ -196,6 +208,7 @@ func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} an
 {{- $data := .Data }}
 {{- $field := .Field -}}
 Name: {{ $field.Name | quote }}
+{{- with $data.TableCase $field }}, Case: {{ . }}{{ end }}
 {{- if $field.IsResolver }}, IsResolver: true
 {{- if $data.TableBatch $field }}, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 	return ec.resolveBatch_{{ $field.Object.Name }}_{{ $field.Name }}(ctx, collectedField, o.({{ $field.Object.Reference | ref }}))

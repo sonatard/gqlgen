@@ -48,44 +48,55 @@ func linkReader(t reflect.Type) func(reflect.Value) any {
 		return func(v reflect.Value) any { return v.Complex() }
 	case reflect.TypeFor[string]():
 		return func(v reflect.Value) any { return v.String() }
-	default:
+	}
+	switch t.Kind() {
+	case reflect.Pointer, reflect.Map, reflect.Chan, reflect.Func, reflect.Interface,
+		reflect.UnsafePointer, reflect.Struct, reflect.Array:
 		return reflect.Value.Interface
+	}
+	// Interface allocates a copy of the value, which the conversion of the generated code
+	// does not for the zero value, such as a nil slice.
+	zero := reflect.Zero(t).Interface()
+	return func(v reflect.Value) any {
+		if v.IsZero() {
+			return zero
+		}
+		return v.Interface()
 	}
 }
 
-// linkStruct maps schema indices to struct positions once, before serving requests.
-func (o *Object[EC]) linkStruct(t reflect.Type) {
-	readers := make([]structReader, len(o.fields))
-	for i, f := range o.fields {
-		if f.ResolveBatch != nil {
-			continue
-		}
-		slot := -1
-		for j := range t.NumField() {
-			sf := t.Field(j)
-			if sf.IsExported() && strings.EqualFold(sf.Name, f.Name) {
-				if slot >= 0 {
-					panic(
-						fmt.Sprintf(
-							"tableimpl:ambiguous Go field for %s.%s in %s",
-							o.Name,
-							f.Name,
-							t,
-						),
-					)
-				}
-				slot = j
+// structSlots holds the positions of the exported fields of a struct by their names in lower
+// case, by which Link finds the fields of an object once, before serving requests. The
+// position is -1 for a name that several fields have.
+type structSlots struct {
+	typ    reflect.Type
+	byName map[string]int
+}
+
+func newStructSlots(t reflect.Type) *structSlots {
+	s := &structSlots{t, make(map[string]int, t.NumField())}
+	for i := range t.NumField() {
+		if sf := t.Field(i); sf.IsExported() {
+			name := strings.ToLower(sf.Name)
+			if _, ok := s.byName[name]; ok {
+				i = -1
 			}
+			s.byName[name] = i
 		}
-		if slot < 0 {
-			panic(fmt.Sprintf("tableimpl:missing Go field for %s.%s in %s", o.Name, f.Name, t))
-		}
-		readers[i] = structReader{slot: slot, read: linkReader(t.Field(slot).Type)}
 	}
-	o.readers = readers
-	o.resolver = func(_ context.Context, _ EC, obj any, index int, _ map[string]any) (any, error) {
-		return readers[index].value(obj), nil
+	return s
+}
+
+// reader returns the reader of the field called name of the object called object.
+func (s *structSlots) reader(object, name string) structReader {
+	slot, ok := s.byName[strings.ToLower(name)]
+	if !ok {
+		panic(fmt.Sprintf("tableimpl:missing Go field for %s.%s in %s", object, name, s.typ))
 	}
+	if slot < 0 {
+		panic(fmt.Sprintf("tableimpl:ambiguous Go field for %s.%s in %s", object, name, s.typ))
+	}
+	return structReader{slot: slot, read: linkReader(s.typ.Field(slot).Type)}
 }
 
 type structReader struct {

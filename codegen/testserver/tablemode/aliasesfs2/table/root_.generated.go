@@ -187,10 +187,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -218,8 +218,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveTag.Init(t.schema, "tag", []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Tag(ctx, directiveObj, n, directiveArgs[0].(*model.Input))
 	}, func(ec *executionContext) bool { return ec.Directives.Tag != nil })
-	t.initObjectQuery()
-	t.initInputAInput()
+	t.initFile_inputs()
+	t.initFile_schema()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t

@@ -9,10 +9,10 @@ import (
 	"github.com/99designs/gqlgen/codegen/config"
 )
 
-// TablePart holds the fields of an object that one schema file declares, when several do
-// with extend type, as they often do for the query type. In the follow-schema layout the
-// file generated for the schema file resolves them, by their index in the part, so that a
-// field added to one file leaves the code of the others as it is.
+// TablePart holds the fields of an object that one schema file declares: the file that
+// declares the type, or one that adds fields to it with extend type, as several often do to
+// the query type. In the follow-schema layout the file generated for the schema file
+// resolves them, so that a field added to one file leaves the code of the others as it is.
 type TablePart struct {
 	Object *codegen.Object
 	Fields []*codegen.Field
@@ -20,19 +20,11 @@ type TablePart struct {
 	Func string
 }
 
-// tableSplit reports whether the fields of o are resolved by the parts of tableParts.
+// tableSplit reports whether the files of the schema files that extend o resolve the fields
+// that they add. See tableParts.
 func (d *Data) tableSplit(o *codegen.Object) bool {
-	if d.Config.Exec.Layout != config.ExecLayoutFollowSchema || !d.TableObjectSparse(o) ||
-		d.TableLinkStruct(o) {
-		return false
-	}
-	return slices.ContainsFunc(o.Fields, func(f *codegen.Field) bool {
-		return d.tableFieldFile(o, f) != filename(o.Position, d.Config)
-	})
+	return d.Config.Exec.Layout == config.ExecLayoutFollowSchema && d.TableObjectSparse(o)
 }
-
-// TableSplit is tableSplit for the templates.
-func (d *Data) TableSplit(o *codegen.Object) bool { return d.tableSplit(o) }
 
 // tableFieldFile returns the name of the generated file of the schema file that declares
 // the field f of o: that of o for the fields that no file declares, such as __schema.
@@ -43,7 +35,8 @@ func (d *Data) tableFieldFile(o *codegen.Object, f *codegen.Field) string {
 	return filename(f.Position, d.Config)
 }
 
-// tableParts returns the parts of the objects by the generated file that holds them.
+// tableParts returns the parts that extend type adds to the objects, by the generated file
+// that holds them. TableOwnPart returns the other part of an object.
 func (d *Data) tableParts() map[string][]*TablePart {
 	res := map[string][]*TablePart{}
 	for _, o := range d.Objects {
@@ -54,6 +47,9 @@ func (d *Data) tableParts() map[string][]*TablePart {
 		names := map[string]bool{}
 		for _, f := range o.Fields {
 			file := d.tableFieldFile(o, f)
+			if file == filename(o.Position, d.Config) {
+				continue
+			}
 			p := byFile[file]
 			if p == nil {
 				name := strings.TrimPrefix(d.TableFunc(o), "_") + "_" + fileIdentifier(file)
@@ -82,27 +78,56 @@ func fileIdentifier(file string) string {
 	}, file)
 }
 
-// TableParts returns the parts that the file of d resolves.
-func (d *Data) TableParts() []*TablePart { return d.parts }
-
-// TablePartFuncs returns the names of the functions that register the parts, one per file.
-func (d *Data) TablePartFuncs() []string {
-	var res []string
-	for _, parts := range d.info.partsByFile {
-		res = append(res, d.TablePartsFunc(parts))
+// TableOwnPart returns the part of o that the generated file of o resolves: the fields that
+// no part of tableParts does.
+func (d *Data) TableOwnPart(o *codegen.Object) *TablePart {
+	p := &TablePart{Object: o, Fields: o.Fields, Func: d.TableFunc(o)}
+	if d.tableSplit(o) {
+		file := filename(o.Position, d.Config)
+		p.Fields = slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
+			return d.tableFieldFile(o, f) != file
+		})
 	}
-	slices.Sort(res)
-	return res
+	return p
 }
 
-// TablePartsFunc returns the name of the function that registers parts, those of a file:
-// it is named after its first part, whose name is unique.
-func (d *Data) TablePartsFunc(parts []*TablePart) string {
-	return "extend" + parts[0].Func
+// TableSwitchFields returns the fields of p that its generated tableimpl.Resolve resolves.
+func (d *Data) TableSwitchFields(p *TablePart) []*codegen.Field {
+	return slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
+		return d.TableBatch(f) || d.TableLinkField(f)
+	})
 }
 
-// TableResolvePart returns what the template of a tableimpl.Resolve of the object o takes
-// for all of its fields.
-func (d *Data) TableResolvePart(o *codegen.Object) *TablePart {
-	return &TablePart{Object: o, Fields: o.Fields, Func: d.TableFunc(o)}
+// TableLinkFields returns the fields of p that the runtime reads. See TableLinkField.
+func (d *Data) TableLinkFields(p *TablePart) []*codegen.Field {
+	return slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
+		return !d.TableLinkField(f)
+	})
+}
+
+// TablePartResolver returns the name of the tableimpl.Resolve of p, or nil when it has none.
+func (d *Data) TablePartResolver(p *TablePart) string {
+	if len(d.TableSwitchFields(p)) == 0 {
+		return "nil"
+	}
+	return p.Func
+}
+
+// TablePartEntries returns the fields of p that need an entry: those that its Resolve
+// resolves, whose entry has their Case, and the others that the runtime cannot derive from
+// the schema.
+func (d *Data) TablePartEntries(p *TablePart) []*codegen.Field {
+	return slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
+		return d.TableLinkField(f) && !d.tableNeedsEntry(f)
+	})
+}
+
+// TableCase returns the name of the constant that the generated tableimpl.Resolve of the
+// object of f knows f by, or "" when no Resolve resolves f. No name of a GraphQL type or
+// field has the letter between them, so no other field has the same constant.
+func (d *Data) TableCase(f *codegen.Field) string {
+	if d.TableBatch(f) || d.TableLinkField(f) {
+		return ""
+	}
+	return "_" + f.Object.Name + "ᚐ" + f.Name
 }

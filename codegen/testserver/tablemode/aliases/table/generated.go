@@ -188,10 +188,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -213,7 +213,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveRetypeInput.Init(t.schema, "retypeInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.RetypeInput(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.RetypeInput != nil })
-	t.initObjectQuery()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -243,36 +243,60 @@ func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	return out, err
 }
 
-var _Query_table tableObject
-var _AInput_table tableInput
-var _BInput_table tableInput
-
-func (t *tables) initObjectQuery() {
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "a", IsResolver: true},
-		{Name: "b", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "a", Case: _Queryᚐa, IsResolver: true},
+			{Name: "b", Case: _Queryᚐb, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
-	_AInput_table.InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
+
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
+	})
+
 	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
+
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐa = iota + 1
+	_Queryᚐb
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐa:
 		return ec.Resolvers.Query().A(ctx, fieldArgs["in"].(*model.Input))
-	case 1:
+	case _Queryᚐb:
 		return ec.Resolvers.Query().B(ctx, fieldArgs["in"].(*model1.Input))
-	case 2:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 3:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
+var _AInput_table tableInput
+
+var _BInput_table tableInput
+
 func _() {
-	_ = model.Input{X: (*int)(nil)}
-	_ = model1.Input{Y: (*int)(nil)}
+	{
+		var inputValue *model.Input
+		inputValue.X = (*int)(nil)
+	}
+
+	{
+		var inputValue *model1.Input
+		inputValue.Y = (*int)(nil)
+	}
+
 }

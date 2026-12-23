@@ -20,19 +20,22 @@ func newExtendSchema() *Schema[*testEC] {
 
 func resolvePart(names ...string) Resolve[*testEC] {
 	return func(_ context.Context, _ *testEC, _ any, field int, _ map[string]any) (any, error) {
-		return names[field], nil
+		if field < 1 || field > len(names) {
+			return nil, NoCase(field)
+		}
+		return names[field-1], nil
 	}
 }
 
 func resolverFields(names ...string) []Field[*testEC] {
 	fields := make([]Field[*testEC], len(names))
 	for i, name := range names {
-		fields[i] = Field[*testEC]{Name: name, IsResolver: true}
+		fields[i] = Field[*testEC]{Name: name, Case: i + 1, IsResolver: true}
 	}
 	return fields
 }
 
-// Each part resolves its fields by their index in the part, in whatever order the parts
+// Each part resolves its fields by their Case, in whatever order the parts
 // and their fields are, while the index of the field stays that of the object.
 func TestExtendObject(t *testing.T) {
 	s := newExtendSchema()
@@ -40,14 +43,14 @@ func TestExtendObject(t *testing.T) {
 	query.InitSparse(s, "Query", nil, nil, nil)
 	s.ExtendObject("Query", resolvePart("b2", "b1"), resolverFields("b2", "b1"))
 	s.ExtendObject("Query", resolvePart("a"), []Field[*testEC]{
-		{Name: "a", IsMethod: true, IsResolver: true},
+		{Name: "a", Case: 1, IsMethod: true, IsResolver: true},
 	})
 	s.Link()
 
 	for i, name := range []string{"a", "b1", "b2"} {
 		f := query.index[name]
 		require.Equal(t, i, f.index)
-		res, err := f.resolver(t.Context(), nil, nil, f.resolveIndex, nil)
+		res, err := f.resolver(t.Context(), nil, nil, f.Case, nil)
 		require.NoError(t, err)
 		require.Equal(t, name, res)
 	}
@@ -85,7 +88,9 @@ func TestExtendObjectMismatch(t *testing.T) {
 		{
 			"unknown object", `tableimpl:ExtendObject of unknown object "Gone"`,
 			func(s *Schema[*testEC], query *Object[*testEC]) {
-				query.InitSparse(s, "Query", resolvePart("a", "b1", "b2"), nil, nil)
+				query.InitSparse(
+					s, "Query", resolvePart("a", "b1", "b2"), nil, resolverFields("a", "b1", "b2"),
+				)
 				s.ExtendObject("Gone", resolvePart("a"), resolverFields("a"))
 			},
 		},

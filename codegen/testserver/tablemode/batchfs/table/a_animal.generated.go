@@ -70,36 +70,48 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 	}
 }
 
-var _Dog_table tableObject
-var _Query_table tableObject
+func (t *tables) initFile_a_animal() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil), Fields: []tableField{
+			{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
+			}},
+		}},
 
-func (t *tables) initObjectDog() {
-	_Dog_table.InitSparse(t.schema, "Dog", nil, (**model.Dog)(nil), []tableField{
-		{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-			return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "animals", Case: _Queryᚐanimals, IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 		}},
 	})
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "animals", IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
+
 }
+
+var _Dog_table tableObject
+
 func _() {
 	var obj *model.Dog
 	var _ string = obj.ID
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐanimals = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐanimals:
 		return ec.Resolvers.Query().Animals(ctx)
-	case 1:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 2:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchfsᚋmodelᚐAnimalᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []model.Animal) graphql.Marshaler {

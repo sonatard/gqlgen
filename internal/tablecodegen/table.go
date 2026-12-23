@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go/types"
+	"hash/crc32"
 	"maps"
 	"os"
 	"path/filepath"
@@ -1865,70 +1866,114 @@ func (d *Data) TableInitChunks() [][]string {
 	return res
 }
 
-// tableInitFields is how many fields, of objects or inputs, one generated function sets
-// at most, unless a single table has more. The compiler needs more memory for larger
-// functions, so the tables are not all built by one function, but most tables have a
-// few fields, and one function per table costs lines.
-const tableInitFields = 128
+// tableInitTypes is how many types one generated function builds the tables of on average.
+// The compiler needs more memory for larger functions, so the tables are not all built by
+// one function, but one function per table costs lines.
+const tableInitTypes = 32
 
-// TableInitGroups returns the groups of tables that the generated file builds, each by
-// one generated function named after its first table: those of the file's own types
-// for a file of the follow-schema layout, and all groups of the schema for the root
-// file, which calls the function of every group, and for the single-file layout.
-func (d *Data) TableInitGroups() [][]*codegen.Object {
+// TableInitGroup is what one generated function builds.
+type TableInitGroup struct {
+	// Func is the name of the function.
+	Func string
+	// Tables are the objects and inputs whose tables it builds.
+	Tables []*codegen.Object
+	// Parts are the parts that it registers. See TablePart.
+	Parts []*TablePart
+	// Calls are the names of the functions that it calls. The first function of a file
+	// calls the others, so that newTables calls one function per file, whose name does not
+	// depend on the types of the file.
+	Calls []string
+}
+
+// TableInitGroups returns the groups of tables that the generated file builds: those of the
+// file's own types for a file of the follow-schema layout, and all of them for the
+// single-file layout.
+func (d *Data) TableInitGroups() []*TableInitGroup {
 	return d.groups
 }
 
-// tableInitGroups returns the groups of tables of the whole schema, by the file that
-// builds them in the follow-schema layout and in the order of the files, and all of
-// them in that order.
-func (d *Data) tableInitGroups() (all [][]*codegen.Object, byFile map[string][][]*codegen.Object) {
+// TableSparseObjects returns the objects of g that InitSparseObjects registers.
+func (d *Data) TableSparseObjects(g *TableInitGroup) []*codegen.Object {
+	return slices.DeleteFunc(slices.Clone(g.Tables), func(o *codegen.Object) bool {
+		return o.Kind == ast.InputObject || !d.TableObjectSparse(o)
+	})
+}
+
+// TableSparseInputs returns the inputs of g that InitSparseInputs registers.
+func (d *Data) TableSparseInputs(g *TableInitGroup) []*codegen.Object {
+	return slices.DeleteFunc(slices.Clone(g.Tables), func(o *codegen.Object) bool {
+		return o.Kind != ast.InputObject ||
+			!d.TableInputUseInitSparse(o, templates.CurrentImports.LookupType(o.Type))
+	})
+}
+
+// TableCheckedInputs returns the inputs of g that TableInputTypeChecks has checks for.
+func (d *Data) TableCheckedInputs(g *TableInitGroup) []*codegen.Object {
+	return slices.DeleteFunc(slices.Clone(g.Tables), func(o *codegen.Object) bool {
+		return o.Kind != ast.InputObject || len(d.TableInputTypeChecks(o)) == 0
+	})
+}
+
+// TableInitFuncs returns the names of the functions that build the tables of each file.
+func (d *Data) TableInitFuncs() []string {
+	var res []string
+	for _, file := range slices.Sorted(maps.Keys(d.info.groupsByFile)) {
+		res = append(res, d.info.groupsByFile[file][0].Func)
+	}
+	return res
+}
+
+// tableInitGroups returns the groups of tables of the whole schema by the file that builds
+// them, which is "" in the single-file layout.
+func (d *Data) tableInitGroups() map[string][]*TableInitGroup {
 	tables := map[string][]*codegen.Object{}
-	var files []string
 	for _, o := range d.tableObjects() {
 		var file string
 		if d.Config.Exec.Layout == config.ExecLayoutFollowSchema {
 			file = filename(o.Position, d.Config)
 		}
-		if _, ok := tables[file]; !ok {
-			files = append(files, file)
-		}
 		tables[file] = append(tables[file], o)
 	}
-	byFile = make(map[string][][]*codegen.Object, len(files))
-	for _, file := range files {
-		groups := d.groupTablesWeighted(tables[file])
-		byFile[file] = groups
-		all = append(all, groups...)
+	for file := range d.info.partsByFile {
+		if _, ok := tables[file]; !ok {
+			tables[file] = nil
+		}
 	}
-	return all, byFile
+	byFile := make(map[string][]*TableInitGroup, len(tables))
+	names := map[string]bool{}
+	for _, file := range slices.Sorted(maps.Keys(tables)) {
+		name := "initTables"
+		if file != "" {
+			name = "initFile_" + fileIdentifier(file)
+		}
+		for names[name] {
+			name += "_"
+		}
+		names[name] = true
+		byFile[file] = d.groupTables(name, tables[file], d.info.partsByFile[file])
+	}
+	return byFile
 }
 
-func (d *Data) groupTablesWeighted(tables []*codegen.Object) [][]*codegen.Object {
-	var res [][]*codegen.Object
-	var group []*codegen.Object
-	weight := 0
+// groupTables splits tables, those of a file, into groups. The first group, whose function is
+// called name, has the parts and calls the functions of the others, each named after its
+// first table. The name of a type alone decides whether it starts a group, so that a change
+// to one type moves no other between functions, which would conflict with changes to it.
+func (d *Data) groupTables(
+	name string,
+	tables []*codegen.Object,
+	parts []*TablePart,
+) []*TableInitGroup {
+	first := &TableInitGroup{Func: name, Parts: parts}
+	res := []*TableInitGroup{first}
 	for _, o := range tables {
-		w := len(o.Fields)
-		if o.Kind == ast.InputObject {
-			if d.TableInputSparse(o) {
-				w = 1 + len(d.TableInputOverrides(o))
-			}
-		} else if d.TableObjectSparse(o) {
-			w = 1
-			if !d.tableSplit(o) {
-				w += len(d.TableObjectOverrides(o))
-			}
-		}
-		if len(group) > 0 && weight+w > tableInitFields {
+		if crc32.ChecksumIEEE([]byte(o.Name))%tableInitTypes == 0 {
+			group := &TableInitGroup{Func: "init" + templates.UcFirst(d.TableObjectVar(o))}
+			first.Calls = append(first.Calls, group.Func)
 			res = append(res, group)
-			group, weight = nil, 0
 		}
-		group = append(group, o)
-		weight += w
-	}
-	if len(group) > 0 {
-		res = append(res, group)
+		group := res[len(res)-1]
+		group.Tables = append(group.Tables, o)
 	}
 	return res
 }
@@ -2133,8 +2178,8 @@ type tableInfo struct {
 	// fields of the tables. See tableName.
 	names map[string]string
 	// groupsByFile holds the groups of tables of each file, which one generated function
-	// each builds. Data.groups holds those of all files, in the order of the files.
-	groupsByFile map[string][][]*codegen.Object
+	// each builds.
+	groupsByFile map[string][]*TableInitGroup
 	// typedCalls holds the marshalers and unmarshalers that the generated code calls,
 	// which keep their typed form. See tableTypedCalls.
 	typedCalls map[string]bool
@@ -2182,7 +2227,7 @@ func (d *Data) tableVar(name string) string {
 
 // newTableInfo uses a private copy of Data for the helpers that read the
 // previous stages. Only the completed result is published to the renderers.
-func newTableInfo(data *Data) (*tableInfo, [][]*codegen.Object) {
+func newTableInfo(data *Data) *tableInfo {
 	d := *data
 	info := &tableInfo{tableBindings: d.tableBindings()}
 	d.info = info
@@ -2192,10 +2237,9 @@ func newTableInfo(data *Data) (*tableInfo, [][]*codegen.Object) {
 	info.builtins = d.tableBuiltins()
 	info.tableVars = d.tableVars()
 	info.tableDefaults = d.tableDefaults()
-	groups, byFile := d.tableInitGroups()
-	info.groupsByFile = byFile
 	info.partsByFile = d.tableParts()
-	return info, groups
+	info.groupsByFile = d.tableInitGroups()
+	return info
 }
 
 func (d *Data) tableBindings() tableBindings {
@@ -2837,22 +2881,13 @@ func (d *Data) TableFieldDefaultArgs(f *codegen.Field) bool {
 	return true
 }
 
-// TableObjectOverrides returns the fields of a sparse object that require explicit entries.
-func (d *Data) TableObjectOverrides(o *codegen.Object) []*codegen.Field {
-	var res []*codegen.Field
-	for _, f := range o.Fields {
-		if strings.HasPrefix(f.Name, "__") {
-			res = append(res, f)
-			continue
-		}
-		if f.IsResolver || f.IsConcurrent() || f.IsMethod() ||
-			d.TableBatch(f) ||
-			!d.tableIsDefaultOut(f.TypeReference) ||
-			!d.TableFieldDefaultArgs(f) {
-			res = append(res, f)
-		}
-	}
-	return res
+// tableNeedsEntry reports whether a field of a sparse object requires an explicit entry.
+func (d *Data) tableNeedsEntry(f *codegen.Field) bool {
+	return strings.HasPrefix(f.Name, "__") || f.Object.Root ||
+		f.IsResolver || f.IsConcurrent() || f.IsMethod() ||
+		d.TableBatch(f) ||
+		!d.tableIsDefaultOut(f.TypeReference) ||
+		!d.TableFieldDefaultArgs(f)
 }
 
 // TableGeneratesInterface reports whether table mode emits a generated _<Name> type-switch
@@ -2882,46 +2917,6 @@ func (d *Data) TableInterfaceChecks() []string {
 		checks = append(checks, fmt.Sprintf("_ = []%s{%s}", ifaceType, strings.Join(parts, ", ")))
 	}
 	return checks
-}
-
-// TableGroupStep is one initialization statement inside a generated init* function: either
-// a single object/input init call or a run of plain sparse objects/inputs.
-type TableGroupStep struct {
-	Kind  string // "objects", "inputs", "object", "input"
-	Items []*codegen.Object
-	Item  *codegen.Object
-}
-
-// TableGroupSteps splits group into runs of plain sparse objects/inputs (initialized in
-// one static-table call) and individual entries for everything else.
-func (d *Data) TableGroupSteps(group []*codegen.Object) []TableGroupStep {
-	kind := func(o *codegen.Object) (kind string, plain bool) {
-		if o.Kind == ast.InputObject {
-			return "input", d.TableInputUseInitSparse(
-				o, templates.CurrentImports.LookupType(o.Type),
-			) && len(d.TableInputOverrides(o)) == 0
-		}
-		return "object", d.TableObjectSparse(o) &&
-			len(d.TableObjectOverrides(o)) == 0 && !d.TableNeedSetComplexity(o)
-	}
-	var steps []TableGroupStep
-	for i := 0; i < len(group); {
-		k, plain := kind(group[i])
-		j := i + 1
-		for plain && j < len(group) {
-			if nextKind, nextPlain := kind(group[j]); nextKind != k || !nextPlain {
-				break
-			}
-			j++
-		}
-		if j-i >= 2 {
-			steps = append(steps, TableGroupStep{Kind: k + "s", Items: group[i:j]})
-		} else {
-			steps = append(steps, TableGroupStep{Kind: k, Item: group[i]})
-		}
-		i = j
-	}
-	return steps
 }
 
 // TableInputSparse reports whether in can use Sparse:true in Input.Init.

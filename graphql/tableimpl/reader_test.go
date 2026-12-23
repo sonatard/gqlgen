@@ -24,12 +24,7 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 	o.InitSparse(s, "User", nil, (**user)(nil), nil)
 	s.Link()
 	obj := &user{Name: "Alice", ID: "7"}
-	read := func(name string) any {
-		t.Helper()
-		v, err := o.resolver(t.Context(), nil, obj, o.index[name].index, nil)
-		require.NoError(t, err)
-		return v
-	}
+	read := func(name string) any { return o.index[name].reader.value(obj) }
 	require.Equal(t, "7", read("id"))
 	require.Equal(t, "Alice", read("name"))
 	obj.Name = "Bob"
@@ -37,7 +32,7 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 
 	// Middleware can change the context and the object before calling next.
 	ctx := t.Context()
-	next := o.readers[o.index["name"].index].resolver(&ctx, obj)
+	next := o.index["name"].reader.resolver(&ctx, obj)
 	child, cancel := context.WithCancel(ctx)
 	defer cancel()
 	obj.Name = "Carol"
@@ -58,15 +53,11 @@ func TestLinkedStructRejectsInvalidMapping(t *testing.T) {
 		}{}, "ambiguous"},
 		{struct{ id string }{}, "missing"},
 	} {
-		o := Object[*testEC]{
-			Name:   "User",
-			fields: []field[*testEC]{{Field: Field[*testEC]{Name: "id"}}},
-		}
 		typ := reflect.TypeOf(tc.model)
 		require.PanicsWithValue(
 			t,
 			"tableimpl:"+tc.reason+" Go field for User.id in "+typ.String(),
-			func() { o.linkStruct(typ) },
+			func() { newStructSlots(typ).reader("User", "id") },
 		)
 	}
 }
@@ -79,8 +70,10 @@ func TestLinkedReaderPreservesType(t *testing.T) {
 		true, int(-1), int8(-2), int16(-3), int32(-4), int64(-5),
 		uint(1), uint8(2), uint16(3), uint32(4), uint64(5), uintptr(6),
 		float32(1.5), float64(2.5), complex64(1 + 2i), complex128(3 + 4i), "Alice",
-		id("7"), count(42), flag(true), (*int)(nil),
+		id("7"), count(42), flag(true), (*int)(nil), id(""), count(0), flag(false),
 		[]byte{1},
+		[]byte{},
+		[]byte(nil), []id(nil),
 	} {
 		v := reflect.New(reflect.TypeOf(want)).Elem()
 		v.Set(reflect.ValueOf(want))
