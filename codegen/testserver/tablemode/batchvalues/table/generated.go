@@ -108,7 +108,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[2].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -206,19 +206,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	objects [4]tableimpl.Object[*executionContext]
-
+	schema                    *tableimpl.Schema[*executionContext]
 	marshalNPost2modelᚐPost   tableimpl.OutFor[*executionContext, model.Post]
 	marshalNUser2modelᚐUser   tableimpl.OutFor[*executionContext, model.User]
 	marshalNUser2ᚕmodelᚐUserᚄ tableOut
@@ -238,8 +240,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initMarshalers0() {
-	t.marshalNPost2modelᚐPost = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.Post](&t.objects[1]))
-	t.marshalNUser2modelᚐUser = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.User](&t.objects[3]))
+	t.marshalNPost2modelᚐPost = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.Post](&_Post_table))
+	t.marshalNUser2modelᚐUser = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.User](&_User_table))
 	t.marshalNUser2ᚕmodelᚐUserᚄ = tableimpl.ListOut(t.marshalNUser2modelᚐUser.Marshal, tableimpl.ListOptions{ElemNonNull: true})
 	t.outMarshalNPost2ᚕmodelᚐPostᚄ = tableimpl.OutOf(marshalNPost2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchvaluesᚋmodelᚐPostᚄ)
 }
@@ -268,19 +270,24 @@ func (ec *executionContext) resolveBatch_Post_author(ctx context.Context, field 
 	)
 }
 
+var _Author_table tableObject
+var _Post_table tableObject
+var _Query_table tableObject
+var _User_table tableObject
+
 func (t *tables) initObjectAuthor() {
-	t.objects[0].InitSparse(t.schema, "Author", nil, (**model.Author)(nil), nil)
-	t.objects[1].InitSparse(t.schema, "Post", nil, (**model.Post)(nil), []tableField{
+	_Author_table.InitSparse(t.schema, "Author", nil, (**model.Author)(nil), nil)
+	_Post_table.InitSparse(t.schema, "Post", nil, (**model.Post)(nil), []tableField{
 		{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 			return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
 		}},
 	})
-	t.objects[2].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "users", Out: t.marshalNUser2ᚕmodelᚐUserᚄ},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[3].InitSparse(t.schema, "User", nil, (**model.User)(nil), []tableField{
+	_User_table.InitSparse(t.schema, "User", nil, (**model.User)(nil), []tableField{
 		{Name: "posts", Out: t.outMarshalNPost2ᚕmodelᚐPostᚄ.Out},
 	})
 }

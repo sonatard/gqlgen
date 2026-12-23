@@ -275,20 +275,19 @@ func (in *Input[EC]) InitSparse(
 }
 
 // SparseInput describes a sparse struct input with no field overrides for InitSparseInputs.
-type SparseInput struct {
-	Name string
-	Zero any
+type SparseInput[EC Context] struct {
+	// Table is the input to initialize.
+	Table *Input[EC]
+	Name  string
+	Zero  any
 }
 
-// InitSparseInputs initializes each input in dst with the corresponding entry in specs.
+// InitSparseInputs initializes the Table of each entry in specs.
 //
 //go:noinline
-func InitSparseInputs[EC Context](s *Schema[EC], dst []Input[EC], specs []SparseInput) {
-	if len(dst) != len(specs) {
-		panic("tableimpl:InitSparseInputs length mismatch")
-	}
+func InitSparseInputs[EC Context](s *Schema[EC], specs []SparseInput[EC]) {
 	for i := range specs {
-		dst[i].InitSparse(s, specs[i].Name, specs[i].Zero, nil)
+		specs[i].Table.InitSparse(s, specs[i].Name, specs[i].Zero, nil)
 	}
 }
 

@@ -92,7 +92,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[1].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -120,7 +120,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			}
 			first = false
 			ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-			data := ec.tables.objects[0].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+			data := _Mutation_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			var buf bytes.Buffer
 			data.MarshalGQL(&buf)
 
@@ -217,18 +217,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	objects [2]tableimpl.Object[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -241,9 +244,12 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
+var _Mutation_table tableObject
+var _Query_table tableObject
+
 func (t *tables) initObjectMutation() {
-	t.objects[0].InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, nil)
-	t.objects[1].Init(t.schema, "Query", _Query_resolve, []tableField{
+	_Mutation_table.InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, nil)
+	_Query_table.Init(t.schema, "Query", _Query_resolve, []tableField{
 		{Name: "__type", IsMethod: true, Args: []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}},
 		{Name: "__schema", IsMethod: true},
 	})

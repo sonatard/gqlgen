@@ -40,14 +40,15 @@ func newLargeTableSchema(astSchema *ast.Schema, numTypes int) *Schema[*testEC] {
 	s := NewSchema[*testEC](astSchema)
 	objs := make([]Object[*testEC], numTypes+1)
 	specs := make([]SparseObject[*testEC], numTypes+1)
-	specs[0] = SparseObject[*testEC]{Name: "Query"}
+	specs[0] = SparseObject[*testEC]{Table: &objs[0], Name: "Query"}
 	for i := range numTypes {
 		specs[i+1] = SparseObject[*testEC]{
-			Name: fmt.Sprintf("Type%d", i),
-			Zero: (**largeItem)(nil),
+			Table: &objs[i+1],
+			Name:  fmt.Sprintf("Type%d", i),
+			Zero:  (**largeItem)(nil),
 		}
 	}
-	InitSparseObjects(s, objs, specs)
+	InitSparseObjects(s, specs)
 	s.Link()
 	return s
 }

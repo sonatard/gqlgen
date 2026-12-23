@@ -15,7 +15,7 @@
 {{- if $sparse }}{{- $fields = $data.TableInputOverrides $input }}{{- end }}
 {{- if $data.TableInputUseInitSparse $input $T }}
 {{- if $fields }}
-	t.{{ $data.TableObjectExpr $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), []tableInputField{
+	{{ $data.TableVar $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), []tableInputField{
 	{{- range $field := $fields }}
 		{{- /* The runtime reads the default and directives of the field from the schema. */}}
 		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
@@ -29,10 +29,10 @@
 	{{- end }}
 	})
 {{- else }}
-	t.{{ $data.TableObjectExpr $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), nil)
+	{{ $data.TableVar $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), nil)
 {{- end }}
 {{- else if $fields }}
-	t.{{ $data.TableObjectExpr $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
+	{{ $data.TableVar $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
 	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
 	{{- if $input.IsMap }}, IsMap: true{{ end }}
 	{{- if $sparse }}, Sparse: true{{ end }}
@@ -50,7 +50,7 @@
 	{{- end }}
 	})
 {{- else }}
-	t.{{ $data.TableObjectExpr $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
+	{{ $data.TableVar $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
 	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
 	{{- if $input.IsMap }}, IsMap: true{{ end }}
 	{{- if $sparse }}, Sparse: true{{ end }}

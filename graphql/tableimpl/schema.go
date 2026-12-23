@@ -30,6 +30,8 @@ type Schema[EC Context] struct {
 	objects    map[string]*Object[EC]
 	inputs     map[string]*Input[EC]
 	directives map[string]*DirectiveDef[EC]
+	// parts holds what ExtendObject registered, by the name of the object.
+	parts map[string][]objectPart[EC]
 	// inputIns are the Ins that InputIn returned, which Link completes from the Go types
 	// of their inputs.
 	inputIns []inputIn[EC]
@@ -77,6 +79,7 @@ func NewSchema[EC Context](s *ast.Schema) *Schema[EC] {
 		objects:      map[string]*Object[EC]{},
 		inputs:       map[string]*Input[EC]{},
 		directives:   map[string]*DirectiveDef[EC]{},
+		parts:        map[string][]objectPart[EC]{},
 		outs:         map[typeKey]*Out[EC]{},
 		ins:          map[typeKey]*In[EC]{},
 		defaultTypes: map[string]reflect.Type{},
@@ -164,6 +167,11 @@ func (s *Schema[EC]) Link() {
 			o.complexityIndex = -1
 		}
 	}
+	for name := range s.parts {
+		if s.objects[name] == nil {
+			s.mismatch("tableimpl:ExtendObject of unknown object " + strconv.Quote(name))
+		}
+	}
 	for name, in := range s.inputs {
 		s.linkPart(func() { in.link(s, name) })
 	}
@@ -177,7 +185,7 @@ func (s *Schema[EC]) Link() {
 	s.linkErrors = nil
 	// The fields hold what Link derived, which nothing looks up any more, and nothing
 	// reads the schema after Link, which may be one loaded only to link the tables.
-	s.outs, s.ins, s.schema = nil, nil, nil
+	s.outs, s.ins, s.schema, s.parts = nil, nil, nil, nil
 	s.defaultTypes, s.defaultOuts, s.defaultIns, s.interfaces, s.noChildren = nil, nil, nil, nil, nil
 }
 

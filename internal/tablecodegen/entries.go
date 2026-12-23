@@ -191,8 +191,8 @@ func (d *Data) TableInputInvocation(f *codegen.Field) string {
 	)
 }
 
-// TableObjectVar returns the name of the field of the tables that holds the table
-// generated for the object or input o.
+// TableObjectVar returns the name of the object or input o in the name of the function that
+// builds its group of tables.
 func (d *Data) TableObjectVar(o *codegen.Object) string {
 	if o.Kind == ast.InputObject {
 		return "input" + o.Name
@@ -243,7 +243,7 @@ func (d *Data) TableLinkStruct(o *codegen.Object) bool {
 
 // TableObjectResolver leaves the resolver nil when Link supplies it.
 func (d *Data) TableObjectResolver(o *codegen.Object) string {
-	if d.TableLinkStruct(o) {
+	if d.TableLinkStruct(o) || d.tableSplit(o) {
 		return "nil"
 	}
 	return d.TableFunc(o)
@@ -434,15 +434,15 @@ func (d *Data) TableInputUseInitSparse(in *codegen.Object, goType string) bool {
 		d.TableInputOmitGoType(in, goType)
 }
 
-// TableReadsObject reports whether a case of the tableimpl.Resolve of the object o reads the
-// object: that of every field but those that return a root operation type, which resolve
-// to an empty value of the type, and those of batch resolvers, which have no case. The
-// Resolve of an object that has no other fields does not assert the object to its Go type.
-func (d *Data) TableReadsObject(o *codegen.Object) bool {
-	if o.Root {
+// TableReadsObject reports whether a case of the tableimpl.Resolve of p reads the object:
+// that of every field but those that return a root operation type, which resolve to an
+// empty value of the type, and those of batch resolvers, which have no case. A Resolve
+// that has no other fields does not assert the object to its Go type.
+func (d *Data) TableReadsObject(p *TablePart) bool {
+	if p.Object.Root {
 		return false
 	}
-	for _, f := range o.Fields {
+	for _, f := range p.Fields {
 		if !f.TypeReference.IsRoot && !d.TableBatch(f) {
 			return true
 		}

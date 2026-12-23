@@ -75,6 +75,8 @@ func generatePerSchema(data *Data) error {
 		return err
 	}
 
+	addParts(data, &builds)
+
 	for filename, build := range builds {
 		if filename == "" {
 			continue
@@ -145,6 +147,7 @@ func addBuild(filename string, p *ast.Position, data *Data, builds *map[string]*
 		shared: data.shared,
 		info:   info,
 		groups: info.groupsByFile[filename],
+		parts:  info.partsByFile[filename],
 	}
 }
 
@@ -176,6 +179,16 @@ func addObjects(data *Data, builds *map[string]*Data) error {
 		(*builds)[filename].Objects = append((*builds)[filename].Objects, o)
 	}
 	return nil
+}
+
+// addParts ensures that a build exists for every file with parts, whose schema file may only
+// extend types that others declare.
+func addParts(data *Data, builds *map[string]*Data) {
+	for filename, parts := range data.info.partsByFile {
+		if (*builds)[filename] == nil {
+			addBuild(filename, parts[0].Fields[0].Position, data, builds)
+		}
+	}
 }
 
 func addInputs(data *Data, builds *map[string]*Data) error {

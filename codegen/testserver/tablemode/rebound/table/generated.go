@@ -95,7 +95,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[0].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -181,19 +181,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	objects [7]tableimpl.Object[*executionContext]
-
+	schema                   *tableimpl.Schema[*executionContext]
 	marshalOBoolean2ᚖbool    tableimpl.OutFor[*executionContext, *bool]
 	marshalOString2ᚖstring   tableimpl.OutFor[*executionContext, *string]
 	unmarshalOBoolean2ᚖbool  tableimpl.InFor[*executionContext, *bool]
@@ -234,12 +236,12 @@ func newTables(schemaToLink *ast.Schema) *tables {
 func (t *tables) initMarshalers0() {
 	t.marshalNBoolean2bool = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Boolean!", scalars.MarshalBoolean))
 	t.marshalNString2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("String!", scalars.MarshalString))
-	t.marshalN__Directive2introspectionᚐDirective = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Directive](&t.objects[1]))
+	t.marshalN__Directive2introspectionᚐDirective = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Directive](&___Directive_table))
 	t.marshalN__DirectiveLocation2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("__DirectiveLocation!", graphql.MarshalString))
-	t.marshalN__EnumValue2introspectionᚐEnumValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.EnumValue](&t.objects[2]))
-	t.marshalN__Field2introspectionᚐField = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Field](&t.objects[3]))
-	t.marshalN__InputValue2introspectionᚐInputValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.InputValue](&t.objects[4]))
-	t.marshalN__Type2introspectionᚐType = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Type](&t.objects[6]))
+	t.marshalN__EnumValue2introspectionᚐEnumValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.EnumValue](&___EnumValue_table))
+	t.marshalN__Field2introspectionᚐField = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Field](&___Field_table))
+	t.marshalN__InputValue2introspectionᚐInputValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.InputValue](&___InputValue_table))
+	t.marshalN__Type2introspectionᚐType = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Type](&___Type_table))
 	t.marshalN__TypeKind2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("__TypeKind!", graphql.MarshalString))
 	t.marshalOBoolean2bool = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Boolean", scalars.MarshalBoolean))
 	t.marshalOBoolean2ᚖbool = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("Boolean", scalars.MarshalBoolean))
@@ -268,34 +270,42 @@ func (t *tables) initMarshalers0() {
 	t.schema.RegisterIn("Boolean", t.unmarshalOBoolean2bool.In)
 }
 
+var _Query_table tableObject
+var ___Directive_table tableObject
+var ___EnumValue_table tableObject
+var ___Field_table tableObject
+var ___InputValue_table tableObject
+var ___Schema_table tableObject
+var ___Type_table tableObject
+
 func (t *tables) initObjectQuery() {
-	t.objects[0].InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "flag", Args: []tableArg{{Name: "on", In: t.unmarshalOBoolean2ᚖbool.In}}, Out: t.marshalOBoolean2ᚖbool.Out},
 		{Name: "__type", IsMethod: true, Args: []tableArg{{Name: "name", In: t.unmarshalNString2string.In}}},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[1].InitSparse(t.schema, "__Directive", ___Directive_resolve, (**introspection.Directive)(nil), []tableField{
+	___Directive_table.InitSparse(t.schema, "__Directive", ___Directive_resolve, (**introspection.Directive)(nil), []tableField{
 		{Name: "description", IsMethod: true},
 		{Name: "locations", Out: t.marshalN__DirectiveLocation2ᚕstringᚄ},
 		{Name: "args", IsMethod: true},
 	})
-	t.objects[2].InitSparse(t.schema, "__EnumValue", ___EnumValue_resolve, (**introspection.EnumValue)(nil), []tableField{
+	___EnumValue_table.InitSparse(t.schema, "__EnumValue", ___EnumValue_resolve, (**introspection.EnumValue)(nil), []tableField{
 		{Name: "description", IsMethod: true},
 		{Name: "isDeprecated", IsMethod: true},
 		{Name: "deprecationReason", IsMethod: true},
 	})
-	t.objects[3].InitSparse(t.schema, "__Field", ___Field_resolve, (**introspection.Field)(nil), []tableField{
+	___Field_table.InitSparse(t.schema, "__Field", ___Field_resolve, (**introspection.Field)(nil), []tableField{
 		{Name: "description", IsMethod: true},
 		{Name: "args", IsMethod: true},
 		{Name: "isDeprecated", IsMethod: true},
 		{Name: "deprecationReason", IsMethod: true},
 	})
-	t.objects[4].InitSparse(t.schema, "__InputValue", ___InputValue_resolve, (**introspection.InputValue)(nil), []tableField{
+	___InputValue_table.InitSparse(t.schema, "__InputValue", ___InputValue_resolve, (**introspection.InputValue)(nil), []tableField{
 		{Name: "description", IsMethod: true},
 		{Name: "isDeprecated", IsMethod: true},
 		{Name: "deprecationReason", IsMethod: true},
 	})
-	t.objects[5].InitSparse(t.schema, "__Schema", ___Schema_resolve, (**introspection.Schema)(nil), []tableField{
+	___Schema_table.InitSparse(t.schema, "__Schema", ___Schema_resolve, (**introspection.Schema)(nil), []tableField{
 		{Name: "description", IsMethod: true},
 		{Name: "types", IsMethod: true, Out: t.marshalN__Type2ᚕintrospectionᚐTypeᚄ},
 		{Name: "queryType", IsMethod: true},
@@ -303,7 +313,7 @@ func (t *tables) initObjectQuery() {
 		{Name: "subscriptionType", IsMethod: true},
 		{Name: "directives", IsMethod: true, Out: t.marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ},
 	})
-	t.objects[6].InitSparse(t.schema, "__Type", ___Type_resolve, (**introspection.Type)(nil), []tableField{
+	___Type_table.InitSparse(t.schema, "__Type", ___Type_resolve, (**introspection.Type)(nil), []tableField{
 		{Name: "kind", IsMethod: true, Out: t.marshalN__TypeKind2string.Out},
 		{Name: "name", IsMethod: true},
 		{Name: "description", IsMethod: true},

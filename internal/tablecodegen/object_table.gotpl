@@ -2,6 +2,7 @@
 {{- /* Table mode builds the tables of the objects and inputs of the file, and keeps the
    function of the subscription type. */}}
 {{- template "tableGroups" $ }}
+{{- template "tableParts" $ }}
 {{- range $object := .Objects }}
 {{- template "tableSubscription" (dict "Data" $ "Object" $object) }}
 {{- end }}
@@ -11,19 +12,22 @@
 {{- define "tableGroups" }}
 {{- $data := . }}
 {{- range $group := $data.TableInitGroups }}
+{{ range $o := $group }}
+var {{ $data.TableVar $o }} {{ if eq $o.Kind "INPUT_OBJECT" }}tableInput{{ else }}tableObject{{ end }}
+{{- end }}
 
 func (t *tables) init{{ $data.TableObjectVar (index $group 0) | ucFirst }}() {
 	{{- range $step := $data.TableGroupSteps $group }}
 	{{- if eq $step.Kind "objects" }}
-	tableimpl.InitSparseObjects(t.schema, t.objects[{{ $step.Start }}:{{ $step.End }}], []tableSparseObject{
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		{{- range $o := $step.Items }}
-		{Name: {{ $o.Name | quote }}, Resolve: {{ $data.TableObjectResolver $o }}, Zero: {{ $data.TableObjectZero $o }}},
+		{Table: &{{ $data.TableVar $o }}, Name: {{ $o.Name | quote }}, Resolve: {{ $data.TableObjectResolver $o }}, Zero: {{ $data.TableObjectZero $o }}},
 		{{- end }}
 	})
 	{{- else if eq $step.Kind "inputs" }}
-	tableimpl.InitSparseInputs(t.schema, t.inputs[{{ $step.Start }}:{{ $step.End }}], []tableimpl.SparseInput{
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
 		{{- range $o := $step.Items }}
-		{Name: {{ $o.Name | quote }}, Zero: (*{{ $o.Type | ref }})(nil)},
+		{Table: &{{ $data.TableVar $o }}, Name: {{ $o.Name | quote }}, Zero: (*{{ $o.Type | ref }})(nil)},
 		{{- end }}
 	})
 	{{- else if eq $step.Kind "input" }}
@@ -37,7 +41,9 @@ func (t *tables) init{{ $data.TableObjectVar (index $group 0) | ucFirst }}() {
 {{- if eq $o.Kind "INPUT_OBJECT" }}
 {{- template "tableInputSet" (dict "Data" $data "Input" $o) }}
 {{- else }}
-{{- template "tableObjectResolve" (dict "Data" $data "Object" $o) }}
+{{- if not ($data.TableSplit $o) }}
+{{- template "tableObjectResolve" (dict "Data" $data "Part" ($data.TableResolvePart $o)) }}
+{{- end }}
 {{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
 {{- end }}
 {{- end }}
@@ -52,6 +58,33 @@ func _() {
 {{- end }}
 {{- end }}
 
+{{- /* tableParts resolves the fields that the file declares of the objects that several
+   files declare. */}}
+{{- define "tableParts" }}
+{{- $data := . }}
+{{- with $data.TableParts }}
+
+func (t *tables) {{ $data.TablePartsFunc . }}() {
+	{{- range $part := . }}
+	{{- $allResolvers := $data.TableObjectAllResolvers $part.Object }}
+	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $part.Func }}, []string{
+		{{- range $field := $part.Fields }}
+		{{ $field.Name | quote }},
+		{{- end }}
+	}, {{ with $data.TablePartOverrides $part }}[]tableField{
+	{{- range $field := . }}
+		{{- $entry := dict "Data" $data "Field" $field "Sparse" true "AllResolvers" $allResolvers }}
+		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
+	{{- end }}
+	}{{ else }}nil{{ end }})
+	{{- end }}
+}
+{{- range $part := . }}
+{{- template "tableObjectResolve" (dict "Data" $data "Part" $part) }}
+{{- end }}
+{{- end }}
+{{- end }}
+
 {{- define "tableObject" }}
 {{- $data := .Data }}
 {{- $object := .Object }}
@@ -59,18 +92,18 @@ func _() {
 {{- $allResolvers := $data.TableObjectAllResolvers $object }}
 {{- $initFn := "InitSparse" }}{{ if $allResolvers }}{{ $initFn = "InitSparseResolvers" }}{{ end }}
 {{- $overrides := $data.TableObjectOverrides $object }}
-{{- if $overrides }}
-	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, []tableField{
+{{- if and $overrides (not ($data.TableSplit $object)) }}
+	{{ $data.TableVar $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, []tableField{
 	{{- range $field := $overrides }}
 		{{- $entry := dict "Data" $data "Field" $field "Sparse" true "AllResolvers" $allResolvers }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
 	{{- end }}
 	})
 {{- else }}
-	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, nil)
+	{{ $data.TableVar $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableObjectResolver $object }}, {{ $data.TableObjectZero $object }}, nil)
 {{- end }}
 {{- else }}
-	t.{{ $data.TableObjectExpr $object }}.Init(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, []tableField{
+	{{ $data.TableVar $object }}.Init(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, []tableField{
 	{{- range $field := $object.Fields }}
 		{{- $entry := dict "Data" $data "Field" $field "Sparse" false "AllResolvers" false }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}
@@ -79,7 +112,7 @@ func _() {
 	})
 {{- end }}
 	{{- if $data.TableNeedSetComplexity $object }}
-	t.{{ $data.TableObjectExpr $object }}.SetComplexity({{ $data.TableSetComplexity $object }})
+	{{ $data.TableVar $object }}.SetComplexity({{ $data.TableSetComplexity $object }})
 	{{- end }}
 {{- end }}
 
@@ -121,7 +154,8 @@ func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldIndex, c
    functions. */}}
 {{- define "tableObjectResolve" }}
 {{- $data := .Data }}
-{{- $object := .Object }}
+{{- $part := .Part }}
+{{- $object := $part.Object }}
 {{- /* The object is asserted to its Go type once, before the switch, rather than in each
    case. */}}
 {{- /* The parameters have names that a package of the Go types the function refers to
@@ -139,14 +173,14 @@ func _() {
 }
 {{- else }}
 {{- $param := "_" }}
-{{- if $data.TableReadsObject $object }}{{ $param = "o" }}{{ end }}
+{{- if $data.TableReadsObject $part }}{{ $param = "o" }}{{ end }}
 
-func {{ $data.TableFunc $object }}(ctx context.Context, ec *executionContext, {{ $param }} any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	{{- if $data.TableReadsObject $object }}
+func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+	{{- if $data.TableReadsObject $part }}
 	obj := o.({{ $object.Reference | ref }})
 	{{- end }}
 	switch fieldIndex {
-	{{- range $i, $field := $object.Fields }}
+	{{- range $i, $field := $part.Fields }}
 	{{- if not ($data.TableBatch $field) }}
 	case {{ $i }}:
 		{{- with $data.TableCaseBody $field }}
@@ -192,12 +226,12 @@ Name: {{ $field.Name | quote }}
 {{- if $object.HasSubscriptionContextField }}
 
 func _{{ $object.Name }}(ctx context.Context, {{ $data.ECFuncParam }}sel ast.SelectionSet) func(ctx context.Context) (context.Context, graphql.Marshaler) {
-	return ec.tables.{{ $data.TableObjectExpr $object }}.SubscribeWithEventContext(ctx, ec, sel)
+	return {{ $data.TableVar $object }}.SubscribeWithEventContext(ctx, ec, sel)
 }
 {{- else }}
 
 func _{{ $object.Name }}(ctx context.Context, {{ $data.ECFuncParam }}sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {
-	return ec.tables.{{ $data.TableObjectExpr $object }}.Subscribe(ctx, ec, sel)
+	return {{ $data.TableVar $object }}.Subscribe(ctx, ec, sel)
 }
 {{- end }}
 {{- end }}

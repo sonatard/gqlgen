@@ -36,12 +36,16 @@ func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	return out, err
 }
 
+var _Holder_table tableObject
+var _AInput_table tableInput
+var _BInput_table tableInput
+
 func (t *tables) initObjectHolder() {
-	t.objects[0].InitSparse(t.schema, "Holder", _Holder_resolve, (**holder.Holder)(nil), []tableField{
+	_Holder_table.InitSparse(t.schema, "Holder", _Holder_resolve, (**holder.Holder)(nil), []tableField{
 		{Name: "b", IsMethod: true},
 	})
-	t.inputs[0].InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
-	t.inputs[1].Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
+	_AInput_table.InitSparse(t.schema, "AInput", (*model.Input)(nil), nil)
+	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
 }
 
 func _Holder_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {

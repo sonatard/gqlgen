@@ -187,7 +187,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			if first {
 				first = false
 				ctx = graphql.WithLazyInputUnmarshalerIndex(ctx, inputUnmarshalers)
-				data = ec.tables.objects[6].MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
+				data = _Query_table.MarshalOperation(ctx, ec, opCtx.Operation.SelectionSet)
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {
@@ -504,20 +504,21 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
+	tableSparseInput  = tableimpl.SparseInput[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
 
-// tables holds the tables that the graphql/tableimpl runtime executes, and the marshalers
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
 // and unmarshalers they are built from. newTables builds them, once for the package, and
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema  *tableimpl.Schema[*executionContext]
-	inputs  [2]tableimpl.Input[*executionContext]
-	objects [9]tableimpl.Object[*executionContext]
-
+	schema                                               *tableimpl.Schema[*executionContext]
 	directiveUpper, directivePopulateFromRepresentations tableimpl.DirectiveDef[*executionContext]
 
 	marshalOProduct2ᚖmodelᚐProduct      tableimpl.OutFor[*executionContext, *model.Product]
@@ -559,10 +560,10 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initMarshalers0() {
 	t.marshalNFieldSet2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("FieldSet!", graphql.MarshalString))
-	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&t.objects[8]))
+	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&__Service_table))
 	t.marshalNfederation__Policy2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("federation__Policy!", graphql.MarshalString))
 	t.marshalNfederation__Scope2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("federation__Scope!", graphql.MarshalString))
-	t.marshalOProduct2ᚖmodelᚐProduct = tableimpl.OutOf(tableimpl.MarshalObjectPtr[*executionContext, *model.Product]("Product", &t.objects[5]))
+	t.marshalOProduct2ᚖmodelᚐProduct = tableimpl.OutOf(tableimpl.MarshalObjectPtr[*executionContext, *model.Product]("Product", &_Product_table))
 	t.marshalO_Entity2fedruntimeᚐEntity = tableimpl.OutOf(tableimpl.MarshalInterface("_Entity", __Entity))
 	t.unmarshalNFieldSet2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
 	t.unmarshalNfederation__Policy2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
@@ -661,47 +662,47 @@ func __Entity(ctx context.Context, ec *executionContext, sel ast.SelectionSet, o
 	case nil:
 		return graphql.Null
 	case model.Item:
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, &obj)
+		return _Item_table.Marshal(ctx, ec, sel, &obj)
 	case *model.Item:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[2].Marshal(ctx, ec, sel, obj)
+		return _Item_table.Marshal(ctx, ec, sel, obj)
 	case model.World:
-		return ec.tables.objects[7].Marshal(ctx, ec, sel, &obj)
+		return _World_table.Marshal(ctx, ec, sel, &obj)
 	case *model.World:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[7].Marshal(ctx, ec, sel, obj)
+		return _World_table.Marshal(ctx, ec, sel, obj)
 	case model.Product:
-		return ec.tables.objects[5].Marshal(ctx, ec, sel, &obj)
+		return _Product_table.Marshal(ctx, ec, sel, &obj)
 	case *model.Product:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[5].Marshal(ctx, ec, sel, obj)
+		return _Product_table.Marshal(ctx, ec, sel, obj)
 	case model.Planet:
-		return ec.tables.objects[4].Marshal(ctx, ec, sel, &obj)
+		return _Planet_table.Marshal(ctx, ec, sel, &obj)
 	case *model.Planet:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[4].Marshal(ctx, ec, sel, obj)
+		return _Planet_table.Marshal(ctx, ec, sel, obj)
 	case model.MultiHello:
-		return ec.tables.objects[3].Marshal(ctx, ec, sel, &obj)
+		return _MultiHello_table.Marshal(ctx, ec, sel, &obj)
 	case *model.MultiHello:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[3].Marshal(ctx, ec, sel, obj)
+		return _MultiHello_table.Marshal(ctx, ec, sel, obj)
 	case model.Hello:
-		return ec.tables.objects[1].Marshal(ctx, ec, sel, &obj)
+		return _Hello_table.Marshal(ctx, ec, sel, &obj)
 	case *model.Hello:
 		if obj == nil {
 			return graphql.Null
 		}
-		return ec.tables.objects[1].Marshal(ctx, ec, sel, obj)
+		return _Hello_table.Marshal(ctx, ec, sel, obj)
 	default:
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
@@ -715,40 +716,52 @@ func _() {
 	_ = []model.Node{*new(model.Item), (*model.Item)(nil)}
 }
 
+var _Entity_table tableObject
+var _Hello_table tableObject
+var _Item_table tableObject
+var _MultiHello_table tableObject
+var _Planet_table tableObject
+var _Product_table tableObject
+var _Query_table tableObject
+var _World_table tableObject
+var __Service_table tableObject
+var _MultiHelloByNamesInput_table tableInput
+var _ProductByIDsInput_table tableInput
+
 func (t *tables) initObjectEntity() {
-	t.objects[0].InitSparseResolvers(t.schema, "Entity", _Entity_resolve, nil, []tableField{
+	_Entity_table.InitSparseResolvers(t.schema, "Entity", _Entity_resolve, nil, []tableField{
 		{Name: "findManyProductByIDs", Out: t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out},
 	})
-	tableimpl.InitSparseObjects(t.schema, t.objects[1:4], []tableSparseObject{
-		{Name: "Hello", Resolve: nil, Zero: (**model.Hello)(nil)},
-		{Name: "Item", Resolve: nil, Zero: (**model.Item)(nil)},
-		{Name: "MultiHello", Resolve: nil, Zero: (**model.MultiHello)(nil)},
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Hello_table, Name: "Hello", Resolve: nil, Zero: (**model.Hello)(nil)},
+		{Table: &_Item_table, Name: "Item", Resolve: nil, Zero: (**model.Item)(nil)},
+		{Table: &_MultiHello_table, Name: "MultiHello", Resolve: nil, Zero: (**model.MultiHello)(nil)},
 	})
-	t.objects[4].InitSparse(t.schema, "Planet", _Planet_resolve, (**model.Planet)(nil), []tableField{
+	_Planet_table.InitSparse(t.schema, "Planet", _Planet_resolve, (**model.Planet)(nil), []tableField{
 		{Name: "size", IsMethod: true},
 	})
-	t.objects[5].InitSparse(t.schema, "Product", _Product_resolve, (**model.Product)(nil), []tableField{
+	_Product_table.InitSparse(t.schema, "Product", _Product_resolve, (**model.Product)(nil), []tableField{
 		{Name: "tax", IsResolver: true},
 		{Name: "discount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 			return ec.resolveBatch_Product_discount(ctx, collectedField, o.(*model.Product))
 		}},
 	})
-	t.objects[6].InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
 		{Name: "ping", IsResolver: true},
 		{Name: "_entities", Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}, Out: t.outMarshalN_Entity2ᚕfedruntimeᚐEntity.Out},
 		{Name: "_service", Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})
-	t.objects[6].SetComplexity("Query", nil, _Query_complexity)
-	t.objects[7].InitSparse(t.schema, "World", nil, (**model.World)(nil), nil)
-	t.objects[8].InitSparse(t.schema, "_Service", nil, (**fedruntime.Service)(nil), []tableField{
+	_Query_table.SetComplexity("Query", nil, _Query_complexity)
+	_World_table.InitSparse(t.schema, "World", nil, (**model.World)(nil), nil)
+	__Service_table.InitSparse(t.schema, "_Service", nil, (**fedruntime.Service)(nil), []tableField{
 		{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
 	})
-	t.objects[8].SetComplexity("_Service", nil, __Service_complexity)
-	tableimpl.InitSparseInputs(t.schema, t.inputs[0:2], []tableimpl.SparseInput{
-		{Name: "MultiHelloByNamesInput", Zero: (*model.MultiHelloByNamesInput)(nil)},
-		{Name: "ProductByIDsInput", Zero: (*model.ProductByIDsInput)(nil)},
+	__Service_table.SetComplexity("_Service", nil, __Service_complexity)
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_MultiHelloByNamesInput_table, Name: "MultiHelloByNamesInput", Zero: (*model.MultiHelloByNamesInput)(nil)},
+		{Table: &_ProductByIDsInput_table, Name: "ProductByIDsInput", Zero: (*model.ProductByIDsInput)(nil)},
 	})
 }
 

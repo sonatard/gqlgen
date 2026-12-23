@@ -128,9 +128,11 @@ type field[EC Context] struct {
 	// index is the position of the field in the table, by which the Resolve of the object
 	// resolves it.
 	index int
-	// resolver is copied from the owning Object so that resolve closures do not need to
-	// capture both the Object and the field.
-	resolver Resolve[EC]
+	// resolver is copied from the owning Object, or from the ExtendObject that names the
+	// field, so that resolve closures do not need to capture both the Object and the
+	// field. resolveIndex is the index of the field that resolver takes.
+	resolver     Resolve[EC]
+	resolveIndex int
 	// nonNull is set when the schema declares the field non-null.
 	nonNull   bool
 	takesArgs bool
@@ -273,27 +275,79 @@ func (o *Object[EC]) InitSparseResolvers(
 
 // SparseObject describes a sparse object with no field overrides for InitSparseObjects.
 type SparseObject[EC Context] struct {
+	// Table is the object to initialize.
+	Table   *Object[EC]
 	Name    string
 	Resolve Resolve[EC]
 	Zero    any
 }
 
-// InitSparseObjects initializes each object in dst with the corresponding entry in specs.
+// InitSparseObjects initializes the Table of each entry in specs.
 //
 //go:noinline
-func InitSparseObjects[EC Context](s *Schema[EC], dst []Object[EC], specs []SparseObject[EC]) {
-	if len(dst) != len(specs) {
-		panic("tableimpl:InitSparseObjects length mismatch")
-	}
+func InitSparseObjects[EC Context](s *Schema[EC], specs []SparseObject[EC]) {
 	for i := range specs {
 		sp := &specs[i]
-		dst[i].InitSparse(s, sp.Name, sp.Resolve, sp.Zero, nil)
+		sp.Table.InitSparse(s, sp.Name, sp.Resolve, sp.Zero, nil)
+	}
+}
+
+// objectPart is what ExtendObject registers.
+type objectPart[EC Context] struct {
+	resolve   Resolve[EC]
+	fields    []string
+	overrides []Field[EC]
+}
+
+// ExtendObject registers resolve as the Resolve of some fields of the sparse object called
+// name: fields names them, by the index that resolve takes, and overrides are their entries
+// as InitSparse takes them. Generated code calls it for an object whose fields several
+// schema files declare, once per file, so that the code of a field stays in the file
+// generated for the schema file that declares it, and its index does not depend on the
+// others. The object is registered without a Resolve or overrides of its own.
+//
+//go:noinline
+func (s *Schema[EC]) ExtendObject(
+	name string,
+	resolve Resolve[EC],
+	fields []string,
+	overrides []Field[EC],
+) {
+	s.parts[name] = append(s.parts[name], objectPart[EC]{resolve, fields, overrides})
+}
+
+// linkParts has the fields of o resolved by the parts that name them. Every field that
+// no batch resolver resolves must have one.
+func (o *Object[EC]) linkParts(s *Schema[EC], name string, parts []objectPart[EC]) {
+	for _, p := range parts {
+		for i, fieldName := range p.fields {
+			f := o.index[fieldName]
+			if f == nil {
+				s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, fieldName))
+				continue
+			}
+			f.resolver, f.resolveIndex = p.resolve, i
+		}
+	}
+	for i := range o.fields {
+		if f := &o.fields[i]; f.resolver == nil && f.ResolveBatch == nil {
+			s.mismatch(fmt.Sprintf("tableimpl:no Resolve for %s.%s", name, f.Name))
+		}
 	}
 }
 
 // link reads what the tables leave to the schema: see Schema.Link.
 func (o *Object[EC]) link(s *Schema[EC], name string) {
 	def := s.definition(name)
+	parts := s.parts[name]
+	if len(parts) > 0 && !o.sparse {
+		panic("tableimpl:ExtendObject of " + strconv.Quote(name) + ", which is not sparse")
+	}
+	for _, p := range parts {
+		for i := range p.overrides {
+			o.fields = append(o.fields, field[EC]{Field: p.overrides[i]})
+		}
+	}
 	if o.sparse {
 		byName := make(map[string]Field[EC], len(o.fields))
 		var reservedOrder []string
@@ -328,7 +382,7 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
 		}
 		o.fields = fs
-		if o.resolver == nil && !o.allResolvers {
+		if o.resolver == nil && !o.allResolvers && len(parts) == 0 {
 			if t := s.defaultTypes[name]; t != nil && t.Kind() == reflect.Pointer &&
 				t.Elem().Kind() == reflect.Struct {
 				o.linkStruct(t.Elem())
@@ -337,6 +391,9 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 		o.index = make(map[string]*field[EC], len(fs))
 		for i := range fs {
 			o.index[fs[i].Name] = &fs[i]
+		}
+		if len(parts) > 0 {
+			o.linkParts(s, name, parts)
 		}
 	}
 	if len(o.complexityNames) > len(o.fields) {
@@ -382,7 +439,9 @@ func (s *Schema[EC]) linkObjectField(
 		}
 	}()
 	f := &o.fields[i]
-	f.resolver = o.resolver
+	if f.resolver == nil {
+		f.resolver, f.resolveIndex = o.resolver, f.index
+	}
 	var fd *ast.FieldDefinition
 	if defFields != nil {
 		fd = defFields[f.Name]
@@ -653,7 +712,7 @@ func (o *Object[EC]) resolveField(
 
 	if f.rootValue {
 		// The field returns an empty value of a root operation type, which cannot fail.
-		res, _ := o.resolver(ctx, ec, obj, f.index, nil)
+		res, _ := f.resolver(ctx, ec, obj, f.resolveIndex, nil)
 		return f.marshal(ctx, ec, field.Selections, fc, res)
 	}
 
@@ -708,7 +767,7 @@ func (o *Object[EC]) resolve(
 			if len(f.args) > 0 && f.takesArgs {
 				args = graphql.GetFieldContext(rctx).Args
 			}
-			return f.resolver(rctx, ec, obj, f.index, args)
+			return f.resolver(rctx, ec, obj, f.resolveIndex, args)
 		}
 	}
 	failed := failure{zero: f.Out.zero}
