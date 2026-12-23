@@ -54,8 +54,11 @@ func batchBinding[P, R any](
 	fn func(context.Context, []*P) ([]R, error),
 ) Binding {
 	return func(b *builder) {
-		b.reserve(parent, name)
-		b.pending = append(b.pending, func(b *builder) {
+		b.deferField(func(b *builder, names map[string]bool) {
+			if names != nil {
+				names[parent+"."+name] = true
+				return
+			}
 			key := parent + "." + name
 			if _, ok := b.objects[parent].(**P); !ok || fn == nil {
 				panic("runtime: invalid batch parent " + key)

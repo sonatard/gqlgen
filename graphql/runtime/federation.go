@@ -38,19 +38,19 @@ func MustNewFederatedSchemaFor[I any](sdl string, bindings ...Binding) graphql.E
 		b.fields["_Service"] = []tableimpl.Field[*execution]{
 			{Name: "sdl", Out: b.e.tables.Scalars.String.Nullable.Out},
 		}
-		b.fields["Query"] = []tableimpl.Field[*execution]{
-			{
-				Name:       "_service",
-				IsMethod:   true,
-				Concurrent: true,
-				Resolve: func(_ context.Context, ec *execution, _ any, _ int, _ map[string]any) (any, error) {
-					if ec.DisableIntrospection {
-						return nil, errors.New("federated introspection disabled")
-					}
-					return fedruntime.Service{SDL: sdl}, nil
-				},
+		fields := make([]tableimpl.Field[*execution], 1, len(schema.Query.Fields))
+		fields[0] = tableimpl.Field[*execution]{
+			Name:       "_service",
+			IsMethod:   true,
+			Concurrent: true,
+			Resolve: func(_ context.Context, ec *execution, _ any, _ int, _ map[string]any) (any, error) {
+				if ec.DisableIntrospection {
+					return nil, errors.New("federated introspection disabled")
+				}
+				return fedruntime.Service{SDL: sdl}, nil
 			},
 		}
+		b.fields["Query"] = fields
 		if len(names) == 0 {
 			return
 		}
