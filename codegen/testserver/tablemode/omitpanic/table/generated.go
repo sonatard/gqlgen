@@ -258,8 +258,13 @@ var _Query_table tableObject
 
 func (t *tables) initObjectHolder() {
 	_Holder_table.InitSparse(t.schema, "Holder", nil, (**models.Holder)(nil), nil)
-	_Mutation_table.InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, nil)
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
+	_Mutation_table.InitSparse(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
+		{Name: "panics", IsResolver: true},
+		{Name: "parses", IsResolver: true},
+		{Name: "holder", IsResolver: true},
+	})
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "ok", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

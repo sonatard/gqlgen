@@ -1915,7 +1915,10 @@ func (d *Data) groupTablesWeighted(tables []*codegen.Object) [][]*codegen.Object
 				w = 1 + len(d.TableInputOverrides(o))
 			}
 		} else if d.TableObjectSparse(o) {
-			w = 1 + len(d.TableObjectOverrides(o))
+			w = 1
+			if !d.tableSplit(o) {
+				w += len(d.TableObjectOverrides(o))
+			}
 		}
 		if len(group) > 0 && weight+w > tableInitFields {
 			res = append(res, group)
@@ -2834,35 +2837,15 @@ func (d *Data) TableFieldDefaultArgs(f *codegen.Field) bool {
 	return true
 }
 
-// TableObjectAllResolvers reports whether every non-reserved field of a sparse object o
-// is a resolver, so InitSparseResolvers can omit IsResolver:true from every override.
-func (d *Data) TableObjectAllResolvers(o *codegen.Object) bool {
-	if !d.TableObjectSparse(o) {
-		return false
-	}
-	count := 0
-	for _, f := range o.Fields {
-		if strings.HasPrefix(f.Name, "__") {
-			continue
-		}
-		if !f.IsResolver {
-			return false
-		}
-		count++
-	}
-	return count > 0
-}
-
 // TableObjectOverrides returns the fields of a sparse object that require explicit entries.
 func (d *Data) TableObjectOverrides(o *codegen.Object) []*codegen.Field {
-	allResolvers := d.TableObjectAllResolvers(o)
 	var res []*codegen.Field
 	for _, f := range o.Fields {
 		if strings.HasPrefix(f.Name, "__") {
 			res = append(res, f)
 			continue
 		}
-		if (!allResolvers && (f.IsResolver || f.IsConcurrent() || f.IsMethod())) ||
+		if f.IsResolver || f.IsConcurrent() || f.IsMethod() ||
 			d.TableBatch(f) ||
 			!d.tableIsDefaultOut(f.TypeReference) ||
 			!d.TableFieldDefaultArgs(f) {
@@ -2918,7 +2901,7 @@ func (d *Data) TableGroupSteps(group []*codegen.Object) []TableGroupStep {
 				o, templates.CurrentImports.LookupType(o.Type),
 			) && len(d.TableInputOverrides(o)) == 0
 		}
-		return "object", d.TableObjectSparse(o) && !d.TableObjectAllResolvers(o) &&
+		return "object", d.TableObjectSparse(o) &&
 			len(d.TableObjectOverrides(o)) == 0 && !d.TableNeedSetComplexity(o)
 	}
 	var steps []TableGroupStep

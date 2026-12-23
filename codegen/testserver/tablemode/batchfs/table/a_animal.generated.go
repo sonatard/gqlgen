@@ -79,8 +79,8 @@ func (t *tables) initObjectDog() {
 			return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
 		}},
 	})
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "animals", Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "animals", IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

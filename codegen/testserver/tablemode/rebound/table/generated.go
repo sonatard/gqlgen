@@ -279,8 +279,10 @@ var ___Schema_table tableObject
 var ___Type_table tableObject
 
 func (t *tables) initObjectQuery() {
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "flag", Args: []tableArg{{Name: "on", In: t.unmarshalOBoolean2ᚖbool.In}}, Out: t.marshalOBoolean2ᚖbool.Out},
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "name", IsResolver: true},
+		{Name: "old", IsResolver: true},
+		{Name: "flag", IsResolver: true, Args: []tableArg{{Name: "on", In: t.unmarshalOBoolean2ᚖbool.In}}, Out: t.marshalOBoolean2ᚖbool.Out},
 		{Name: "__type", IsMethod: true, Args: []tableArg{{Name: "name", In: t.unmarshalNString2string.In}}},
 		{Name: "__schema", IsMethod: true},
 	})

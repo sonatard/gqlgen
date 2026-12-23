@@ -357,7 +357,8 @@ type Extra {
 	var query Object[*testEC]
 	var objs [2]Object[*testEC]
 
-	query.InitSparseResolvers(s, "Query", nil, nil, []Field[*testEC]{
+	query.InitSparse(s, "Query", nil, nil, []Field[*testEC]{
+		{Name: "item", IsResolver: true},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

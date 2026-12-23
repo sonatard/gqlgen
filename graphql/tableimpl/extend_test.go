@@ -24,15 +24,23 @@ func resolvePart(names ...string) Resolve[*testEC] {
 	}
 }
 
+func resolverFields(names ...string) []Field[*testEC] {
+	fields := make([]Field[*testEC], len(names))
+	for i, name := range names {
+		fields[i] = Field[*testEC]{Name: name, IsResolver: true}
+	}
+	return fields
+}
+
 // Each part resolves its fields by their index in the part, in whatever order the parts
 // and their fields are, while the index of the field stays that of the object.
 func TestExtendObject(t *testing.T) {
 	s := newExtendSchema()
 	var query Object[*testEC]
-	query.InitSparseResolvers(s, "Query", nil, nil, nil)
-	s.ExtendObject("Query", resolvePart("b2", "b1"), []string{"b2", "b1"}, nil)
-	s.ExtendObject("Query", resolvePart("a"), []string{"a"}, []Field[*testEC]{
-		{Name: "a", IsMethod: true},
+	query.InitSparse(s, "Query", nil, nil, nil)
+	s.ExtendObject("Query", resolvePart("b2", "b1"), resolverFields("b2", "b1"))
+	s.ExtendObject("Query", resolvePart("a"), []Field[*testEC]{
+		{Name: "a", IsMethod: true, IsResolver: true},
 	})
 	s.Link()
 
@@ -55,22 +63,30 @@ func TestExtendObjectMismatch(t *testing.T) {
 		{
 			"missing part", "tableimpl:no Resolve for Query.b1\ntableimpl:no Resolve for Query.b2",
 			func(s *Schema[*testEC], query *Object[*testEC]) {
-				query.InitSparseResolvers(s, "Query", nil, nil, nil)
-				s.ExtendObject("Query", resolvePart("a"), []string{"a"}, nil)
+				query.InitSparse(s, "Query", nil, nil, nil)
+				s.ExtendObject("Query", resolvePart("a"), resolverFields("a"))
 			},
 		},
 		{
 			"unknown field", "tableimpl:type Query has no field gone",
 			func(s *Schema[*testEC], query *Object[*testEC]) {
-				query.InitSparseResolvers(s, "Query", nil, nil, nil)
-				s.ExtendObject("Query", resolvePart("a"), []string{"a", "b1", "b2", "gone"}, nil)
+				query.InitSparse(s, "Query", nil, nil, nil)
+				s.ExtendObject("Query", resolvePart("a"), resolverFields("a", "b1", "b2", "gone"))
+			},
+		},
+		{
+			"field of two parts", "tableimpl:Query.a registered twice",
+			func(s *Schema[*testEC], query *Object[*testEC]) {
+				query.InitSparse(s, "Query", nil, nil, nil)
+				s.ExtendObject("Query", resolvePart("a"), resolverFields("a"))
+				s.ExtendObject("Query", resolvePart("a", "b1", "b2"), resolverFields("a", "b1", "b2"))
 			},
 		},
 		{
 			"unknown object", `tableimpl:ExtendObject of unknown object "Gone"`,
 			func(s *Schema[*testEC], query *Object[*testEC]) {
-				query.InitSparseResolvers(s, "Query", resolvePart("a", "b1", "b2"), nil, nil)
-				s.ExtendObject("Gone", resolvePart("a"), []string{"a"}, nil)
+				query.InitSparse(s, "Query", resolvePart("a", "b1", "b2"), nil, nil)
+				s.ExtendObject("Gone", resolvePart("a"), resolverFields("a"))
 			},
 		},
 	} {

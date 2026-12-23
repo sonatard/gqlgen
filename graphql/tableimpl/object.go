@@ -83,12 +83,10 @@ type Object[EC Context] struct {
 	// complexityIndex is the index of the object in the Complexities, which Link sets.
 	complexityIndex int
 	// sparse is set when InitSparse registered only field overrides, leaving Link to
-	// populate all fields in schema order. allResolvers defaults IsResolver to true for
-	// non-introspection fields of a sparse object.
-	sparse       bool
-	allResolvers bool
-	fields       []field[EC]
-	index        map[string]*field[EC]
+	// populate all fields in schema order.
+	sparse bool
+	fields []field[EC]
+	index  map[string]*field[EC]
 }
 
 // Field describes how one field of an object is resolved from Go. Generated code sets
@@ -258,21 +256,6 @@ func (o *Object[EC]) InitSparse(
 	s.objects[name] = o
 }
 
-// InitSparseResolvers is like InitSparse with IsResolver defaulting to true for every
-// non-introspection field.
-//
-//go:noinline
-func (o *Object[EC]) InitSparseResolvers(
-	s *Schema[EC],
-	name string,
-	resolve Resolve[EC],
-	zero any,
-	overrides []Field[EC],
-) {
-	o.InitSparse(s, name, resolve, zero, overrides)
-	o.allResolvers = true
-}
-
 // SparseObject describes a sparse object with no field overrides for InitSparseObjects.
 type SparseObject[EC Context] struct {
 	// Table is the object to initialize.
@@ -294,14 +277,12 @@ func InitSparseObjects[EC Context](s *Schema[EC], specs []SparseObject[EC]) {
 
 // objectPart is what ExtendObject registers.
 type objectPart[EC Context] struct {
-	resolve   Resolve[EC]
-	fields    []string
-	overrides []Field[EC]
+	resolve Resolve[EC]
+	fields  []Field[EC]
 }
 
 // ExtendObject registers resolve as the Resolve of some fields of the sparse object called
-// name: fields names them, by the index that resolve takes, and overrides are their entries
-// as InitSparse takes them. Generated code calls it for an object whose fields several
+// name: fields are their entries, by the index that resolve takes. Generated code calls it for an object whose fields several
 // schema files declare, once per file, so that the code of a field stays in the file
 // generated for the schema file that declares it, and its index does not depend on the
 // others. The object is registered without a Resolve or overrides of its own.
@@ -310,23 +291,20 @@ type objectPart[EC Context] struct {
 func (s *Schema[EC]) ExtendObject(
 	name string,
 	resolve Resolve[EC],
-	fields []string,
-	overrides []Field[EC],
+	fields []Field[EC],
 ) {
-	s.parts[name] = append(s.parts[name], objectPart[EC]{resolve, fields, overrides})
+	s.parts[name] = append(s.parts[name], objectPart[EC]{resolve, fields})
 }
 
 // linkParts has the fields of o resolved by the parts that name them. Every field that
 // no batch resolver resolves must have one.
 func (o *Object[EC]) linkParts(s *Schema[EC], name string, parts []objectPart[EC]) {
 	for _, p := range parts {
-		for i, fieldName := range p.fields {
-			f := o.index[fieldName]
-			if f == nil {
-				s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, fieldName))
-				continue
+		for i := range p.fields {
+			// link reported the fields that the type does not have.
+			if f := o.index[p.fields[i].Name]; f != nil {
+				f.resolver, f.resolveIndex = p.resolve, i
 			}
-			f.resolver, f.resolveIndex = p.resolve, i
 		}
 	}
 	for i := range o.fields {
@@ -344,8 +322,8 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 		panic("tableimpl:ExtendObject of " + strconv.Quote(name) + ", which is not sparse")
 	}
 	for _, p := range parts {
-		for i := range p.overrides {
-			o.fields = append(o.fields, field[EC]{Field: p.overrides[i]})
+		for i := range p.fields {
+			o.fields = append(o.fields, field[EC]{Field: p.fields[i]})
 		}
 	}
 	if o.sparse {
@@ -353,6 +331,10 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 		var reservedOrder []string
 		for i := range o.fields {
 			f := o.fields[i].Field
+			if _, ok := byName[f.Name]; ok {
+				s.mismatch(fmt.Sprintf("tableimpl:%s.%s registered twice", name, f.Name))
+				continue
+			}
 			byName[f.Name] = f
 			if strings.HasPrefix(f.Name, "__") {
 				reservedOrder = append(reservedOrder, f.Name)
@@ -363,12 +345,9 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			if strings.HasPrefix(fd.Name, "__") {
 				continue
 			}
-			f := Field[EC]{Name: fd.Name, IsResolver: o.allResolvers}
+			f := Field[EC]{Name: fd.Name}
 			if ov, ok := byName[fd.Name]; ok {
 				f = ov
-				if o.allResolvers {
-					f.IsResolver = true
-				}
 				delete(byName, fd.Name)
 			}
 			fs = append(fs, field[EC]{Field: f, index: len(fs)})
@@ -382,7 +361,7 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
 		}
 		o.fields = fs
-		if o.resolver == nil && !o.allResolvers && len(parts) == 0 {
+		if o.resolver == nil && len(parts) == 0 {
 			if t := s.defaultTypes[name]; t != nil && t.Kind() == reflect.Pointer &&
 				t.Elem().Kind() == reflect.Struct {
 				o.linkStruct(t.Elem())

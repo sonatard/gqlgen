@@ -32,8 +32,9 @@ var _Query_table tableObject
 var _BInput_table tableInput
 
 func (t *tables) initObjectQuery() {
-	_Query_table.InitSparseResolvers(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "b", Args: []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}},
+	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
+		{Name: "a", IsResolver: true},
+		{Name: "b", IsResolver: true, Args: []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}},
 		{Name: "__type", IsMethod: true},
 		{Name: "__schema", IsMethod: true},
 	})

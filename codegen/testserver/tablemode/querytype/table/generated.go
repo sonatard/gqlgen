@@ -248,7 +248,9 @@ var _Mutation_table tableObject
 var _Query_table tableObject
 
 func (t *tables) initObjectMutation() {
-	_Mutation_table.InitSparseResolvers(t.schema, "Mutation", _Mutation_resolve, nil, nil)
+	_Mutation_table.InitSparse(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
+		{Name: "ping", IsResolver: true},
+	})
 	_Query_table.Init(t.schema, "Query", _Query_resolve, []tableField{
 		{Name: "__type", IsMethod: true, Args: []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}},
 		{Name: "__schema", IsMethod: true},
