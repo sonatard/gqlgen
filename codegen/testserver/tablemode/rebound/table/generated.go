@@ -280,31 +280,6 @@ func (t *tables) initTables() {
 			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 		}},
 
-		{Table: &___Directive_table, Name: "__Directive", Resolve: ___Directive_resolve, Zero: (**introspection.Directive)(nil), Fields: []tableField{
-			{Name: "description", Case: ___Directiveᚐdescription, IsMethod: true},
-			{Name: "locations", Out: t.marshalN__DirectiveLocation2ᚕstringᚄ},
-			{Name: "args", Case: ___Directiveᚐargs, IsMethod: true},
-		}},
-
-		{Table: &___EnumValue_table, Name: "__EnumValue", Resolve: ___EnumValue_resolve, Zero: (**introspection.EnumValue)(nil), Fields: []tableField{
-			{Name: "description", Case: ___EnumValueᚐdescription, IsMethod: true},
-			{Name: "isDeprecated", Case: ___EnumValueᚐisDeprecated, IsMethod: true},
-			{Name: "deprecationReason", Case: ___EnumValueᚐdeprecationReason, IsMethod: true},
-		}},
-
-		{Table: &___Field_table, Name: "__Field", Resolve: ___Field_resolve, Zero: (**introspection.Field)(nil), Fields: []tableField{
-			{Name: "description", Case: ___Fieldᚐdescription, IsMethod: true},
-			{Name: "args", Case: ___Fieldᚐargs, IsMethod: true},
-			{Name: "isDeprecated", Case: ___FieldᚐisDeprecated, IsMethod: true},
-			{Name: "deprecationReason", Case: ___FieldᚐdeprecationReason, IsMethod: true},
-		}},
-
-		{Table: &___InputValue_table, Name: "__InputValue", Resolve: ___InputValue_resolve, Zero: (**introspection.InputValue)(nil), Fields: []tableField{
-			{Name: "description", Case: ___InputValueᚐdescription, IsMethod: true},
-			{Name: "isDeprecated", Case: ___InputValueᚐisDeprecated, IsMethod: true},
-			{Name: "deprecationReason", Case: ___InputValueᚐdeprecationReason, IsMethod: true},
-		}},
-
 		{Table: &___Schema_table, Name: "__Schema", Resolve: ___Schema_resolve, Zero: (**introspection.Schema)(nil), Fields: []tableField{
 			{Name: "description", Case: ___Schemaᚐdescription, IsMethod: true},
 			{Name: "types", Case: ___Schemaᚐtypes, IsMethod: true, Out: t.marshalN__Type2ᚕintrospectionᚐTypeᚄ},
@@ -326,6 +301,31 @@ func (t *tables) initTables() {
 			{Name: "inputFields", Case: ___TypeᚐinputFields, IsMethod: true, Out: t.marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ},
 			{Name: "ofType", Case: ___TypeᚐofType, IsMethod: true},
 			{Name: "isOneOf", Case: ___TypeᚐisOneOf, IsMethod: true, Out: t.marshalOBoolean2bool.Out},
+		}},
+
+		{Table: &___Field_table, Name: "__Field", Resolve: ___Field_resolve, Zero: (**introspection.Field)(nil), Fields: []tableField{
+			{Name: "description", Case: ___Fieldᚐdescription, IsMethod: true},
+			{Name: "args", Case: ___Fieldᚐargs, IsMethod: true},
+			{Name: "isDeprecated", Case: ___FieldᚐisDeprecated, IsMethod: true},
+			{Name: "deprecationReason", Case: ___FieldᚐdeprecationReason, IsMethod: true},
+		}},
+
+		{Table: &___InputValue_table, Name: "__InputValue", Resolve: ___InputValue_resolve, Zero: (**introspection.InputValue)(nil), Fields: []tableField{
+			{Name: "description", Case: ___InputValueᚐdescription, IsMethod: true},
+			{Name: "isDeprecated", Case: ___InputValueᚐisDeprecated, IsMethod: true},
+			{Name: "deprecationReason", Case: ___InputValueᚐdeprecationReason, IsMethod: true},
+		}},
+
+		{Table: &___EnumValue_table, Name: "__EnumValue", Resolve: ___EnumValue_resolve, Zero: (**introspection.EnumValue)(nil), Fields: []tableField{
+			{Name: "description", Case: ___EnumValueᚐdescription, IsMethod: true},
+			{Name: "isDeprecated", Case: ___EnumValueᚐisDeprecated, IsMethod: true},
+			{Name: "deprecationReason", Case: ___EnumValueᚐdeprecationReason, IsMethod: true},
+		}},
+
+		{Table: &___Directive_table, Name: "__Directive", Resolve: ___Directive_resolve, Zero: (**introspection.Directive)(nil), Fields: []tableField{
+			{Name: "description", Case: ___Directiveᚐdescription, IsMethod: true},
+			{Name: "locations", Out: t.marshalN__DirectiveLocation2ᚕstringᚄ},
+			{Name: "args", Case: ___Directiveᚐargs, IsMethod: true},
 		}},
 	})
 
@@ -353,115 +353,6 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var ___Directive_table tableObject
-
-func _() {
-	var obj *introspection.Directive
-	var _ string = obj.Name
-	var _ bool = obj.IsRepeatable
-	var _ []string = obj.Locations
-}
-
-const (
-	___Directiveᚐdescription = iota + 1
-	___Directiveᚐargs
-)
-
-func ___Directive_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*introspection.Directive)
-	switch fieldCase {
-	case ___Directiveᚐdescription:
-		return obj.Description(), nil
-	case ___Directiveᚐargs:
-		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var ___EnumValue_table tableObject
-
-func _() {
-	var obj *introspection.EnumValue
-	var _ string = obj.Name
-}
-
-const (
-	___EnumValueᚐdescription = iota + 1
-	___EnumValueᚐisDeprecated
-	___EnumValueᚐdeprecationReason
-)
-
-func ___EnumValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*introspection.EnumValue)
-	switch fieldCase {
-	case ___EnumValueᚐdescription:
-		return obj.Description(), nil
-	case ___EnumValueᚐisDeprecated:
-		return obj.IsDeprecated(), nil
-	case ___EnumValueᚐdeprecationReason:
-		return obj.DeprecationReason(), nil
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var ___Field_table tableObject
-
-func _() {
-	var obj *introspection.Field
-	var _ string = obj.Name
-	var _ *introspection.Type = obj.Type
-}
-
-const (
-	___Fieldᚐdescription = iota + 1
-	___Fieldᚐargs
-	___FieldᚐisDeprecated
-	___FieldᚐdeprecationReason
-)
-
-func ___Field_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*introspection.Field)
-	switch fieldCase {
-	case ___Fieldᚐdescription:
-		return obj.Description(), nil
-	case ___Fieldᚐargs:
-		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
-	case ___FieldᚐisDeprecated:
-		return obj.IsDeprecated(), nil
-	case ___FieldᚐdeprecationReason:
-		return obj.DeprecationReason(), nil
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var ___InputValue_table tableObject
-
-func _() {
-	var obj *introspection.InputValue
-	var _ string = obj.Name
-	var _ *introspection.Type = obj.Type
-	var _ *string = obj.DefaultValue
-}
-
-const (
-	___InputValueᚐdescription = iota + 1
-	___InputValueᚐisDeprecated
-	___InputValueᚐdeprecationReason
-)
-
-func ___InputValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*introspection.InputValue)
-	switch fieldCase {
-	case ___InputValueᚐdescription:
-		return obj.Description(), nil
-	case ___InputValueᚐisDeprecated:
-		return obj.IsDeprecated(), nil
-	case ___InputValueᚐdeprecationReason:
-		return obj.DeprecationReason(), nil
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }
@@ -537,6 +428,115 @@ func ___Type_resolve(ctx context.Context, ec *executionContext, o any, fieldCase
 		return obj.OfType(), nil
 	case ___TypeᚐisOneOf:
 		return obj.IsOneOf(), nil
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var ___Field_table tableObject
+
+func _() {
+	var obj *introspection.Field
+	var _ string = obj.Name
+	var _ *introspection.Type = obj.Type
+}
+
+const (
+	___Fieldᚐdescription = iota + 1
+	___Fieldᚐargs
+	___FieldᚐisDeprecated
+	___FieldᚐdeprecationReason
+)
+
+func ___Field_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*introspection.Field)
+	switch fieldCase {
+	case ___Fieldᚐdescription:
+		return obj.Description(), nil
+	case ___Fieldᚐargs:
+		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
+	case ___FieldᚐisDeprecated:
+		return obj.IsDeprecated(), nil
+	case ___FieldᚐdeprecationReason:
+		return obj.DeprecationReason(), nil
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var ___InputValue_table tableObject
+
+func _() {
+	var obj *introspection.InputValue
+	var _ string = obj.Name
+	var _ *introspection.Type = obj.Type
+	var _ *string = obj.DefaultValue
+}
+
+const (
+	___InputValueᚐdescription = iota + 1
+	___InputValueᚐisDeprecated
+	___InputValueᚐdeprecationReason
+)
+
+func ___InputValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*introspection.InputValue)
+	switch fieldCase {
+	case ___InputValueᚐdescription:
+		return obj.Description(), nil
+	case ___InputValueᚐisDeprecated:
+		return obj.IsDeprecated(), nil
+	case ___InputValueᚐdeprecationReason:
+		return obj.DeprecationReason(), nil
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var ___EnumValue_table tableObject
+
+func _() {
+	var obj *introspection.EnumValue
+	var _ string = obj.Name
+}
+
+const (
+	___EnumValueᚐdescription = iota + 1
+	___EnumValueᚐisDeprecated
+	___EnumValueᚐdeprecationReason
+)
+
+func ___EnumValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*introspection.EnumValue)
+	switch fieldCase {
+	case ___EnumValueᚐdescription:
+		return obj.Description(), nil
+	case ___EnumValueᚐisDeprecated:
+		return obj.IsDeprecated(), nil
+	case ___EnumValueᚐdeprecationReason:
+		return obj.DeprecationReason(), nil
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var ___Directive_table tableObject
+
+func _() {
+	var obj *introspection.Directive
+	var _ string = obj.Name
+	var _ bool = obj.IsRepeatable
+	var _ []string = obj.Locations
+}
+
+const (
+	___Directiveᚐdescription = iota + 1
+	___Directiveᚐargs
+)
+
+func ___Directive_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*introspection.Directive)
+	switch fieldCase {
+	case ___Directiveᚐdescription:
+		return obj.Description(), nil
+	case ___Directiveᚐargs:
+		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }

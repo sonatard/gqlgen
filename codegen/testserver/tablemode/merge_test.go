@@ -157,6 +157,24 @@ input M {
 			a: mergeEdit{"  p1: String\n", "  p1: String\n  p0: Int\n"},
 			b: mergeEdit{"p4: String", "p4: String" + resolver},
 		},
+		{
+			// The names of the types are next to each other, but not the types.
+			name:  "new types with adjacent names",
+			clean: true,
+			schema: `type T { u: U }
+type U {
+  p1: String
+}
+input M {
+  i1: String
+}
+`,
+			a: mergeEdit{"type U {", "type NewA { p1: String }\ninput NewInA { i1: Int }\ntype U {"},
+			b: mergeEdit{
+				"  i1: String\n}\n",
+				"  i1: String\n}\ntype NewB { p1: String }\ninput NewInB { i1: Int }\n",
+			},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			base := mergeDirectives + "type Query { t: T }\n" + tc.schema

@@ -1,9 +1,11 @@
 package tablecodegen
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -263,6 +265,51 @@ func addReferencedTypes(data *Data, builds *map[string]*Data) error {
 	return nil
 }
 
+// sortBySchema puts the objects and inputs of d in the order in which the schema declares
+// them. The types that two branches add at different places of the schema then stay apart
+// in the generated code, where the order of their names may put them next to each other,
+// so that their code merges when their schemas do.
+func (d *Data) sortBySchema() {
+	order := d.schemaOrder()
+	d.Objects = slices.SortedFunc(slices.Values(d.Objects), order)
+	d.Inputs = slices.SortedFunc(slices.Values(d.Inputs), order)
+}
+
+// schemaOrder returns the comparison of the places where the schema declares two types.
+func (d *Data) schemaOrder() func(a, b *codegen.Object) int {
+	sources := map[*ast.Source]int{}
+	if d.Config != nil {
+		for i, src := range d.Config.Sources {
+			sources[src] = i
+		}
+	}
+	return func(a, b *codegen.Object) int {
+		return cmp.Or(
+			cmp.Compare(sourceIndex(sources, a.Position), sourceIndex(sources, b.Position)),
+			cmp.Compare(positionStart(a.Position), positionStart(b.Position)),
+			cmp.Compare(a.Name, b.Name),
+		)
+	}
+}
+
+// sourceIndex returns the index in sources of the source of p, or their number for a type
+// that none of them declares.
+func sourceIndex(sources map[*ast.Source]int, p *ast.Position) int {
+	if p != nil {
+		if i, ok := sources[p.Src]; ok {
+			return i
+		}
+	}
+	return len(sources)
+}
+
+func positionStart(p *ast.Position) int {
+	if p == nil {
+		return 0
+	}
+	return p.Start
+}
+
 // GenerateCode does in table mode what codegen.GenerateCode does: it fails where plugins
 // changed the data since Build in what the runtime reads from the schema, finds the
 // marshalers and unmarshalers of the functions mode that the code of the plugins calls,
@@ -287,6 +334,7 @@ func GenerateCode(d *Data) error {
 		TableLinkedSchema: d.TableLinkedSchema,
 		shared:            d.shared,
 	}
+	root.sortBySchema()
 	if tableRuntimeIntrospection(root.Objects) {
 		root.tableDropIntrospection()
 	}

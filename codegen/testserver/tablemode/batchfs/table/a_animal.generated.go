@@ -12,11 +12,11 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-type DogResolver interface {
-	BatchProp(ctx context.Context, objs []*model.Dog) ([]string, error)
-}
 type QueryResolver interface {
 	Animals(ctx context.Context) ([]model.Animal, error)
+}
+type DogResolver interface {
+	BatchProp(ctx context.Context, objs []*model.Dog) ([]string, error)
 }
 
 func (ec *executionContext) resolveBatch_Dog_batchProp(ctx context.Context, field graphql.CollectedField, obj *model.Dog) (any, error) {
@@ -72,26 +72,19 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 
 func (t *tables) initFile_a_animal() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil), Fields: []tableField{
-			{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
-			}},
-		}},
-
 		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
 			{Name: "animals", Case: _Queryᚐanimals, IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
 			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 		}},
+
+		{Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil), Fields: []tableField{
+			{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
+			}},
+		}},
 	})
 
-}
-
-var _Dog_table tableObject
-
-func _() {
-	var obj *model.Dog
-	var _ string = obj.ID
 }
 
 var _Query_table tableObject
@@ -112,6 +105,13 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectSchema()
 	}
 	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _Dog_table tableObject
+
+func _() {
+	var obj *model.Dog
+	var _ string = obj.ID
 }
 
 func marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchfsᚋmodelᚐAnimalᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []model.Animal) graphql.Marshaler {

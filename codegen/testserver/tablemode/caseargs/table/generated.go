@@ -203,32 +203,17 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_CaseArgs_table, Name: "CaseArgs", Resolve: _CaseArgs_resolve, Zero: (**models.CaseArgs)(nil), Fields: []tableField{
-			{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
-		}},
-
 		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
 			{Name: "caseArgs", Case: _QueryᚐcaseArgs, IsResolver: true},
 			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 		}},
+
+		{Table: &_CaseArgs_table, Name: "CaseArgs", Resolve: _CaseArgs_resolve, Zero: (**models.CaseArgs)(nil), Fields: []tableField{
+			{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
+		}},
 	})
 
-}
-
-var _CaseArgs_table tableObject
-
-const (
-	_CaseArgsᚐf = iota + 1
-)
-
-func _CaseArgs_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*models.CaseArgs)
-	switch fieldCase {
-	case _CaseArgsᚐf:
-		return obj.F(fieldArgs["id"].(string), fieldArgs["id"].(string)), nil
-	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Query_table tableObject
@@ -247,6 +232,21 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _CaseArgs_table tableObject
+
+const (
+	_CaseArgsᚐf = iota + 1
+)
+
+func _CaseArgs_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*models.CaseArgs)
+	switch fieldCase {
+	case _CaseArgsᚐf:
+		return obj.F(fieldArgs["id"].(string), fieldArgs["id"].(string)), nil
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }
