@@ -196,10 +196,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -220,7 +220,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initObjectProfile()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -238,55 +238,83 @@ func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
 	return out, err
 }
 
-var _Profile_table tableObject
-var _Query_table tableObject
-var _User_table tableObject
-var _Filter_table tableInput
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Profile_table, Name: "Profile", Zero: (**model.Profile)(nil)},
 
-func (t *tables) initObjectProfile() {
-	_Profile_table.InitSparse(t.schema, "Profile", nil, (**model.Profile)(nil), nil)
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "users", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "users", Case: _Queryᚐusers, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+
+		{Table: &_User_table, Name: "User", Resolve: _User_resolve, Zero: (**model.User)(nil), Fields: []tableField{
+			{Name: "label", Case: _Userᚐlabel, IsResolver: true},
+		}},
 	})
-	_User_table.InitSparse(t.schema, "User", _User_resolve, (**model.User)(nil), []tableField{
-		{Name: "label", IsResolver: true},
+
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
 	})
-	_Filter_table.InitSparse(t.schema, "Filter", (*model.Filter)(nil), nil)
+
 }
+
+var _Profile_table tableObject
+
 func _() {
 	var obj *model.Profile
 	var _ string = obj.City
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐusers = iota + 1
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐusers:
 		return ec.Resolvers.Query().Users(ctx, fieldArgs["filter"].(model.Filter))
-	case 1:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 2:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _User_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.User)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	case 1:
-		return obj.Name, nil
-	case 2:
-		return obj.Profile, nil
-	case 3:
-		return ec.Resolvers.User().Label(ctx, obj, fieldArgs["prefix"].(string))
-	}
-	return nil, tableimpl.NoField(fieldIndex)
-}
+var _User_table tableObject
 
 func _() {
-	_ = model.Filter{Prefix: string(""), Limit: int(0)}
+	var obj *model.User
+	var _ string = obj.ID
+	var _ string = obj.Name
+	var _ *model.Profile = obj.Profile
+}
+
+const (
+	_Userᚐlabel = iota + 1
+)
+
+func _User_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*model.User)
+	switch fieldCase {
+	case _Userᚐlabel:
+		return ec.Resolvers.User().Label(ctx, obj, fieldArgs["prefix"].(string))
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _Filter_table tableInput
+
+func _() {
+	{
+		var inputValue *model.Filter
+		inputValue.Prefix = string("")
+		inputValue.Limit = int(0)
+	}
+
 }

@@ -144,7 +144,10 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 		b.e.tables.RootDirectives = true
 	}
 	fields := b.fields[def.Name]
-	n := len(fields)
+	const (
+		typeCase = iota + 1
+		schemaCase
+	)
 	for _, f := range def.Fields {
 		if strings.HasPrefix(f.Name, "__") {
 			continue
@@ -169,17 +172,17 @@ func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution
 	if def == b.e.Schema().Query {
 		fields = append(
 			fields,
-			tableimpl.Field[*execution]{Name: "__type", IsMethod: true},
-			tableimpl.Field[*execution]{Name: "__schema", IsMethod: true},
+			tableimpl.Field[*execution]{Name: "__type", Case: typeCase, IsMethod: true},
+			tableimpl.Field[*execution]{Name: "__schema", Case: schemaCase, IsMethod: true},
 		)
 		introspect = func(ctx context.Context, ec *execution, _ any, i int, args map[string]any) (any, error) {
 			switch i {
-			case n:
+			case typeCase:
 				return ec.IntrospectType(args["name"].(string))
-			case n + 1:
+			case schemaCase:
 				return ec.IntrospectSchema()
 			}
-			return nil, tableimpl.NoField(i)
+			return nil, tableimpl.NoCase(i)
 		}
 	}
 	for i := range fields {

@@ -197,10 +197,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -224,7 +224,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.initObjectAccount()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -247,92 +247,134 @@ func UnmarshalAccountFilter(ctx context.Context, raw any) (model.AccountFilter, 
 	return out, err
 }
 
-var _Account_table tableObject
-var _Query_table tableObject
-var _AccountFilter_table tableInput
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Account_table, Name: "Account", Resolve: _Account_resolve, Zero: (**model.Account)(nil), Fields: []tableField{
+			{Name: "created_at", Case: _Accountᚐcreated_at},
+			{Name: "label", Case: _Accountᚐlabel},
+			{Name: "owner", Case: _Accountᚐowner},
+			{Name: "kind", Case: _Accountᚐkind},
+			{Name: "tags", Case: _Accountᚐtags},
+			{Name: "load", Case: _Accountᚐload, IsResolver: true},
+		}},
 
-func (t *tables) initObjectAccount() {
-	_Account_table.InitSparse(t.schema, "Account", _Account_resolve, (**model.Account)(nil), []tableField{
-		{Name: "load", IsResolver: true},
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "account", Case: _Queryᚐaccount, IsResolver: true},
+			{Name: "accounts", Case: _Queryᚐaccounts, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
-	_Account_table.SetComplexity("Account", []string{"ID", "CreatedAt", "Title", "OwnerName", "Category", "Labels", "Load"}, nil)
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "account", IsResolver: true},
-		{Name: "accounts", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
+
+	_Account_table.SetComplexity("Account", []tableimpl.ComplexityName{
+		{Field: "id", Func: "ID"},
+		{Field: "created_at", Func: "CreatedAt"},
+		{Field: "label", Func: "Title"},
+		{Field: "owner", Func: "OwnerName"},
+		{Field: "kind", Func: "Category"},
+		{Field: "tags", Func: "Labels"},
+		{Field: "load", Func: "Load"},
+	}, nil)
+
 	_AccountFilter_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "AccountFilter", Zero: (*model.AccountFilter)(nil), Sparse: true, Set: _AccountFilter_set}, nil)
+
 }
 
-func _Account_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+var _Account_table tableObject
+
+func _() {
+	var obj *model.Account
+	var _ string = obj.ID
+}
+
+const (
+	_Accountᚐcreated_at = iota + 1
+	_Accountᚐlabel
+	_Accountᚐowner
+	_Accountᚐkind
+	_Accountᚐtags
+	_Accountᚐload
+)
+
+func _Account_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.Account)
-	switch fieldIndex {
-	case 0:
-		return obj.ID, nil
-	case 1:
+	switch fieldCase {
+	case _Accountᚐcreated_at:
 		return obj.CreatedAt, nil
-	case 2:
+	case _Accountᚐlabel:
 		return obj.Title, nil
-	case 3:
+	case _Accountᚐowner:
 		return obj.OwnerName, nil
-	case 4:
+	case _Accountᚐkind:
 		return obj.Category, nil
-	case 5:
+	case _Accountᚐtags:
 		return obj.Labels, nil
-	case 6:
+	case _Accountᚐload:
 		return ec.Resolvers.Account().Load(ctx, obj)
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐaccount = iota + 1
+	_Queryᚐaccounts
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐaccount:
 		return ec.Resolvers.Query().Account(ctx, fieldArgs["filter"].(model.AccountFilter), fieldArgs["dry_run"].(bool))
-	case 1:
+	case _Queryᚐaccounts:
 		return ec.Resolvers.Query().Accounts(ctx, fieldArgs["count"].(int))
-	case 2:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 3:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _AccountFilter_set(inputValue any, fieldIndex int, v any) error {
+var _AccountFilter_table tableInput
+
+func _AccountFilter_set(inputValue any, fieldName string, v any) error {
 	p := inputValue.(*model.AccountFilter)
-	switch fieldIndex {
-	case 0:
+	switch fieldName {
+	case "account_id":
 		x, ok := v.(string)
 		if !ok && v != nil {
 			return fmt.Errorf("unexpected type %T for AccountFilter.account_id", v)
 		}
 		p.AccountID = x
-	case 1:
+	case "label":
 		x, ok := v.(string)
 		if !ok && v != nil {
 			return fmt.Errorf("unexpected type %T for AccountFilter.label", v)
 		}
 		p.Title = x
-	case 2:
+	case "owner":
 		x, ok := v.(*string)
 		if !ok && v != nil {
 			return fmt.Errorf("unexpected type %T for AccountFilter.owner", v)
 		}
 		p.OwnerName = x
-	case 3:
+	case "kind":
 		x, ok := v.(string)
 		if !ok && v != nil {
 			return fmt.Errorf("unexpected type %T for AccountFilter.kind", v)
 		}
 		p.Category = x
-	case 4:
+	case "tags":
 		x, ok := v.([]string)
 		if !ok && v != nil {
 			return fmt.Errorf("unexpected type %T for AccountFilter.tags", v)
 		}
 		p.Labels = x
+	default:
+		return tableimpl.NoField(fieldName)
 	}
 	return nil
 }

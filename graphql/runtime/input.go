@@ -89,7 +89,7 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 		return
 	}
 	var fields []tableimpl.InputField[*execution]
-	var setters []func(reflect.Value, any)
+	var setters map[string]func(reflect.Value, any)
 	slots := make([]int, len(def.Fields))
 	for i, f := range def.Fields {
 		b.checkInputFieldDirectives(name, f)
@@ -143,16 +143,16 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 			continue
 		}
 		if setters == nil {
-			setters = make([]func(reflect.Value, any), len(def.Fields))
+			setters = make(map[string]func(reflect.Value, any), len(def.Fields))
 		}
 		if !f.Type.NonNull && f.Type.Elem == nil {
 			if scalarTypes[f.Type.Name()] != nil || (b.auto != nil && b.leaf(f.Type)) {
 				if set := graphql.OmittableSetter(got, want); set != nil {
-					setters[i] = func(dst reflect.Value, x any) { set(dst.Field(slot).Addr().Interface(), x) }
+					setters[f.Name] = func(dst reflect.Value, x any) { set(dst.Field(slot).Addr().Interface(), x) }
 				}
 			}
 		}
-		if setters[i] == nil {
+		if setters[f.Name] == nil {
 			panic("runtime: invalid input field " + name + "." + f.Name)
 		}
 	}
@@ -160,17 +160,17 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 	if setters != nil {
 		// Only mixed inputs need explicit setters for their regular fields.
 		for i, f := range def.Fields {
-			if setters[i] != nil || b.inputResolvers[f].field.SetWith != nil {
+			if setters[f.Name] != nil || b.inputResolvers[f].field.SetWith != nil {
 				continue
 			}
 			slot := slots[i]
-			setters[i] = func(dst reflect.Value, x any) {
+			setters[f.Name] = func(dst reflect.Value, x any) {
 				if x != nil {
 					dst.Field(slot).Set(reflect.ValueOf(x))
 				}
 			}
 		}
-		spec.Set = func(dst any, i int, x any) error { setters[i](reflect.ValueOf(dst).Elem(), x); return nil }
+		spec.Set = func(dst any, name string, x any) error { setters[name](reflect.ValueOf(dst).Elem(), x); return nil }
 	}
 	var in tableimpl.Input[*execution]
 	in.Init(b.e.tables, spec, fields)
@@ -206,8 +206,8 @@ func (b *builder) bindMapInput(def *ast.Definition) {
 			Zero:   (*map[string]any)(nil),
 			IsMap:  true,
 			Sparse: true,
-			Set: func(dst any, i int, v any) error {
-				(*dst.(*map[string]any))[def.Fields[i].Name] = v
+			Set: func(dst any, name string, v any) error {
+				(*dst.(*map[string]any))[name] = v
 				return nil
 			},
 		},

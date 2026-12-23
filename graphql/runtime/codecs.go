@@ -164,7 +164,9 @@ func MapObject[M ~map[string]any](name string) Binding {
 			panic("runtime: invalid map object " + name)
 		}
 		var obj tableimpl.Object[*execution]
-		for _, f := range def.Fields {
+		fields := make([]tableimpl.Field[*execution], len(def.Fields))
+		for i, f := range def.Fields {
+			fields[i] = tableimpl.Field[*execution]{Name: f.Name, Case: i + 1}
 			if g, _ := directives.ParseGoField(f.Directives.ForName("goField")); g.Batch {
 				panic("runtime: MapObject cannot batch " + name + "." + f.Name)
 			}
@@ -176,7 +178,7 @@ func MapObject[M ~map[string]any](name string) Binding {
 			b.e.tables,
 			name,
 			func(_ context.Context, _ *execution, o any, i int, _ map[string]any) (any, error) {
-				field := def.Fields[i].Name
+				field := def.Fields[i-1].Name
 				switch v := o.(map[string]any)[field].(type) {
 				case string:
 					return &v, nil
@@ -189,7 +191,7 @@ func MapObject[M ~map[string]any](name string) Binding {
 				}
 			},
 			nil,
-			nil,
+			fields,
 		)
 		b.e.tables.RegisterOut(
 			name,

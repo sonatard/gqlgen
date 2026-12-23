@@ -24,12 +24,7 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 	o.InitSparse(s, "User", nil, (**user)(nil), nil)
 	s.Link()
 	obj := &user{Name: "Alice", ID: "7"}
-	read := func(name string) any {
-		t.Helper()
-		v, err := o.resolver(t.Context(), nil, obj, int(o.lookupField(name).index), nil)
-		require.NoError(t, err)
-		return v
-	}
+	read := func(name string) any { return o.lookupField(name).reader.value(obj) }
 	require.Equal(t, "7", read("id"))
 	require.Equal(t, "Alice", read("name"))
 	obj.Name = "Bob"
@@ -37,7 +32,7 @@ func TestLinkedStructReadsBySchemaIndex(t *testing.T) {
 
 	// Middleware can change the context and the object before calling next.
 	ctx := t.Context()
-	next := o.readers[o.lookupField("name").index].resolver(&ctx, obj)
+	next := o.lookupField("name").reader.resolver(&ctx, obj)
 	child, cancel := context.WithCancel(ctx)
 	defer cancel()
 	obj.Name = "Carol"
@@ -62,7 +57,7 @@ func TestLinkedStructRejectsInvalidMapping(t *testing.T) {
 		require.PanicsWithValue(
 			t,
 			"tableimpl:"+tc.reason+" Go field for User.id in "+typ.String(),
-			func() { o.linkStruct(&Schema[*testEC]{}, typ) },
+			func() { newStructSlots(typ).reader("User", "id") },
 		)
 	}
 }

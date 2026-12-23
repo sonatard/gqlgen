@@ -65,36 +65,21 @@ func linkReader(t reflect.Type) func(reflect.Value) any {
 	}
 }
 
-// linkStruct maps schema indices to struct positions once, before serving requests.
-func (o *Object[EC]) linkStruct(s *Schema[EC], t reflect.Type) {
-	readers := make([]structReader, len(o.fields))
-	for i, f := range o.fields {
-		if f.ResolveBatch != nil || f.Resolve != nil {
-			continue
-		}
-		goName := ""
-		if len(s.GoNames) > 0 {
-			goName = s.GoNames[o.Name+"."+f.Name]
-		}
-		slot := -1
-		for j := range t.NumField() {
-			sf := t.Field(j)
-			match := sf.Name == goName
-			if goName == "" {
-				match = strings.EqualFold(sf.Name, f.Name)
-			}
-			if sf.IsExported() && match {
-				if slot >= 0 {
-					panic(
-						fmt.Sprintf(
-							"tableimpl:ambiguous Go field for %s.%s in %s",
-							o.Name,
-							f.Name,
-							t,
-						),
-					)
-				}
-				slot = j
+// structSlots holds the positions of the exported fields of a struct by their names in lower
+// case, by which Link finds the fields of an object once, before serving requests. The
+// position is -1 for a name that several fields have.
+type structSlots struct {
+	typ    reflect.Type
+	byName map[string]int
+}
+
+func newStructSlots(t reflect.Type) *structSlots {
+	s := &structSlots{t, make(map[string]int, t.NumField())}
+	for i := range t.NumField() {
+		if sf := t.Field(i); sf.IsExported() {
+			name := strings.ToLower(sf.Name)
+			if _, ok := s.byName[name]; ok {
+				i = -1
 			}
 			s.byName[name] = i
 		}
@@ -130,4 +115,13 @@ func (r *structReader) resolver(ctx *context.Context, obj any) graphql.Resolver 
 		*ctx = rctx
 		return r.value(obj), nil
 	}
+}
+
+func (s *structSlots) exactReader(object, name, goName string) structReader {
+	for i := range s.typ.NumField() {
+		if sf := s.typ.Field(i); sf.IsExported() && sf.Name == goName {
+			return structReader{slot: i, read: linkReader(sf.Type)}
+		}
+	}
+	panic(fmt.Sprintf("tableimpl:missing Go field for %s.%s in %s", object, name, s.typ))
 }

@@ -50,7 +50,7 @@ func TestExtendObject(t *testing.T) {
 	for i, name := range []string{"a", "b1", "b2"} {
 		f := query.lookupField(name)
 		require.Equal(t, i, int(f.index))
-		res, err := f.resolver(t.Context(), nil, nil, int(f.resolveIndex), nil)
+		res, err := f.resolver(t.Context(), nil, nil, f.Case, nil)
 		require.NoError(t, err)
 		require.Equal(t, name, res)
 	}
@@ -63,16 +63,16 @@ func TestExtendObject(t *testing.T) {
 func TestExtendObjectResolverPriority(t *testing.T) {
 	s := newExtendSchema()
 	var query Object[*testEC]
-	query.InitSparse(s, "Query", resolvePart("object", "wrong", "wrong"), nil, nil)
+	query.InitSparse(s, "Query", resolvePart("object", "wrong", "wrong"), nil, resolverFields("a"))
 	s.ExtendObject("Query", resolvePart("wrong", "part"), []Field[*testEC]{
-		{Name: "b2", Resolve: resolvePart("wrong", "wrong", "field")},
-		{Name: "b1", IsResolver: true},
+		{Name: "b2", Case: 3, Resolve: resolvePart("wrong", "wrong", "field")},
+		{Name: "b1", Case: 2, IsResolver: true},
 	})
 	s.Link()
 
 	for name, want := range map[string]string{"a": "object", "b1": "part", "b2": "field"} {
 		f := query.lookupField(name)
-		got, err := f.resolver(t.Context(), nil, nil, int(f.resolveIndex), nil)
+		got, err := f.resolver(t.Context(), nil, nil, f.Case, nil)
 		require.NoError(t, err)
 		require.Equal(t, want, got)
 	}
@@ -83,13 +83,13 @@ func TestExtendObjectIndividualResolver(t *testing.T) {
 	s := newExtendSchema()
 	var query Object[*testEC]
 	query.InitSparse(s, "Query", nil, nil, []Field[*testEC]{
-		{Name: "a", Resolve: resolvePart("a")},
+		{Name: "a", Case: 1, Resolve: resolvePart("a")},
 	})
 	s.ExtendObject("Query", resolvePart("b1", "b2"), resolverFields("b1", "b2"))
 	s.Link()
 
 	f := query.lookupField("a")
-	got, err := f.resolver(t.Context(), nil, nil, int(f.resolveIndex), nil)
+	got, err := f.resolver(t.Context(), nil, nil, f.Case, nil)
 	require.NoError(t, err)
 	require.Equal(t, "a", got)
 }

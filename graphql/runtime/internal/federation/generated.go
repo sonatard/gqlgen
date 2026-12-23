@@ -229,10 +229,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -260,7 +260,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers0()
-	t.initObjectEntity()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -284,80 +284,105 @@ func _() {
 	_ = []fedruntime.Entity{(*model.Product)(nil)}
 }
 
-var _Entity_table tableObject
-var _Product_table tableObject
-var _Query_table tableObject
-var __Service_table tableObject
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Entity_table, Name: "Entity", Resolve: _Entity_resolve, Fields: []tableField{
+			{Name: "findProductByID", Case: _EntityᚐfindProductByID, IsResolver: true},
+		}},
 
-func (t *tables) initObjectEntity() {
-	_Entity_table.InitSparse(t.schema, "Entity", _Entity_resolve, nil, []tableField{
-		{Name: "findProductByID", IsResolver: true},
+		{Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil)},
+
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "count", Case: _Queryᚐcount, IsResolver: true},
+			{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}},
+			{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+
+		{Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil), Fields: []tableField{
+			{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
+		}},
 	})
-	_Product_table.InitSparse(t.schema, "Product", nil, (**model.Product)(nil), nil)
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "count", IsResolver: true},
-		{Name: "_entities", Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}},
-		{Name: "_service", Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
+
 	_Query_table.SetComplexity("Query", nil, _Query_complexity)
-	__Service_table.InitSparse(t.schema, "_Service", nil, (**fedruntime.Service)(nil), []tableField{
-		{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
-	})
+
 	__Service_table.SetComplexity("_Service", nil, __Service_complexity)
+
 }
 
-func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Entity_table tableObject
+
+const (
+	_EntityᚐfindProductByID = iota + 1
+)
+
+func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _EntityᚐfindProductByID:
 		return ec.Resolvers.Entity().FindProductByID(ctx, fieldArgs["id"].(string))
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
+
+var _Product_table tableObject
+
 func _() {
 	var obj *model.Product
 	var _ string = obj.ID
 	var _ string = obj.Name
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐcount = iota + 1
+	_Queryᚐ_entities
+	_Queryᚐ_service
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐcount:
 		return ec.Resolvers.Query().Count(ctx)
-	case 1:
+	case _Queryᚐ_entities:
 		return ec.__resolve_entities(ctx, fieldArgs["representations"].([]map[string]any)), nil
-	case 2:
+	case _Queryᚐ_service:
 		return ec.__resolve__service(ctx)
-	case 3:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 4:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Query_complexity(ec *executionContext, fieldIndex, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
 	r := &ec.ComplexityRoot.Query
-	switch fieldIndex {
-	case 1:
+	switch fieldName {
+	case "_entities":
 		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
 			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
 		}
-	case 2:
+	case "_service":
 		return tableimpl.Complexity(r.__resolve__service, childComplexity)
 	}
 	return 0, false
 }
+
+var __Service_table tableObject
+
 func _() {
 	var obj *fedruntime.Service
 	var _ string = obj.SDL
 }
 
-func __Service_complexity(ec *executionContext, fieldIndex, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+func __Service_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
 	r := &ec.ComplexityRoot._Service
-	switch fieldIndex {
-	case 0:
+	switch fieldName {
+	case "sdl":
 		return tableimpl.Complexity(r.SDL, childComplexity)
 	}
 	return 0, false

@@ -194,10 +194,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -241,7 +241,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveValidate.Init(t.schema, "validate", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Validate(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Validate != nil })
-	t.initObjectQuery()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -288,50 +288,78 @@ func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
 	return out, err
 }
 
-var _Query_table tableObject
-var _Filter_table tableInput
-var _Options_table tableInput
-
-func (t *tables) initObjectQuery() {
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "matrix", IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
-		{Name: "grid", IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
-		{Name: "values", IsResolver: true},
-		{Name: "total", IsResolver: true},
-		{Name: "labels", IsResolver: true},
-		{Name: "echo", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "matrix", Case: _Queryᚐmatrix, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
+			{Name: "grid", Case: _Queryᚐgrid, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
+			{Name: "values", Case: _Queryᚐvalues, IsResolver: true},
+			{Name: "total", Case: _Queryᚐtotal, IsResolver: true},
+			{Name: "labels", Case: _Queryᚐlabels, IsResolver: true},
+			{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
+
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
 		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
+
 		{Table: &_Options_table, Name: "Options", Zero: (*model.Options)(nil)},
 	})
+
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐmatrix = iota + 1
+	_Queryᚐgrid
+	_Queryᚐvalues
+	_Queryᚐtotal
+	_Queryᚐlabels
+	_Queryᚐecho
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐmatrix:
 		return ec.Resolvers.Query().Matrix(ctx, fieldArgs["rows"].([][]*int))
-	case 1:
+	case _Queryᚐgrid:
 		return ec.Resolvers.Query().Grid(ctx, fieldArgs["rows"].([][]*model.Filter))
-	case 2:
+	case _Queryᚐvalues:
 		return ec.Resolvers.Query().Values(ctx, fieldArgs["items"].([]*string), fieldArgs["prefix"].(string))
-	case 3:
+	case _Queryᚐtotal:
 		return ec.Resolvers.Query().Total(ctx, fieldArgs["numbers"].([]int))
-	case 4:
+	case _Queryᚐlabels:
 		return ec.Resolvers.Query().Labels(ctx, fieldArgs["filters"].([]*model.Filter))
-	case 5:
+	case _Queryᚐecho:
 		return ec.Resolvers.Query().Echo(ctx, fieldArgs["options"].(model.Options))
-	case 6:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 7:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
+var _Filter_table tableInput
+
+var _Options_table tableInput
+
 func _() {
-	_ = model.Filter{Prefix: string(""), Limit: int(0)}
-	_ = model.Options{Tags: ([]string)(nil), Filters: ([]*model.Filter)(nil)}
+	{
+		var inputValue *model.Filter
+		inputValue.Prefix = string("")
+		inputValue.Limit = int(0)
+	}
+
+	{
+		var inputValue *model.Options
+		inputValue.Tags = ([]string)(nil)
+		inputValue.Filters = ([]*model.Filter)(nil)
+	}
+
 }

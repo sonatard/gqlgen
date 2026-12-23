@@ -198,10 +198,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -230,7 +230,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveRequire.Init(t.schema, "require", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Require(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Require != nil })
-	t.initObjectAuthor()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -249,28 +249,33 @@ func _() {
 	_ = []model.Result{(*model.Book)(nil), (*model.Author)(nil)}
 }
 
-var _Author_table tableObject
-var _Book_table tableObject
-var _Query_table tableObject
-
-func (t *tables) initObjectAuthor() {
+func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Author_table, Name: "Author", Resolve: nil, Zero: (**model.Author)(nil)},
-		{Table: &_Book_table, Name: "Book", Resolve: nil, Zero: (**model.Book)(nil)},
+		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
+
+		{Table: &_Book_table, Name: "Book", Zero: (**model.Book)(nil)},
+
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "node", Case: _Queryᚐnode, IsResolver: true},
+			{Name: "search", Case: _Queryᚐsearch, IsResolver: true},
+			{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
 	})
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "node", IsResolver: true},
-		{Name: "search", IsResolver: true},
-		{Name: "echo", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
+
 }
+
+var _Author_table tableObject
+
 func _() {
 	var obj *model.Author
 	var _ string = obj.ID
 	var _ string = obj.Name
 }
+
+var _Book_table tableObject
+
 func _() {
 	var obj *model.Book
 	var _ string = obj.ID
@@ -278,20 +283,30 @@ func _() {
 	var _ model.Code = obj.Code
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐnode = iota + 1
+	_Queryᚐsearch
+	_Queryᚐecho
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐnode:
 		return ec.Resolvers.Query().Node(ctx, fieldArgs["id"].(string))
-	case 1:
+	case _Queryᚐsearch:
 		return ec.Resolvers.Query().Search(ctx)
-	case 2:
+	case _Queryᚐecho:
 		return ec.Resolvers.Query().Echo(ctx, fieldArgs["code"].(*model.Code))
-	case 3:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 4:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 // The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns

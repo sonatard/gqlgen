@@ -240,10 +240,10 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
 	tableSparseObject = tableimpl.SparseObject[*executionContext]
 	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
 	tableIn           = *tableimpl.In[*executionContext]
 )
@@ -264,7 +264,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initObjectMutation()
+	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
@@ -282,79 +282,115 @@ func UnmarshalPatch(ctx context.Context, raw any) (model.Patch, error) {
 	return out, err
 }
 
-var _Mutation_table tableObject
-var _Query_table tableObject
-var _Subscription_table tableObject
-var _User_table tableObject
-var _Patch_table tableInput
+func (t *tables) initTables() {
+	t.initObjectMutation()
+
+}
 
 func (t *tables) initObjectMutation() {
-	_Mutation_table.InitSparse(t.schema, "Mutation", _Mutation_resolve, nil, []tableField{
-		{Name: "updateUser", IsResolver: true},
-		{Name: "clear", IsResolver: true},
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
+			{Name: "updateUser", Case: _MutationᚐupdateUser, IsResolver: true},
+			{Name: "clear", Case: _Mutationᚐclear, IsResolver: true},
+		}},
+
+		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
+			{Name: "user", Case: _Queryᚐuser, IsResolver: true},
+			{Name: "users", Case: _Queryᚐusers, IsResolver: true},
+			{Name: "count", Case: _Queryᚐcount, IsResolver: true},
+			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+		}},
+
+		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
 	})
-	_Query_table.InitSparse(t.schema, "Query", _Query_resolve, nil, []tableField{
-		{Name: "user", IsResolver: true},
-		{Name: "users", IsResolver: true},
-		{Name: "count", IsResolver: true},
-		{Name: "__type", IsMethod: true},
-		{Name: "__schema", IsMethod: true},
-	})
+
 	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
-		{Name: "ticks", IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[int]()},
+		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[int]()},
 	})
-	_User_table.InitSparse(t.schema, "User", nil, (**model.User)(nil), nil)
+
 	_Patch_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "Patch", Zero: (*model.Patch)(nil), Sparse: true, Set: _Patch_set}, nil)
+
 }
 
-func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Mutation_table tableObject
+
+const (
+	_MutationᚐupdateUser = iota + 1
+	_Mutationᚐclear
+)
+
+func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _MutationᚐupdateUser:
 		return ec.Resolvers.Mutation().UpdateUser(ctx, fieldArgs["id"].(string), fieldArgs["patch"].(model.Patch))
-	case 1:
+	case _Mutationᚐclear:
 		return ec.Resolvers.Mutation().Clear(ctx)
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Query_table tableObject
+
+const (
+	_Queryᚐuser = iota + 1
+	_Queryᚐusers
+	_Queryᚐcount
+	_Queryᚐ__type
+	_Queryᚐ__schema
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Queryᚐuser:
 		return ec.Resolvers.Query().User(ctx, fieldArgs["id"].(string))
-	case 1:
+	case _Queryᚐusers:
 		return ec.Resolvers.Query().Users(ctx, fieldArgs["prefix"].(*string), fieldArgs["limit"].(int))
-	case 2:
+	case _Queryᚐcount:
 		return ec.Resolvers.Query().Count(ctx)
-	case 3:
+	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
-	case 4:
+	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fieldIndex int, fieldArgs map[string]any) (any, error) {
-	switch fieldIndex {
-	case 0:
+var _Subscription_table tableObject
+
+const (
+	_Subscriptionᚐticks = iota + 1
+)
+
+func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Subscriptionᚐticks:
 		return ec.Resolvers.Subscription().Ticks(ctx, fieldArgs["count"].(int))
 	}
-	return nil, tableimpl.NoField(fieldIndex)
+	return nil, tableimpl.NoCase(fieldCase)
 }
+
+var _User_table tableObject
+
 func _() {
 	var obj *model.User
 	var _ string = obj.ID
 	var _ string = obj.Name
 }
 
-func _Patch_set(inputValue any, fieldIndex int, v any) error {
+var _Patch_table tableInput
+
+func _Patch_set(inputValue any, fieldName string, v any) error {
 	p := inputValue.(*model.Patch)
-	switch fieldIndex {
-	case 0:
+	switch fieldName {
+	case "name":
 		x, ok := v.(*string)
 		if !ok && v != nil {
 			return fmt.Errorf("unexpected type %T for Patch.name", v)
 		}
 		p.Name = graphql.OmittableOf(x)
+	default:
+		return tableimpl.NoField(fieldName)
 	}
 	return nil
 }

@@ -26,13 +26,6 @@ import (
 // created, registers its tables with Init and calls Link once. The executable schemas of
 // the package share it.
 type Schema[EC Context] struct {
-	// FieldDirectives enables dynamically registered directives on selected fields.
-	FieldDirectives bool
-	// RootDirectives applies operation type directives to each top-level field.
-	RootDirectives bool
-	// ComposeLists derives the default codec of a list from the codec registered for its
-	// elements. The generator does not, so generated tables leave it unset.
-	ComposeLists bool
 	// GoNames names, by "Type.field", the struct fields of the object fields read by
 	// reflection whose Go name does not match. Few fields need one, so Field has none.
 	GoNames    map[string]string
@@ -64,11 +57,18 @@ type Schema[EC Context] struct {
 	// reads, which it finds by their names when it is first called.
 	complexityFields     complexityFields
 	complexityFieldsOnce sync.Once
-	linkErrors           []error
-
+	// FieldDirectives enables dynamically registered directives on selected fields.
+	FieldDirectives bool
+	// RootDirectives applies operation type directives to each top-level field.
+	RootDirectives bool
+	// ComposeLists derives the default codec of a list from the codec registered for its
+	// elements. The generator does not, so generated tables leave it unset.
+	ComposeLists bool
 	// OmitPanicHandler is set when the generated code was configured not to recover
 	// panics in resolvers.
 	OmitPanicHandler bool
+	linkErrors       []error
+
 	// WorkerLimit is passed to graphql.MarshalSliceConcurrently by the Outs of lists
 	// that Link derives.
 	WorkerLimit int64
