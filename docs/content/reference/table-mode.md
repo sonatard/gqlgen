@@ -62,21 +62,20 @@ such as after a field or an argument was added or removed, make `NewExecutableSc
 
 When several branches change the schema in parallel, use `layout: follow-schema` and declare
 the root fields of each domain with `extend type Query` in its own schema file. The generated
-code of a field then stays in the file of the schema file that declares it. In the single-file
-layout, adding a root field renumbers the cases of the fields after it, so branches conflict
-more often. After merging, regenerate the code.
+code of a field then stays in the file of the schema file that declares it. Branches that add
+fields or types at the same place still conflict. After merging, regenerate the code, even
+when Git reported no conflict.
 
 ## How the tables are linked
 
-For a pointer to a struct whose non-batch fields all map directly to exported
-fields, `Link` can match names and select typed readers at startup. Requests
-use reflection to read the current value at the cached struct position.
-Generated assignments still check the field names and types at compile time.
-Objects that need methods, conversions or ambiguous name mappings keep a
-generated dispatch function.
+For an object that is bound to a pointer to a struct, `Link` finds the exported struct field
+of each plain field by its name at startup, and requests read it at that position with
+reflection. Generated assignments check the names and types of these fields at compile time.
 
-In this example, `name` comes second in the schema and `Name` comes first
-in the Go struct. Both positions count from zero.
+The generated dispatch function, such as `_Human_resolve`, only has the other fields:
+resolvers, methods, conversions, and struct fields that are embedded or that several names
+match. A type without such fields has no dispatch function. How a field is resolved does not
+depend on the other fields of its type.
 
 ## Performance
 
@@ -85,9 +84,9 @@ them. Package initialization does the same work as before. The first complexity
 calculation on each executable schema reads its configured functions. Servers
 that never request complexity skip that work.
 
-The generated code identifies fields by index to keep compilation costs down.
-At startup, `Link` uses schema order to populate sparse tables and checks named
-entries against the schema. Regenerate after any change to field order.
+The generated code ties a field to its case in the dispatch function with a constant named
+after the field, such as `_Queryᚐhero`, which keeps compilation costs down. `Link` uses the
+schema to fill in what the tables leave out, and checks the fields that they name against it.
 When the tables use a schema loaded via `go:embed`, the first call to
 `NewExecutableSchema` checks field order against the generated code and
 panics on a mismatch before a request can reach the wrong resolver.
@@ -103,7 +102,8 @@ across three runs. The smaller executor comes with a one-time startup cost.
 | Nested object query | 27.1 µs, 500 allocations | 28.3 µs, 482 allocations |
 | Full introspection | 62.5 ms, 2.03 million allocations | 64.0 ms, 1.72 million allocations |
 
-These measurements predate linked struct readers. They are medians of six runs on an Apple M2 with Go 1.27.0. The nested query
+These measurements predate the struct readers. They are medians of six runs on an Apple M2 with
+Go 1.27.0. The nested query
 passed a nested input and read scalar fields, an object reference and two list
 items. Both queries made fewer allocations in table mode but took slightly
 longer. The results depend on the schema and query.
@@ -117,14 +117,12 @@ longer. The results depend on the schema and query.
   per-object marshalers such as `ec._Human`. The subscription type keeps its function, such as `_Subscription`, and
   the fields of batch resolvers keep theirs, such as `ec.resolveBatch_User_posts`.
 - Debugging a field takes an extra step. There is no longer a separate function
-  to search for or break on. For example, open `_Query_resolve`, find the case
-  for `hero`, and set a conditional breakpoint on `fieldIndex` using that case
-  number. For a linked struct field, break in the resolver closure in
-  `graphql/tableimpl/reader.go` and inspect `slots[index]`. The index may
-  change when the schema changes.
+  to search for or break on. For a resolver or a method, open the dispatch function of the
+  type, such as `_Query_resolve`, and break in the case of the field, such as `_Queryᚐhero`. For a
+  field that is read from the struct, break in `structReader.value` in
+  `graphql/tableimpl/reader.go`.
   With the follow-schema layout, a type extended in several schema files has one
-  function per file, such as `_Query_resolve_billing` for `billing.graphql`, whose
-  cases are numbered within the file.
+  function per file, such as `_Query_resolve_billing` for `billing.graphql`.
 - The remaining marshalers and unmarshalers take the execution context as a parameter, as with
   `use_function_syntax_for_execution_context`. That option has no effect in table mode, but on
   the marshalers and unmarshalers that plugins call, described next.
