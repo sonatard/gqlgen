@@ -149,7 +149,11 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 			r.kind, r.name = "InvalidGroup", "worker limit out of range"
 		}
 		return r, true
-	case "CallArgumentDirectivesWithNull", "OmitPanicHandler":
+	case "CallArgumentDirectivesWithNull",
+		"OmitPanicHandler",
+		"Stream",
+		"MethodOrder",
+		"ScalarVariant":
 		return r, true
 	}
 	if len(call.Args) == 0 {
@@ -169,6 +173,10 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		return r, true
 	case "Entity", "EntityKeys", "EntityBatch", "InterfaceEntity":
 		return describeEntity(info, call, r)
+	case "EnumValues":
+		params := info.TypeOf(call.Fun).(*types.Signature).Params()
+		r.typ = params.At(3).Type().(*types.Map).Elem()
+		return r, true
 	case "Matrix", "ScalarFunc":
 		// Use the instantiated marshal signature even when T was inferred.
 		params := info.TypeOf(call.Fun).(*types.Signature).Params()
@@ -274,6 +282,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			"Input",
 			"Scalar",
 			"ScalarFunc",
+			"EnumValues",
 			"Enum":
 			if models[r.name].typ != nil {
 				pass.Reportf(r.at, "duplicate type registration for %s", r.name)
@@ -285,7 +294,8 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			directives = append(directives, r)
 		case "InvalidGroup":
 			pass.Reportf(r.at, "%s", r.name)
-		case "CallArgumentDirectivesWithNull", "WorkerLimit", "OmitPanicHandler":
+		case "CallArgumentDirectivesWithNull", "WorkerLimit", "OmitPanicHandler",
+			"Stream", "MethodOrder", "ScalarVariant":
 			continue
 		case "StructTag":
 			if r.name == "" || mapping.tag != "" {
@@ -341,6 +351,9 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 			checkAbstract(pass, s, models, reg, complete)
 		case "Scalar", "Enum", "ScalarFunc":
 			checkScalar(pass, s, reg, models[reg.name].typ)
+		case "EnumValues":
+			reg.kind = "ScalarFunc"
+			checkScalar(pass, s, reg, reg.typ)
 		}
 	}
 	for _, r := range renames {

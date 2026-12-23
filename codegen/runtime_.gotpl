@@ -1,0 +1,82 @@
+{{define "apiImports"}}{{reserveImport "github.com/99designs/gqlgen/graphql/runtime"}}{{if .Groups}}{{reserveImport "slices"}}{{end}}{{end}}
+{{define "newExecutableSchema"}}
+ if cfg.Schema == nil { cfg.Schema = parsedSchema }
+ return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema,cfg.Schema),
+ {{if .Groups}}slices.Concat([]runtime.Binding{ {{end}}
+ runtime.ValidationSchema(cfg.Schema),
+ runtime.Resolvers(cfg.Resolvers),
+ runtime.Directives(cfg.Directives),
+ {{if not .Config.OmitComplexity}}runtime.Complexity(&cfg.Complexity),{{end}}
+ {{with .Config.Exec.WorkerLimit}}runtime.WorkerLimit({{.}}),{{end}}
+ {{with .Config.StructTag}}runtime.StructTag({{quote .}}),{{end}}
+ {{if .Config.OmitPanicHandler}}runtime.OmitPanicHandler(),{{end}}
+ {{if .Config.CallArgumentDirectivesWithNull}}runtime.CallArgumentDirectivesWithNull(),{{end}}
+ {{if .Groups}}},{{range .Groups}}
+ {{.}}(cfg),
+ {{end}})...,
+ {{else}}{{template "runtimeBindings" .}}{{end}}
+ )
+{{end}}
+
+{{define "runtimeBindings"}}
+ {{range .Skip}}runtime.SkipDirective({{quote .}}),
+ {{end}}{{range .Scalars}}runtime.ScalarFunc({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}),
+ {{end}}{{range .Casts}}runtime.{{if .Alternate}}ScalarVariant{{else}}ScalarFunc{{end}}({{quote .Definition.Name}},
+ {{- if .Wire}}
+ func(v {{ref .Model}}) graphql.Marshaler { return {{call .Marshaler}}({{ref .Wire}}(v)) },
+ func(v any) ({{ref .Model}}, error) {
+  x, err := {{call .Unmarshaler}}(v)
+  return {{ref .Model}}(x), err
+ },
+ {{else}}{{call .Marshaler}}, {{call .Unmarshaler}},{{end}}
+ ),
+ {{end}}{{range .Enums}}
+ runtime.EnumValues({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}, enumValues_{{.Definition.Name}}),
+ {{end}}{{range .Hidden}}runtime.Object[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{range .Values}}runtime.ValueObject[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{range .Maps}}runtime.MapObject[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{range .MapInputs}}runtime.Input[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{range .QueryRefs}}runtime.BatchQueryReference[{{ref .TypeReference.GO}}]({{quote .Object.Name}},{{quote .Name}}),
+ {{end}}
+ {{range .Fields}}
+ {{$p := .Object.Name}}
+ {{if .Stream}}runtime.Stream[{{ref .TypeReference.GO}}]({{quote .Name}}),{{end}}
+ {{if .VOkFunc}}runtime.OptionalString({{quote $p}},{{quote .Name}},(*{{ref .Object.Type}}).{{.GoFieldName}}),{{end}}
+ {{if and .IsResolver (eq .Object.Kind "INPUT_OBJECT")}}runtime.InputField({{quote $p}},{{quote .Name}},cfg.Resolvers.{{ucFirst $p}}().{{.GoFieldName}}),{{end}}
+ {{end}}
+ {{range .Names}}runtime.FieldName({{quote .Object.Name}},{{quote .Name}},{{quote .GoFieldName}}),
+ {{end}}{{range .Orders}}runtime.MethodOrder({{quote .Object.Name}},{{quote .Name}},{{range .Args}}{{quote .Name}},{{end}}),
+ {{end}}
+{{end}}
+
+{{define "enumMaps"}}
+{{range .Enums}}
+{{$enum := .GO}}{{if .IsNilable}}{{$enum = .GO.Elem}}{{end}}
+var enumValues_{{.Definition.Name}} = map[string]{{ref $enum}}{
+ {{range .EnumValues}}{{quote .Definition.Name}}: {{obj .Object}},
+ {{end}}
+}
+{{end}}
+{{end}}
+
+{{define "runtimeRoot"}}
+{{template "api!.gotpl" .}}
+{{if not .Groups}}{{template "enumMaps" .}}{{end}}
+var sources = []*ast.Source{
+{{if .SourceNames}}{{range .SourceNames}}{{.}},
+{{end}}{{else}}{{range .AugmentedSources}}{Name:{{quote .RelativePath}},Input:{{rawQuote .Source}},BuiltIn:{{.BuiltIn}}},
+{{end}}{{end}}}
+var parsedSchema = gqlparser.MustLoadSchema(sources...)
+var executionSchema = {{if .ExecutionSDL}}gqlparser.MustLoadSchema(&ast.Source{Input:{{rawQuote .ExecutionSDL}}}){{else}}parsedSchema{{end}}
+{{end}}
+{{define "runtimeSources"}}
+// gqlgen runtime sources
+{{range $name,$s:=.Sources}}var {{$name}} = &ast.Source{Name:{{quote $s.RelativePath}},Input:{{rawQuote $s.Source}},BuiltIn:{{$s.BuiltIn}}}
+{{end}}
+{{if .Group}}
+{{reserveImport "github.com/99designs/gqlgen/graphql/runtime"}}
+{{template "enumMaps" .}}
+func {{.Group}}(cfg Config) []runtime.Binding {
+ return []runtime.Binding{ {{template "runtimeBindings" .}} }
+}
+{{end}}{{end}}

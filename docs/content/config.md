@@ -18,7 +18,7 @@ schema:
 # Where should the generated server code go?
 exec:
   package: graph
-  # mode: functions # Experimental alternative: table (requires -tags gqlgen_table)
+  # mode: functions # Experimental alternatives: runtime (automatic linking) or table (requires -tags gqlgen_table)
   layout: single-file # Only other option is "follow-schema," ie multi-file.
 
   # Only for single-file layout:

@@ -37,6 +37,14 @@ func (d *discovery) add(
 ) {
 	key := def.Name + "." + f.Name
 	t := fn.Type()
+	if order := d.auto.orders[key]; method && order != nil {
+		copyField := *f
+		copyField.Arguments = nil
+		for _, name := range order {
+			copyField.Arguments = append(copyField.Arguments, f.Arguments.ForName(name))
+		}
+		f = &copyField
+	}
 	offset := 0
 	if method {
 		offset++
@@ -56,8 +64,15 @@ func (d *discovery) add(
 	}
 	g, _ := directives.ParseGoField(f.Directives.ForName("goField"))
 	result := t.Out(0)
+	if def == d.e.Schema().Subscription && d.auto.streams[f.Name] != nil {
+		result = result.Elem()
+	}
 	if !root && !method {
 		p := t.In(1)
+		// A generated batch resolver receives a slice even when enabled only in YAML.
+		if p.Kind() == reflect.Slice {
+			g.Batch = true
+		}
 		if g.Batch {
 			if p.Kind() != reflect.Slice || result.Kind() != reflect.Slice {
 				panic("expected batch slices")
@@ -80,7 +95,11 @@ func (d *discovery) add(
 		}
 		d.check(key, func() {
 			typ, ok := d.result(f, result)
-			if !ok {
+			var out *tableimpl.Out[*execution]
+			if !ok && d.variant(f.Type.NamedType, result) != nil {
+				out = d.fieldOut(f.Type, result)
+			}
+			if !ok && out == nil {
 				if d.e.Schema().Types[f.Type.Name()].Kind == ast.Scalar &&
 					withoutPointer(result).Kind() != reflect.Struct {
 					panic(
@@ -92,6 +111,7 @@ func (d *discovery) add(
 			field := tableimpl.Field[*execution]{
 				Name:       f.Name,
 				Type:       typ,
+				Out:        out,
 				IsResolver: !root && !method,
 				IsMethod:   method,
 				Concurrent: method && ctxArg,
@@ -100,7 +120,9 @@ func (d *discovery) add(
 				d.checkInputDirectives(a.Directives)
 				arg := d.e.tables.DefaultArg(a)
 				got := t.In(offset + i)
-				if got != d.goType(a.Type, true) {
+				if d.variant(a.Type.NamedType, got) != nil {
+					arg = tableimpl.Arg[*execution]{Name: a.Name, In: d.fieldIn(a.Type, got)}
+				} else if got != d.goType(a.Type, true) {
 					if !method || a.DefaultValue == nil ||
 						got != withoutPointer(d.goType(a.Type, true)) {
 						panic(
@@ -117,6 +139,9 @@ func (d *discovery) add(
 				field.Args = append(field.Args, arg)
 			}
 			if root {
+				if def == d.e.Schema().Subscription {
+					field.Stream = d.auto.streams[f.Name]
+				}
 				d.bindRootField(def, f.Name)
 			}
 			call := func(ctx context.Context, obj any, args map[string]any) (any, error) {
@@ -193,6 +218,16 @@ func (d *discovery) directivesFrom(v reflect.Value) {
 					d.check("@"+name, func() {
 						var args []tableimpl.Arg[*execution]
 						for j, a := range def.Arguments {
+							if got := t.In(j + 3); d.variant(a.Type.NamedType, got) != nil {
+								args = append(
+									args,
+									tableimpl.Arg[*execution]{
+										Name: a.Name,
+										In:   d.fieldIn(a.Type, got),
+									},
+								)
+								continue
+							}
 							if t.In(j+3) != d.goType(a.Type, true) {
 								panic("invalid argument " + a.Name)
 							}

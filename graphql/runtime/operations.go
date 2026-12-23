@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -26,6 +27,25 @@ func MustNewExecutableSchema(sdl string, bindings ...Binding) graphql.Executable
 // afterwards. ValidationSchema may supply a separate source schema.
 func MustLinkSchema(s *ast.Schema, bindings ...Binding) graphql.ExecutableSchema {
 	return linkSchema(s, bindings)
+}
+
+// ExecutionSchema supplies introspection on the empty Query that gqlgen
+// synthesizes for mutation-only schemas. Never mutate the shared SDL.
+func ExecutionSchema(s, validation *ast.Schema) *ast.Schema {
+	if s.Query != nil || validation.Query == nil {
+		return s
+	}
+	copySchema := *s
+	copySchema.Types = maps.Clone(s.Types)
+	q := &ast.Definition{Kind: ast.Object, Name: "Query"}
+	for _, name := range []string{"__schema", "__type"} {
+		if f := validation.Query.Fields.ForName(name); f != nil {
+			q.Fields = append(q.Fields, f)
+		}
+	}
+	copySchema.Query = q
+	copySchema.Types[q.Name] = q
+	return &copySchema
 }
 
 func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {

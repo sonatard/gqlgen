@@ -1,5 +1,45 @@
 # Zero-codegen experiment
 
+## Generate a runtime adapter (experimental)
+
+Keep your resolver implementations and server setup. Set the mode in
+`gqlgen.yml` and rerun gqlgen without extra build tags.
+
+```yaml
+exec:
+  mode: runtime
+  filename: graph/generated.go
+  package: graph
+```
+
+Both layouts generate the usual interfaces, configuration, embedded SDL
+and `NewExecutableSchema`. The constructor links resolvers and directives
+at startup. Models and resolver stubs use the usual generators. Incremental
+generation rebuilds the adapter in full.
+
+The generator emits one mapping per enum configured with `@goEnum` or
+`enum_values`. As in functions mode, this mapping takes precedence over
+MarshalGQL and UnmarshalGQL. An unmapped output value encodes as an empty string.
+
+For named scalar and enum types without methods, generated Go code uses the
+conversion and codec selected by gqlgen. A scalar can have additional Go
+types for individual fields and arguments. Lists and Omittable must share
+one primary element type per scalar. Pointer-taking scalar functions and
+custom context codecs are unsupported.
+
+Generation checks field, argument and input model types against the selected
+bindings. It cannot prove reflection-based method and field lookup, custom
+codec behavior, or changes made by plugins after these checks. Nested
+mutation and subscription roots are rejected.
+
+Federation, subscription context events, getter/haser discovery and promoted
+model fields are unsupported. Plugins that call generated execution helpers
+need functions mode. The discovery restrictions below still apply. Validate
+the adapter by constructing the schema in a test, since reflection checks
+resolver signatures at startup.
+
+## Register bindings manually
+
 Build execution tables from SDL, Go models and typed resolver registrations at
 startup. The application needs no generated files. Use MustNewExecutableSchema
 for query, mutation and subscription fields. Match exported argument fields by
@@ -59,15 +99,15 @@ in SDL order. Object resolvers also receive the parent after context. Use
 `@goField(batch: true)` for a slice of parents and a slice of results.
 A model method may omit context and the trailing error. Reflection cannot
 read Go parameter names. Use ModelMethod for a different argument order,
-especially when arguments have identical types. Use explicit Subscription
-bindings for streams. This adapter does not read generator configuration.
+especially when arguments have identical types. The generated adapter
+supplies MethodOrder for reordered parameters and Stream for subscription
+channels. Manual registrations can use Subscription.
 
 Discovery follows signatures and stored fields. Register concrete types
 hidden behind interfaces or unions with Object. Supply codecs for custom
 scalars without marshaling methods. Explicit bindings take precedence.
-The linker still checks the resulting signatures. Use one Go type per scalar.
-For example, adapt an integer ID to a string at the resolver boundary when
-other fields use string IDs.
+The linker still checks the resulting signatures. For manual bindings,
+use one Go type per scalar unless you register alternate codecs.
 Linking reports discovery failures together. Later table validation may
 still stop at the first invalid binding. gqlgencheck checks field type
 annotations it can reach from a static Resolvers call. It cannot validate
@@ -312,6 +352,7 @@ fixtures is used only as a reference for response and cost comparisons.
 | CallArgumentDirectivesWithNull() | Run argument directives on absent arguments, matching the generator option of the same name. |
 | StoredField(parent, name) | Explicitly read a model field with GraphQL arguments. Arguments do not affect the returned value. |
 | Enum[T] | Same Go interfaces as Scalar. The implementation must validate enum values. |
+| EnumValues | Map enum names to Go values using the configured String codec. |
 | Scalar[T] | T implements graphql.Marshaler and *T implements graphql.Unmarshaler. Nullable references use *T. |
 | Directive | Bind a directive on FIELD_DEFINITION, ARGUMENT_DEFINITION, INPUT_FIELD_DEFINITION or INPUT_OBJECT. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
 | Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. Derived interface and union lists group batch parents by concrete type and preserve original response indices. When the selection cannot include a batch field, the runtime skips creating those groups. Named fragment spreads conservatively retain grouping. |
@@ -419,7 +460,7 @@ es := runtime.MustNewExecutableSchema(sdl,
 | `omit_panic_handler` | OmitPanicHandler |
 | `call_argument_directives_with_null` | CallArgumentDirectivesWithNull |
 | `omit_complexity` | Leave out Complexity |
-| `nullable_input_omittable` | graphql.Omittable for nullable built-in scalars. Other types are unsupported |
+| `nullable_input_omittable` | graphql.Omittable for nullable built-in scalars. Resolvers also supports nullable custom scalars and enums. |
 | `use_function_syntax_for_execution_context`, layouts, file names, `model` and `resolver` sections, JSON tags | None. They only shape generated code |
 
 Names match without regard to case, then without underscores, so
@@ -433,10 +474,12 @@ annotations do not propagate to implementations. The runtime rejects
 annotations on roots but rejects explicit batch configuration there.
 With `batch: false` or no batch annotation, normal
 binding rules apply and explicit batch bindings still work. The runtime
-does not read `gqlgen.yml` or infer batch bindings from `resolver.batch`.
+does not read `gqlgen.yml`. The Resolvers adapter recognizes the slice of parents in a
+generated batch signature.
 
 `@goField(autoBindGetterHaser:)` is unsupported.
-`@goModel`, `@goExtraField`, `@goTag` and `@goEnum` have no effect.
+When linking SDL manually, the runtime ignores `@goModel`, `@goExtraField`,
+`@goTag` and `@goEnum`. Supply EnumValues for mapped enums.
 
 ## Federation experiment
 
@@ -517,7 +560,10 @@ Functions, including errors, paths, complexity and batch calls.
 | Product connections and value-slice batching | 3 | Pass |
 | Main test server | 83 | Pass |
 
-All 117 requests passed. TestTableModeMatchesFunctionsMode covers 83
+All 117 requests passed with manual runtime bindings. The generated runtime
+adapter also matches Functions on the 108 non-federation requests. The
+generator rejects the federation configuration used by the other nine.
+TestTableModeMatchesFunctionsMode covers 83
 requests on the [main server](../../codegen/testserver/tablemode/runtime_main_test.go).
 It runs the same guard plugin as the generator and implements @goField and
 @goModel options through explicit Go registrations. TestOtherSchemas covers
@@ -525,7 +571,7 @@ It runs the same guard plugin as the generator and implements @goField and
 randomized inputs, generator tests and performance benchmarks.
 
 ```sh
-go test -v -count=1 ./codegen/testserver/tablemode -run '^Test(OtherSchemas|TableModeMatchesFunctionsMode)$'
+go test -v -count=1 ./codegen/testserver/tablemode -run '^Test(OtherSchemas|RuntimeOtherSchemas|TableModeMatchesFunctionsMode)$'
 ```
 
 ## Measure the shared requests

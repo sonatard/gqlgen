@@ -146,8 +146,7 @@ func (b *builder) bindInput(def *ast.Definition, t reflect.Type, goType string) 
 			setters = make([]func(reflect.Value, any), len(def.Fields))
 		}
 		if !f.Type.NonNull && f.Type.Elem == nil {
-			switch f.Type.Name() {
-			case "String", "ID", "Int", "Float", "Boolean":
+			if scalarTypes[f.Type.Name()] != nil || (b.auto != nil && b.leaf(f.Type)) {
 				if set := graphql.OmittableSetter(got, want); set != nil {
 					setters[i] = func(dst reflect.Value, x any) { set(dst.Field(slot).Addr().Interface(), x) }
 				}

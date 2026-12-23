@@ -56,6 +56,7 @@ import (
 	reboundfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/functions"
 	reboundtable "github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/table"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/runmode"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/table"
 	withnullfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/withnull/functions"
 	withnulltable "github.com/99designs/gqlgen/codegen/testserver/tablemode/withnull/table"
@@ -580,10 +581,12 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 
 	runtimeSchema := mainRuntime()
 	auto := autoMain()
+	generated := runmode.NewSchema()
 	for _, req := range requests {
 		t.Run(req.name, func(t *testing.T) {
 			want := runOrPanic(t, functionsSchema, req)
 			require.Equal(t, want, runOrPanic(t, auto, req), "auto")
+			require.Equal(t, want, runOrPanic(t, generated, req), "generated runtime")
 			got := runOrPanic(t, tableSchema, req)
 			require.Equal(t, want, got)
 			t.Run(

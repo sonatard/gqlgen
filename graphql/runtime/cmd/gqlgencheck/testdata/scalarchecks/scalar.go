@@ -9,6 +9,15 @@ import (
 
 type blob []byte
 
+func Cast() runtime.Binding {
+	return runtime.ScalarVariant("ID", graphql.MarshalID, graphql.UnmarshalID)
+}
+
+func Mapped() runtime.Binding {
+	return runtime.EnumValues("State", graphql.MarshalString, graphql.UnmarshalString,
+		map[string]int{"ON": 1, "OFF": 2})
+}
+
 func marshal[T any](T) graphql.Marshaler { return graphql.Null }
 func unmarshal[T any](any) (T, error)    { var zero T; return zero, nil }
 

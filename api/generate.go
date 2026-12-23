@@ -97,9 +97,20 @@ func generate(
 	if cfg.Exec.Mode == "table" && !tableEnabled {
 		return errTableDisabled
 	}
-	_ = syscall.Unlink(cfg.Exec.Filename)
-	if cfg.Model.IsDefined() {
-		_ = syscall.Unlink(cfg.Model.Filename)
+	if cfg.Exec.Mode == "runtime" {
+		switch {
+		case cfg.Federation.IsDefined():
+			return errors.New("exec.mode: runtime cannot generate federation entity resolvers")
+		case cfg.AutobindGetterHaser:
+			return errors.New("exec.mode: runtime cannot discover autobind_getter_haser methods")
+		case cfg.SubscriptionContextField:
+			return errors.New("exec.mode: runtime cannot infer subscription_context_field events")
+		}
+	} else {
+		_ = syscall.Unlink(cfg.Exec.Filename)
+		if cfg.Model.IsDefined() {
+			_ = syscall.Unlink(cfg.Model.Filename)
+		}
 	}
 
 	// Options select the executor before loading packages. Plugins must not
@@ -268,6 +279,9 @@ func validate(cfg *config.Config) error {
 // plugins generated their code: incrementally when it is given the options of the
 // incremental generation.
 func prepareExecutor(data *codegen.Data) (func(*codegen.IncrementalOptions) error, error) {
+	if data.Config.Exec.Mode == "runtime" {
+		return codegen.PrepareRuntime(data)
+	}
 	if data.Config.Exec.Mode == "table" {
 		return prepareTableExecutor(data)
 	}

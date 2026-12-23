@@ -1,0 +1,19 @@
+directive @goEnum(value: String!) on ENUM_VALUE
+enum Access {
+  FULL @goEnum(value: "github.com/99designs/gqlgen/codegen/testserver/tablemode/models.RoleAdmin")
+  LIMITED @goEnum(value: "github.com/99designs/gqlgen/codegen/testserver/tablemode/models.RoleUser")
+}
+enum Level { LOW HIGH }
+enum Result { OK ERROR }
+scalar Token
+scalar ShopifyID
+interface Node { id: ID! }
+type Record implements Node {
+  count: Int!
+  otherLabel: String!
+  id: ID!
+  plain: ID!
+  result: Result!
+  token: Token!
+  label: String!
+}

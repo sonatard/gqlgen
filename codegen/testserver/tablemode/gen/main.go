@@ -67,7 +67,7 @@ var _ plugin.CodeGenerator = callers{}
 func (callers) Name() string { return "callers" }
 
 func (callers) GenerateCode(data *codegen.Data) error {
-	if data.Objects.ByName("Human") == nil {
+	if data.Config.Exec.Mode == "runtime" || data.Objects.ByName("Human") == nil {
 		return nil
 	}
 	var refs []*config.TypeReference

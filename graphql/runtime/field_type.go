@@ -130,9 +130,19 @@ func (b *builder) codecs(name string) *scalarCodecs {
 	return nil
 }
 
+func (b *builder) variant(name string, t reflect.Type) *scalarCodecs {
+	if b.auto == nil {
+		return nil
+	}
+	return b.auto.variants[name][withoutPointer(t)]
+}
+
 // fieldOut returns the marshaler of a field whose Go type differs from the one
 // of the schema only in a pointer, such as a string for a nullable String.
 func (b *builder) fieldOut(typ *ast.Type, t reflect.Type) *tableimpl.Out[*execution] {
+	if c := b.variant(typ.NamedType, t); c != nil {
+		return c.out[codecKey{typ.NonNull, t.Kind() == reflect.Pointer}]
+	}
 	c := b.codecs(typ.NamedType)
 	if c == nil || withoutPointer(t) != c.value {
 		return nil
@@ -142,7 +152,10 @@ func (b *builder) fieldOut(typ *ast.Type, t reflect.Type) *tableimpl.Out[*execut
 
 // fieldIn is fieldOut for an input field. A value holds null as its zero value.
 func (b *builder) fieldIn(typ *ast.Type, t reflect.Type) *tableimpl.In[*execution] {
-	c := b.codecs(typ.NamedType)
+	c := b.variant(typ.NamedType, t)
+	if c == nil {
+		c = b.codecs(typ.NamedType)
+	}
 	switch {
 	case c == nil || withoutPointer(t) != c.value:
 		return nil

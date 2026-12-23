@@ -23,6 +23,53 @@ func ValidationSchema(s *ast.Schema) Binding {
 	}
 }
 
+// EnumValues binds gqlgen's enum_values mapping. Both directions deliberately
+// use a plain map lookup, including the zero value for an unknown key.
+func EnumValues[T comparable](
+	name string,
+	marshal func(string) graphql.Marshaler,
+	unmarshal func(any) (string, error),
+	values map[string]T,
+) Binding {
+	return func(b *builder) {
+		def := b.e.Schema().Types[name]
+		if def == nil || def.Kind != ast.Enum {
+			panic("runtime: expected enum " + name)
+		}
+		names := make(map[T]string, len(values))
+		// As in the generated map literal, the last variable in SDL order wins.
+		for _, v := range def.EnumValues {
+			names[values[v.Name]] = v.Name
+		}
+		ScalarFunc(name,
+			func(v T) graphql.Marshaler { return marshal(names[v]) },
+			func(v any) (T, error) {
+				key, err := unmarshal(v)
+				return values[key], err
+			},
+		)(b)
+	}
+}
+
+// ScalarVariant registers an additional Go type selected by field signature.
+func ScalarVariant[T any](
+	name string,
+	m func(T) graphql.Marshaler,
+	u func(any) (T, error),
+) Binding {
+	return func(b *builder) {
+		a := b.autoBindings()
+		if a.variants == nil {
+			a.variants = make(map[string]map[reflect.Type]*scalarCodecs)
+		}
+		if a.variants[name] == nil {
+			a.variants[name] = make(map[reflect.Type]*scalarCodecs)
+		}
+		codec := tableimpl.NewScalar[*execution](name, m, u)
+		a.variants[name][reflect.TypeFor[T]()] = codecsOf(&codec)
+	}
+}
+
 // ScalarFunc registers a scalar or enum with explicit marshaling and decoding
 // functions. Int also accepts int64, and ID a named string type.
 func ScalarFunc[T any](
@@ -47,7 +94,7 @@ func ScalarFunc[T any](
 		s := b.e.tables
 		codec := tableimpl.NewScalar[*execution](name, marshal, unmarshal)
 		replaced := (name == "Int" && t == reflect.TypeFor[int64]()) ||
-			(name == "ID" && t.Kind() == reflect.String && t != reflect.TypeFor[string]())
+			(name == "ID" && t != reflect.TypeFor[string]() && (t.Kind() == reflect.String || t.Kind() == reflect.Int))
 		if def.BuiltIn && !replaced {
 			if scalarTypes[name] != t {
 				panic("runtime: incompatible scalar " + name)

@@ -137,7 +137,11 @@ func (d *discovery) batchField(
 	f.Resolve = nil
 	f.ResolveBatch = func(ctx context.Context, _ *execution, obj any, field graphql.CollectedField) (any, error) {
 		run := func(parents any) ([]any, error) {
-			out, err := call(ctx, parents, graphql.GetFieldContext(ctx).Args)
+			var args map[string]any
+			if fc := graphql.GetFieldContext(ctx); fc != nil {
+				args = fc.Args
+			}
+			out, err := call(ctx, parents, args)
 			v := reflect.ValueOf(out)
 			values := make([]any, v.Len())
 			for i := range values {

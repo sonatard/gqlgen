@@ -11,11 +11,37 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
+	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
 type autoBindings struct {
+	variants   map[string]map[reflect.Type]*scalarCodecs
+	streams    map[string]*tableimpl.Stream
+	orders     map[string][]string
 	root, dirs any
 	discover   func(*builder)
+}
+
+// Stream supplies the typed channel receiver for a discovered subscription.
+func Stream[T any](field string) Binding {
+	return func(b *builder) {
+		a := b.autoBindings()
+		if a.streams == nil {
+			a.streams = map[string]*tableimpl.Stream{}
+		}
+		a.streams[field] = tableimpl.StreamOf[T]()
+	}
+}
+
+// MethodOrder gives the Go parameter order when it differs from SDL order.
+func MethodOrder(parent, field string, args ...string) Binding {
+	return func(b *builder) {
+		a := b.autoBindings()
+		if a.orders == nil {
+			a.orders = map[string][]string{}
+		}
+		a.orders[parent+"."+field] = args
+	}
 }
 
 func (b *builder) autoBindings() *autoBindings {
