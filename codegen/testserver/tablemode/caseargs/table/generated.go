@@ -219,7 +219,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_QueryᚐcaseArgs = iota + 1
+	_ = iota
+	_QueryᚐcaseArgs
 	_Queryᚐ__type
 	_Queryᚐ__schema
 )
@@ -239,7 +240,8 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 var _CaseArgs_table tableObject
 
 const (
-	_CaseArgsᚐf = iota + 1
+	_ = iota
+	_CaseArgsᚐf
 )
 
 func _CaseArgs_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {

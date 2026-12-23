@@ -354,7 +354,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐproducts = iota + 1
+	_ = iota
+	_Queryᚐproducts
 	_Queryᚐ__type
 	_Queryᚐ__schema
 )
@@ -438,7 +439,8 @@ func _() {
 }
 
 const (
-	_Productᚐtitle = iota + 1
+	_ = iota
+	_Productᚐtitle
 	_Productᚐdescription
 	_Productᚐvendor
 	_Productᚐtags
@@ -485,7 +487,8 @@ func _() {
 }
 
 const (
-	_Variantᚐtitle = iota + 1
+	_ = iota
+	_Variantᚐtitle
 	_Variantᚐbarcode
 	_Variantᚐstock
 )

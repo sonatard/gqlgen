@@ -268,7 +268,8 @@ var _BInput_table tableInput
 var _Query_table tableObject
 
 const (
-	_Queryᚐa = iota + 1
+	_ = iota
+	_Queryᚐa
 	_Queryᚐb
 	_Queryᚐ__type
 	_Queryᚐ__schema

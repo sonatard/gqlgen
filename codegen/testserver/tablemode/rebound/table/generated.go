@@ -334,7 +334,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐname = iota + 1
+	_ = iota
+	_Queryᚐname
 	_Queryᚐold
 	_Queryᚐflag
 	_Queryᚐ__type
@@ -360,7 +361,8 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 var ___Schema_table tableObject
 
 const (
-	___Schemaᚐdescription = iota + 1
+	_ = iota
+	___Schemaᚐdescription
 	___Schemaᚐtypes
 	___SchemaᚐqueryType
 	___SchemaᚐmutationType
@@ -390,7 +392,8 @@ func ___Schema_resolve(ctx context.Context, ec *executionContext, o any, fieldCa
 var ___Type_table tableObject
 
 const (
-	___Typeᚐkind = iota + 1
+	_ = iota
+	___Typeᚐkind
 	___Typeᚐname
 	___Typeᚐdescription
 	___TypeᚐspecifiedByURL
@@ -441,7 +444,8 @@ func _() {
 }
 
 const (
-	___Fieldᚐdescription = iota + 1
+	_ = iota
+	___Fieldᚐdescription
 	___Fieldᚐargs
 	___FieldᚐisDeprecated
 	___FieldᚐdeprecationReason
@@ -472,7 +476,8 @@ func _() {
 }
 
 const (
-	___InputValueᚐdescription = iota + 1
+	_ = iota
+	___InputValueᚐdescription
 	___InputValueᚐisDeprecated
 	___InputValueᚐdeprecationReason
 )
@@ -498,7 +503,8 @@ func _() {
 }
 
 const (
-	___EnumValueᚐdescription = iota + 1
+	_ = iota
+	___EnumValueᚐdescription
 	___EnumValueᚐisDeprecated
 	___EnumValueᚐdeprecationReason
 )
@@ -526,7 +532,8 @@ func _() {
 }
 
 const (
-	___Directiveᚐdescription = iota + 1
+	_ = iota
+	___Directiveᚐdescription
 	___Directiveᚐargs
 )
 

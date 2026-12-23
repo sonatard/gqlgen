@@ -2159,7 +2159,8 @@ func _() {
 }
 
 const (
-	_Humanᚐfriends = iota + 1
+	_ = iota
+	_Humanᚐfriends
 	_Humanᚐheight
 	_Humanᚐstarships
 	_Humanᚐnickname
@@ -2201,7 +2202,8 @@ func _() {
 }
 
 const (
-	_Droidᚐfriends = iota + 1
+	_ = iota
+	_Droidᚐfriends
 	_DroidᚐprimaryFunction
 )
 
@@ -2226,7 +2228,8 @@ func _() {
 }
 
 const (
-	_Starshipᚐlength = iota + 1
+	_ = iota
+	_Starshipᚐlength
 	_Starshipᚐquery
 )
 
@@ -2273,7 +2276,8 @@ func _() {
 }
 
 const (
-	_Summaryᚐquery = iota + 1
+	_ = iota
+	_Summaryᚐquery
 )
 
 func _Summary_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
@@ -2291,7 +2295,8 @@ var _NestedInput_table tableInput
 var _Bag_table tableObject
 
 const (
-	_Bagᚐname = iota + 1
+	_ = iota
+	_Bagᚐname
 )
 
 func _Bag_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
@@ -2388,7 +2393,8 @@ func _OmittableInput_set(inputValue any, fieldName string, v any) error {
 var _Query_table tableObject
 
 const (
-	_Queryᚐhero = iota + 1
+	_ = iota
+	_Queryᚐhero
 	_Queryᚐhuman
 	_Queryᚐdroid
 	_Queryᚐnode
@@ -2558,7 +2564,8 @@ func _() {
 }
 
 const (
-	_Tickᚐfail = iota + 1
+	_ = iota
+	_Tickᚐfail
 )
 
 func _Tick_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
@@ -2573,7 +2580,8 @@ func _Tick_resolve(ctx context.Context, ec *executionContext, o any, fieldCase i
 var _Subscription_table tableObject
 
 const (
-	_Subscriptionᚐticks = iota + 1
+	_ = iota
+	_Subscriptionᚐticks
 	_SubscriptionᚐrequiredTicks
 	_SubscriptionᚐtickBatches
 	_SubscriptionᚐfailingStream
@@ -2678,7 +2686,8 @@ func (t *tables) initObjectMutation() {
 var _Mutation_table tableObject
 
 const (
-	_MutationᚐcreateReview = iota + 1
+	_ = iota
+	_MutationᚐcreateReview
 	_MutationᚐsetRole
 )
 

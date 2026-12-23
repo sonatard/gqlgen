@@ -270,7 +270,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐok = iota + 1
+	_ = iota
+	_Queryᚐok
 	_Queryᚐ__type
 	_Queryᚐ__schema
 )
@@ -308,7 +309,8 @@ func (t *tables) initObjectMutation() {
 var _Mutation_table tableObject
 
 const (
-	_Mutationᚐpanics = iota + 1
+	_ = iota
+	_Mutationᚐpanics
 	_Mutationᚐparses
 	_Mutationᚐholder
 )
