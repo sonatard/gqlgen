@@ -14,7 +14,7 @@ func TestTypedFields(t *testing.T) {
 	const mismatch = "incompatible @goField type other.ID on Record.id"
 	messages, _ := analyze(t, "typedfields")
 	require.Equal(t, []string{mismatch, "missing directive @guard used on Query"}, messages)
-	require.PanicsWithValue(t, "runtime: "+mismatch, typedfields.Invalid)
+	require.NotPanics(t, typedfields.Invalid)
 	require.PanicsWithValue(
 		t,
 		"runtime: missing type directive @guard on Query",

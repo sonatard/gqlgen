@@ -138,7 +138,7 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		return r, true
 	}
 	switch r.kind {
-	case "Complexity":
+	case "Complexity", "Resolvers", "Directives":
 		r.typ = info.TypeOf(call.Args[0])
 		return r, true
 	case "ValidationSchema":
@@ -245,6 +245,12 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 	var complexity registration
 	// A dynamic binding could provide any missing resolver.
 	list, complete := bindingList(pass, c)
+	for _, r := range list {
+		if r.kind == "Resolvers" {
+			checkInferredFields(pass, s, r, list)
+			return false
+		}
+	}
 	for _, r := range list {
 		switch r.kind {
 		case "Query", "Mutation", "Subscription", "EventSubscription":

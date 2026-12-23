@@ -33,10 +33,52 @@ pointer unless its Go type is a map or slice, which can already be nil. For a nu
 distinguish an absent field from an explicit null. See the
 [operation tests](operations_test.go) for a complete example.
 
-Resolvers and directives share pooled argument structs and typed setters
+Explicit resolvers and directives share pooled argument structs and typed setters
 for common scalars. Other types use reflect.Value.Set. Each call passes
 the struct by value and clears the temporary storage before reuse.
-No resolver uses reflect.Call.
+These typed adapters avoid reflect.Value.Call.
+
+## Reuse a generated resolver root
+
+Pass an existing ResolverRoot implementation and the directive function struct.
+Keep the generated Go interfaces or provide equivalent declarations.
+
+```go
+es := runtime.MustNewExecutableSchema(sdl,
+    runtime.Resolvers(root),
+    runtime.Directives(dirs),
+    runtime.Object[Photo]("Photo"), // concrete member returned through Media
+    runtime.ScalarFunc("Time", graphql.MarshalTime, graphql.UnmarshalTime),
+    runtime.SkipDirective("metadata"),
+)
+```
+
+Each factory runs once during linking. Return a resolver safe to share across
+requests. Query and mutation methods receive context followed by arguments
+in SDL order. Object resolvers also receive the parent after context. Use
+`@goField(batch: true)` for a slice of parents and a slice of results.
+A model method may omit context and the trailing error. Reflection cannot
+read Go parameter names. Use ModelMethod for a different argument order,
+especially when arguments have identical types. Use explicit Subscription
+bindings for streams. This adapter does not read generator configuration.
+
+Discovery follows signatures and stored fields. Register concrete types
+hidden behind interfaces or unions with Object. Supply codecs for custom
+scalars without marshaling methods. Explicit bindings take precedence.
+The linker still checks the resulting signatures. Use one Go type per scalar.
+For example, adapt an integer ID to a string at the resolver boundary when
+other fields use string IDs.
+Linking reports discovery failures together. Later table validation may
+still stop at the first invalid binding. gqlgencheck checks field type
+annotations it can reach from a static Resolvers call. It cannot validate
+the full dynamically discovered schema.
+
+Discovery uses reflect.Method, which can retain unrelated exported methods
+in the executable. Most requests use reflect.Value.Call and allocate argument
+and result slices. Context-only string and boolean root calls and directives
+without arguments have direct adapters. Measure link time, binary size and
+request allocations before switching a large service. Keep typed bindings
+for frequently called fields.
 
 The [context propagation example](../../_examples/contextpropagation/runtime.go)
 reuses a field directive and a child resolver with the generated baseline.
@@ -295,11 +337,16 @@ context. Plain and marked fields can share one subscription root.
 
 See [abstract types and directives](abstract_test.go), [batch resolution](batch_test.go)
 and [subscription tests](subscription_test.go). Directives on objects and interfaces wrap fields whose
-declared result has that type, including lists. The runtime applies directives on
-an operation root to each root field. A guard can reject the request before
-calling the resolver. Check this behavior when migrating older generated schemas
-that ignored directives on roots. A missing field directive fails schema construction
-unless explicitly registered with MissingDirective. The analyzer checks
+declared result has that type, including lists. Explicit registration applies directives on
+an operation root to each root field. Resolvers follows generated functions
+and skips directives declared on the operation root itself. **With Resolvers,
+`type Query @auth` does not enforce authorization.** Apply `@auth` to the
+individual fields. gqlgencheck warns about root directives in static
+Resolvers calls, including directives with null arguments.
+With Directives, a missing or nil function produces the generated
+“directive … is not implemented” error on use. With explicit directive
+registration, a missing field directive fails schema construction unless
+registered with MissingDirective. The analyzer checks
 a subset of these bindings. Use startup linking and execution tests for the
 advanced bindings and dynamically transformed schemas.
 
@@ -329,9 +376,10 @@ a nullable String can be a `string`, and a required input object can be the
 
 To pin a field-specific type, declare `@goField(type: String) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION`
 as a directive in the SDL. For example, `id: ID! @goField(type: "example.org/app/model.OrderID")`
-requires a stored field of exactly that named type. A leading `*` requires a
-pointer. The generator ignores a type that disagrees with an existing model,
-but the runtime reports it at startup. With `forceResolver`, the type only
+describes a named field type. A leading `*` describes a pointer.
+Like the generator, both explicit bindings and Resolvers use the existing
+model field type. A conflicting annotation alone no longer fails startup
+even with explicit Object or Input. Run gqlgencheck to detect disagreement. With `forceResolver`, the type only
 shapes the generated model. A named slice can handle the entire list. The
 annotation does not load Go packages. Register the model through `Object` or
 `Input` as usual.
@@ -442,17 +490,17 @@ a resolvable key, the router exposes only _service. The linker parses the
 application SDL once and merges the router definitions before validation.
 Namespace aliases and other Federation directives are outside this subset.
 
-## Three-mode request coverage
+## Request coverage
 
-The randomized tests also compare all three modes on 3,000 main seeds
+The randomized tests compare Functions, Table and explicit runtime on 3,000 main seeds
 and 300 seeds for each of 13 other schemas. Each failing subtest names
 the seed. Run `go test ./codegen/testserver/tablemode -run '^TestRandomRequests'`
 to reproduce the 6,900 comparisons.
 
 The [shared test suite](../../codegen/testserver/tablemode/equivalence_test.go)
-runs every request in Functions, Table and runtime modes.
+runs every request in Functions, Table, explicit runtime and Resolvers modes.
 They use shared SDL definitions, resolver implementations, middleware recorder and
-response checks. A runtime subtest compares the complete recording against
+response checks. Each runtime configuration compares the complete recording against
 Functions, including errors, paths, complexity and batch calls.
 
 | Fixture | Requests | Runtime comparison |
@@ -467,9 +515,9 @@ Functions, including errors, paths, complexity and batch calls.
 | Introspection directives and custom built-in scalar bindings | 5 | Pass |
 | Router federation requests | 9 | Pass |
 | Product connections and value-slice batching | 3 | Pass |
-| Main test server | 82 | Pass |
+| Main test server | 83 | Pass |
 
-All 116 requests passed. TestTableModeMatchesFunctionsMode covers 82
+All 117 requests passed. TestTableModeMatchesFunctionsMode covers 83
 requests on the [main server](../../codegen/testserver/tablemode/runtime_main_test.go).
 It runs the same guard plugin as the generator and implements @goField and
 @goModel options through explicit Go registrations. TestOtherSchemas covers
@@ -482,7 +530,7 @@ go test -v -count=1 ./codegen/testserver/tablemode -run '^Test(OtherSchemas|Tabl
 
 ## Measure the shared requests
 
-BenchmarkSharedRequests uses the same 116 cases as the equivalence tests.
+BenchmarkSharedRequests uses the same 117 cases as the equivalence tests.
 It times operation creation, validation, complexity checks, dispatch and
 all responses, including subscription events and deferred fragments.
 The timer excludes schema construction, transport decoding and the test

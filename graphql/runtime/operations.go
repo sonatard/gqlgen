@@ -47,6 +47,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	for _, name := range directives.Generator {
 		b.directives[name] = true
 	}
+	if b.discover != nil {
+		b.discover(&b)
+	}
 	b.validateAbstractTypes()
 	aliases := make(map[string]string)
 	for _, def := range b.inputDefs {
@@ -111,7 +114,7 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 }
 
 func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution]) {
-	if len(def.Directives) > 0 {
+	if b.autoRoot == nil && len(def.Directives) > 0 {
 		b.checkTypeDirectives(def)
 		b.e.tables.RootDirectives = true
 	}
@@ -255,6 +258,15 @@ func bindRoot(
 	v := reflect.ValueOf(resolver.fn)
 	t, returnType, missing := v.Type().In(1), v.Type().Out(0), v.IsNil()
 	return func(b *builder) {
+		if b.e.Schema().Query != nil && op == ast.Query {
+			b.reserve(b.e.Schema().Query.Name, name)
+		}
+		if b.e.Schema().Mutation != nil && op == ast.Mutation {
+			b.reserve(b.e.Schema().Mutation.Name, name)
+		}
+		if b.e.Schema().Subscription != nil && op == ast.Subscription {
+			b.reserve(b.e.Schema().Subscription.Name, name)
+		}
 		b.pending = append(b.pending, func(b *builder) {
 			def := b.e.Schema().Query
 			result := returnType

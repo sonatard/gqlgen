@@ -9,6 +9,7 @@ import (
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/functions"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/internal/guard"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
@@ -506,5 +507,116 @@ func defaultsRuntime() graphql.ExecutableSchema {
 		) (string, error) {
 			return resolvers.EchoDefaults(ctx, a.Input, a.AsMap)
 		}),
+	)
+}
+
+func autoMain() graphql.ExecutableSchema {
+	var complexity struct {
+		Human struct {
+			Height func(int, models.LengthUnit) int
+		}
+		Droid struct{ Friends func(int) int }
+	}
+	complexity.Human.Height = resolvers.HeightComplexity
+	complexity.Droid.Friends = resolvers.FriendsComplexity
+	s, d, ship := resolvers.Subscription{}, resolvers.Droid{}, resolvers.Starship{}
+	return runtime.MustLinkSchema(
+		guardedSchema(
+			mainSDL,
+		),
+		runtime.Resolvers(functions.Resolver{}),
+		runtime.Directives(functions.SharedDirectives()),
+		runtime.ValidationSchema(
+			gqlparser.MustLoadSchema(&ast.Source{Input: mainSDL}),
+		),
+		runtime.Complexity(&complexity),
+		runtime.Interface[models.Node](
+			"Node",
+		),
+		runtime.Interface[models.Character]("Character"),
+		runtime.Union[models.SearchResult]("SearchResult"),
+		runtime.Enum[models.Mood]("Mood"),
+		runtime.Enum[models.LengthUnit]("LengthUnit"),
+		runtime.Scalar[models.Code]("Code"),
+		runtime.Scalar[models.Tag]("Tag"),
+		runtime.ScalarFunc("Map", graphql.MarshalMap, graphql.UnmarshalMap),
+		runtime.ScalarFunc("Time", graphql.MarshalTime, graphql.UnmarshalTime),
+		runtime.ScalarFunc("Bytes", models.MarshalBytes, models.UnmarshalBytes),
+		runtime.ScalarFunc("Fragile", models.MarshalFragile, models.UnmarshalFragile),
+		runtime.ScalarFunc("Label", graphql.MarshalString, graphql.UnmarshalString),
+		runtime.ScalarFunc("Noted", graphql.MarshalString, graphql.UnmarshalString),
+		runtime.Matrix("Int", graphql.MarshalInt),
+		runtime.MapObject[models.Bag]("Bag"),
+		runtime.Input[map[string]any]("MapInput"),
+		runtime.ModelMethod(
+			"Human",
+			"greet",
+			false,
+			func(_ context.Context, p *models.Human, a struct{ B, A models.Money }) (string, error) {
+				return p.Greet(a.B, a.A), nil
+			},
+		),
+		runtime.ModelMethod(
+			"Human",
+			"greetOrder",
+			false,
+			func(_ context.Context, p *models.Human, a struct{ B, A string }) (string, error) {
+				return p.GreetOrder(a.B, a.A), nil
+			},
+		),
+		runtime.OptionalString("Human", "nickname", (*models.Human).Nickname),
+		runtime.Object[models.Human]("Human"),
+		runtime.StoredField("Human", "massIn"),
+		runtime.Batch("Droid", "lastSeen", d.LastSeen),
+		runtime.Batch("Starship", "crew", ship.Crew),
+		runtime.Batch("Starship", "miscount", ship.Miscount),
+		runtime.BatchArg("Starship", "rating", ship.Rating),
+		runtime.QueryReference[models.Query]("Summary", "query"),
+		runtime.BatchQueryReference[*models.Query]("Starship", "query"),
+		runtime.Object[models.Droid]("Droid"),
+		runtime.Object[models.Starship]("Starship"),
+		runtime.Object[models.Review]("Review"),
+		runtime.Object[models.NullChain]("NullChain"),
+		runtime.Object[models.Summary]("Summary"),
+		runtime.Object[models.BagHolder]("BagHolder"),
+		runtime.Input[models.ReviewInput]("ReviewInput"),
+		runtime.Input[models.TagInput]("TagInput"),
+		runtime.Input[models.MissingInput]("MissingInput"),
+		runtime.Input[models.ProbeInput]("ProbeInput"),
+		runtime.Input[models.NoteInput]("NoteInput"),
+		runtime.Input[models.RetypeInput]("RetypeInput"),
+		runtime.Input[models.ShapesInput]("ShapesInput"),
+		runtime.Subscription(
+			"tickBatches",
+			func(ctx context.Context, a struct{ Count int }) (<-chan []*models.Tick, error) {
+				return s.TickBatches(ctx, a.Count)
+			},
+		),
+		runtime.Enum[models.Role]("Role"),
+		runtime.Enum[models.Episode]("Episode"),
+		runtime.Scalar[models.Money]("Money"),
+		runtime.Input[models.NestedInput]("NestedInput"),
+		runtime.Input[models.ResolvedInput]("ResolvedInput"),
+		runtime.InputField("ResolvedInput", "shout", resolvers.ResolvedInput{}.Shout),
+		runtime.Input[models.OmittableInput]("OmittableInput"),
+		runtime.Subscription("secretTicks", runtime.NoArgs(s.SecretTicks)),
+		runtime.Object[models.Tick]("Tick"),
+		runtime.ComputedMethod("Tick", "fail", (*models.Tick).Fail),
+		runtime.Subscription("ticks", func(ctx context.Context, a struct {
+			Count          int
+			FailAt, NullAt *int
+		},
+		) (<-chan *models.Tick, error) {
+			return s.Ticks(ctx, a.Count, a.FailAt, a.NullAt)
+		}),
+		runtime.Subscription("requiredTicks", func(ctx context.Context, a struct {
+			Count  int
+			NullAt *int
+		},
+		) (<-chan *models.Tick, error) {
+			return s.RequiredTicks(ctx, a.Count, a.NullAt)
+		}),
+		runtime.Subscription("failingStream", runtime.NoArgs(s.FailingStream)),
+		runtime.Subscription("panickingStream", runtime.NoArgs(s.PanickingStream)),
 	)
 }
