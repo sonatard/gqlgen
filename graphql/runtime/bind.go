@@ -13,10 +13,9 @@ import (
 )
 
 type builder struct {
-	autoRoot       any
-	autoDirs       any
-	discover       func(*builder)
-	explicit       map[string]bool
+	auto           *autoBindings
+	pendingFields  []pendingField
+	bindingCount   int
 	batchRefs      map[string]bool
 	eventContext   bool
 	structTag      string
@@ -39,6 +38,17 @@ type builder struct {
 	batch          map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])
 	objects        map[string]any
 	fields         map[string][]tableimpl.Field[*execution]
+}
+
+// A pendingField reports its name during discovery and links when names is nil.
+// Keep ordinary pending work separate so it can only run during linking.
+type pendingField func(b *builder, names map[string]bool)
+
+func (b *builder) deferField(field pendingField) {
+	if b.pendingFields == nil {
+		b.pendingFields = make([]pendingField, 0, b.bindingCount)
+	}
+	b.pendingFields = append(b.pendingFields, field)
 }
 
 // Binding registers a model or a typed field resolver during schema construction.

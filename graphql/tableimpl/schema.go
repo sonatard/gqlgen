@@ -441,3 +441,6 @@ func asGenerated(v any) any {
 	}
 	return v
 }
+
+// HasObject reports whether an object has already been registered.
+func (s *Schema[EC]) HasObject(name string) bool { return s.objects[name] != nil }

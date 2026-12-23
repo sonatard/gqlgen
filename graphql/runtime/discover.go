@@ -13,42 +13,48 @@ import (
 	"github.com/99designs/gqlgen/graphql/runtime/internal/directives"
 )
 
+type autoBindings struct {
+	root, dirs any
+	discover   func(*builder)
+}
+
+func (b *builder) autoBindings() *autoBindings {
+	if b.auto == nil {
+		b.auto = &autoBindings{discover: discover}
+	}
+	return b.auto
+}
+
 // Resolvers discovers bindings from a generated ResolverRoot implementation.
 // Factories run once at link time. Their results must be safe to share.
 func Resolvers(root any) Binding {
 	return func(b *builder) {
-		if root == nil || b.autoRoot != nil {
+		auto := b.autoBindings()
+		if root == nil || auto.root != nil {
 			panic("runtime: expected one resolver root")
 		}
-		b.autoRoot = root
-		b.discover = discover
+		auto.root = root
 	}
 }
 
 // Directives binds exported function fields of a generated DirectiveRoot.
 func Directives(root any) Binding {
 	return func(b *builder) {
-		if root == nil || b.autoDirs != nil {
+		auto := b.autoBindings()
+		if root == nil || auto.dirs != nil {
 			panic("runtime: expected one directive root")
 		}
-		b.autoDirs = root
-		b.discover = discover
+		auto.dirs = root
 	}
 }
 
 type discovery struct {
 	*builder
+	explicit map[string]bool
 	problems []string
 	inferred map[string]reflect.Type
 	seen     map[string]reflect.Type
 	calls    []func()
-}
-
-func (b *builder) reserve(parent, name string) {
-	if b.explicit == nil {
-		b.explicit = make(map[string]bool)
-	}
-	b.explicit[parent+"."+name] = true
 }
 
 func (d *discovery) check(key string, fn func()) {
@@ -67,14 +73,15 @@ func discover(b *builder) {
 		seen:     map[string]reflect.Type{},
 	}
 	s := b.e.Schema()
-	if b.explicit == nil {
-		b.explicit = map[string]bool{}
+	if b.auto.dirs != nil {
+		d.directivesFrom(reflect.Indirect(reflect.ValueOf(b.auto.dirs)))
 	}
-	if b.autoDirs != nil {
-		d.directivesFrom(reflect.Indirect(reflect.ValueOf(b.autoDirs)))
-	}
-	if b.autoRoot != nil {
-		d.resolverMethods(reflect.ValueOf(b.autoRoot))
+	if b.auto.root != nil {
+		d.explicit = make(map[string]bool)
+		for _, field := range b.pendingFields {
+			field(b, d.explicit)
+		}
+		d.resolverMethods(reflect.ValueOf(b.auto.root))
 		for _, name := range slices.Sorted(maps.Keys(b.objects)) {
 			z := b.objects[name]
 			d.model(s.Types[name], reflect.TypeOf(z).Elem().Elem())
@@ -99,7 +106,7 @@ func discover(b *builder) {
 		for _, call := range d.calls {
 			call()
 		}
-		if b.autoRoot != nil {
+		if b.auto.root != nil {
 			for _, def := range []*ast.Definition{s.Query, s.Mutation, s.Subscription} {
 				if def == nil {
 					continue
@@ -156,7 +163,7 @@ func (d *discovery) resolverMethods(v reflect.Value) {
 					if j < 0 {
 						panic("ambiguous resolver " + methodKey(f.Name))
 					}
-					d.reserve(def.Name, f.Name)
+					d.explicit[key] = true
 					register = append(
 						register,
 						func() { d.check(key, func() { d.add(def, f, r.Method(j), root, false) }) },
@@ -213,7 +220,8 @@ func (d *discovery) infer(a *ast.Type, t reflect.Type) {
 	}
 	switch def.Kind {
 	case ast.Object, ast.InputObject:
-		if d.explicit[n] || def == d.e.Schema().Query || d.objects[n] != nil || d.inputs[n] != nil {
+		if d.e.tables.HasObject(n) || def == d.e.Schema().Query ||
+			d.objects[n] != nil || d.inputs[n] != nil {
 			return
 		}
 		if t.Kind() != reflect.Struct {

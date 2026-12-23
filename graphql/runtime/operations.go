@@ -36,6 +36,8 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	e.tables.ComposeLists = true
 	e.state.SchemaData = s
 	b := builder{
+		bindingCount: len(bindings),
+
 		batch: make(map[string]func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution])),
 		e:     e, inputs: map[string]reflect.Type{}, objects: map[string]any{},
 		fields: map[string][]tableimpl.Field[*execution]{}, abstract: map[string]reflect.Type{},
@@ -47,8 +49,8 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	for _, name := range directives.Generator {
 		b.directives[name] = true
 	}
-	if b.discover != nil {
-		b.discover(&b)
+	if b.auto != nil {
+		b.auto.discover(&b)
 	}
 	b.validateAbstractTypes()
 	aliases := make(map[string]string)
@@ -60,6 +62,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 		if b.inputs[r.name] == nil {
 			panic("runtime: input resolver requires Input registration for " + r.name)
 		}
+	}
+	for _, field := range b.pendingFields {
+		field(&b, nil)
 	}
 	for _, link := range b.pending {
 		link(&b)
@@ -114,7 +119,7 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 }
 
 func (b *builder) linkRoot(def *ast.Definition, obj *tableimpl.Object[*execution]) {
-	if b.autoRoot == nil && len(def.Directives) > 0 {
+	if (b.auto == nil || b.auto.root == nil) && len(def.Directives) > 0 {
 		b.checkTypeDirectives(def)
 		b.e.tables.RootDirectives = true
 	}
@@ -258,16 +263,7 @@ func bindRoot(
 	v := reflect.ValueOf(resolver.fn)
 	t, returnType, missing := v.Type().In(1), v.Type().Out(0), v.IsNil()
 	return func(b *builder) {
-		if b.e.Schema().Query != nil && op == ast.Query {
-			b.reserve(b.e.Schema().Query.Name, name)
-		}
-		if b.e.Schema().Mutation != nil && op == ast.Mutation {
-			b.reserve(b.e.Schema().Mutation.Name, name)
-		}
-		if b.e.Schema().Subscription != nil && op == ast.Subscription {
-			b.reserve(b.e.Schema().Subscription.Name, name)
-		}
-		b.pending = append(b.pending, func(b *builder) {
+		b.deferField(func(b *builder, names map[string]bool) {
 			def := b.e.Schema().Query
 			result := returnType
 			if op == ast.Subscription {
@@ -279,6 +275,10 @@ func bindRoot(
 			}
 			if def == nil || missing || strings.HasPrefix(name, "__") {
 				panic("runtime: invalid root resolver " + name)
+			}
+			if names != nil {
+				names[def.Name+"."+name] = true
+				return
 			}
 			f := b.bindRootField(def, name)
 			if f != nil && op == ast.Subscription {
