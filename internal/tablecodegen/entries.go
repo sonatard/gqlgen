@@ -382,7 +382,10 @@ func (d *Data) TableSetComplexity(o *codegen.Object) string {
 		var names []string
 		for _, f := range o.Fields {
 			if !f.IsReserved() && tableRuntimeComplexity(o, f) {
-				names = append(names, fmt.Sprintf("{%q, %q},\n", f.Name, f.GoFieldName))
+				names = append(
+					names,
+					fmt.Sprintf("{Field: %q, Func: %q},\n", f.Name, f.GoFieldName),
+				)
 			}
 		}
 		if len(names) > 0 {
