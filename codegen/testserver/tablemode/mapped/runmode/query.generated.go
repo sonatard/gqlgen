@@ -21,6 +21,17 @@ type QueryResolver interface {
 	Unknown(ctx context.Context) (models.Role, error)
 }
 
+// The runtime reads these by name.
+func _(o *model.Choice) {
+	_ = o.Optional
+	_ = o.Level
+	_ = o.Access
+	_ = o.ID
+	_ = o.Result
+	_ = o.Token
+	_ = o.Plain
+}
+
 // gqlgen runtime sources
 var source_2e2e2f71756572792e6772617068716c = &ast.Source{Name: "../query.graphql", Input: `input Choice {
   optional: Token

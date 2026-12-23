@@ -329,7 +329,7 @@ func (r *runtimeData) render() error {
 		)
 	}
 	const root = `{{template "runtimeRoot" .}}`
-	const resolvers = `{{template "generated!.gotpl" .}}`
+	const resolvers = `{{template "generated!.gotpl" .}}{{template "modelReferences" .}}`
 	if c.Exec.Layout == config.ExecLayoutSingleFile {
 		if err := render(c.Exec.Filename, root+resolvers, r); err != nil {
 			return err
@@ -477,4 +477,41 @@ func cleanRuntimeFiles(dir string, written map[string]bool) error {
 		}
 	}
 	return nil
+}
+
+// ModelReferences uses the same per-file objects as the resolver interfaces.
+func (r *runtimeData) ModelReferences() []modelReference {
+	var refs []modelReference
+	for _, o := range slices.Concat(r.Objects, r.Inputs) {
+		if o.IsReserved() || o.Type == nil {
+			continue
+		}
+		receiver := o.Type
+		switch receiver.Underlying().(type) {
+		case *types.Map:
+			continue
+		case *types.Interface, *types.Pointer:
+		default:
+			receiver = types.NewPointer(receiver)
+		}
+		var names []string
+		for _, f := range o.Fields {
+			if f.IsReserved() || f.IsResolver || (!f.IsVariable() && !f.IsMethod()) {
+				continue
+			}
+			member, _, _ := types.LookupFieldOrMethod(receiver, true, nil, f.GoFieldName)
+			if member != nil && member.Exported() && !slices.Contains(names, member.Name()) {
+				names = append(names, member.Name())
+			}
+		}
+		if len(names) > 0 {
+			refs = append(refs, modelReference{receiver, names})
+		}
+	}
+	return refs
+}
+
+type modelReference struct {
+	Receiver types.Type
+	Names    []string
 }

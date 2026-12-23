@@ -80,3 +80,13 @@ func {{.Group}}(cfg Config) []runtime.Binding {
  return []runtime.Binding{ {{template "runtimeBindings" .}} }
 }
 {{end}}{{end}}
+
+{{define "modelReferences"}}
+{{range .ModelReferences}}
+// The runtime reads these by name.
+func _(o {{ref .Receiver}}) {
+ {{range .Names}}_ = o.{{.}}
+ {{end -}}
+}
+{{end}}
+{{end}}

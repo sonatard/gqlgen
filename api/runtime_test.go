@@ -2,6 +2,7 @@ package api
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -52,6 +53,10 @@ func TestRuntimeGeneration(t *testing.T) {
 				got := read(path)
 				require.Contains(t, got, "runtime.MustLinkSchema")
 				require.NotContains(t, got, "type executionContext")
+				if dir == "default" {
+					require.Contains(t, got, "func _(o *model.Todo)")
+					require.Contains(t, got, "func _(o *model.NewTodo)")
+				}
 				if dir == "workerlimit" {
 					require.Contains(t, got, "runtime.WorkerLimit(1)")
 				}
@@ -136,4 +141,59 @@ func TestRuntimeRejectsFederation(t *testing.T) {
 	require.NoError(t, err)
 	cfg.Exec.Mode = "runtime"
 	require.ErrorContains(t, Generate(cfg), "federation")
+}
+
+func TestRuntimeReferences(t *testing.T) {
+	t.Chdir("testdata/batchresolver_followschema")
+	t.Cleanup(func() { cleanup(".") })
+	write := func(path, src string) {
+		require.NoError(t, os.WriteFile(path, []byte(src), 0o600))
+		t.Cleanup(func() { _ = os.Remove(path) })
+	}
+	write("graph/more.graphqls", `
+extend type Cat { color: String! }
+extend type Query { item(filter: Filter): Item bag: Bag }
+input Filter { term: String! }
+type Item { title: String! }
+type Bag { value: String }`)
+	const model = `package model
+type Base struct{}
+type Item struct{ Base }
+`
+	const path = "graph/model/item.go"
+	write(path, model+`func (*Base) Title() string { return "" }`)
+	read := func(path string) string { b, err := os.ReadFile(path); require.NoError(t, err); return string(b) }
+	var previous string
+	for i := range 2 {
+		cfg, err := config.LoadConfigFromDefaultLocations()
+		require.NoError(t, err)
+		cfg.Exec.Mode = "runtime"
+		cfg.SkipModTidy = true
+		const modelPath = "github.com/99designs/gqlgen/api/testdata/batchresolver_followschema/graph/model"
+		cfg.Models.Add("Item", modelPath+".Item")
+		cfg.Models.Add("Bag", "map[string]any")
+		require.NoError(t, Generate(cfg))
+		cat := read("graph/b_cat.generated.go")
+		more := read("graph/more.generated.go")
+		require.Contains(t, cat, "func _(o *model.Cat) {\n\t_ = o.ID\n\t_ = o.Color\n}")
+		require.NotContains(t, cat, "o.BatchProp")
+		require.NotContains(t, more, "o.Color")
+		require.Contains(t, more, "_ = o.Title")
+		require.Contains(t, more, "_ = o.Term")
+		require.NotContains(t, more, "_ = o.Value")
+		require.NotContains(t, more, "func _(o *map")
+		got := cat + more + read("graph/a_animal.generated.go") +
+			read("graph/root_.generated.go") + read("graph/prelude.generated.go")
+		require.NotContains(t, got, "func _(o *introspection.")
+		if i > 0 {
+			require.Equal(t, previous, got)
+		}
+		previous = got
+	}
+	out, err := exec.CommandContext(t.Context(), "go", "vet", "./graph").CombinedOutput()
+	require.NoError(t, err, "%s", out)
+	require.NoError(t, os.WriteFile(path, []byte(model), 0o600))
+	out, err = exec.CommandContext(t.Context(), "go", "build", "./graph").CombinedOutput()
+	require.Error(t, err)
+	require.Contains(t, string(out), "o.Title undefined")
 }

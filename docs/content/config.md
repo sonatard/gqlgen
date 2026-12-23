@@ -8,6 +8,11 @@ weight: -5
 
 gqlgen can be configured using a `gqlgen.yml` file, by default it will be loaded from the current directory, or any parent directory.
 
+With `exec.mode: runtime`, gqlgen emits uncalled Go functions that reference
+model fields and methods the runtime looks up by name. Static analyzers can
+see these uses, and removing or renaming a referenced member causes a compile
+error in the existing adapter.
+
 As an example, here is the default configuration file generated with `gqlgen init`:
 
 ```yml

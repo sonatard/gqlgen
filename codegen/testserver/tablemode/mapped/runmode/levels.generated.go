@@ -10,6 +10,17 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
+// The runtime reads these by name.
+func _(o *model.Record) {
+	_ = o.Count
+	_ = o.Other
+	_ = o.ID
+	_ = o.Plain
+	_ = o.Result
+	_ = o.Token
+	_ = o.Display
+}
+
 // gqlgen runtime sources
 var source_2e2e2f6c6576656c732e6772617068716c = &ast.Source{Name: "../levels.graphql", Input: `directive @goEnum(value: String!) on ENUM_VALUE
 enum Access {

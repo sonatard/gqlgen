@@ -967,3 +967,149 @@ type SubscriptionResolver interface {
 type ResolvedInputResolver interface {
 	Shout(ctx context.Context, obj *models.ResolvedInput, data *string) error
 }
+
+// The runtime reads these by name.
+func _(o *models.BagHolder) {
+	_ = o.Bag
+}
+
+// The runtime reads these by name.
+func _(o *models.Droid) {
+	_ = o.ID
+	_ = o.Name
+	_ = o.AppearsIn
+	_ = o.PrimaryFunction
+	_ = o.Serial
+}
+
+// The runtime reads these by name.
+func _(o *models.Human) {
+	_ = o.ID
+	_ = o.Name
+	_ = o.AppearsIn
+	_ = o.Height
+	_ = o.Mass
+	_ = o.MassIn
+	_ = o.Secret
+	_ = o.Nickname
+	_ = o.Tags
+	_ = o.Wallet
+	_ = o.Code
+	_ = o.Greet
+	_ = o.Words
+	_ = o.GreetOrder
+	_ = o.TagList
+	_ = o.Counts
+	_ = o.WordsPtr
+	_ = o.MatrixA
+	_ = o.MatrixB
+}
+
+// The runtime reads these by name.
+func _(o *models.NullChain) {
+	_ = o.Required
+	_ = o.Optional
+	_ = o.Child
+	_ = o.RequiredChild
+}
+
+// The runtime reads these by name.
+func _(o *models.Review) {
+	_ = o.Stars
+	_ = o.Commentary
+	_ = o.Time
+	_ = o.Tags
+	_ = o.Episode
+	_ = o.Code
+}
+
+// The runtime reads these by name.
+func _(o *models.Starship) {
+	_ = o.ID
+	_ = o.Name
+	_ = o.Length
+	_ = o.History
+}
+
+// The runtime reads these by name.
+func _(o *models.Summary) {
+	_ = o.Label
+	_ = o.Count
+	_ = o.Extra
+}
+
+// The runtime reads these by name.
+func _(o *models.Tick) {
+	_ = o.N
+	_ = o.Label
+	_ = o.Fail
+}
+
+// The runtime reads these by name.
+func _(o *models.MissingInput) {
+	_ = o.Value
+}
+
+// The runtime reads these by name.
+func _(o *models.NestedInput) {
+	_ = o.Value
+	_ = o.Numbers
+	_ = o.Deeper
+}
+
+// The runtime reads these by name.
+func _(o *models.NoteInput) {
+	_ = o.V
+	_ = o.S
+}
+
+// The runtime reads these by name.
+func _(o *models.OmittableInput) {
+	_ = o.Value
+	_ = o.Count
+}
+
+// The runtime reads these by name.
+func _(o *models.ProbeInput) {
+	_ = o.V
+}
+
+// The runtime reads these by name.
+func _(o *models.ResolvedInput) {
+	_ = o.Label
+}
+
+// The runtime reads these by name.
+func _(o *models.RetypeInput) {
+	_ = o.Extra
+	_ = o.Blob
+}
+
+// The runtime reads these by name.
+func _(o *models.ReviewInput) {
+	_ = o.Stars
+	_ = o.Commentary
+	_ = o.Time
+	_ = o.Tags
+	_ = o.Nested
+	_ = o.Note
+	_ = o.Episode
+	_ = o.Wallet
+	_ = o.Code
+}
+
+// The runtime reads these by name.
+func _(o *models.ShapesInput) {
+	_ = o.TagList
+	_ = o.Counts
+	_ = o.WordsPtr
+}
+
+// The runtime reads these by name.
+func _(o *models.TagInput) {
+	_ = o.Label
+	_ = o.Mood
+	_ = o.Ratio
+	_ = o.Negative
+	_ = o.Words
+}

@@ -17,6 +17,11 @@ and `NewExecutableSchema`. The constructor links resolvers and directives
 at startup. Models and resolver stubs use the usual generators. Incremental
 generation rebuilds the adapter in full.
 
+With `exec.mode: runtime`, gqlgen emits uncalled Go functions that reference
+model fields and methods the runtime looks up by name. Static analyzers can
+see these uses, and removing or renaming a referenced member causes a compile
+error in the existing adapter.
+
 The generator emits one mapping per enum configured with `@goEnum` or
 `enum_values`. As in functions mode, this mapping takes precedence over
 MarshalGQL and UnmarshalGQL. An unmapped output value encodes as an empty string.
