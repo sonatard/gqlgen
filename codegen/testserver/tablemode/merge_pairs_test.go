@@ -165,7 +165,6 @@ func TestMergeEveryPairOfChanges(t *testing.T) {
 		files := generateSchema(t, schema)
 		require.Contains(t, files, "schema.generated.go")
 		require.Contains(t, files, "root_.generated.go")
-		delete(files, "models-gen.go")
 		var code strings.Builder
 		for _, name := range slices.Sorted(maps.Keys(files)) {
 			fmt.Fprintf(&code, "%s\n// %s\n", files[name], name)

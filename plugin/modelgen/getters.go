@@ -204,6 +204,7 @@ func templateFuncs(b *ModelBuild) template.FuncMap {
 		}
 	}
 	return template.FuncMap{
+		"declarationsBySource": func() []*sourceDeclarations { return declarationsBySource(b) },
 		"getter": func(model *Object, g *Getter, goType string) string {
 			return g.render(templates.ToGoModelName(model.Name), goType)
 		},

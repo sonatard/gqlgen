@@ -50,6 +50,10 @@ type Interface struct {
 	Implements  []string
 	OmitCheck   bool
 	Models      []*Object
+
+	// position is where the schema declares the type, or nil for a type that a hook adds.
+	// Object and Enum have it too.
+	position *ast.Position
 }
 
 type Object struct {
@@ -60,6 +64,8 @@ type Object struct {
 	// Implementations holds Implements with their getters; set after the
 	// build hook runs.
 	Implementations []*Implementation
+
+	position *ast.Position
 }
 
 type Field struct {
@@ -80,6 +86,8 @@ type Enum struct {
 	Name               string
 	Values             []*EnumValue
 	OmitJSONMarshalers bool
+
+	position *ast.Position
 }
 
 type EnumValue struct {
@@ -188,6 +196,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 				Name:               schemaType.Name,
 				Description:        schemaType.Description,
 				OmitJSONMarshalers: cfg.OmitEnumJSONMarshalers,
+				position:           schemaType.Position,
 			}
 
 			for _, v := range schemaType.EnumValues {
@@ -264,6 +273,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 			return getterErrs[0]
 		}
 	}
+	reserveGoNames(b)
 	funcMap := templateFuncs(b)
 	newModelTemplate := modelTemplate
 	if cfg.Model.ModelTemplate != "" {
@@ -770,6 +780,7 @@ func (m *Plugin) getInterface(
 		Implements:  schemaType.Interfaces,
 		Fields:      fields,
 		OmitCheck:   cfg.OmitInterfaceChecks,
+		position:    schemaType.Position,
 	}
 
 	// if the interface has a key directive as an entity interface, allow it to implement _Entity
@@ -791,6 +802,7 @@ func (m *Plugin) getObject(
 			return &Object{
 				Description: schemaType.Description,
 				Name:        schemaType.Name,
+				position:    schemaType.Position,
 			}, nil
 		}
 
@@ -806,6 +818,7 @@ func (m *Plugin) getObject(
 		Description: schemaType.Description,
 		Name:        schemaType.Name,
 		Fields:      fields,
+		position:    schemaType.Position,
 	}
 
 	// If Interface A implements interface B, and Interface C also implements interface B
@@ -862,5 +875,6 @@ func (m *Plugin) buildBaseObjectFromSpec(
 		Name:        fmt.Sprintf("%s%s", cfg.EmbeddedStructsPrefix, spec.SchemaType.Name),
 		Fields:      fields,
 		Implements:  spec.ImplementsInterfaces,
+		position:    spec.SchemaType.Position,
 	}, nil
 }

@@ -24,6 +24,7 @@ as Git does for two branches. `TestMergeEveryPairOfFiles` does so for a schema o
 in both layouts of the generated code. Together they take about two minutes:
 
 ```bash
+go test -run TestMerge ./plugin/modelgen/
 go test -tags gqlgen_table -run TestMerge ./codegen/testserver/tablemode/
 ```
 

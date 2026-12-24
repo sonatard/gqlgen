@@ -12,8 +12,25 @@
 {{ reserveImport "github.com/99designs/gqlgen/graphql" }}
 {{ reserveImport "github.com/99designs/gqlgen/graphql/introspection" }}
 
-{{- /* checkGoNames (gonames.go) mirrors the fields and methods declared below. */ -}}
-{{- range $model := .Interfaces }}
+{{- /*
+	Two branches often change one schema in parallel, so what this template generates for two
+	changes must merge when the changes do: see "Generated code must merge" in RULES.md.
+	checkGoNames (gonames.go) mirrors the fields and methods declared below.
+*/ -}}
+{{ range declarationsBySource }}
+	{{- /* The lines around the types of a file keep its last type apart from the next file. */}}
+	{{ with .Name }}// Begin types of {{ . }}{{ end }}
+
+	{{ range .Declarations }}
+		{{ with .Interface }}{{ template "interface" . }}{{ end }}
+		{{ with .Model }}{{ template "model" . }}{{ end }}
+		{{ with .Enum }}{{ template "enum" . }}{{ end }}
+	{{ end }}
+
+	{{ with .Name }}// End types of {{ . }}{{ end }}
+{{ end }}
+
+{{ define "interface" }}
 	{{ with .Description }} {{.|prefixLines "// "}} {{ end }}
 	type {{ goModelName .Name }} interface {
 		{{- if not .OmitCheck }}
@@ -29,12 +46,16 @@
 			Get{{ $field.GoName }}() {{ $field.Type | ref }}
 		{{- end }}
 	}
-{{- end }}
+{{ end }}
 
-{{ range $model := .Models }}
+{{ define "model" }}
+	{{- $model := . }}
 	{{with .Description }} {{.|prefixLines "// "}} {{end}}
 	type {{ goModelName .Name }} struct {
-		{{- range $field := .Fields }}
+		{{- range $i, $field := .Fields }}
+			{{- if and $i (not .Description) }}
+				{{/* keeps gofmt from aligning the line with its neighbors */}}
+			{{ end }}
 			{{- with .Description }}
 				{{.|prefixLines "// "}}
 			{{- end}}
@@ -44,20 +65,24 @@
 
 	{{ range .Implementations }}
 		func ({{ goModelName $model.Name }}) Is{{ goModelName .Interface }}() {}
-		{{- range .Getters }}
-			{{- with .Description }}
-				{{.|prefixLines "// "}}
+		{{ range .Getters }}
+			{{ with .Description }}
+				{{- .|prefixLines "// "}}
 			{{- end}}
 			{{ getter $model . (.Type | ref) }}
-		{{- end }}
+		{{ end }}
 	{{ end }}
-{{- end}}
+{{ end }}
 
-{{ range $enum := .Enums }}
+{{ define "enum" }}
+	{{- $enum := . }}
 	{{ with .Description }} {{.|prefixLines "// "}} {{end}}
 	type {{ goModelName .Name }} string
 	const (
-	{{- range $value := .Values}}
+	{{- range $i, $value := .Values}}
+		{{- if and $i (not .Description) }}
+				{{/* keeps gofmt from aligning the line with its neighbors */}}
+			{{ end }}
 		{{- with .Description}}
 			{{.|prefixLines "// "}}
 		{{- end}}
@@ -73,10 +98,13 @@
 
 	func (e {{ goModelName .Name }}) IsValid() bool {
 		switch e {
-		case {{ range $index, $element := .Values}}{{if $index}},{{end}}{{ goModelName $enum.Name $element.Name }}{{end}}:
-			return true
+		{{- range .Values }}
+		case {{ goModelName $enum.Name .Name }}:
+		{{- end }}
+		default:
+			return false
 		}
-		return false
+		return true
 	}
 
 	func (e {{ goModelName .Name }}) String() string {
@@ -115,5 +143,5 @@
 			return buf.Bytes(), nil
 		}
 	{{- end }}
+{{ end }}
 
-{{- end }}

@@ -33,8 +33,9 @@ Without `enable_model_json_omitempty_tag` configured:
 
 ```go
 type OmitEmptyJSONTagTest struct {
-	ValueNonNil string  `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
-	Value       *string `json:"Value,omitempty" database:"OmitEmptyJsonTagTestValue"`
+	ValueNonNil string `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
+
+	Value *string `json:"Value,omitempty" database:"OmitEmptyJsonTagTestValue"`
 }
 ```
 
@@ -42,8 +43,9 @@ With `enable_model_json_omitempty_tag: true` (same as un-configured):
 
 ```go
 type OmitEmptyJSONTagTest struct {
-	ValueNonNil string  `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
-	Value       *string `json:"Value,omitempty" database:"OmitEmptyJsonTagTestValue"`
+	ValueNonNil string `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
+
+	Value *string `json:"Value,omitempty" database:"OmitEmptyJsonTagTestValue"`
 }
 ```
 
@@ -62,8 +64,9 @@ With `enable_model_json_omitzero_tag: false`:
 
 ```go
 type OmitEmptyJSONTagTest struct {
-	ValueNonNil string  `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
-	Value       *string `json:"Value" database:"OmitEmptyJsonTagTestValue"`
+	ValueNonNil string `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
+
+	Value *string `json:"Value" database:"OmitEmptyJsonTagTestValue"`
 }
 ```
 
@@ -71,7 +74,28 @@ With `enable_model_json_omitzero_tag: true`:
 
 ```go
 type OmitEmptyJSONTagTest struct {
-	ValueNonNil string  `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
-	Value       *string `json:"Value,omitzero" database:"OmitEmptyJsonTagTestValue"`
+	ValueNonNil string `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
+
+	Value *string `json:"Value,omitzero" database:"OmitEmptyJsonTagTestValue"`
 }
 ```
+
+## Models of parallel branches
+
+When several branches change the schema in parallel, the generated models usually merge when the
+schema files do:
+
+- The types are in the order in which their schema file declares them. Those of one file are
+  between a `// Begin types of` and an `// End types of` comment.
+- The schema files are in the order of a hash of their names, so that new files with similar names
+  are rarely next to each other.
+- A blank line separates the fields and enum values without a description, so that gofmt does not
+  align them again when one is added.
+
+Two changes to the same place of a schema file still conflict, and so can two new schema files that
+get the same place, or two branches that make one type implement different interfaces. Regenerate
+the code after merging.
+
+A custom `model_template` can follow the same order with `declarationsBySource`, as the
+[default template](https://github.com/99designs/gqlgen/blob/master/plugin/modelgen/models.gotpl)
+does.
