@@ -35,7 +35,33 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	// schema.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// _Entity
+	// MultiHelloByNamesInput
+
+	// ProductByIDsInput
+
+	// Entity
+	Entity() EntityResolver
+
+	// _Service
+
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	// Query
 	Query() QueryResolver
 
@@ -53,31 +79,177 @@ type ResolverRoot interface {
 	// Node
 	// Item
 
-	// _Entity
-	// MultiHelloByNamesInput
-
-	// ProductByIDsInput
-
-	// Entity
-	Entity() EntityResolver
-
-	// _Service
-
-	// end of the list
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	Upper func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
-	// schema.graphql
-	Query struct {
-		Ping func(childComplexity int) int
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// _Entity
+	// MultiHelloByNamesInput
+	// ProductByIDsInput
+	Entity struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		FindHelloByName func(childComplexity int, name string) int
 
+		FindItemByID func(childComplexity int, id string) int
+
+		FindManyMultiHelloByNames func(childComplexity int, reps []*model.MultiHelloByNamesInput) int
+
+		FindNodeByID func(childComplexity int, id string) int
+
+		FindPlanetByName func(childComplexity int, name string) int
+
+		FindManyProductByIDs func(childComplexity int, reps []*model.ProductByIDsInput) int
+
+		FindWorldByHelloNameAndFoo func(childComplexity int, helloName string, foo string) int
+
+		FindWorldByBar func(childComplexity int, bar int) int
+
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
+	}
+
+	_Service struct {
+		SDL func(childComplexity int) int
+	}
+
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
 		__resolve_entities func(childComplexity int, representations []map[string]any) int
 
 		__resolve__service func(childComplexity int) int
+
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		Ping func(childComplexity int) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
 
 	Hello struct {
@@ -127,73 +299,43 @@ type ComplexityRoot struct {
 		Label func(childComplexity int) int
 	}
 
-	// _Entity
-	// MultiHelloByNamesInput
-	// ProductByIDsInput
-	Entity struct {
-		FindHelloByName func(childComplexity int, name string) int
-
-		FindItemByID func(childComplexity int, id string) int
-
-		FindManyMultiHelloByNames func(childComplexity int, reps []*model.MultiHelloByNamesInput) int
-
-		FindNodeByID func(childComplexity int, id string) int
-
-		FindPlanetByName func(childComplexity int, name string) int
-
-		FindManyProductByIDs func(childComplexity int, reps []*model.ProductByIDsInput) int
-
-		FindWorldByHelloNameAndFoo func(childComplexity int, helloName string, foo string) int
-
-		FindWorldByBar func(childComplexity int, bar int) int
-	}
-
-	_Service struct {
-		SDL func(childComplexity int) int
-	}
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
-// schema.graphql
+// slot 00
 
-// Query
-type QueryResolver interface {
-	Ping(ctx context.Context) (*string, error)
-	// _entities
-	// _service
-	// __type
-	// __schema
+// slot 01
 
-}
+// slot 02
 
-// Hello
+// slot 03
 
-// World
+// slot 04
 
-// Planet
+// slot 05
 
-// MultiHello
+// slot 06
 
-// Product
-type ProductResolver interface {
-	// id
-	// category
-	// price
-	// display
-	Tax(ctx context.Context, obj *model.Product, federationRequires map[string]any) (*int, error)
-	Discount(ctx context.Context, objs []*model.Product, federationRequires []map[string]any) ([]*int, error)
-}
-
-// Node
-
-func _() {
-	var _ model.Node = *new(model.Item)
-	var _ model.Node = (*model.Item)(nil)
-}
-
-// Item
+// slot 07
 
 // _Entity
 
@@ -252,12 +394,46 @@ func __Entity(ctx context.Context, ec *executionContext, sel ast.SelectionSet, o
 	}
 }
 
+func marshalN_Entity2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋfedruntimeᚐEntity(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []fedruntime.Entity) graphql.Marshaler {
+	{
+		var batchItemsProduct []*model.Product
+		batchIdxMapProduct := map[int]int{}
+		for i, item := range v {
+			switch concrete := item.(type) {
+			case model.Product:
+				batchIdxMapProduct[i] = len(batchItemsProduct)
+				batchItemsProduct = append(batchItemsProduct, &concrete)
+			case *model.Product:
+				batchIdxMapProduct[i] = len(batchItemsProduct)
+				batchItemsProduct = append(batchItemsProduct, concrete)
+			}
+		}
+		if len(batchItemsProduct) > 0 {
+			ctx = graphql.WithBatchParents(ctx, "Product", batchItemsProduct, batchIdxMapProduct)
+		}
+	}
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.tables.marshalO_Entity2fedruntimeᚐEntity.Marshal(ctx, ec, sel, v[i])
+	})
+	return ret
+}
+
 // MultiHelloByNamesInput
 
 // ProductByIDsInput
 
 // Entity
 type EntityResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
 	FindHelloByName(ctx context.Context, name string) (*model.Hello, error)
 	FindItemByID(ctx context.Context, id string) (*model.Item, error)
 	FindManyMultiHelloByNames(ctx context.Context, reps []*model.MultiHelloByNamesInput) ([]*model.MultiHello, error)
@@ -266,9 +442,203 @@ type EntityResolver interface {
 	FindManyProductByIDs(ctx context.Context, reps []*model.ProductByIDsInput) ([]*model.Product, error)
 	FindWorldByHelloNameAndFoo(ctx context.Context, helloName string, foo string) (*model.World, error)
 	FindWorldByBar(ctx context.Context, bar int) (*model.World, error)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+
 }
 
 // _Service
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
+
+// Query
+type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// _entities
+	// _service
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	Ping(ctx context.Context) (*string, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// __type
+	// __schema
+	// slot 29
+	// slot 30
+	// slot 31
+
+}
+
+// Hello
+
+// World
+
+// Planet
+
+// MultiHello
+
+// Product
+type ProductResolver interface {
+	// id
+	// category
+	// price
+	// display
+	Tax(ctx context.Context, obj *model.Product, federationRequires map[string]any) (*int, error)
+	Discount(ctx context.Context, objs []*model.Product, federationRequires []map[string]any) ([]*int, error)
+}
+
+func marshalOProduct2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋfederationᚋmodelᚐProduct(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []*model.Product) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithBatchParents(ctx, "Product", v, nil)
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.tables.marshalOProduct2ᚖmodelᚐProduct.Marshal(ctx, ec, sel, v[i])
+	})
+	return ret
+}
+
+// Node
+
+func _() {
+	var _ model.Node
+}
+
+// Item
+
+// end of ../schema.graphql
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// slot 30
+
+// slot 31
+
+func unmarshalN_Any2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {
+	res, err := graphql.UnmarshalMap(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func marshalN_Any2map(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v map[string]any) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "_Any!")
+		return graphql.Null
+	}
+	_ = sel
+	res := graphql.MarshalMap(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "_Any!")
+	}
+	return res
+}
+
+func unmarshalO_RequiresMap2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalMap(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func marshalO_RequiresMap2map(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v map[string]any) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalMap(v)
+	return res
+}
 
 var (
 	builtInDirectivePopulateFromRepresentations = func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error) {
@@ -384,8 +754,57 @@ func newExecutionContext(
 	}
 }
 
-var sources = []*ast.Source{
-	{Name: "../schema.graphql", Input: `# This schema is generated with the federation plugin once per exec mode, so that tests can
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "federation/entity.graphql", Input: `
+# a union of all types that use the @key directive
+union _Entity = Hello | Item | MultiHello | Planet | Product | World
+
+input MultiHelloByNamesInput {
+	Name: String!
+}
+
+input ProductByIDsInput {
+	ID: ID!
+}
+
+# fake type to build resolver interfaces for users to implement
+type Entity {
+	findHelloByName(name: String!,): Hello!
+	findItemByID(id: ID!,): Item!
+	findManyMultiHelloByNames(reps: [MultiHelloByNamesInput]!): [MultiHello]
+	findNodeByID(id: ID!,): Node!
+	findPlanetByName(name: String!,): Planet!
+	findManyProductByIDs(reps: [ProductByIDsInput]!): [Product]
+	findWorldByHelloNameAndFoo(helloName: String!,foo: String!,): World!
+	findWorldByBar(bar: Int!,): World!
+}
+
+type _Service {
+  sdl: String
+}
+
+extend type Query {
+  _entities(representations: [_Any!]!): [_Entity]!
+  _service: _Service!
+}
+`, BuiltIn: true}},
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../schema.graphql", Input: `# This schema is generated with the federation plugin once per exec mode, so that tests can
 # check that table mode resolves the entities exactly like the functions mode does.
 extend schema
   @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@requires", "@external"])
@@ -445,8 +864,8 @@ type Item implements Node @key(fields: "id") {
   id: ID!
   label: String
 }
-`, BuiltIn: false},
-	{Name: "federation/directives.graphql", Input: `
+`, BuiltIn: false}},
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "federation/directives.graphql", Input: `
 	directive @authenticated on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
 	directive @composeDirective(name: String!) repeatable on SCHEMA
 	directive @extends on OBJECT | INTERFACE
@@ -497,41 +916,24 @@ type Item implements Node @key(fields: "id") {
 	scalar FieldSet
 	scalar federation__Policy
 	scalar federation__Scope
-`, BuiltIn: true},
-	{Name: "federation/entity.graphql", Input: `
-# a union of all types that use the @key directive
-union _Entity = Hello | Item | MultiHello | Planet | Product | World
-
-input MultiHelloByNamesInput {
-	Name: String!
-}
-
-input ProductByIDsInput {
-	ID: ID!
-}
-
-# fake type to build resolver interfaces for users to implement
-type Entity {
-	findHelloByName(name: String!,): Hello!
-	findItemByID(id: ID!,): Item!
-	findManyMultiHelloByNames(reps: [MultiHelloByNamesInput]!): [MultiHello]
-	findNodeByID(id: ID!,): Node!
-	findPlanetByName(name: String!,): Planet!
-	findManyProductByIDs(reps: [ProductByIDsInput]!): [Product]
-	findWorldByHelloNameAndFoo(helloName: String!,foo: String!,): World!
-	findWorldByBar(bar: Int!,): World!
-}
-
-type _Service {
-  sdl: String
-}
-
-extend type Query {
-  _entities(representations: [_Any!]!): [_Entity]!
-  _service: _Service!
-}
-`, BuiltIn: true},
-}
+`, BuiltIn: true}},
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -668,53 +1070,104 @@ type (
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
 
-	directivePopulateFromRepresentations tableimpl.DirectiveDef[*executionContext]
-
-	directiveUpper tableimpl.DirectiveDef[*executionContext]
-
-	marshalNFieldSet2string tableimpl.OutFor[*executionContext, string]
-
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
 	marshalN_Any2ᚕmapᚄ tableOut
-
-	marshalN_Service2fedruntimeᚐService tableimpl.OutFor[*executionContext, fedruntime.Service]
-
-	marshalNfederation__Policy2string tableimpl.OutFor[*executionContext, string]
-
-	marshalNfederation__Policy2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
-
-	marshalNfederation__Policy2ᚕᚕstringᚄ tableOut
-
-	marshalNfederation__Scope2string tableimpl.OutFor[*executionContext, string]
-
-	marshalNfederation__Scope2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
-
-	marshalNfederation__Scope2ᚕᚕstringᚄ tableOut
-
-	marshalOProduct2ᚖmodelᚐProduct tableimpl.OutFor[*executionContext, *model.Product]
-
-	marshalO_Entity2fedruntimeᚐEntity tableimpl.OutFor[*executionContext, fedruntime.Entity]
-
-	unmarshalNFieldSet2string tableimpl.InFor[*executionContext, string]
 
 	unmarshalN_Any2ᚕmapᚄ tableIn
 
-	unmarshalNfederation__Policy2string tableimpl.InFor[*executionContext, string]
-
-	unmarshalNfederation__Policy2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
-
-	unmarshalNfederation__Policy2ᚕᚕstringᚄ tableIn
-
-	unmarshalNfederation__Scope2string tableimpl.InFor[*executionContext, string]
-
-	unmarshalNfederation__Scope2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
-
-	unmarshalNfederation__Scope2ᚕᚕstringᚄ tableIn
+	// slot 05
+	// slot 06
+	// slot 07
+	// _Entity
+	marshalO_Entity2fedruntimeᚐEntity tableimpl.OutFor[*executionContext, fedruntime.Entity]
 
 	outMarshalN_Entity2ᚕfedruntimeᚐEntity tableimpl.OutFor[*executionContext, []fedruntime.Entity]
 
+	// MultiHelloByNamesInput
+	// ProductByIDsInput
+	// Entity
+	// _Service
+	marshalN_Service2fedruntimeᚐService tableimpl.OutFor[*executionContext, fedruntime.Service]
+
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	directivePopulateFromRepresentations tableimpl.DirectiveDef[*executionContext]
+
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @entityResolver
+	// @goField
+	// @upper
+	directiveUpper tableimpl.DirectiveDef[*executionContext]
+
+	// Query
+	// Hello
+	// World
+	// Planet
+	// MultiHello
+	// Product
+	marshalOProduct2ᚖmodelᚐProduct tableimpl.OutFor[*executionContext, *model.Product]
+
 	outMarshalOProduct2ᚕᚖmodelᚐProduct tableimpl.OutFor[*executionContext, []*model.Product]
 
+	// Node
+	// Item
+	// end of ../schema.graphql
+	// slot 16
 	inUnmarshalO_RequiresMap2map tableimpl.InFor[*executionContext, map[string]any]
+
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	marshalNfederation__Policy2string tableimpl.OutFor[*executionContext, string]
+
+	unmarshalNfederation__Policy2string tableimpl.InFor[*executionContext, string]
+
+	marshalNfederation__Policy2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
+
+	unmarshalNfederation__Policy2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	marshalNfederation__Policy2ᚕᚕstringᚄ tableOut
+
+	unmarshalNfederation__Policy2ᚕᚕstringᚄ tableIn
+
+	// slot 22
+	// slot 23
+	marshalNfederation__Scope2string tableimpl.OutFor[*executionContext, string]
+
+	unmarshalNfederation__Scope2string tableimpl.InFor[*executionContext, string]
+
+	marshalNfederation__Scope2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
+
+	unmarshalNfederation__Scope2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	marshalNfederation__Scope2ᚕᚕstringᚄ tableOut
+
+	unmarshalNfederation__Scope2ᚕᚕstringᚄ tableIn
+
+	marshalNFieldSet2string tableimpl.OutFor[*executionContext, string]
+
+	unmarshalNFieldSet2string tableimpl.InFor[*executionContext, string]
+
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -723,47 +1176,129 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers()
-	t.directivePopulateFromRepresentations.Init(t.schema, "populateFromRepresentations", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
-		return builtInDirectivePopulateFromRepresentations(ctx, directiveObj, n)
-	}, nil)
+	// slot 00
+	// slot 01
+	// slot 02
 	t.directiveUpper.Init(t.schema, "upper", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Upper(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Upper != nil })
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	t.directivePopulateFromRepresentations.Init(t.schema, "populateFromRepresentations", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return builtInDirectivePopulateFromRepresentations(ctx, directiveObj, n)
+	}, nil)
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
 func (t *tables) initMarshalers() {
-	t.marshalNFieldSet2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("FieldSet!", graphql.MarshalString))
-	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&__Service_table))
-	t.marshalNfederation__Policy2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("federation__Policy!", graphql.MarshalString))
-	t.marshalNfederation__Scope2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("federation__Scope!", graphql.MarshalString))
-	t.marshalOProduct2ᚖmodelᚐProduct = tableimpl.OutOf(tableimpl.MarshalObjectPtr[*executionContext, *model.Product]("Product", &_Product_table))
-	t.marshalO_Entity2fedruntimeᚐEntity = tableimpl.OutOf(tableimpl.MarshalInterface("_Entity", __Entity))
-	t.unmarshalNFieldSet2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
-	t.unmarshalNfederation__Policy2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
-	t.unmarshalNfederation__Scope2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
 	t.marshalN_Any2ᚕmapᚄ = tableimpl.ListOut(marshalN_Any2map, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
-	t.marshalNfederation__Policy2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.marshalNfederation__Policy2string.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
-	t.marshalNfederation__Scope2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.marshalNfederation__Scope2string.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
 	t.unmarshalN_Any2ᚕmapᚄ = tableimpl.ListIn(false, unmarshalN_Any2map)
-	t.unmarshalNfederation__Policy2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.unmarshalNfederation__Policy2string.Unmarshal))
-	t.unmarshalNfederation__Scope2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.unmarshalNfederation__Scope2string.Unmarshal))
-	t.marshalNfederation__Policy2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNfederation__Policy2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
-	t.marshalNfederation__Scope2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNfederation__Scope2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
-	t.unmarshalNfederation__Policy2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNfederation__Policy2ᚕstringᚄ.Unmarshal)
-	t.unmarshalNfederation__Scope2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNfederation__Scope2ᚕstringᚄ.Unmarshal)
-	t.outMarshalN_Entity2ᚕfedruntimeᚐEntity = tableimpl.OutOf(marshalN_Entity2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋfedruntimeᚐEntity)
-	t.outMarshalOProduct2ᚕᚖmodelᚐProduct = tableimpl.OutOf(marshalOProduct2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋfederationᚋmodelᚐProduct)
-	t.inUnmarshalO_RequiresMap2map = tableimpl.InOf(unmarshalO_RequiresMap2map)
-	t.schema.RegisterOut("String", t.schema.Scalars.String.Nullable.Out)
-	t.schema.RegisterOut("[Product]", t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out)
-	t.schema.RegisterOut("[_Entity]!", t.outMarshalN_Entity2ᚕfedruntimeᚐEntity.Out)
-	t.schema.RegisterOut("_Service!", t.marshalN_Service2fedruntimeᚐService.Out)
 	t.schema.RegisterIn("[_Any!]!", t.unmarshalN_Any2ᚕmapᚄ)
+	// slot 05
+	// slot 06
+	// slot 07
+	// _Entity
+	t.marshalO_Entity2fedruntimeᚐEntity = tableimpl.OutOf(tableimpl.MarshalInterface("_Entity", __Entity))
+	t.outMarshalN_Entity2ᚕfedruntimeᚐEntity = tableimpl.OutOf(marshalN_Entity2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋfedruntimeᚐEntity)
+	t.schema.RegisterOut("[_Entity]!", t.outMarshalN_Entity2ᚕfedruntimeᚐEntity.Out)
+	// MultiHelloByNamesInput
+	// ProductByIDsInput
+	// Entity
+	// _Service
+	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&__Service_table))
+	t.schema.RegisterOut("_Service!", t.marshalN_Service2fedruntimeᚐService.Out)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @entityResolver
+	// @goField
+	// @upper
+	// Query
+	// Hello
+	// World
+	// Planet
+	// MultiHello
+	// Product
+	t.marshalOProduct2ᚖmodelᚐProduct = tableimpl.OutOf(tableimpl.MarshalObjectPtr[*executionContext, *model.Product]("Product", &_Product_table))
+	t.outMarshalOProduct2ᚕᚖmodelᚐProduct = tableimpl.OutOf(marshalOProduct2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋfederationᚋmodelᚐProduct)
+	t.schema.RegisterOut("[Product]", t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out)
+	// Node
+	// Item
+	// end of ../schema.graphql
+	// slot 16
+	t.inUnmarshalO_RequiresMap2map = tableimpl.InOf(unmarshalO_RequiresMap2map)
 	t.schema.RegisterIn("_RequiresMap", t.inUnmarshalO_RequiresMap2map.In)
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	t.marshalNfederation__Policy2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("federation__Policy!", graphql.MarshalString))
+	t.unmarshalNfederation__Policy2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
+	t.marshalNfederation__Policy2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.marshalNfederation__Policy2string.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
+	t.unmarshalNfederation__Policy2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.unmarshalNfederation__Policy2string.Unmarshal))
+	t.marshalNfederation__Policy2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNfederation__Policy2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
+	t.unmarshalNfederation__Policy2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNfederation__Policy2ᚕstringᚄ.Unmarshal)
+	// slot 22
+	t.schema.RegisterOut("String", t.schema.Scalars.String.Nullable.Out)
+	// slot 23
+	t.marshalNfederation__Scope2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("federation__Scope!", graphql.MarshalString))
+	t.unmarshalNfederation__Scope2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
+	t.marshalNfederation__Scope2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.marshalNfederation__Scope2string.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
+	t.unmarshalNfederation__Scope2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.unmarshalNfederation__Scope2string.Unmarshal))
+	t.marshalNfederation__Scope2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNfederation__Scope2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
+	t.unmarshalNfederation__Scope2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNfederation__Scope2ᚕstringᚄ.Unmarshal)
+	t.marshalNFieldSet2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("FieldSet!", graphql.MarshalString))
+	t.unmarshalNFieldSet2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 // unmarshalNID2string is the unmarshaler of the functions mode that the code of a plugin calls.
@@ -815,16 +1350,125 @@ func (ec *executionContext) resolveBatch_Product_discount(ctx context.Context, f
 
 func (t *tables) initTables() {
 	tableimpl.InitTables(t.schema, []tableEntry{
-		// schema.graphql
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// _Entity
+
+		// MultiHelloByNamesInput
+		{Input: &_MultiHelloByNamesInput_table, Name: "MultiHelloByNamesInput", Zero: (*model.MultiHelloByNamesInput)(nil)},
+
+		// ProductByIDsInput
+		{Input: &_ProductByIDsInput_table, Name: "ProductByIDsInput", Zero: (*model.ProductByIDsInput)(nil)},
+
+		// Entity
+		{Object: &_Entity_table, Name: "Entity",
+			Resolve: _Entity_resolve,
+			Fields: []tableField{
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				{Name: "findHelloByName", Decl: "(name: String!): Hello!", Case: _EntityᚐfindHelloByName, IsResolver: true},
+				{Name: "findItemByID", Decl: "(id: ID!): Item!", Case: _EntityᚐfindItemByID, IsResolver: true},
+				{Name: "findManyMultiHelloByNames", Decl: "(reps: [MultiHelloByNamesInput]!): [MultiHello]", Case: _EntityᚐfindManyMultiHelloByNames, IsResolver: true},
+				{Name: "findNodeByID", Decl: "(id: ID!): Node!", Case: _EntityᚐfindNodeByID, IsResolver: true},
+				{Name: "findPlanetByName", Decl: "(name: String!): Planet!", Case: _EntityᚐfindPlanetByName, IsResolver: true},
+				{Name: "findManyProductByIDs", Decl: "(reps: [ProductByIDsInput]!): [Product]", Case: _EntityᚐfindManyProductByIDs, IsResolver: true},
+				{Name: "findWorldByHelloNameAndFoo", Decl: "(helloName: String!, foo: String!): World!", Case: _EntityᚐfindWorldByHelloNameAndFoo, IsResolver: true},
+				{Name: "findWorldByBar", Decl: "(bar: Int!): World!", Case: _EntityᚐfindWorldByBar, IsResolver: true},
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				// slot 29
+				// slot 30
+				// slot 31
+			},
+		},
+
+		// _Service
+		{Object: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
+			ComplexityRoot: "_Service",
+			Complexity:     __Service_complexity,
+		},
+
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// ../schema.graphql
 		// Query
 		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "ping", Decl: "String", Case: _Queryᚐping, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
 				{Name: "_entities", Decl: "(representations: [_Any!]!): [_Entity]!", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true},
 				{Name: "_service", Decl: "_Service!", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true},
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				{Name: "ping", Decl: "String", Case: _Queryᚐping, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
 				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				// slot 30
+				// slot 31
 			},
 			ComplexityRoot: "Query",
 			Complexity:     _Query_complexity,
@@ -874,22 +1518,231 @@ func (t *tables) initTables() {
 
 }
 
-// schema.graphql
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// _Entity
+
+var _MultiHelloByNamesInput_table tableInput
+
+func _(inputValue *model.MultiHelloByNamesInput) {
+	inputValue.Name = string("")
+}
+
+// UnmarshalMultiHelloByNamesInput unmarshals raw into MultiHelloByNamesInput. ctx must come from a gqlgen request.
+func UnmarshalMultiHelloByNamesInput(ctx context.Context, raw any) (model.MultiHelloByNamesInput, error) {
+	var out model.MultiHelloByNamesInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "MultiHelloByNamesInput", raw, &out)
+	return out, err
+}
+
+var _ProductByIDsInput_table tableInput
+
+func _(inputValue *model.ProductByIDsInput) {
+	inputValue.ID = string("")
+}
+
+// UnmarshalProductByIDsInput unmarshals raw into ProductByIDsInput. ctx must come from a gqlgen request.
+func UnmarshalProductByIDsInput(ctx context.Context, raw any) (model.ProductByIDsInput, error) {
+	var out model.ProductByIDsInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProductByIDsInput", raw, &out)
+	return out, err
+}
+
+var _Entity_table tableObject
+
+const (
+	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	_EntityᚐfindHelloByName
+	_EntityᚐfindItemByID
+	_EntityᚐfindManyMultiHelloByNames
+	_EntityᚐfindNodeByID
+	_EntityᚐfindPlanetByName
+	_EntityᚐfindManyProductByIDs
+	_EntityᚐfindWorldByHelloNameAndFoo
+	_EntityᚐfindWorldByBar
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
+
+func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	case _EntityᚐfindHelloByName:
+		return ec.Resolvers.Entity().FindHelloByName(ctx, fieldArgs["name"].(string))
+	case _EntityᚐfindItemByID:
+		return ec.Resolvers.Entity().FindItemByID(ctx, fieldArgs["id"].(string))
+	case _EntityᚐfindManyMultiHelloByNames:
+		return ec.Resolvers.Entity().FindManyMultiHelloByNames(ctx, fieldArgs["reps"].([]*model.MultiHelloByNamesInput))
+	case _EntityᚐfindNodeByID:
+		return ec.Resolvers.Entity().FindNodeByID(ctx, fieldArgs["id"].(string))
+	case _EntityᚐfindPlanetByName:
+		return ec.Resolvers.Entity().FindPlanetByName(ctx, fieldArgs["name"].(string))
+	case _EntityᚐfindManyProductByIDs:
+		return ec.Resolvers.Entity().FindManyProductByIDs(ctx, fieldArgs["reps"].([]*model.ProductByIDsInput))
+	case _EntityᚐfindWorldByHelloNameAndFoo:
+		return ec.Resolvers.Entity().FindWorldByHelloNameAndFoo(ctx, fieldArgs["helloName"].(string), fieldArgs["foo"].(string))
+	case _EntityᚐfindWorldByBar:
+		return ec.Resolvers.Entity().FindWorldByBar(ctx, fieldArgs["bar"].(int))
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
+	}
+}
+
+var __Service_table tableObject
+
+func __Service_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+	r := &ec.ComplexityRoot._Service
+	switch fieldName {
+	case "sdl":
+		return tableimpl.Complexity(r.SDL, childComplexity)
+	default:
+	}
+	return 0, false
+}
+
+func _(obj *fedruntime.Service) {
+	var _ string = obj.SDL
+}
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
 
 var _Query_table tableObject
 
 func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
 	r := &ec.ComplexityRoot.Query
 	switch fieldName {
-	// ping
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
 	case "_entities":
 		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
 			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
 		}
 	case "_service":
 		return tableimpl.Complexity(r.__resolve__service, childComplexity)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ping
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	// __type
 	// __schema
+	// slot 29
+	// slot 30
+	// slot 31
 	default:
 	}
 	return 0, false
@@ -897,25 +1750,89 @@ func _Query_complexity(ec *executionContext, fieldName string, childComplexity i
 
 const (
 	_ = iota
-	_Queryᚐping
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
 	_Queryᚐ_entities
 	_Queryᚐ_service
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	_Queryᚐping
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	_Queryᚐ__type
 	_Queryᚐ__schema
+	// slot 29
+	// slot 30
+	// slot 31
 )
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
-	case _Queryᚐping:
-		return ec.Resolvers.Query().Ping(ctx)
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
 	case _Queryᚐ_entities:
 		return ec.__resolve_entities(ctx, fieldArgs["representations"].([]map[string]any)), nil
 	case _Queryᚐ_service:
 		return ec.__resolve__service(ctx)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	case _Queryᚐping:
+		return ec.Resolvers.Query().Ping(ctx)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	// slot 29
+	// slot 30
+	// slot 31
 	default:
 		return nil, tableimpl.NoCase(fieldCase)
 	}
@@ -1017,35 +1934,23 @@ func (t *tables) initObjectItem() {
 			},
 		},
 
-		// _Entity
-
-		// MultiHelloByNamesInput
-		{Input: &_MultiHelloByNamesInput_table, Name: "MultiHelloByNamesInput", Zero: (*model.MultiHelloByNamesInput)(nil)},
-
-		// ProductByIDsInput
-		{Input: &_ProductByIDsInput_table, Name: "ProductByIDsInput", Zero: (*model.ProductByIDsInput)(nil)},
-
-		// Entity
-		{Object: &_Entity_table, Name: "Entity",
-			Resolve: _Entity_resolve,
-			Fields: []tableField{
-				{Name: "findHelloByName", Decl: "(name: String!): Hello!", Case: _EntityᚐfindHelloByName, IsResolver: true},
-				{Name: "findItemByID", Decl: "(id: ID!): Item!", Case: _EntityᚐfindItemByID, IsResolver: true},
-				{Name: "findManyMultiHelloByNames", Decl: "(reps: [MultiHelloByNamesInput]!): [MultiHello]", Case: _EntityᚐfindManyMultiHelloByNames, IsResolver: true},
-				{Name: "findNodeByID", Decl: "(id: ID!): Node!", Case: _EntityᚐfindNodeByID, IsResolver: true},
-				{Name: "findPlanetByName", Decl: "(name: String!): Planet!", Case: _EntityᚐfindPlanetByName, IsResolver: true},
-				{Name: "findManyProductByIDs", Decl: "(reps: [ProductByIDsInput]!): [Product]", Case: _EntityᚐfindManyProductByIDs, IsResolver: true},
-				{Name: "findWorldByHelloNameAndFoo", Decl: "(helloName: String!, foo: String!): World!", Case: _EntityᚐfindWorldByHelloNameAndFoo, IsResolver: true},
-				{Name: "findWorldByBar", Decl: "(bar: Int!): World!", Case: _EntityᚐfindWorldByBar, IsResolver: true},
-			},
-		},
-
-		// _Service
-		{Object: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
-			ComplexityRoot: "_Service",
-			Complexity:     __Service_complexity,
-		},
-
+		// end of ../schema.graphql
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 		// end of the list
 	})
 
@@ -1058,158 +1963,41 @@ func _(obj *model.Item) {
 	var _ *string = obj.Label
 }
 
-// _Entity
-
-var _MultiHelloByNamesInput_table tableInput
-
-func _(inputValue *model.MultiHelloByNamesInput) {
-	inputValue.Name = string("")
+func _() {
+	var _ model.Node = *new(model.Item)
+	var _ model.Node = (*model.Item)(nil)
 }
 
-// UnmarshalMultiHelloByNamesInput unmarshals raw into MultiHelloByNamesInput. ctx must come from a gqlgen request.
-func UnmarshalMultiHelloByNamesInput(ctx context.Context, raw any) (model.MultiHelloByNamesInput, error) {
-	var out model.MultiHelloByNamesInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "MultiHelloByNamesInput", raw, &out)
-	return out, err
-}
+// end of ../schema.graphql
 
-var _ProductByIDsInput_table tableInput
+// slot 16
 
-func _(inputValue *model.ProductByIDsInput) {
-	inputValue.ID = string("")
-}
+// slot 17
 
-// UnmarshalProductByIDsInput unmarshals raw into ProductByIDsInput. ctx must come from a gqlgen request.
-func UnmarshalProductByIDsInput(ctx context.Context, raw any) (model.ProductByIDsInput, error) {
-	var out model.ProductByIDsInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProductByIDsInput", raw, &out)
-	return out, err
-}
+// slot 18
 
-var _Entity_table tableObject
+// slot 19
 
-const (
-	_ = iota
-	_EntityᚐfindHelloByName
-	_EntityᚐfindItemByID
-	_EntityᚐfindManyMultiHelloByNames
-	_EntityᚐfindNodeByID
-	_EntityᚐfindPlanetByName
-	_EntityᚐfindManyProductByIDs
-	_EntityᚐfindWorldByHelloNameAndFoo
-	_EntityᚐfindWorldByBar
-)
+// slot 20
 
-func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _EntityᚐfindHelloByName:
-		return ec.Resolvers.Entity().FindHelloByName(ctx, fieldArgs["name"].(string))
-	case _EntityᚐfindItemByID:
-		return ec.Resolvers.Entity().FindItemByID(ctx, fieldArgs["id"].(string))
-	case _EntityᚐfindManyMultiHelloByNames:
-		return ec.Resolvers.Entity().FindManyMultiHelloByNames(ctx, fieldArgs["reps"].([]*model.MultiHelloByNamesInput))
-	case _EntityᚐfindNodeByID:
-		return ec.Resolvers.Entity().FindNodeByID(ctx, fieldArgs["id"].(string))
-	case _EntityᚐfindPlanetByName:
-		return ec.Resolvers.Entity().FindPlanetByName(ctx, fieldArgs["name"].(string))
-	case _EntityᚐfindManyProductByIDs:
-		return ec.Resolvers.Entity().FindManyProductByIDs(ctx, fieldArgs["reps"].([]*model.ProductByIDsInput))
-	case _EntityᚐfindWorldByHelloNameAndFoo:
-		return ec.Resolvers.Entity().FindWorldByHelloNameAndFoo(ctx, fieldArgs["helloName"].(string), fieldArgs["foo"].(string))
-	case _EntityᚐfindWorldByBar:
-		return ec.Resolvers.Entity().FindWorldByBar(ctx, fieldArgs["bar"].(int))
-	default:
-		return nil, tableimpl.NoCase(fieldCase)
-	}
-}
+// slot 21
 
-var __Service_table tableObject
+// slot 22
 
-func __Service_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
-	r := &ec.ComplexityRoot._Service
-	switch fieldName {
-	case "sdl":
-		return tableimpl.Complexity(r.SDL, childComplexity)
-	default:
-	}
-	return 0, false
-}
+// slot 23
 
-func _(obj *fedruntime.Service) {
-	var _ string = obj.SDL
-}
+// slot 24
 
-func unmarshalN_Any2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {
-	res, err := graphql.UnmarshalMap(v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
+// slot 25
 
-func marshalN_Any2map(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v map[string]any) graphql.Marshaler {
-	if v == nil {
-		graphql.AddInvalidNullError(ctx, "_Any!")
-		return graphql.Null
-	}
-	_ = sel
-	res := graphql.MarshalMap(v)
-	if res == graphql.Null {
-		graphql.AddInvalidNullFromMarshaler(ctx, "_Any!")
-	}
-	return res
-}
+// slot 26
 
-func marshalN_Entity2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋfedruntimeᚐEntity(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []fedruntime.Entity) graphql.Marshaler {
-	{
-		var batchItemsProduct []*model.Product
-		batchIdxMapProduct := map[int]int{}
-		for i, item := range v {
-			switch concrete := item.(type) {
-			case model.Product:
-				batchIdxMapProduct[i] = len(batchItemsProduct)
-				batchItemsProduct = append(batchItemsProduct, &concrete)
-			case *model.Product:
-				batchIdxMapProduct[i] = len(batchItemsProduct)
-				batchItemsProduct = append(batchItemsProduct, concrete)
-			}
-		}
-		if len(batchItemsProduct) > 0 {
-			ctx = graphql.WithBatchParents(ctx, "Product", batchItemsProduct, batchIdxMapProduct)
-		}
-	}
-	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
-		fc := graphql.GetFieldContext(ctx)
-		fc.Result = &v[i]
-		return ec.tables.marshalO_Entity2fedruntimeᚐEntity.Marshal(ctx, ec, sel, v[i])
-	})
-	return ret
-}
+// slot 27
 
-func marshalOProduct2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋfederationᚋmodelᚐProduct(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []*model.Product) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	ctx = graphql.WithBatchParents(ctx, "Product", v, nil)
-	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
-		fc := graphql.GetFieldContext(ctx)
-		fc.Result = &v[i]
-		return ec.tables.marshalOProduct2ᚖmodelᚐProduct.Marshal(ctx, ec, sel, v[i])
-	})
-	return ret
-}
+// slot 28
 
-func unmarshalO_RequiresMap2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := graphql.UnmarshalMap(v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
+// slot 29
 
-func marshalO_RequiresMap2map(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v map[string]any) graphql.Marshaler {
-	if v == nil {
-		return graphql.Null
-	}
-	_ = sel
-	_ = ctx
-	res := graphql.MarshalMap(v)
-	return res
-}
+// slot 30
+
+// slot 31

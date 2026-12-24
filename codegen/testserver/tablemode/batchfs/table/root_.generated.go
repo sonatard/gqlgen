@@ -33,7 +33,14 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	// a_animal.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// ../a_animal.graphql
 	// Query
 	Query() QueryResolver
 
@@ -41,20 +48,118 @@ type ResolverRoot interface {
 	// Dog
 	Dog() DogResolver
 
-	// b_cat.graphql
+	// end of ../a_animal.graphql
+	// slot 07
+	// ../b_cat.graphql
 	// Cat
 	Cat() CatResolver
 
-	// end of the list
+	// end of ../b_cat.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
-	// a_animal.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// ../a_animal.graphql
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
 		Animals func(childComplexity int) int
+
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
 
 	// Animal
@@ -64,12 +169,40 @@ type ComplexityRoot struct {
 		BatchProp func(childComplexity int) int
 	}
 
-	// b_cat.graphql
+	// end of ../a_animal.graphql
+	// slot 07
+	// ../b_cat.graphql
 	Cat struct {
 		ID func(childComplexity int) int
 
 		BatchProp func(childComplexity int) int
 	}
+
+	// end of ../b_cat.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type executableSchema struct {
@@ -161,8 +294,15 @@ func newExecutionContext(
 	}
 }
 
-var sources = []*ast.Source{
-	{Name: "../a_animal.graphql", Input: `# This schema is generated once per exec mode in the follow-schema layout, with Cat in
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../a_animal.graphql", Input: `# This schema is generated once per exec mode in the follow-schema layout, with Cat in
 # another file than Animal, whose list marshals the batch parents of both implementations.
 type Query {
   animals: [Animal!]!
@@ -176,14 +316,39 @@ type Dog implements Animal {
   id: ID!
   batchProp: String!
 }
-`, BuiltIn: false},
-	{Name: "../b_cat.graphql", Input: `# Cat is declared in another file than Animal and Dog on purpose.
+`, BuiltIn: false}},
+	// slot 07
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../b_cat.graphql", Input: `# Cat is declared in another file than Animal and Dog on purpose.
 type Cat implements Animal {
   id: ID!
   batchProp: String!
 }
-`, BuiltIn: false},
-}
+`, BuiltIn: false}},
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -226,9 +391,50 @@ type (
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
 
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// ../a_animal.graphql
+	// Query
+	// Animal
 	marshalNAnimal2modelᚐAnimal tableimpl.OutFor[*executionContext, model.Animal]
 
 	outMarshalNAnimal2ᚕmodelᚐAnimalᚄ tableimpl.OutFor[*executionContext, []model.Animal]
+
+	// Dog
+	// end of ../a_animal.graphql
+	// slot 07
+	// ../b_cat.graphql
+	// Cat
+	// end of ../b_cat.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -236,15 +442,87 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers()
-	t.initFile_a_animal()
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	t.initFile_b_cat()
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	t.initFile_a_animal()
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
 func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// ../a_animal.graphql
+	// Query
+	// Animal
 	t.marshalNAnimal2modelᚐAnimal = tableimpl.OutOf(tableimpl.MarshalInterface("Animal!", _Animal))
 	t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ = tableimpl.OutOf(marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchfsᚋmodelᚐAnimalᚄ)
 	t.schema.RegisterOut("[Animal!]!", t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out)
+	// Dog
+	// end of ../a_animal.graphql
+	// slot 07
+	// ../b_cat.graphql
+	// Cat
+	// end of ../b_cat.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }

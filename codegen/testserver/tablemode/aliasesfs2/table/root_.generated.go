@@ -34,34 +34,168 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	// inputs.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// ../inputs.graphql
 	// AInput
 
-	// schema.graphql
+	// end of ../inputs.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	// Query
 	Query() QueryResolver
 
 	// BInput
 
-	// end of the list
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	Tag func(ctx context.Context, obj any, next graphql.Resolver, in *model.Input) (res any, err error)
+
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	RetypeInput func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Tag         func(ctx context.Context, obj any, next graphql.Resolver, in *model.Input) (res any, err error)
+
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
-	// inputs.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// ../inputs.graphql
 	// AInput
-	// schema.graphql
+	// end of ../inputs.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
 		A func(childComplexity int, in *model1.Input) int
 
 		B func(childComplexity int, in *model.Input) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
 
 	// BInput
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type executableSchema struct {
@@ -153,14 +287,30 @@ func newExecutionContext(
 	}
 }
 
-var sources = []*ast.Source{
-	{Name: "../inputs.graphql", Input: `directive @tag(in: BInput) on FIELD_DEFINITION
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../inputs.graphql", Input: `directive @tag(in: BInput) on FIELD_DEFINITION
 
 input AInput @retypeInput {
   x: Int
 }
-`, BuiltIn: false},
-	{Name: "../schema.graphql", Input: `# The schema of aliasesfs2 is aliases in two files of the follow-schema layout, where the
+`, BuiltIn: false}},
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../schema.graphql", Input: `# The schema of aliasesfs2 is aliases in two files of the follow-schema layout, where the
 # file of AInput refers to the package of BInput only through the argument of @tag, which
 # the functions mode looks up before AInput and table mode does not look up there.
 directive @retypeInput on INPUT_OBJECT
@@ -173,8 +323,24 @@ type Query {
 input BInput @retypeInput {
   y: Int
 }
-`, BuiltIn: false},
-}
+`, BuiltIn: false}},
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -217,11 +383,53 @@ type (
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
 
-	directiveRetypeInput tableimpl.DirectiveDef[*executionContext]
-
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// ../inputs.graphql
+	// @tag
 	directiveTag tableimpl.DirectiveDef[*executionContext]
 
+	// AInput
+	// end of ../inputs.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @retypeInput
+	directiveRetypeInput tableimpl.DirectiveDef[*executionContext]
+
+	// Query
+	// BInput
 	unmarshalOBInput2ᚖmodelᚐInput tableimpl.InFor[*executionContext, *model.Input]
+
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -229,20 +437,93 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
 	t.directiveRetypeInput.Init(t.schema, "retypeInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.RetypeInput(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.RetypeInput != nil })
+	t.initFile_schema()
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
 	t.directiveTag.Init(t.schema, "tag", []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Tag(ctx, directiveObj, n, directiveArgs[0].(*model.Input))
 	}, func(ec *executionContext) bool { return ec.Directives.Tag != nil })
 	t.initFile_inputs()
-	t.initFile_schema()
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
 func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// ../inputs.graphql
+	// @tag
+	// AInput
+	// end of ../inputs.graphql
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @retypeInput
+	// Query
+	// BInput
 	t.unmarshalOBInput2ᚖmodelᚐInput = tableimpl.InOf(tableimpl.UnmarshalInputPtr[*executionContext, *model.Input](true, &_BInput_table))
 	t.schema.RegisterIn("BInput", t.unmarshalOBInput2ᚖmodelᚐInput.In)
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }

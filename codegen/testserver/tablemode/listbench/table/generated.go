@@ -33,7 +33,23 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	// schema.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	// Query
 	Query() QueryResolver
 
@@ -53,17 +69,115 @@ type ResolverRoot interface {
 	// Variant
 	Variant() VariantResolver
 
-	// end of the list
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	HasRole func(ctx context.Context, obj any, next graphql.Resolver, roles []string) (res any, err error)
+
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
-	// schema.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
 		Products func(childComplexity int, first int) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
 
 	// Status
@@ -133,18 +247,100 @@ type ComplexityRoot struct {
 
 		Status func(childComplexity int) int
 	}
+
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
-// schema.graphql
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
 
 // Query
 type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	Products(ctx context.Context, first int) (*model.ProductConnection, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	// __type
 	// __schema
+	// slot 29
+	// slot 30
+	// slot 31
 
 }
 
@@ -201,6 +397,40 @@ type VariantResolver interface {
 	// status
 
 }
+
+// end of ../schema.graphql
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// slot 30
+
+// slot 31
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -291,8 +521,24 @@ func newExecutionContext(
 	}
 }
 
-var sources = []*ast.Source{
-	{Name: "../schema.graphql", Input: `# This schema is generated once per exec mode for BenchmarkListModes, which compares the
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../schema.graphql", Input: `# This schema is generated once per exec mode for BenchmarkListModes, which compares the
 # modes on a large list shaped as an application commonly serves one: connections of
 # objects, many of whose fields are resolvers, each running on a goroutine of its own,
 # an authorization directive with an argument on the types and on the query, and fields
@@ -358,8 +604,24 @@ type Variant @hasRole(roles: ["ADMIN", "STAFF"]) {
   stock: Int!
   status: Status!
 }
-`, BuiltIn: false},
-}
+`, BuiltIn: false}},
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -402,11 +664,56 @@ type (
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
 
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @hasRole
 	directiveHasRole tableimpl.DirectiveDef[*executionContext]
 
+	// Query
+	// Status
+	// CurrencyCode
+	// Money
 	marshalNMoney2modelᚐMoney tableimpl.OutFor[*executionContext, model.Money]
 
+	// PageInfo
+	// ProductConnection
+	// Product
+	// VariantConnection
+	// Variant
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
 	unmarshalNString2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -414,31 +721,155 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
 	t.directiveHasRole.Init(t.schema, "hasRole", []tableArg{{Name: "roles", In: t.unmarshalNString2ᚕstringᚄ.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.HasRole(ctx, directiveObj, n, directiveArgs[0].([]string))
 	}, func(ec *executionContext) bool { return ec.Directives.HasRole != nil })
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
 func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @hasRole
+	// Query
+	// Status
+	// CurrencyCode
+	// Money
 	t.marshalNMoney2modelᚐMoney = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.Money](&_Money_table))
-	t.unmarshalNString2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.schema.Scalars.String.InValue.Unmarshal))
 	t.schema.RegisterOut("Money!", t.marshalNMoney2modelᚐMoney.Out)
+	// PageInfo
+	// ProductConnection
+	// Product
+	// VariantConnection
+	// Variant
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	t.unmarshalNString2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.schema.Scalars.String.InValue.Unmarshal))
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func (t *tables) initTables() {
 	tableimpl.InitTables(t.schema, []tableEntry{
-		// schema.graphql
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// ../schema.graphql
 		// Query
 		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
 				{Name: "products", Decl: "(first: Int!): ProductConnection!", Case: _Queryᚐproducts, IsResolver: true},
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
 				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				// slot 30
+				// slot 31
 			},
 		},
 
@@ -455,25 +886,121 @@ func (t *tables) initTables() {
 
 }
 
-// schema.graphql
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
 
 var _Query_table tableObject
 
 const (
 	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	_Queryᚐproducts
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	_Queryᚐ__type
 	_Queryᚐ__schema
+	// slot 29
+	// slot 30
+	// slot 31
 )
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	case _Queryᚐproducts:
 		return ec.Resolvers.Query().Products(ctx, fieldArgs["first"].(int))
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	// slot 29
+	// slot 30
+	// slot 31
 	default:
 		return nil, tableimpl.NoCase(fieldCase)
 	}
@@ -530,6 +1057,23 @@ func (t *tables) initObjectMoney() {
 			},
 		},
 
+		// end of ../schema.graphql
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 		// end of the list
 	})
 
@@ -662,3 +1206,37 @@ func _(obj *model.Variant) {
 	// stock
 	var _ model.Status = obj.Status
 }
+
+// end of ../schema.graphql
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// slot 30
+
+// slot 31

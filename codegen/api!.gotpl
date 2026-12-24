@@ -40,9 +40,11 @@ type ResolverRoot interface {
 }
 
 type DirectiveRoot struct {
+{{- block "directiveRootFields" . }}
 {{ range $directive := .UserDirectives }}
 	{{- $directive.Declaration }}
 {{ end }}
+{{- end }}
 }
 
 type ComplexityRoot struct {

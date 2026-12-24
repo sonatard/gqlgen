@@ -64,11 +64,13 @@ func TestTablePlaces(t *testing.T) {
 		"extend Query",
 		"In",
 		"U",
+		"end of a.graphql",
 		"b.graphql",
 		"extend Unused",
 		"I",
 		"S",
 		"extend Query",
+		"end of b.graphql",
 	}, names)
 	require.Contains(t, places.types, query)
 

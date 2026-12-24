@@ -63,6 +63,7 @@ func (t *tables) initFile_b_cat() {
 		// end of the list
 	})
 
+	// Fields of the types of other files.
 }
 
 var _Cat_table tableObject
@@ -71,3 +72,5 @@ func _(obj *model.Cat) {
 	var _ string = obj.ID
 	// batchProp
 }
+
+// The fields that the file adds to the types of other files.

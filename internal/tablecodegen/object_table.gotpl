@@ -18,7 +18,7 @@
 // merge.
 func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
 {{ end }}
-{{- range $group := $data.TableInitGroups }}
+{{- range $i, $group := $data.TableInitGroups }}
 
 func (t *tables) {{ $group.Func }}() {
 	{{- if $data.TableHasEntries $group }}
@@ -39,6 +39,11 @@ func (t *tables) {{ $group.Func }}() {
 	{{- template "tableListEnd" }}
 	})
 {{ end }}
+	{{- /* The lines on the fields of other types keep the first type that a branch adds to the
+	   file apart from the first extension that another adds. */}}
+	{{- if and (not $i) $data.TableFixesImports }}
+	// Fields of the types of other files.
+	{{- end }}
 	{{- range $part := $group.Parts }}
 	{{- with $entries := $data.TablePartEntries $part }}
 	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $data.TablePartResolver $part }}, []tableField{
@@ -88,7 +93,19 @@ func _(inputValue *{{ $o.Type | ref }}) {
 {{- else }}
 {{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
 {{- template "tableObjectResolve" (dict "Data" $data "Part" ($data.TableOwnPart $o)) }}
+{{- with $data.TableImplementationChecks $o }}
+
+func _() {
+	{{- range . }}
+	{{ . }}
+	{{- end }}
+}
 {{- end }}
+{{- end }}
+{{- end }}
+{{- if and (not $i) $data.TableFixesImports }}
+
+// The fields that the file adds to the types of other files.
 {{- end }}
 {{- range $part := $group.Parts }}
 {{- template "tableObjectResolve" (dict "Data" $data "Part" $part) }}

@@ -20,7 +20,8 @@ Take a look at `codegen/testserver/input_test.go` for an example.
 ### Testing that generated code merges
 
 `TestMergeEveryPairOfChanges` merges the table mode code of every two changes to a small schema,
-as Git does for two branches. It takes about half a minute:
+as Git does for two branches. `TestMergeEveryPairOfFiles` does so for a schema of several files,
+in both layouts of the generated code. Together they take about two minutes:
 
 ```bash
 go test -tags gqlgen_table -run TestMerge ./codegen/testserver/tablemode/
