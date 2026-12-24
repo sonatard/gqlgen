@@ -149,8 +149,8 @@ func _(inputValue *{{ $o.Type | ref }}) {
 
 {{- /* tableObjectComplexity writes the tableimpl.ComplexityOf of an object, which computes
    the complexity of its fields with arguments by their names with the functions of the
-   ComplexityRoot, as the Complexity of the functions mode does. The arguments are unmarshaled only for a field whose function is set. The
-   runtime reads the functions of the other fields from the ComplexityRoot by the names
+   ComplexityRoot, as the Complexity of the functions mode does. The arguments are
+   unmarshaled only for a field whose function is set. The runtime reads the functions of the other fields from the ComplexityRoot by the names
    that SetComplexity gives. */}}
 {{- define "tableObjectComplexity" }}
 {{- $data := .Data }}

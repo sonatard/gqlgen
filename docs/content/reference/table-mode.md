@@ -91,9 +91,9 @@ that never request complexity skip that work.
 The generated code ties a field to its case in the dispatch function with a constant named
 after the field, such as `_Queryᚐhero`, which keeps compilation costs down. `Link` uses the
 schema to fill in what the tables leave out, and checks the fields that they name against it.
-When the tables use a schema loaded via `go:embed`, the first call to
-`NewExecutableSchema` checks field order against the generated code and
-panics on a mismatch before a request can reach the wrong resolver.
+The order of the fields does not matter to the generated code. When a schema loaded via
+`go:embed` changed since the code was generated, the first call to `NewExecutableSchema`
+panics if a field has no resolver or its Go field has another type.
 
 On a synthetic schema with 1,600 objects, 1,100 inputs and 8,675 fields,
 table mode reduced peak memory for `go build` from 5.01–5.17 GB to 0.40–0.41 GB

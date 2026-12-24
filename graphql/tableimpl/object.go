@@ -441,6 +441,15 @@ func (s *Schema[EC]) linkObjectField(
 	}
 	if f.Out == nil {
 		s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))
+	} else if f.reader.read != nil {
+		// The schema may have changed since the code was generated, such as an embedded one.
+		got, want := slots.typ.Field(f.reader.slot).Type, reflect.TypeOf(f.Out.zero)
+		if want != nil && got != want {
+			s.mismatch(fmt.Sprintf(
+				"tableimpl:Go field for %s.%s in %s has type %s, want %s",
+				name, f.Name, slots.typ, got, want,
+			))
+		}
 	}
 	if def == s.schema.Subscription && f.Stream == nil {
 		s.mismatch(fmt.Sprintf("tableimpl:no Stream for %s.%s", name, f.Name))

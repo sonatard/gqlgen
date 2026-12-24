@@ -62,6 +62,33 @@ func TestLinkedStructRejectsInvalidMapping(t *testing.T) {
 	}
 }
 
+// An embedded schema can change without the generated code.
+func TestLinkedStructRejectsChangedType(t *testing.T) {
+	type user struct {
+		ID  string
+		Age int
+	}
+	link := func(fields string) {
+		s := NewSchema[*testEC](gqlparser.MustLoadSchema(
+			&ast.Source{Input: "type User { " + fields + " } type Query { user: User }"},
+		))
+		new(Object[*testEC]).InitSparse(s, "User", nil, (**user)(nil), nil)
+		s.Link()
+	}
+	require.NotPanics(t, func() { link("id: ID!, age: Int!") })
+	require.NotPanics(t, func() { link("age: Int!, id: ID!") })
+	require.PanicsWithError(
+		t,
+		"tableimpl:Go field for User.age in tableimpl.user has type int, want string",
+		func() { link("id: ID!, age: String!") },
+	)
+	require.PanicsWithError(
+		t,
+		"tableimpl:missing Go field for User.name in tableimpl.user",
+		func() { link("id: ID!, age: Int!, name: String!") },
+	)
+}
+
 func TestLinkedReaderPreservesType(t *testing.T) {
 	type id string
 	type count int64
