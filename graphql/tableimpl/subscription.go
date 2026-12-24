@@ -18,8 +18,8 @@ var closeBrace = []byte{'}'}
 // returns. Generated code declares one per subscription field, with StreamOf or
 // EventStreamOf.
 type Stream struct {
-	// recv returns the function that receives the next event from res, or false when
-	// res is not the channel of the field.
+	// recv returns the function that receives the next event from res, nil when res is a
+	// nil channel, or false when res is not the channel of the field.
 	recv func(res any) (func(ctx context.Context) (eventCtx context.Context, v any, ok bool), bool)
 	// event is set for fields whose events carry their own context.
 	event bool
@@ -34,8 +34,8 @@ func StreamOf[T any]() *Stream {
 	return &Stream{
 		recv: func(res any) (func(context.Context) (context.Context, any, bool), bool) {
 			ch, ok := res.(<-chan T)
-			if !ok {
-				return nil, false
+			if !ok || ch == nil {
+				return nil, ok
 			}
 			return func(ctx context.Context) (context.Context, any, bool) {
 				select {
@@ -58,8 +58,8 @@ func EventStreamOf[T any]() *Stream {
 	return &Stream{
 		recv: func(res any) (func(context.Context) (context.Context, any, bool), bool) {
 			ch, ok := res.(<-chan graphql.Event[T])
-			if !ok {
-				return nil, false
+			if !ok || ch == nil {
+				return nil, ok
 			}
 			return func(ctx context.Context) (context.Context, any, bool) {
 				select {
@@ -82,8 +82,9 @@ func EventStreamOf[T any]() *Stream {
 }
 
 // Subscribe resolves the subscription field selected by sel, and returns the function
-// that marshals its next event. The function returns nil when the stream ends. Subscribe
-// returns nil when the field cannot be resolved; the error is added to the response.
+// that marshals its next event. The function returns nil when the stream ends. When the
+// subscription cannot start, the error is added to the response, and the stream has already
+// ended or is nil.
 func (o *Object[EC]) Subscribe(
 	ctx context.Context,
 	ec EC,
@@ -115,13 +116,7 @@ func (o *Object[EC]) SubscribeWithEventContext(
 	if !ok {
 		return nil
 	}
-	next := o.resolveStream(ctx, ec, f, field)
-	if next == nil && !f.Stream.event {
-		// The functions mode wraps the nil stream of an unmarked field, as
-		// graphql.StreamWithoutEventContext.
-		return graphql.StreamWithoutEventContext(nil)
-	}
-	return next
+	return o.resolveStream(ctx, ec, f, field)
 }
 
 // subscribedField returns the one field that sel selects on the subscription type.
@@ -144,7 +139,8 @@ func (o *Object[EC]) subscribedField(
 }
 
 // resolveStream resolves the subscription field f, as graphql.ResolveFieldStream does
-// for the functions mode. It returns nil when the field resolves to an error or null.
+// for the functions mode. When the subscription cannot start, it adds an error and returns
+// a stream that has already ended, which the executor does not read.
 func (o *Object[EC]) resolveStream(
 	ctx context.Context,
 	ec EC,
@@ -154,7 +150,7 @@ func (o *Object[EC]) resolveStream(
 	oc := ec.OpCtx()
 	fc, err := o.fieldContext(ctx, ec, f, field)
 	if err != nil {
-		return nil
+		return endedStream
 	}
 	ctx = graphql.WithFieldContext(ctx, fc)
 
@@ -162,7 +158,7 @@ func (o *Object[EC]) resolveStream(
 		defer func() {
 			if r := recover(); r != nil {
 				oc.Error(ctx, oc.Recover(ctx, r))
-				ret = nil
+				ret = endedStream
 			}
 		}()
 	}
@@ -170,16 +166,18 @@ func (o *Object[EC]) resolveStream(
 	res, err := o.resolve(&ctx, ec, f, field, nil)
 	if err != nil {
 		oc.Error(ctx, graphql.AddFieldLocationToError(ctx, err))
-		return nil
+		return endedStream
 	}
 	if res == nil {
-		if f.nonNull || fc.NonNull {
-			graphql.AddInvalidNullError(ctx, "")
-		}
-		return nil
+		o.addNilStreamError(ctx, f, fc)
+		return endedStream
 	}
 
 	if recv, ok := f.Stream.recv(res); ok {
+		if recv == nil {
+			o.addNilStreamError(ctx, f, fc)
+			return endedStream
+		}
 		fc.Result = res
 		var buf bytes.Buffer
 		buf.WriteByte('{')
@@ -217,5 +215,31 @@ func (o *Object[EC]) resolveStream(
 		res,
 		f.Stream.name,
 	)
-	return nil
+	return endedStream
+}
+
+// endedStream is the stream of a subscription that cannot start.
+func endedStream(ctx context.Context) (context.Context, graphql.Marshaler) { return ctx, nil }
+
+// addNilStreamError adds the error of a subscription field that resolves to nil or to a nil
+// channel, as graphql.ResolveFieldStream does. Such a stream never delivers an event, so the
+// subscription cannot start even when the field is nullable.
+func (o *Object[EC]) addNilStreamError(
+	ctx context.Context,
+	f *field[EC],
+	fc *graphql.FieldContext,
+) {
+	if f.nonNull || fc.NonNull {
+		graphql.AddInvalidNullError(ctx, "")
+		return
+	}
+	if graphql.HasFieldError(ctx, fc) {
+		return
+	}
+	graphql.AddErrorf(
+		ctx,
+		"cannot subscribe to field %s.%s: the resolver returned a nil stream",
+		o.Name,
+		f.Name,
+	)
 }

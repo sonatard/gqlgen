@@ -40,13 +40,27 @@ func TestStreamCancellation(t *testing.T) {
 		stream  *Stream
 		channel any
 	}{
-		{StreamOf[int](), (<-chan int)(nil)},
-		{EventStreamOf[int](), (<-chan graphql.Event[int])(nil)},
+		{StreamOf[int](), (<-chan int)(make(chan int))},
+		{EventStreamOf[int](), (<-chan graphql.Event[int])(make(chan graphql.Event[int]))},
 	} {
 		recv, ok := tc.stream.recv(tc.channel)
 		require.True(t, ok)
 		got, _, ok := recv(ctx)
 		require.False(t, ok)
 		require.Same(t, ctx, got)
+	}
+}
+
+func TestNilChannel(t *testing.T) {
+	for _, tc := range []struct {
+		stream  *Stream
+		channel any
+	}{
+		{StreamOf[int](), (<-chan int)(nil)},
+		{EventStreamOf[int](), (<-chan graphql.Event[int])(nil)},
+	} {
+		recv, ok := tc.stream.recv(tc.channel)
+		require.True(t, ok)
+		require.Nil(t, recv, "receiving from a nil channel would block forever")
 	}
 }
