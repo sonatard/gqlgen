@@ -296,8 +296,8 @@ func (ec *executionContext) resolveBatch_Post_author(ctx context.Context, field 
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "users", Case: _Queryᚐusers, IsResolver: true, Out: t.marshalNUser2ᚕmodelᚐUserᚄ},
@@ -306,16 +306,16 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // User
-			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
+		// User
+		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
 			Fields: []tableField{
 				// id
 				{Name: "posts", Out: t.outMarshalNPost2ᚕmodelᚐPostᚄ.Out},
 			},
 		},
 
-		{ // Post
-			Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil),
+		// Post
+		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil),
 			Fields: []tableField{
 				// id
 				{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
@@ -324,9 +324,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // Author
-			Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil),
-		},
+		// Author
+		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
 	})
 
 }
@@ -354,24 +353,21 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _User_table tableObject
 
-func _() {
-	var obj *model.User
+func _(obj *model.User) {
 	var _ string = obj.ID
 	var _ []model.Post = obj.Posts
 }
 
 var _Post_table tableObject
 
-func _() {
-	var obj *model.Post
+func _(obj *model.Post) {
 	var _ string = obj.ID
 	// author
 }
 
 var _Author_table tableObject
 
-func _() {
-	var obj *model.Author
+func _(obj *model.Author) {
 	var _ string = obj.ID
 }
 

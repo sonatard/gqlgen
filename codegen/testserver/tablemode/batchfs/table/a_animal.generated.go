@@ -82,8 +82,8 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 
 func (t *tables) initFile_a_animal() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "animals", Case: _Queryᚐanimals, IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
@@ -92,8 +92,8 @@ func (t *tables) initFile_a_animal() {
 			},
 		},
 
-		{ // Dog
-			Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil),
+		// Dog
+		{Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil),
 			Fields: []tableField{
 				// id
 				{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
@@ -128,8 +128,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Dog_table tableObject
 
-func _() {
-	var obj *model.Dog
+func _(obj *model.Dog) {
 	var _ string = obj.ID
 	// batchProp
 }

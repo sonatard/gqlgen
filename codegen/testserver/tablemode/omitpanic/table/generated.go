@@ -272,8 +272,8 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "ok", Case: _Queryᚐok, IsResolver: true},
@@ -282,9 +282,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // Holder
-			Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil),
-		},
+		// Holder
+		{Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil)},
 	})
 
 	t.initObjectMutation()
@@ -314,15 +313,14 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Holder_table tableObject
 
-func _() {
-	var obj *models.Holder
+func _(obj *models.Holder) {
 	var _ models.Boom = obj.Value
 }
 
 func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Mutation
-			Table: &_Mutation_table, Name: "Mutation",
+		// Mutation
+		{Table: &_Mutation_table, Name: "Mutation",
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
 				{Name: "panics", Case: _Mutationᚐpanics, IsResolver: true},

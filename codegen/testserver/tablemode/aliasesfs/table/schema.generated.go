@@ -24,8 +24,8 @@ type QueryResolver interface {
 
 func (t *tables) initFile_schema() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "holder", Case: _Queryᚐholder, IsResolver: true},

@@ -299,8 +299,8 @@ func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		// MarkInput
 
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "pluginMisplaced", Case: _QueryᚐpluginMisplaced, IsResolver: true},
@@ -321,20 +321,14 @@ func (t *tables) initTables() {
 
 var _MarkInput_table tableInput
 
-// UnmarshalMarkInput unmarshals raw into the MarkInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
+// UnmarshalMarkInput unmarshals raw into MarkInput. ctx must come from a gqlgen request.
 func UnmarshalMarkInput(ctx context.Context, raw any) (MarkInput, error) {
 	var out MarkInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "MarkInput", raw, &out)
 	return out, err
 }
 
-func _() {
-	var inputValue *MarkInput
+func _(inputValue *MarkInput) {
 	inputValue.V = (*string)(nil)
 }
 

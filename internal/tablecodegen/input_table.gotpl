@@ -2,8 +2,8 @@
 {{- define "tableSparseInput" }}
 {{- $data := .Data }}
 {{- $input := .Input }}
-		{ // {{ $input.Name }}
-			Table: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $input.Type | ref }})(nil),
+{{- template "tableAbsent" $input }}
+		{Table: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $input.Type | ref }})(nil),
 		{{- with $fields := $data.TableInputOverrides $input }}
 			Fields: []tableInputField{
 	{{- range $field := $fields }}

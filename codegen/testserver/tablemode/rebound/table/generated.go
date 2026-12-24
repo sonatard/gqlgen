@@ -282,8 +282,8 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "name", Case: _Queryᚐname, IsResolver: true},
@@ -294,8 +294,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // __Schema
-			Table: &___Schema_table, Name: "__Schema", Zero: (**introspection.Schema)(nil),
+		// __Schema
+		{Table: &___Schema_table, Name: "__Schema", Zero: (**introspection.Schema)(nil),
 			Resolve: ___Schema_resolve,
 			Fields: []tableField{
 				{Name: "description", Case: ___Schemaᚐdescription, IsMethod: true},
@@ -307,8 +307,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // __Type
-			Table: &___Type_table, Name: "__Type", Zero: (**introspection.Type)(nil),
+		// __Type
+		{Table: &___Type_table, Name: "__Type", Zero: (**introspection.Type)(nil),
 			Resolve: ___Type_resolve,
 			Fields: []tableField{
 				{Name: "kind", Case: ___Typeᚐkind, IsMethod: true, Out: t.marshalN__TypeKind2string.Out},
@@ -325,8 +325,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // __Field
-			Table: &___Field_table, Name: "__Field", Zero: (**introspection.Field)(nil),
+		// __Field
+		{Table: &___Field_table, Name: "__Field", Zero: (**introspection.Field)(nil),
 			Resolve: ___Field_resolve,
 			Fields: []tableField{
 				// name
@@ -338,8 +338,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // __InputValue
-			Table: &___InputValue_table, Name: "__InputValue", Zero: (**introspection.InputValue)(nil),
+		// __InputValue
+		{Table: &___InputValue_table, Name: "__InputValue", Zero: (**introspection.InputValue)(nil),
 			Resolve: ___InputValue_resolve,
 			Fields: []tableField{
 				// name
@@ -351,8 +351,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // __EnumValue
-			Table: &___EnumValue_table, Name: "__EnumValue", Zero: (**introspection.EnumValue)(nil),
+		// __EnumValue
+		{Table: &___EnumValue_table, Name: "__EnumValue", Zero: (**introspection.EnumValue)(nil),
 			Resolve: ___EnumValue_resolve,
 			Fields: []tableField{
 				// name
@@ -362,8 +362,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // __Directive
-			Table: &___Directive_table, Name: "__Directive", Zero: (**introspection.Directive)(nil),
+		// __Directive
+		{Table: &___Directive_table, Name: "__Directive", Zero: (**introspection.Directive)(nil),
 			Resolve: ___Directive_resolve,
 			Fields: []tableField{
 				// name
@@ -510,8 +510,7 @@ func ___Field_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *introspection.Field
+func _(obj *introspection.Field) {
 	var _ string = obj.Name
 	// description
 	// args
@@ -548,8 +547,7 @@ func ___InputValue_resolve(ctx context.Context, ec *executionContext, o any, fie
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *introspection.InputValue
+func _(obj *introspection.InputValue) {
 	var _ string = obj.Name
 	// description
 	var _ *introspection.Type = obj.Type
@@ -582,8 +580,7 @@ func ___EnumValue_resolve(ctx context.Context, ec *executionContext, o any, fiel
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *introspection.EnumValue
+func _(obj *introspection.EnumValue) {
 	var _ string = obj.Name
 	// description
 	// isDeprecated
@@ -615,8 +612,7 @@ func ___Directive_resolve(ctx context.Context, ec *executionContext, o any, fiel
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *introspection.Directive
+func _(obj *introspection.Directive) {
 	var _ string = obj.Name
 	// description
 	var _ bool = obj.IsRepeatable

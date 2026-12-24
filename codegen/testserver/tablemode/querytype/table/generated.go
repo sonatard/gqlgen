@@ -261,8 +261,8 @@ func (t *tables) initTables() {
 
 func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Mutation
-			Table: &_Mutation_table, Name: "Mutation",
+		// Mutation
+		{Table: &_Mutation_table, Name: "Mutation",
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
 				{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
