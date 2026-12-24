@@ -17,23 +17,35 @@
 func (t *tables) {{ $group.Func }}() {
 	{{- with $objects := $data.TableSparseObjects $group }}
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-	{{- range $o := $objects }}
+	{{- range $o := $group.Tables }}
+	{{- if $data.TableInSparseObjects $o }}
 	{{- template "tableSparseObject" (dict "Data" $data "Object" $o) }}
+	{{- else }}
+	{{- template "tableAbsent" $o }}
+	{{- end }}
 {{ end }}
 	})
 {{ end }}
 	{{- with $inputs := $data.TableSparseInputs $group }}
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-	{{- range $o := $inputs }}
+	{{- range $o := $group.Tables }}
+	{{- if $data.TableInSparseInputs $o }}
 	{{- template "tableSparseInput" (dict "Data" $data "Input" $o) }}
+	{{- else }}
+	{{- template "tableAbsent" $o }}
+	{{- end }}
 {{ end }}
 	})
 {{ end }}
+	{{- if $data.TableStatements $group }}
 	{{- range $o := $group.Tables }}
-	{{- if eq $o.Kind "INPUT_OBJECT" }}
+	{{- if not ($data.TableHasStatement $o) }}
+	{{- template "tableAbsent" $o }}
+	{{- else if eq $o.Kind "INPUT_OBJECT" }}
 	{{- template "tableInput" (dict "Data" $data "Input" $o) }}
 	{{- else }}
 	{{- template "tableObject" (dict "Data" $data "Object" $o) }}
+	{{- end }}
 	{{- end }}
 	{{- end }}
 	{{- range $part := $group.Parts }}
@@ -44,7 +56,7 @@ func (t *tables) {{ $group.Func }}() {
 		{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
 		{{- else }}
-		{{- template "tableAbsentField" $field }}
+		{{- template "tableAbsent" $field }}
 		{{- end }}
 	{{- end }}
 	})
@@ -59,25 +71,24 @@ func (t *tables) {{ $group.Func }}() {
 var {{ $data.TableVar $o }} {{ if eq $o.Kind "INPUT_OBJECT" }}tableInput{{ else }}tableObject{{ end }}
 {{- if eq $o.Kind "INPUT_OBJECT" }}
 {{- template "tableInputSet" (dict "Data" $data "Input" $o) }}
-{{- else }}
-{{- template "tableObjectResolve" (dict "Data" $data "Part" ($data.TableOwnPart $o)) }}
-{{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
+{{- if not $data.Config.OmitTypedInputUnmarshalers }}
+{{ template "typedInputUnmarshaler" $o }}
 {{- end }}
-{{- end }}
-{{- with $inputs := $data.TableCheckedInputs $group }}
+{{- with $data.TableInputTypeChecks $o }}
 
 {{- /* The compiler checks the names and types of the fields that the runtime sets. */}}
 
 func _() {
-	{{- range $o := $inputs }}
-	{
-		var inputValue *{{ $o.Type | ref }}
-		{{- range $data.TableInputTypeChecks $o }}
-		{{ . }}
-		{{- end }}
-	}
-{{ end }}
+	var inputValue *{{ $o.Type | ref }}
+	{{- range . }}
+	{{ . }}
+	{{- end }}
 }
+{{- end }}
+{{- else }}
+{{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
+{{- template "tableObjectResolve" (dict "Data" $data "Part" ($data.TableOwnPart $o)) }}
+{{- end }}
 {{- end }}
 {{- range $part := $group.Parts }}
 {{- template "tableObjectResolve" (dict "Data" $data "Part" $part) }}
@@ -85,36 +96,43 @@ func _() {
 {{- end }}
 {{- end }}
 
-{{- /* tableAbsentField writes a line for a field that a list of fields leaves out, which
-   keeps apart what two branches add to the list before and after the field, so that it
-   merges. */}}
-{{- define "tableAbsentField" }}
+{{- /* tableAbsent writes a line for a field or a type that a list leaves out, which keeps
+   apart what two branches add to the list before and after it, so that it merges. */}}
+{{- define "tableAbsent" }}
 	// {{ .Name }}
 {{- end }}
 
 {{- /* fieldWithoutResolver does the same for the interfaces of the resolvers. */}}
 {{- define "fieldWithoutResolver" }}// {{ .Name }}{{ end }}
 
-{{- /* tableSparseObject writes the entry of an object of InitSparseObjects. */}}
+{{- /* tableSparseObject writes the entry of an object of InitSparseObjects. Its first and last
+   lines never change, which keeps the changes of the object apart from a new entry before
+   or after it. */}}
 {{- define "tableSparseObject" }}
 {{- $data := .Data }}
 {{- $object := .Object }}
 {{- $part := $data.TableOwnPart $object }}
 {{- $resolver := $data.TablePartResolver $part }}
 {{- $zero := $data.TableObjectZero $object }}
-		{Table: &{{ $data.TableVar $object }}, Name: {{ $object.Name | quote }}
-		{{- if ne $resolver "nil" }}, Resolve: {{ $resolver }}{{ end }}
-		{{- if ne $zero "nil" }}, Zero: {{ $zero }}{{ end }}
-		{{- with $entries := $data.TablePartEntries $part }}, Fields: []tableField{
+		{ // {{ $object.Name }}
+			Table: &{{ $data.TableVar $object }}, Name: {{ $object.Name | quote }},
+		{{- if ne $zero "nil" }} Zero: {{ $zero }},{{ end }}
+		{{- if ne $resolver "nil" }}
+			Resolve: {{ $resolver }},
+		{{- end }}
+		{{- with $entries := $data.TablePartEntries $part }}
+			Fields: []tableField{
 		{{- range $field := $part.Fields }}
 			{{- if $data.TableHasEntry $field }}
 			{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
 			{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
 			{{- else }}
-			{{- template "tableAbsentField" $field }}
+			{{- template "tableAbsent" $field }}
 			{{- end }}
 		{{- end }}
-		}{{ end }}},
+			},
+		{{- end }}
+		},
 {{- end }}
 
 {{- /* tableObject writes the statements of an object that InitSparseObjects does not
@@ -175,21 +193,6 @@ func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldName str
 {{- $data := .Data }}
 {{- $part := .Part }}
 {{- $object := $part.Object }}
-{{- with $data.TableLinkFields $part }}
-
-{{- /* The compiler checks the names and types of the fields that the runtime reads. */}}
-
-func _() {
-	var obj {{ $object.Reference | ref }}
-	{{- range $field := $part.Fields }}
-	{{- if $data.TableLinkField $field }}
-	var _ {{ $field.TypeReference.GO | ref }} = obj.{{ $field.GoFieldName }}
-	{{- else }}
-	{{- template "tableAbsentField" $field }}
-	{{- end }}
-	{{- end }}
-}
-{{- end }}
 {{- /* The object is asserted to its Go type once, before the switch, rather than in each
    case. */}}
 {{- /* The parameters have names that a package of the Go types the function refers to
@@ -205,7 +208,7 @@ const (
 	{{- with $data.TableCase $field }}
 	{{ . }}
 	{{- else }}
-	{{- template "tableAbsentField" $field }}
+	{{- template "tableAbsent" $field }}
 	{{- end }}
 	{{- end }}
 )
@@ -217,7 +220,7 @@ func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} an
 	switch fieldCase {
 	{{- range $field := $part.Fields }}
 	{{- if not ($data.TableCase $field) }}
-	{{- template "tableAbsentField" $field }}
+	{{- template "tableAbsent" $field }}
 	{{- continue }}
 	{{- end }}
 	case {{ $data.TableCase $field }}:
@@ -229,6 +232,21 @@ func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} an
 	{{- end }}
 	}
 	return nil, tableimpl.NoCase(fieldCase)
+}
+{{- end }}
+{{- with $data.TableLinkFields $part }}
+
+{{- /* The compiler checks the names and types of the fields that the runtime reads. */}}
+
+func _() {
+	var obj {{ $object.Reference | ref }}
+	{{- range $field := $part.Fields }}
+	{{- if $data.TableLinkField $field }}
+	var _ {{ $field.TypeReference.GO | ref }} = obj.{{ $field.GoFieldName }}
+	{{- else }}
+	{{- template "tableAbsent" $field }}
+	{{- end }}
+	{{- end }}
 }
 {{- end }}
 {{- end }}

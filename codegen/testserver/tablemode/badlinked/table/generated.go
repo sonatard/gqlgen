@@ -52,8 +52,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	PluginMisplaced(ctx context.Context) (*string, error)
@@ -283,6 +283,32 @@ func (t *tables) initMarshalers0() {
 	t.unmarshalOTagged2ᚖstring = tableimpl.InOf(tableimpl.UnmarshalFuncPtr[*executionContext](true, graphql.UnmarshalString))
 }
 
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		// MarkInput
+
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "pluginMisplaced", Case: _QueryᚐpluginMisplaced, IsResolver: true},
+				{Name: "pluginObjectOnField", Case: _QueryᚐpluginObjectOnField, IsResolver: true},
+				{Name: "pluginInputObjectOnField", Case: _QueryᚐpluginInputObjectOnField, IsResolver: true},
+				{Name: "pluginTyped", Case: _QueryᚐpluginTyped, IsResolver: true, Out: t.marshalOTagged2ᚖstring.Out},
+				{Name: "pluginInput", Case: _QueryᚐpluginInput, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
+	})
+
+	_MarkInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MarkInput", GoType: "MarkInput", Zero: (*MarkInput)(nil), Sparse: true}, nil)
+
+	// Query
+}
+
+var _MarkInput_table tableInput
+
 // UnmarshalMarkInput unmarshals raw into the MarkInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
 // object that was not passed as a field argument.
@@ -295,24 +321,10 @@ func UnmarshalMarkInput(ctx context.Context, raw any) (MarkInput, error) {
 	return out, err
 }
 
-func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "pluginMisplaced", Case: _QueryᚐpluginMisplaced, IsResolver: true},
-			{Name: "pluginObjectOnField", Case: _QueryᚐpluginObjectOnField, IsResolver: true},
-			{Name: "pluginInputObjectOnField", Case: _QueryᚐpluginInputObjectOnField, IsResolver: true},
-			{Name: "pluginTyped", Case: _QueryᚐpluginTyped, IsResolver: true, Out: t.marshalOTagged2ᚖstring.Out},
-			{Name: "pluginInput", Case: _QueryᚐpluginInput, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
-	})
-
-	_MarkInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MarkInput", GoType: "MarkInput", Zero: (*MarkInput)(nil), Sparse: true}, nil)
-
+func _() {
+	var inputValue *MarkInput
+	inputValue.V = (*string)(nil)
 }
-
-var _MarkInput_table tableInput
 
 var _Query_table tableObject
 
@@ -345,12 +357,4 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectSchema()
 	}
 	return nil, tableimpl.NoCase(fieldCase)
-}
-
-func _() {
-	{
-		var inputValue *MarkInput
-		inputValue.V = (*string)(nil)
-	}
-
 }

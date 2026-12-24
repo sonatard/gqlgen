@@ -47,8 +47,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type MutationResolver interface {
 	Ping(ctx context.Context) (*int, error)
@@ -245,11 +245,19 @@ func (t *tables) initTables() {
 
 func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
-			{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
-		}},
+		{ // Mutation
+			Table: &_Mutation_table, Name: "Mutation",
+			Resolve: _Mutation_resolve,
+			Fields: []tableField{
+				{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
+			},
+		},
+
+		// Query
+
 	})
 
+	// Mutation
 	_Query_table.Init(t.schema, "Query", _Query_resolve, []tableField{
 		{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}},
 		{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},

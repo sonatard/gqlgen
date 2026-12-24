@@ -17,6 +17,17 @@ These tests are **really** slow, because they need to run the whole codegen step
 
 Take a look at `codegen/testserver/input_test.go` for an example.
 
+### Testing that generated code merges
+
+`TestMergeEveryPairOfChanges` merges the table mode code of every two changes to a small schema,
+as Git does for two branches. It takes about half a minute:
+
+```bash
+go test -tags gqlgen_table -run TestMerge ./codegen/testserver/tablemode/
+```
+
+See "Generated code must merge" in [RULES.md](./RULES.md) when it fails.
+
 ### Testing introspection
 
 Introspection is tested by diffing the output of `graphql get-schema` against an expected output.

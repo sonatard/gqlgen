@@ -48,8 +48,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	Echo(ctx context.Context, input models.DefaultsInput, asMap map[string]any) (string, error)
@@ -251,43 +251,37 @@ func (t *tables) initMarshalers0() {
 	t.schema.RegisterIn("Map", t.inUnmarshalOMap2map.In)
 }
 
-// UnmarshalDefaultsInput unmarshals raw into the DefaultsInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalDefaultsInput(ctx context.Context, raw any) (models.DefaultsInput, error) {
-	var out models.DefaultsInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "DefaultsInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalMapDefaultsInput unmarshals raw into the MapDefaultsInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalMapDefaultsInput(ctx context.Context, raw any) (map[string]any, error) {
-	var out map[string]any
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "MapDefaultsInput", raw, &out)
-	return out, err
-}
-
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "echo", Case: _Queryᚐecho, IsResolver: true, Args: []tableArg{{Name: "input", Type: (*models.DefaultsInput)(nil)}, {Name: "asMap", In: t.inUnmarshalNMapDefaultsInput2map.In}}},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "echo", Case: _Queryᚐecho, IsResolver: true, Args: []tableArg{{Name: "input", Type: (*models.DefaultsInput)(nil)}, {Name: "asMap", In: t.inUnmarshalNMapDefaultsInput2map.In}}},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
+
+		// DefaultsInput
+
+		// MapDefaultsInput
+
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{Table: &_DefaultsInput_table, Name: "DefaultsInput", Zero: (*models.DefaultsInput)(nil)},
+		// Query
+
+		{ // DefaultsInput
+			Table: &_DefaultsInput_table, Name: "DefaultsInput", Zero: (*models.DefaultsInput)(nil),
+		},
+
+		// MapDefaultsInput
+
 	})
 
+	// Query
+	// DefaultsInput
 	_MapDefaultsInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapDefaultsInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapDefaultsInput_set}, nil)
 
 }
@@ -315,6 +309,23 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _DefaultsInput_table tableInput
 
+// UnmarshalDefaultsInput unmarshals raw into the DefaultsInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalDefaultsInput(ctx context.Context, raw any) (models.DefaultsInput, error) {
+	var out models.DefaultsInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "DefaultsInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.DefaultsInput
+	inputValue.Data = (map[string]any)(nil)
+}
+
 var _MapDefaultsInput_table tableInput
 
 func _MapDefaultsInput_set(inputValue any, fieldName string, v any) error {
@@ -332,12 +343,16 @@ func _MapDefaultsInput_set(inputValue any, fieldName string, v any) error {
 	return nil
 }
 
-func _() {
-	{
-		var inputValue *models.DefaultsInput
-		inputValue.Data = (map[string]any)(nil)
-	}
-
+// UnmarshalMapDefaultsInput unmarshals raw into the MapDefaultsInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalMapDefaultsInput(ctx context.Context, raw any) (map[string]any, error) {
+	var out map[string]any
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "MapDefaultsInput", raw, &out)
+	return out, err
 }
 
 func unmarshalNMap2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {

@@ -103,8 +103,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	Ping(ctx context.Context) (*string, error)
@@ -645,30 +645,6 @@ func (ec *executionContext) resolveBatch_Product_discount(ctx context.Context, f
 	)
 }
 
-// UnmarshalMultiHelloByNamesInput unmarshals raw into the MultiHelloByNamesInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalMultiHelloByNamesInput(ctx context.Context, raw any) (model.MultiHelloByNamesInput, error) {
-	var out model.MultiHelloByNamesInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "MultiHelloByNamesInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalProductByIDsInput unmarshals raw into the ProductByIDsInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalProductByIDsInput(ctx context.Context, raw any) (model.ProductByIDsInput, error) {
-	var out model.ProductByIDsInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProductByIDsInput", raw, &out)
-	return out, err
-}
-
 func __Entity(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj fedruntime.Entity) graphql.Marshaler {
 	switch obj := (obj).(type) {
 	case nil:
@@ -730,45 +706,81 @@ func _() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "ping", Case: _Queryᚐping, IsResolver: true},
-			{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}, Out: t.outMarshalN_Entity2ᚕfedruntimeᚐEntity.Out},
-			{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "ping", Case: _Queryᚐping, IsResolver: true},
+				{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}, Out: t.outMarshalN_Entity2ᚕfedruntimeᚐEntity.Out},
+				{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_Hello_table, Name: "Hello", Zero: (**model.Hello)(nil)},
+		{ // Hello
+			Table: &_Hello_table, Name: "Hello", Zero: (**model.Hello)(nil),
+		},
 
-		{Table: &_World_table, Name: "World", Zero: (**model.World)(nil)},
+		{ // World
+			Table: &_World_table, Name: "World", Zero: (**model.World)(nil),
+		},
 
-		{Table: &_Planet_table, Name: "Planet", Resolve: _Planet_resolve, Zero: (**model.Planet)(nil), Fields: []tableField{
-			// name
-			// diameter
-			{Name: "size", Case: _Planetᚐsize, IsMethod: true},
-		}},
+		{ // Planet
+			Table: &_Planet_table, Name: "Planet", Zero: (**model.Planet)(nil),
+			Resolve: _Planet_resolve,
+			Fields: []tableField{
+				// name
+				// diameter
+				{Name: "size", Case: _Planetᚐsize, IsMethod: true},
+			},
+		},
 
-		{Table: &_MultiHello_table, Name: "MultiHello", Zero: (**model.MultiHello)(nil)},
+		{ // MultiHello
+			Table: &_MultiHello_table, Name: "MultiHello", Zero: (**model.MultiHello)(nil),
+		},
 
-		{Table: &_Product_table, Name: "Product", Resolve: _Product_resolve, Zero: (**model.Product)(nil), Fields: []tableField{
-			// id
-			// category
-			// price
-			// display
-			{Name: "tax", Case: _Productᚐtax, IsResolver: true},
-			{Name: "discount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Product_discount(ctx, collectedField, o.(*model.Product))
-			}},
-		}},
+		{ // Product
+			Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
+			Resolve: _Product_resolve,
+			Fields: []tableField{
+				// id
+				// category
+				// price
+				// display
+				{Name: "tax", Case: _Productᚐtax, IsResolver: true},
+				{Name: "discount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Product_discount(ctx, collectedField, o.(*model.Product))
+				}},
+			},
+		},
 	})
 
 	_Query_table.SetComplexity("Query", nil, _Query_complexity)
 
+	// Hello
+	// World
+	// Planet
+	// MultiHello
+	// Product
 	t.initObjectItem()
 
 }
 
 var _Query_table tableObject
+
+func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+	r := &ec.ComplexityRoot.Query
+	switch fieldName {
+	case "_entities":
+		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
+			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+		}
+	case "_service":
+		return tableimpl.Complexity(r.__resolve__service, childComplexity)
+	}
+	return 0, false
+}
 
 const (
 	_ = iota
@@ -795,19 +807,6 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
-	r := &ec.ComplexityRoot.Query
-	switch fieldName {
-	case "_entities":
-		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
-			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
-		}
-	case "_service":
-		return tableimpl.Complexity(r.__resolve__service, childComplexity)
-	}
-	return 0, false
-}
-
 var _Hello_table tableObject
 
 func _() {
@@ -827,13 +826,6 @@ func _() {
 
 var _Planet_table tableObject
 
-func _() {
-	var obj *model.Planet
-	var _ string = obj.Name
-	var _ int = obj.Diameter
-	// size
-}
-
 const (
 	_ = iota
 	// name
@@ -852,6 +844,13 @@ func _Planet_resolve(ctx context.Context, ec *executionContext, o any, fieldCase
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
+func _() {
+	var obj *model.Planet
+	var _ string = obj.Name
+	var _ int = obj.Diameter
+	// size
+}
+
 var _MultiHello_table tableObject
 
 func _() {
@@ -860,16 +859,6 @@ func _() {
 }
 
 var _Product_table tableObject
-
-func _() {
-	var obj *model.Product
-	var _ string = obj.ID
-	var _ string = obj.Category
-	var _ *int = obj.Price
-	var _ string = obj.Display
-	// tax
-	// discount
-}
 
 const (
 	_ = iota
@@ -895,32 +884,70 @@ func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
+func _() {
+	var obj *model.Product
+	var _ string = obj.ID
+	var _ string = obj.Category
+	var _ *int = obj.Price
+	var _ string = obj.Display
+	// tax
+	// discount
+}
+
 func (t *tables) initObjectItem() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Item_table, Name: "Item", Zero: (**model.Item)(nil)},
+		{ // Item
+			Table: &_Item_table, Name: "Item", Zero: (**model.Item)(nil),
+		},
 
-		{Table: &_Entity_table, Name: "Entity", Resolve: _Entity_resolve, Fields: []tableField{
-			{Name: "findHelloByName", Case: _EntityᚐfindHelloByName, IsResolver: true},
-			{Name: "findItemByID", Case: _EntityᚐfindItemByID, IsResolver: true},
-			{Name: "findManyMultiHelloByNames", Case: _EntityᚐfindManyMultiHelloByNames, IsResolver: true},
-			{Name: "findNodeByID", Case: _EntityᚐfindNodeByID, IsResolver: true},
-			{Name: "findPlanetByName", Case: _EntityᚐfindPlanetByName, IsResolver: true},
-			{Name: "findManyProductByIDs", Case: _EntityᚐfindManyProductByIDs, IsResolver: true, Out: t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out},
-			{Name: "findWorldByHelloNameAndFoo", Case: _EntityᚐfindWorldByHelloNameAndFoo, IsResolver: true},
-			{Name: "findWorldByBar", Case: _EntityᚐfindWorldByBar, IsResolver: true},
-		}},
+		// MultiHelloByNamesInput
 
-		{Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil), Fields: []tableField{
-			{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
-		}},
+		// ProductByIDsInput
+
+		{ // Entity
+			Table: &_Entity_table, Name: "Entity",
+			Resolve: _Entity_resolve,
+			Fields: []tableField{
+				{Name: "findHelloByName", Case: _EntityᚐfindHelloByName, IsResolver: true},
+				{Name: "findItemByID", Case: _EntityᚐfindItemByID, IsResolver: true},
+				{Name: "findManyMultiHelloByNames", Case: _EntityᚐfindManyMultiHelloByNames, IsResolver: true},
+				{Name: "findNodeByID", Case: _EntityᚐfindNodeByID, IsResolver: true},
+				{Name: "findPlanetByName", Case: _EntityᚐfindPlanetByName, IsResolver: true},
+				{Name: "findManyProductByIDs", Case: _EntityᚐfindManyProductByIDs, IsResolver: true, Out: t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out},
+				{Name: "findWorldByHelloNameAndFoo", Case: _EntityᚐfindWorldByHelloNameAndFoo, IsResolver: true},
+				{Name: "findWorldByBar", Case: _EntityᚐfindWorldByBar, IsResolver: true},
+			},
+		},
+
+		{ // _Service
+			Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
+			Fields: []tableField{
+				{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
+			},
+		},
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{Table: &_MultiHelloByNamesInput_table, Name: "MultiHelloByNamesInput", Zero: (*model.MultiHelloByNamesInput)(nil)},
+		// Item
 
-		{Table: &_ProductByIDsInput_table, Name: "ProductByIDsInput", Zero: (*model.ProductByIDsInput)(nil)},
+		{ // MultiHelloByNamesInput
+			Table: &_MultiHelloByNamesInput_table, Name: "MultiHelloByNamesInput", Zero: (*model.MultiHelloByNamesInput)(nil),
+		},
+
+		{ // ProductByIDsInput
+			Table: &_ProductByIDsInput_table, Name: "ProductByIDsInput", Zero: (*model.ProductByIDsInput)(nil),
+		},
+
+		// Entity
+
+		// _Service
+
 	})
 
+	// Item
+	// MultiHelloByNamesInput
+	// ProductByIDsInput
+	// Entity
 	__Service_table.SetComplexity("_Service", nil, __Service_complexity)
 
 }
@@ -935,7 +962,41 @@ func _() {
 
 var _MultiHelloByNamesInput_table tableInput
 
+// UnmarshalMultiHelloByNamesInput unmarshals raw into the MultiHelloByNamesInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalMultiHelloByNamesInput(ctx context.Context, raw any) (model.MultiHelloByNamesInput, error) {
+	var out model.MultiHelloByNamesInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "MultiHelloByNamesInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *model.MultiHelloByNamesInput
+	inputValue.Name = string("")
+}
+
 var _ProductByIDsInput_table tableInput
+
+// UnmarshalProductByIDsInput unmarshals raw into the ProductByIDsInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalProductByIDsInput(ctx context.Context, raw any) (model.ProductByIDsInput, error) {
+	var out model.ProductByIDsInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProductByIDsInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *model.ProductByIDsInput
+	inputValue.ID = string("")
+}
 
 var _Entity_table tableObject
 
@@ -975,11 +1036,6 @@ func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase
 
 var __Service_table tableObject
 
-func _() {
-	var obj *fedruntime.Service
-	var _ string = obj.SDL
-}
-
 func __Service_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
 	r := &ec.ComplexityRoot._Service
 	switch fieldName {
@@ -990,16 +1046,8 @@ func __Service_complexity(ec *executionContext, fieldName string, childComplexit
 }
 
 func _() {
-	{
-		var inputValue *model.MultiHelloByNamesInput
-		inputValue.Name = string("")
-	}
-
-	{
-		var inputValue *model.ProductByIDsInput
-		inputValue.ID = string("")
-	}
-
+	var obj *fedruntime.Service
+	var _ string = obj.SDL
 }
 
 func unmarshalN_Any2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {

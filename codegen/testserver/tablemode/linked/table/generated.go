@@ -58,8 +58,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	PluginRequired(ctx context.Context) (string, error)
@@ -293,18 +293,26 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true},
-			{Name: "plan", Case: _Queryᚐplan, IsResolver: true},
-			{Name: "name", Case: _Queryᚐname, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true},
+				{Name: "plan", Case: _Queryᚐplan, IsResolver: true},
+				{Name: "name", Case: _Queryᚐname, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_Subscription_table, Name: "Subscription", Resolve: _Subscription_resolve, Zero: (**model.Subscription)(nil), Fields: []tableField{
-			// name
-			{Name: "fail", Case: _Subscriptionᚐfail, IsMethod: true},
-		}},
+		{ // Subscription
+			Table: &_Subscription_table, Name: "Subscription", Zero: (**model.Subscription)(nil),
+			Resolve: _Subscription_resolve,
+			Fields: []tableField{
+				// name
+				{Name: "fail", Case: _Subscriptionᚐfail, IsMethod: true},
+			},
+		},
 	})
 
 	t.initObjectMutation()
@@ -340,12 +348,6 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Subscription_table tableObject
 
-func _() {
-	var obj *model.Subscription
-	var _ *string = obj.Name
-	// fail
-}
-
 const (
 	_ = iota
 	// name
@@ -362,11 +364,21 @@ func _Subscription_resolve(ctx context.Context, ec *executionContext, o any, fie
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
+func _() {
+	var obj *model.Subscription
+	var _ *string = obj.Name
+	// fail
+}
+
 func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
-			{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
-		}},
+		{ // Mutation
+			Table: &_Mutation_table, Name: "Mutation",
+			Resolve: _Mutation_resolve,
+			Fields: []tableField{
+				{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
+			},
+		},
 	})
 
 }

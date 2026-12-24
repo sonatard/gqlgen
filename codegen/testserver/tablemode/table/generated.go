@@ -217,8 +217,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type HumanResolver interface {
 	// id
@@ -1776,138 +1776,6 @@ func (ec *executionContext) resolveBatch_Starship_query(ctx context.Context, fie
 	)
 }
 
-// UnmarshalReviewInput unmarshals raw into the ReviewInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalReviewInput(ctx context.Context, raw any) (models.ReviewInput, error) {
-	var out models.ReviewInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ReviewInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalNestedInput unmarshals raw into the NestedInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalNestedInput(ctx context.Context, raw any) (models.NestedInput, error) {
-	var out models.NestedInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "NestedInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalMapInput unmarshals raw into the MapInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalMapInput(ctx context.Context, raw any) (map[string]any, error) {
-	var out map[string]any
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "MapInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalResolvedInput unmarshals raw into the ResolvedInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalResolvedInput(ctx context.Context, raw any) (models.ResolvedInput, error) {
-	var out models.ResolvedInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ResolvedInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalTagInput unmarshals raw into the TagInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalTagInput(ctx context.Context, raw any) (models.TagInput, error) {
-	var out models.TagInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "TagInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalMissingInput unmarshals raw into the MissingInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalMissingInput(ctx context.Context, raw any) (models.MissingInput, error) {
-	var out models.MissingInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "MissingInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalProbeInput unmarshals raw into the ProbeInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalProbeInput(ctx context.Context, raw any) (models.ProbeInput, error) {
-	var out models.ProbeInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProbeInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalNoteInput unmarshals raw into the NoteInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalNoteInput(ctx context.Context, raw any) (models.NoteInput, error) {
-	var out models.NoteInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "NoteInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalRetypeInput unmarshals raw into the RetypeInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalRetypeInput(ctx context.Context, raw any) (models.RetypeInput, error) {
-	var out models.RetypeInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "RetypeInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalShapesInput unmarshals raw into the ShapesInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalShapesInput(ctx context.Context, raw any) (models.ShapesInput, error) {
-	var out models.ShapesInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "ShapesInput", raw, &out)
-	return out, err
-}
-
-// UnmarshalOmittableInput unmarshals raw into the OmittableInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalOmittableInput(ctx context.Context, raw any) (models.OmittableInput, error) {
-	var out models.OmittableInput
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "OmittableInput", raw, &out)
-	return out, err
-}
-
 func _Character(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj models.Character) graphql.Marshaler {
 	switch obj := (obj).(type) {
 	case nil:
@@ -1995,196 +1863,327 @@ func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionS
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Human_table, Name: "Human", Resolve: _Human_resolve, Zero: (**models.Human)(nil), Fields: []tableField{
-			// id
-			// name
-			{Name: "friends", Case: _Humanᚐfriends, IsResolver: true},
-			// appearsIn
-			{Name: "height", Case: _Humanᚐheight, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
-			// mass
-			// massIn
-			{Name: "starships", Case: _Humanᚐstarships, IsResolver: true, Out: t.outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
-			// secret
-			{Name: "nickname", Case: _Humanᚐnickname, IsMethod: true, Out: t.schema.Scalars.String.Nullable.Out},
-			// tags
-			// wallet
-			// code
-			{Name: "greet", Case: _Humanᚐgreet, IsMethod: true, Args: []tableArg{{Name: "b", Type: (*models.Money)(nil)}, {Name: "a", Type: (*models.Money)(nil)}}},
-			{Name: "words", Type: (*models.Words)(nil)},
-			{Name: "greetOrder", Case: _HumanᚐgreetOrder, IsMethod: true, Args: []tableArg{{Name: "b", In: t.schema.Scalars.String.InValue.In}, {Name: "a", In: t.schema.Scalars.String.InValue.In}}},
-			{Name: "tagList", Type: (*models.Tags)(nil)},
-			{Name: "counts", Type: (*models.Counts)(nil)},
-			{Name: "wordsPtr", Type: (**models.Words)(nil)},
-			{Name: "matrixA", Type: (*models.Matrix)(nil)},
-			{Name: "matrixB", Type: (*models.Matrix)(nil)},
-		}},
+		{ // Human
+			Table: &_Human_table, Name: "Human", Zero: (**models.Human)(nil),
+			Resolve: _Human_resolve,
+			Fields: []tableField{
+				// id
+				// name
+				{Name: "friends", Case: _Humanᚐfriends, IsResolver: true},
+				// appearsIn
+				{Name: "height", Case: _Humanᚐheight, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
+				// mass
+				// massIn
+				{Name: "starships", Case: _Humanᚐstarships, IsResolver: true, Out: t.outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
+				// secret
+				{Name: "nickname", Case: _Humanᚐnickname, IsMethod: true, Out: t.schema.Scalars.String.Nullable.Out},
+				// tags
+				// wallet
+				// code
+				{Name: "greet", Case: _Humanᚐgreet, IsMethod: true, Args: []tableArg{{Name: "b", Type: (*models.Money)(nil)}, {Name: "a", Type: (*models.Money)(nil)}}},
+				{Name: "words", Type: (*models.Words)(nil)},
+				{Name: "greetOrder", Case: _HumanᚐgreetOrder, IsMethod: true, Args: []tableArg{{Name: "b", In: t.schema.Scalars.String.InValue.In}, {Name: "a", In: t.schema.Scalars.String.InValue.In}}},
+				{Name: "tagList", Type: (*models.Tags)(nil)},
+				{Name: "counts", Type: (*models.Counts)(nil)},
+				{Name: "wordsPtr", Type: (**models.Words)(nil)},
+				{Name: "matrixA", Type: (*models.Matrix)(nil)},
+				{Name: "matrixB", Type: (*models.Matrix)(nil)},
+			},
+		},
 
-		{Table: &_Droid_table, Name: "Droid", Resolve: _Droid_resolve, Zero: (**models.Droid)(nil), Fields: []tableField{
-			// id
-			// name
-			{Name: "friends", Case: _Droidᚐfriends, IsResolver: true},
-			// appearsIn
-			{Name: "primaryFunction", Case: _DroidᚐprimaryFunction, Concurrent: true, IsMethod: true},
-			// serial
-			{Name: "lastSeen", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Droid_lastSeen(ctx, collectedField, o.(*models.Droid))
-			}},
-		}},
+		{ // Droid
+			Table: &_Droid_table, Name: "Droid", Zero: (**models.Droid)(nil),
+			Resolve: _Droid_resolve,
+			Fields: []tableField{
+				// id
+				// name
+				{Name: "friends", Case: _Droidᚐfriends, IsResolver: true},
+				// appearsIn
+				{Name: "primaryFunction", Case: _DroidᚐprimaryFunction, Concurrent: true, IsMethod: true},
+				// serial
+				{Name: "lastSeen", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Droid_lastSeen(ctx, collectedField, o.(*models.Droid))
+				}},
+			},
+		},
 
-		{Table: &_Starship_table, Name: "Starship", Resolve: _Starship_resolve, Zero: (**models.Starship)(nil), Fields: []tableField{
-			// id
-			// name
-			{Name: "length", Case: _Starshipᚐlength, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
-			{Name: "history", Out: t.marshalNInt2ᚕᚕintᚄ.Out},
-			{Name: "crew", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Starship_crew(ctx, collectedField, o.(*models.Starship))
-			}},
-			{Name: "rating", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Starship_rating(ctx, collectedField, o.(*models.Starship))
-			}},
-			{Name: "miscount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Starship_miscount(ctx, collectedField, o.(*models.Starship))
-			}},
-			{Name: "query", Case: _Starshipᚐquery, IsResolver: true, Out: t.outMarshalNQuery2ᚖmodelsᚐQuery.Out},
-		}},
+		{ // Starship
+			Table: &_Starship_table, Name: "Starship", Zero: (**models.Starship)(nil),
+			Resolve: _Starship_resolve,
+			Fields: []tableField{
+				// id
+				// name
+				{Name: "length", Case: _Starshipᚐlength, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
+				{Name: "history", Out: t.marshalNInt2ᚕᚕintᚄ.Out},
+				{Name: "crew", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Starship_crew(ctx, collectedField, o.(*models.Starship))
+				}},
+				{Name: "rating", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Starship_rating(ctx, collectedField, o.(*models.Starship))
+				}},
+				{Name: "miscount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Starship_miscount(ctx, collectedField, o.(*models.Starship))
+				}},
+				{Name: "query", Case: _Starshipᚐquery, IsResolver: true, Out: t.outMarshalNQuery2ᚖmodelsᚐQuery.Out},
+			},
+		},
 
-		{Table: &_Review_table, Name: "Review", Zero: (**models.Review)(nil), Fields: []tableField{
-			// stars
-			// commentary
-			{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
-			// tags
-			// episode
-			// code
-		}},
+		{ // Review
+			Table: &_Review_table, Name: "Review", Zero: (**models.Review)(nil),
+			Fields: []tableField{
+				// stars
+				// commentary
+				{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
+				// tags
+				// episode
+				// code
+			},
+		},
 
-		{Table: &_NullChain_table, Name: "NullChain", Zero: (**models.NullChain)(nil), Fields: []tableField{
-			{Name: "required", Out: t.schema.Scalars.String.NonNullPtr.Out},
-			// optional
-			// child
-			// requiredChild
-		}},
+		{ // NullChain
+			Table: &_NullChain_table, Name: "NullChain", Zero: (**models.NullChain)(nil),
+			Fields: []tableField{
+				{Name: "required", Out: t.schema.Scalars.String.NonNullPtr.Out},
+				// optional
+				// child
+				// requiredChild
+			},
+		},
 
-		{Table: &_Summary_table, Name: "Summary", Resolve: _Summary_resolve, Zero: (**models.Summary)(nil), Fields: []tableField{
-			// label
-			// count
-			{Name: "extra", Out: t.outMarshalOMap2map.Out},
-			{Name: "query", Case: _Summaryᚐquery, Out: t.outMarshalNQuery2modelsᚐQuery.Out},
-		}},
+		{ // Summary
+			Table: &_Summary_table, Name: "Summary", Zero: (**models.Summary)(nil),
+			Resolve: _Summary_resolve,
+			Fields: []tableField{
+				// label
+				// count
+				{Name: "extra", Out: t.outMarshalOMap2map.Out},
+				{Name: "query", Case: _Summaryᚐquery, Out: t.outMarshalNQuery2modelsᚐQuery.Out},
+			},
+		},
 
-		{Table: &_Bag_table, Name: "Bag", Resolve: _Bag_resolve, Fields: []tableField{
-			{Name: "name", Case: _Bagᚐname},
-		}},
+		// ReviewInput
 
-		{Table: &_BagHolder_table, Name: "BagHolder", Zero: (**models.BagHolder)(nil), Fields: []tableField{
-			{Name: "bag", Out: t.outMarshalOBag2modelsᚐBag.Out},
-		}},
+		// NestedInput
 
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "hero", Case: _Queryᚐhero, IsResolver: true},
-			{Name: "human", Case: _Queryᚐhuman, IsResolver: true},
-			{Name: "droid", Case: _Queryᚐdroid, IsResolver: true},
-			{Name: "node", Case: _Queryᚐnode, IsResolver: true},
-			{Name: "search", Case: _Queryᚐsearch, IsResolver: true, Out: t.outMarshalNSearchResult2ᚕmodelsᚐSearchResultᚄ.Out},
-			{Name: "starship", Case: _Queryᚐstarship, IsResolver: true},
-			{Name: "reviews", Case: _Queryᚐreviews, IsResolver: true},
-			{Name: "echoReview", Case: _QueryᚐechoReview, IsResolver: true},
-			{Name: "echoReviews", Case: _QueryᚐechoReviews, IsResolver: true},
-			{Name: "echoMap", Case: _QueryᚐechoMap, IsResolver: true, Args: []tableArg{{Name: "input", In: t.inUnmarshalOMapInput2map.In}}, Out: t.outMarshalNMap2map.Out},
-			{Name: "echoResolved", Case: _QueryᚐechoResolved, IsResolver: true},
-			{Name: "echoOmittable", Case: _QueryᚐechoOmittable, IsResolver: true},
-			{Name: "echoNullified", Case: _QueryᚐechoNullified, IsResolver: true},
-			{Name: "money", Case: _Queryᚐmoney, IsResolver: true},
-			{Name: "roles", Case: _Queryᚐroles, IsResolver: true},
-			{Name: "withDefaults", Case: _QueryᚐwithDefaults, IsResolver: true},
-			{Name: "nullChain", Case: _QueryᚐnullChain, IsResolver: true},
-			{Name: "failing", Case: _Queryᚐfailing, IsResolver: true},
-			{Name: "failingOptional", Case: _QueryᚐfailingOptional, IsResolver: true},
-			{Name: "panicking", Case: _Queryᚐpanicking, IsResolver: true},
-			{Name: "summary", Case: _Queryᚐsummary, IsResolver: true},
-			{Name: "secretNumber", Case: _QueryᚐsecretNumber, IsResolver: true},
-			{Name: "tag", Case: _Queryᚐtag, IsResolver: true, Out: t.marshalNLabel2string.Out},
-			{Name: "fragile", Case: _Queryᚐfragile, IsResolver: true, Out: t.marshalOFragile2ᚖmodelsᚐFragile.Out},
-			{Name: "fragileRequired", Case: _QueryᚐfragileRequired, IsResolver: true, Out: t.marshalNFragile2modelsᚐFragile.Out},
-			{Name: "fragiles", Case: _Queryᚐfragiles, IsResolver: true, Out: t.marshalOFragile2ᚕmodelsᚐFragileᚄ},
-			{Name: "special", Case: _Queryᚐspecial, IsResolver: true},
-			{Name: "specialRequired", Case: _QueryᚐspecialRequired, IsResolver: true},
-			{Name: "exploding", Case: _Queryᚐexploding, IsResolver: true},
-			{Name: "decodeInputs", Case: _QueryᚐdecodeInputs, IsResolver: true, Args: []tableArg{{Name: "raw", In: t.inUnmarshalNMap2map.In}}},
-			{Name: "trimmed", Case: _Queryᚐtrimmed, IsResolver: true},
-			{Name: "nulledRatio", Case: _QueryᚐnulledRatio, IsResolver: true},
-			{Name: "nulledNonNull", Case: _QueryᚐnulledNonNull, IsResolver: true},
-			{Name: "bagHolder", Case: _QueryᚐbagHolder, IsResolver: true},
-			{Name: "probed", Case: _Queryᚐprobed, IsResolver: true},
-			{Name: "missingField", Case: _QueryᚐmissingField, IsResolver: true},
-			{Name: "missingArg", Case: _QueryᚐmissingArg, IsResolver: true},
-			{Name: "missingInput", Case: _QueryᚐmissingInput, IsResolver: true},
-			{Name: "pluginGuarded", Case: _QueryᚐpluginGuarded, IsResolver: true},
-			{Name: "pluginTrimmed", Case: _QueryᚐpluginTrimmed, IsResolver: true},
-			{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true},
-			{Name: "noted", Case: _Queryᚐnoted, IsResolver: true},
-			{Name: "retyped", Case: _Queryᚐretyped, IsResolver: true, Args: []tableArg{{Name: "blob", In: t.inUnmarshalOBytes2ᚕbyte.In, GoType: "[]byte"}}},
-			{Name: "retypedInput", Case: _QueryᚐretypedInput, IsResolver: true},
-			{Name: "retypedField", Case: _QueryᚐretypedField, IsResolver: true, Out: t.outMarshalOBytes2ᚕbyte.Out},
-			{Name: "shapes", Case: _Queryᚐshapes, IsResolver: true},
-			{Name: "stubbed", Case: _Queryᚐstubbed, IsResolver: true},
-			{Name: "fleet", Case: _Queryᚐfleet, IsResolver: true, Out: t.outMarshalOStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
-			{Name: "fleets", Case: _Queryᚐfleets, IsResolver: true, Out: t.marshalNStarship2ᚕᚕᚖmodelsᚐStarshipᚄ},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Bag
+			Table: &_Bag_table, Name: "Bag",
+			Resolve: _Bag_resolve,
+			Fields: []tableField{
+				{Name: "name", Case: _Bagᚐname},
+			},
+		},
 
-		{Table: &_Tick_table, Name: "Tick", Resolve: _Tick_resolve, Zero: (**models.Tick)(nil), Fields: []tableField{
-			// n
-			// label
-			{Name: "fail", Case: _Tickᚐfail, IsMethod: true},
-		}},
+		{ // BagHolder
+			Table: &_BagHolder_table, Name: "BagHolder", Zero: (**models.BagHolder)(nil),
+			Fields: []tableField{
+				{Name: "bag", Out: t.outMarshalOBag2modelsᚐBag.Out},
+			},
+		},
+
+		// MapInput
+
+		// ResolvedInput
+
+		// TagInput
+
+		// MissingInput
+
+		// ProbeInput
+
+		// NoteInput
+
+		// RetypeInput
+
+		// ShapesInput
+
+		// OmittableInput
+
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "hero", Case: _Queryᚐhero, IsResolver: true},
+				{Name: "human", Case: _Queryᚐhuman, IsResolver: true},
+				{Name: "droid", Case: _Queryᚐdroid, IsResolver: true},
+				{Name: "node", Case: _Queryᚐnode, IsResolver: true},
+				{Name: "search", Case: _Queryᚐsearch, IsResolver: true, Out: t.outMarshalNSearchResult2ᚕmodelsᚐSearchResultᚄ.Out},
+				{Name: "starship", Case: _Queryᚐstarship, IsResolver: true},
+				{Name: "reviews", Case: _Queryᚐreviews, IsResolver: true},
+				{Name: "echoReview", Case: _QueryᚐechoReview, IsResolver: true},
+				{Name: "echoReviews", Case: _QueryᚐechoReviews, IsResolver: true},
+				{Name: "echoMap", Case: _QueryᚐechoMap, IsResolver: true, Args: []tableArg{{Name: "input", In: t.inUnmarshalOMapInput2map.In}}, Out: t.outMarshalNMap2map.Out},
+				{Name: "echoResolved", Case: _QueryᚐechoResolved, IsResolver: true},
+				{Name: "echoOmittable", Case: _QueryᚐechoOmittable, IsResolver: true},
+				{Name: "echoNullified", Case: _QueryᚐechoNullified, IsResolver: true},
+				{Name: "money", Case: _Queryᚐmoney, IsResolver: true},
+				{Name: "roles", Case: _Queryᚐroles, IsResolver: true},
+				{Name: "withDefaults", Case: _QueryᚐwithDefaults, IsResolver: true},
+				{Name: "nullChain", Case: _QueryᚐnullChain, IsResolver: true},
+				{Name: "failing", Case: _Queryᚐfailing, IsResolver: true},
+				{Name: "failingOptional", Case: _QueryᚐfailingOptional, IsResolver: true},
+				{Name: "panicking", Case: _Queryᚐpanicking, IsResolver: true},
+				{Name: "summary", Case: _Queryᚐsummary, IsResolver: true},
+				{Name: "secretNumber", Case: _QueryᚐsecretNumber, IsResolver: true},
+				{Name: "tag", Case: _Queryᚐtag, IsResolver: true, Out: t.marshalNLabel2string.Out},
+				{Name: "fragile", Case: _Queryᚐfragile, IsResolver: true, Out: t.marshalOFragile2ᚖmodelsᚐFragile.Out},
+				{Name: "fragileRequired", Case: _QueryᚐfragileRequired, IsResolver: true, Out: t.marshalNFragile2modelsᚐFragile.Out},
+				{Name: "fragiles", Case: _Queryᚐfragiles, IsResolver: true, Out: t.marshalOFragile2ᚕmodelsᚐFragileᚄ},
+				{Name: "special", Case: _Queryᚐspecial, IsResolver: true},
+				{Name: "specialRequired", Case: _QueryᚐspecialRequired, IsResolver: true},
+				{Name: "exploding", Case: _Queryᚐexploding, IsResolver: true},
+				{Name: "decodeInputs", Case: _QueryᚐdecodeInputs, IsResolver: true, Args: []tableArg{{Name: "raw", In: t.inUnmarshalNMap2map.In}}},
+				{Name: "trimmed", Case: _Queryᚐtrimmed, IsResolver: true},
+				{Name: "nulledRatio", Case: _QueryᚐnulledRatio, IsResolver: true},
+				{Name: "nulledNonNull", Case: _QueryᚐnulledNonNull, IsResolver: true},
+				{Name: "bagHolder", Case: _QueryᚐbagHolder, IsResolver: true},
+				{Name: "probed", Case: _Queryᚐprobed, IsResolver: true},
+				{Name: "missingField", Case: _QueryᚐmissingField, IsResolver: true},
+				{Name: "missingArg", Case: _QueryᚐmissingArg, IsResolver: true},
+				{Name: "missingInput", Case: _QueryᚐmissingInput, IsResolver: true},
+				{Name: "pluginGuarded", Case: _QueryᚐpluginGuarded, IsResolver: true},
+				{Name: "pluginTrimmed", Case: _QueryᚐpluginTrimmed, IsResolver: true},
+				{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true},
+				{Name: "noted", Case: _Queryᚐnoted, IsResolver: true},
+				{Name: "retyped", Case: _Queryᚐretyped, IsResolver: true, Args: []tableArg{{Name: "blob", In: t.inUnmarshalOBytes2ᚕbyte.In, GoType: "[]byte"}}},
+				{Name: "retypedInput", Case: _QueryᚐretypedInput, IsResolver: true},
+				{Name: "retypedField", Case: _QueryᚐretypedField, IsResolver: true, Out: t.outMarshalOBytes2ᚕbyte.Out},
+				{Name: "shapes", Case: _Queryᚐshapes, IsResolver: true},
+				{Name: "stubbed", Case: _Queryᚐstubbed, IsResolver: true},
+				{Name: "fleet", Case: _Queryᚐfleet, IsResolver: true, Out: t.outMarshalOStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
+				{Name: "fleets", Case: _Queryᚐfleets, IsResolver: true, Out: t.marshalNStarship2ᚕᚕᚖmodelsᚐStarshipᚄ},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
+
+		{ // Tick
+			Table: &_Tick_table, Name: "Tick", Zero: (**models.Tick)(nil),
+			Resolve: _Tick_resolve,
+			Fields: []tableField{
+				// n
+				// label
+				{Name: "fail", Case: _Tickᚐfail, IsMethod: true},
+			},
+		},
+
+		// Subscription
+
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{Table: &_ReviewInput_table, Name: "ReviewInput", Zero: (*models.ReviewInput)(nil)},
+		// Human
 
-		{Table: &_NestedInput_table, Name: "NestedInput", Zero: (*models.NestedInput)(nil)},
+		// Droid
 
-		{Table: &_ResolvedInput_table, Name: "ResolvedInput", Zero: (*models.ResolvedInput)(nil), Fields: []tableInputField{
-			{Name: "shout", SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
-				fieldValue, ok := v.(*string)
-				if !ok && v != nil {
-					return fmt.Errorf("unexpected type %T for ResolvedInput.shout", v)
-				}
-				return ec.Resolvers.ResolvedInput().Shout(ctx, inputValue.(*models.ResolvedInput), fieldValue)
-			}},
-		}},
+		// Starship
 
-		{Table: &_TagInput_table, Name: "TagInput", Zero: (*models.TagInput)(nil), Fields: []tableInputField{
-			{Name: "label", In: t.unmarshalNLabel2string.In},
-			{Name: "mood", Type: (**models.Mood)(nil)},
-			{Name: "words", Type: (*models.Words)(nil)},
-		}},
+		// Review
 
-		{Table: &_MissingInput_table, Name: "MissingInput", Zero: (*models.MissingInput)(nil)},
+		// NullChain
 
-		{Table: &_ProbeInput_table, Name: "ProbeInput", Zero: (*models.ProbeInput)(nil)},
+		// Summary
 
-		{Table: &_NoteInput_table, Name: "NoteInput", Zero: (*models.NoteInput)(nil), Fields: []tableInputField{
-			{Name: "s", In: t.unmarshalONoted2ᚖstring.In},
-		}},
+		{ // ReviewInput
+			Table: &_ReviewInput_table, Name: "ReviewInput", Zero: (*models.ReviewInput)(nil),
+		},
 
-		{Table: &_RetypeInput_table, Name: "RetypeInput", Zero: (*models.RetypeInput)(nil), Fields: []tableInputField{
-			{Name: "extra", In: t.inUnmarshalOMap2map.In, GoType: "map[string]interface{}"},
-			{Name: "blob", GoType: "[]byte"},
-		}},
+		{ // NestedInput
+			Table: &_NestedInput_table, Name: "NestedInput", Zero: (*models.NestedInput)(nil),
+		},
 
-		{Table: &_ShapesInput_table, Name: "ShapesInput", Zero: (*models.ShapesInput)(nil), Fields: []tableInputField{
-			{Name: "tagList", Type: (*models.Tags)(nil)},
-			{Name: "counts", Type: (*models.Counts)(nil)},
-			{Name: "wordsPtr", Type: (**models.Words)(nil)},
-		}},
+		// Bag
+
+		// BagHolder
+
+		// MapInput
+
+		{ // ResolvedInput
+			Table: &_ResolvedInput_table, Name: "ResolvedInput", Zero: (*models.ResolvedInput)(nil),
+			Fields: []tableInputField{
+				{Name: "shout", SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
+					fieldValue, ok := v.(*string)
+					if !ok && v != nil {
+						return fmt.Errorf("unexpected type %T for ResolvedInput.shout", v)
+					}
+					return ec.Resolvers.ResolvedInput().Shout(ctx, inputValue.(*models.ResolvedInput), fieldValue)
+				}},
+			},
+		},
+
+		{ // TagInput
+			Table: &_TagInput_table, Name: "TagInput", Zero: (*models.TagInput)(nil),
+			Fields: []tableInputField{
+				{Name: "label", In: t.unmarshalNLabel2string.In},
+				{Name: "mood", Type: (**models.Mood)(nil)},
+				{Name: "words", Type: (*models.Words)(nil)},
+			},
+		},
+
+		{ // MissingInput
+			Table: &_MissingInput_table, Name: "MissingInput", Zero: (*models.MissingInput)(nil),
+		},
+
+		{ // ProbeInput
+			Table: &_ProbeInput_table, Name: "ProbeInput", Zero: (*models.ProbeInput)(nil),
+		},
+
+		{ // NoteInput
+			Table: &_NoteInput_table, Name: "NoteInput", Zero: (*models.NoteInput)(nil),
+			Fields: []tableInputField{
+				{Name: "s", In: t.unmarshalONoted2ᚖstring.In},
+			},
+		},
+
+		{ // RetypeInput
+			Table: &_RetypeInput_table, Name: "RetypeInput", Zero: (*models.RetypeInput)(nil),
+			Fields: []tableInputField{
+				{Name: "extra", In: t.inUnmarshalOMap2map.In, GoType: "map[string]interface{}"},
+				{Name: "blob", GoType: "[]byte"},
+			},
+		},
+
+		{ // ShapesInput
+			Table: &_ShapesInput_table, Name: "ShapesInput", Zero: (*models.ShapesInput)(nil),
+			Fields: []tableInputField{
+				{Name: "tagList", Type: (*models.Tags)(nil)},
+				{Name: "counts", Type: (*models.Counts)(nil)},
+				{Name: "wordsPtr", Type: (**models.Words)(nil)},
+			},
+		},
+
+		// OmittableInput
+
+		// Query
+
+		// Tick
+
+		// Subscription
+
 	})
 
+	// Human
+	// Droid
+	// Starship
+	// Review
+	// NullChain
+	// Summary
+	// ReviewInput
+	// NestedInput
+	// Bag
+	// BagHolder
 	_MapInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapInput_set}, nil)
 
+	// ResolvedInput
+	// TagInput
+	// MissingInput
+	// ProbeInput
+	// NoteInput
+	// RetypeInput
+	// ShapesInput
 	_OmittableInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "OmittableInput", Zero: (*models.OmittableInput)(nil), Sparse: true, Set: _OmittableInput_set}, nil)
 
+	// Query
+	// Tick
 	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
 		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}, {Name: "failAt", In: t.schema.Scalars.Int.InPtr.In}, {Name: "nullAt", In: t.schema.Scalars.Int.InPtr.In}}, Stream: tableimpl.StreamOf[*models.Tick]()},
 		{Name: "requiredTicks", Case: _SubscriptionᚐrequiredTicks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}, {Name: "nullAt", In: t.schema.Scalars.Int.InPtr.In}}, Stream: tableimpl.StreamOf[*models.Tick]()},
@@ -2199,31 +2198,6 @@ func (t *tables) initTables() {
 }
 
 var _Human_table tableObject
-
-func _() {
-	var obj *models.Human
-	var _ string = obj.ID
-	var _ string = obj.Name
-	// friends
-	var _ []models.Episode = obj.AppearsIn
-	// height
-	var _ *float64 = obj.Mass
-	var _ *float64 = obj.MassIn
-	// starships
-	var _ *string = obj.Secret
-	// nickname
-	var _ []*string = obj.Tags
-	var _ *models.Money = obj.Wallet
-	var _ models.Code = obj.Code
-	// greet
-	var _ models.Words = obj.Words
-	// greetOrder
-	var _ models.Tags = obj.TagList
-	var _ models.Counts = obj.Counts
-	var _ *models.Words = obj.WordsPtr
-	var _ models.Matrix = obj.MatrixA
-	var _ models.Matrix = obj.MatrixB
-}
 
 const (
 	_ = iota
@@ -2288,18 +2262,32 @@ func _Human_resolve(ctx context.Context, ec *executionContext, o any, fieldCase 
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _Droid_table tableObject
-
 func _() {
-	var obj *models.Droid
+	var obj *models.Human
 	var _ string = obj.ID
 	var _ string = obj.Name
 	// friends
 	var _ []models.Episode = obj.AppearsIn
-	// primaryFunction
-	var _ *int = obj.Serial
-	// lastSeen
+	// height
+	var _ *float64 = obj.Mass
+	var _ *float64 = obj.MassIn
+	// starships
+	var _ *string = obj.Secret
+	// nickname
+	var _ []*string = obj.Tags
+	var _ *models.Money = obj.Wallet
+	var _ models.Code = obj.Code
+	// greet
+	var _ models.Words = obj.Words
+	// greetOrder
+	var _ models.Tags = obj.TagList
+	var _ models.Counts = obj.Counts
+	var _ *models.Words = obj.WordsPtr
+	var _ models.Matrix = obj.MatrixA
+	var _ models.Matrix = obj.MatrixB
 }
+
+var _Droid_table tableObject
 
 const (
 	_ = iota
@@ -2328,19 +2316,18 @@ func _Droid_resolve(ctx context.Context, ec *executionContext, o any, fieldCase 
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _Starship_table tableObject
-
 func _() {
-	var obj *models.Starship
+	var obj *models.Droid
 	var _ string = obj.ID
 	var _ string = obj.Name
-	// length
-	var _ [][]int = obj.History
-	// crew
-	// rating
-	// miscount
-	// query
+	// friends
+	var _ []models.Episode = obj.AppearsIn
+	// primaryFunction
+	var _ *int = obj.Serial
+	// lastSeen
 }
+
+var _Starship_table tableObject
 
 const (
 	_ = iota
@@ -2371,6 +2358,18 @@ func _Starship_resolve(ctx context.Context, ec *executionContext, o any, fieldCa
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
+func _() {
+	var obj *models.Starship
+	var _ string = obj.ID
+	var _ string = obj.Name
+	// length
+	var _ [][]int = obj.History
+	// crew
+	// rating
+	// miscount
+	// query
+}
+
 var _Review_table tableObject
 
 func _() {
@@ -2395,14 +2394,6 @@ func _() {
 
 var _Summary_table tableObject
 
-func _() {
-	var obj *models.Summary
-	var _ string = obj.Label
-	var _ int = obj.Count
-	var _ map[string]any = obj.Extra
-	// query
-}
-
 const (
 	_ = iota
 	// label
@@ -2422,9 +2413,61 @@ func _Summary_resolve(ctx context.Context, ec *executionContext, _ any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
+func _() {
+	var obj *models.Summary
+	var _ string = obj.Label
+	var _ int = obj.Count
+	var _ map[string]any = obj.Extra
+	// query
+}
+
 var _ReviewInput_table tableInput
 
+// UnmarshalReviewInput unmarshals raw into the ReviewInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalReviewInput(ctx context.Context, raw any) (models.ReviewInput, error) {
+	var out models.ReviewInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ReviewInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.ReviewInput
+	inputValue.Stars = int(0)
+	inputValue.Commentary = (*string)(nil)
+	inputValue.Time = (*time.Time)(nil)
+	inputValue.Tags = ([]string)(nil)
+	inputValue.Nested = (*models.NestedInput)(nil)
+	inputValue.Note = (*string)(nil)
+	inputValue.Episode = (*models.Episode)(nil)
+	inputValue.Wallet = (*models.Money)(nil)
+	inputValue.Code = (*models.Code)(nil)
+}
+
 var _NestedInput_table tableInput
+
+// UnmarshalNestedInput unmarshals raw into the NestedInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalNestedInput(ctx context.Context, raw any) (models.NestedInput, error) {
+	var out models.NestedInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "NestedInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.NestedInput
+	inputValue.Value = string("")
+	inputValue.Numbers = ([]int)(nil)
+	inputValue.Deeper = (*models.NestedInput)(nil)
+}
 
 var _Bag_table tableObject
 
@@ -2487,19 +2530,158 @@ func _MapInput_set(inputValue any, fieldName string, v any) error {
 	return nil
 }
 
+// UnmarshalMapInput unmarshals raw into the MapInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalMapInput(ctx context.Context, raw any) (map[string]any, error) {
+	var out map[string]any
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "MapInput", raw, &out)
+	return out, err
+}
+
 var _ResolvedInput_table tableInput
+
+// UnmarshalResolvedInput unmarshals raw into the ResolvedInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalResolvedInput(ctx context.Context, raw any) (models.ResolvedInput, error) {
+	var out models.ResolvedInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ResolvedInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.ResolvedInput
+	inputValue.Label = string("")
+}
 
 var _TagInput_table tableInput
 
+// UnmarshalTagInput unmarshals raw into the TagInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalTagInput(ctx context.Context, raw any) (models.TagInput, error) {
+	var out models.TagInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "TagInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.TagInput
+	inputValue.Label = string("")
+	inputValue.Mood = (*models.Mood)(nil)
+	inputValue.Ratio = (*float64)(nil)
+	inputValue.Negative = (*float64)(nil)
+	inputValue.Words = *new(models.Words)
+}
+
 var _MissingInput_table tableInput
+
+// UnmarshalMissingInput unmarshals raw into the MissingInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalMissingInput(ctx context.Context, raw any) (models.MissingInput, error) {
+	var out models.MissingInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "MissingInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.MissingInput
+	inputValue.Value = (*string)(nil)
+}
 
 var _ProbeInput_table tableInput
 
+// UnmarshalProbeInput unmarshals raw into the ProbeInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalProbeInput(ctx context.Context, raw any) (models.ProbeInput, error) {
+	var out models.ProbeInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProbeInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.ProbeInput
+	inputValue.V = (*string)(nil)
+}
+
 var _NoteInput_table tableInput
+
+// UnmarshalNoteInput unmarshals raw into the NoteInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalNoteInput(ctx context.Context, raw any) (models.NoteInput, error) {
+	var out models.NoteInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "NoteInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.NoteInput
+	inputValue.V = (*string)(nil)
+	inputValue.S = (*string)(nil)
+}
 
 var _RetypeInput_table tableInput
 
+// UnmarshalRetypeInput unmarshals raw into the RetypeInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalRetypeInput(ctx context.Context, raw any) (models.RetypeInput, error) {
+	var out models.RetypeInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "RetypeInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.RetypeInput
+	inputValue.Extra = (map[string]any)(nil)
+	inputValue.Blob = ([]byte)(nil)
+}
+
 var _ShapesInput_table tableInput
+
+// UnmarshalShapesInput unmarshals raw into the ShapesInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalShapesInput(ctx context.Context, raw any) (models.ShapesInput, error) {
+	var out models.ShapesInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ShapesInput", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *models.ShapesInput
+	inputValue.TagList = *new(models.Tags)
+	inputValue.Counts = *new(models.Counts)
+	inputValue.WordsPtr = (*models.Words)(nil)
+}
 
 var _OmittableInput_table tableInput
 
@@ -2522,6 +2704,18 @@ func _OmittableInput_set(inputValue any, fieldName string, v any) error {
 		return tableimpl.NoField(fieldName)
 	}
 	return nil
+}
+
+// UnmarshalOmittableInput unmarshals raw into the OmittableInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalOmittableInput(ctx context.Context, raw any) (models.OmittableInput, error) {
+	var out models.OmittableInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "OmittableInput", raw, &out)
+	return out, err
 }
 
 var _Query_table tableObject
@@ -2691,13 +2885,6 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Tick_table tableObject
 
-func _() {
-	var obj *models.Tick
-	var _ int = obj.N
-	var _ string = obj.Label
-	// fail
-}
-
 const (
 	_ = iota
 	// n
@@ -2714,6 +2901,13 @@ func _Tick_resolve(ctx context.Context, ec *executionContext, o any, fieldCase i
 		return obj.Fail()
 	}
 	return nil, tableimpl.NoCase(fieldCase)
+}
+
+func _() {
+	var obj *models.Tick
+	var _ int = obj.N
+	var _ string = obj.Label
+	// fail
 }
 
 var _Subscription_table tableObject
@@ -2746,78 +2940,16 @@ func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fie
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	{
-		var inputValue *models.ReviewInput
-		inputValue.Stars = int(0)
-		inputValue.Commentary = (*string)(nil)
-		inputValue.Time = (*time.Time)(nil)
-		inputValue.Tags = ([]string)(nil)
-		inputValue.Nested = (*models.NestedInput)(nil)
-		inputValue.Note = (*string)(nil)
-		inputValue.Episode = (*models.Episode)(nil)
-		inputValue.Wallet = (*models.Money)(nil)
-		inputValue.Code = (*models.Code)(nil)
-	}
-
-	{
-		var inputValue *models.NestedInput
-		inputValue.Value = string("")
-		inputValue.Numbers = ([]int)(nil)
-		inputValue.Deeper = (*models.NestedInput)(nil)
-	}
-
-	{
-		var inputValue *models.ResolvedInput
-		inputValue.Label = string("")
-	}
-
-	{
-		var inputValue *models.TagInput
-		inputValue.Label = string("")
-		inputValue.Mood = (*models.Mood)(nil)
-		inputValue.Ratio = (*float64)(nil)
-		inputValue.Negative = (*float64)(nil)
-		inputValue.Words = *new(models.Words)
-	}
-
-	{
-		var inputValue *models.MissingInput
-		inputValue.Value = (*string)(nil)
-	}
-
-	{
-		var inputValue *models.ProbeInput
-		inputValue.V = (*string)(nil)
-	}
-
-	{
-		var inputValue *models.NoteInput
-		inputValue.V = (*string)(nil)
-		inputValue.S = (*string)(nil)
-	}
-
-	{
-		var inputValue *models.RetypeInput
-		inputValue.Extra = (map[string]any)(nil)
-		inputValue.Blob = ([]byte)(nil)
-	}
-
-	{
-		var inputValue *models.ShapesInput
-		inputValue.TagList = *new(models.Tags)
-		inputValue.Counts = *new(models.Counts)
-		inputValue.WordsPtr = (*models.Words)(nil)
-	}
-
-}
-
 func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
-			{Name: "createReview", Case: _MutationᚐcreateReview, IsResolver: true},
-			{Name: "setRole", Case: _MutationᚐsetRole, IsResolver: true, Args: []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}},
-		}},
+		{ // Mutation
+			Table: &_Mutation_table, Name: "Mutation",
+			Resolve: _Mutation_resolve,
+			Fields: []tableField{
+				{Name: "createReview", Case: _MutationᚐcreateReview, IsResolver: true},
+				{Name: "setRole", Case: _MutationᚐsetRole, IsResolver: true, Args: []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}},
+			},
+		},
 	})
 
 }

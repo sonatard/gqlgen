@@ -1896,23 +1896,42 @@ func (d *Data) TableInitGroups() []*TableInitGroup {
 
 // TableSparseObjects returns the objects of g that InitSparseObjects registers.
 func (d *Data) TableSparseObjects(g *TableInitGroup) []*codegen.Object {
-	return slices.DeleteFunc(slices.Clone(g.Tables), func(o *codegen.Object) bool {
-		return o.Kind == ast.InputObject || !d.TableObjectSparse(o)
-	})
+	return filterObjects(g.Tables, d.TableInSparseObjects)
+}
+
+// TableInSparseObjects reports whether InitSparseObjects registers o.
+func (d *Data) TableInSparseObjects(o *codegen.Object) bool {
+	return o.Kind != ast.InputObject && d.TableObjectSparse(o)
 }
 
 // TableSparseInputs returns the inputs of g that InitSparseInputs registers.
 func (d *Data) TableSparseInputs(g *TableInitGroup) []*codegen.Object {
-	return slices.DeleteFunc(slices.Clone(g.Tables), func(o *codegen.Object) bool {
-		return o.Kind != ast.InputObject ||
-			!d.TableInputUseInitSparse(o, templates.CurrentImports.LookupType(o.Type))
-	})
+	return filterObjects(g.Tables, d.TableInSparseInputs)
 }
 
-// TableCheckedInputs returns the inputs of g that TableInputTypeChecks has checks for.
-func (d *Data) TableCheckedInputs(g *TableInitGroup) []*codegen.Object {
-	return slices.DeleteFunc(slices.Clone(g.Tables), func(o *codegen.Object) bool {
-		return o.Kind != ast.InputObject || len(d.TableInputTypeChecks(o)) == 0
+// TableInSparseInputs reports whether InitSparseInputs registers o.
+func (d *Data) TableInSparseInputs(o *codegen.Object) bool {
+	return o.Kind == ast.InputObject &&
+		d.TableInputUseInitSparse(o, templates.CurrentImports.LookupType(o.Type))
+}
+
+// TableStatements returns the objects and inputs of g with statements of their own, which
+// neither InitSparseObjects nor InitSparseInputs makes unnecessary.
+func (d *Data) TableStatements(g *TableInitGroup) []*codegen.Object {
+	return filterObjects(g.Tables, d.TableHasStatement)
+}
+
+// TableHasStatement reports whether TableStatements returns o.
+func (d *Data) TableHasStatement(o *codegen.Object) bool {
+	if o.Kind == ast.InputObject {
+		return !d.TableInSparseInputs(o)
+	}
+	return !d.TableObjectSparse(o) || d.TableNeedSetComplexity(o)
+}
+
+func filterObjects(objects []*codegen.Object, keep func(*codegen.Object) bool) []*codegen.Object {
+	return slices.DeleteFunc(slices.Clone(objects), func(o *codegen.Object) bool {
+		return !keep(o)
 	})
 }
 
