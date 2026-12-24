@@ -19,7 +19,7 @@ import (
 )
 
 // Rebuild the table side of TestOtherSchemas with the runtime adapter. An
-// overlay keeps the original resolvers and avoids committing twelve copies.
+// overlay keeps the original resolvers and avoids committing thirteen copies.
 func TestRuntimeOtherSchemas(t *testing.T) {
 	root, err := os.Getwd()
 	require.NoError(t, err)
@@ -34,10 +34,6 @@ func TestRuntimeOtherSchemas(t *testing.T) {
 			opts = append(opts, api.AddPlugin(guard.Plugin{}))
 		}
 		dir, err := generateWith(t, filepath.Join(path, "gqlgen.yml"), opts...)
-		if name == "federation" {
-			require.ErrorContains(t, err, "federation")
-			continue
-		}
 		require.NoError(t, err, name)
 		files, err := os.ReadDir(dir)
 		require.NoError(t, err)
@@ -51,12 +47,12 @@ func TestRuntimeOtherSchemas(t *testing.T) {
 	data, err := json.Marshal(map[string]map[string]string{"Replace": replacements})
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(overlay, data, 0o600))
-	// Federation has nine requests and is rejected above before generation.
+
 	cmd := exec.CommandContext(t.Context(), "go", "test", "-overlay", overlay,
 		"-count=1", "-v", "-run", "^TestOtherSchemas$",
-		"-skip", "^TestOtherSchemas$/^federation$", ".")
+		".")
 	cmd.Dir = root
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(out))
-	require.Equal(t, 25, strings.Count(string(out), "/runtime ("))
+	require.Equal(t, 34, strings.Count(string(out), "/runtime ("))
 }

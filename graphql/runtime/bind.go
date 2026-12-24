@@ -18,6 +18,7 @@ type builder struct {
 	bindingCount   int
 	batchRefs      map[string]bool
 	eventContext   bool
+	federated      bool
 	structTag      string
 	fieldNames     map[string]*fieldName
 	rootFields     map[*ast.Definition]map[string]*ast.FieldDefinition
@@ -266,7 +267,10 @@ func (b *builder) linkObjects() {
 			case f.Type.Elem != nil && got.Implements(reflect.TypeFor[graphql.Marshaler]()):
 				field.Type = reflect.Zero(reflect.PointerTo(got)).Interface()
 			case got.Implements(reflect.TypeFor[graphql.Marshaler]()) && scalarTypes[f.Type.Name()] != nil:
-				// The tables write self-marshaling values as they are.
+				// A typed nil must become GraphQL null before calling MarshalGQL.
+				if got.Kind() == reflect.Pointer {
+					field.Type = typeOf(got)
+				}
 			case b.ownCodec(f.Type, got):
 				field.Type = typeOf(got)
 			case bound >= 0 || b.abstract[f.Type.Name()] != nil || b.scalars[f.Type.Name()] != nil || scalarTypes[f.Type.Name()] != nil:

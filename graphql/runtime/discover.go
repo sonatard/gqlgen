@@ -193,6 +193,9 @@ func (d *discovery) resolverMethods(v reflect.Value) {
 	for i := range v.NumMethod() {
 		m := v.Type().Method(i)
 		def := s.Types[m.Name]
+		if m.Name == "Entity" && d.federated {
+			continue
+		}
 		if def == nil || def.Kind != ast.Object || m.Type.NumIn() != 1 || m.Type.NumOut() != 1 {
 			continue
 		}

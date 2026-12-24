@@ -41,8 +41,12 @@ mutation or subscription root. A nested subscription reads one event.
 Lists of these roots and direct references from another root are unsupported.
 
 The adapter binds subscription context events, getter methods with
-optional presence checks, and promoted output fields. Federation still
-requires a different execution mode. Plugins that call generated execution helpers
+optional presence checks, and promoted output fields. With a `federation`
+section, gqlgen generates the same service and entity methods as functions
+mode and links them in `NewExecutableSchema`. The federation file contains
+the execution context and input adapters for keys, representations and
+preloaded fields. Computed requires adds an internal argument to the
+execution schema only. No manual entity bindings are needed. Plugins that call generated execution helpers
 need functions mode. The discovery restrictions below still apply. Validate
 the adapter by constructing the schema in a test, since reflection checks
 resolver signatures at startup.
@@ -494,7 +498,9 @@ method and optional presence check.
 When linking SDL manually, the runtime ignores `@goModel`, `@goExtraField`,
 `@goTag` and `@goEnum`. Supply EnumValues for mapped enums.
 
-## Federation experiment
+## Manual federation experiment
+
+The following subset applies only to manually registered schemas.
 
 MustNewFederatedSchema accepts a Query type and object entities. Use Entity
 for one required ID or String key. The binding also registers the model.
@@ -574,8 +580,7 @@ Functions, including errors, paths, complexity and batch calls.
 | Main test server | 83 | Pass |
 
 All 117 requests passed with manual runtime bindings. The generated runtime
-adapter also matches Functions on the 108 non-federation requests. The
-generator rejects the federation configuration used by the other nine.
+adapter runs the same requests, including the nine federation requests.
 TestTableModeMatchesFunctionsMode covers 83
 requests on the [main server](../../codegen/testserver/tablemode/runtime_main_test.go).
 It runs the same guard plugin as the generator and implements @goField and

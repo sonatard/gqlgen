@@ -91,6 +91,9 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	}
 	if len(b.batch) > 0 {
 		for _, def := range s.Types {
+			if b.federated && def.Name == "Entity" {
+				continue
+			}
 			if def.Kind != ast.Object {
 				continue
 			}

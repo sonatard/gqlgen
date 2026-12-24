@@ -91,6 +91,10 @@ func PrepareRuntime(d *Data) (func(*IncrementalOptions) error, error) {
 		break
 	}
 	for _, name := range slices.Sorted(maps.Keys(c.Directives)) {
+		if c.Federation.IsDefined() &&
+			(name == "populateFromRepresentations" || name == "entityReference") {
+			continue
+		}
 		if c.Directives[name].Implementation != nil && d.Schema.Directives[name] != nil &&
 			!c.Directives[name].SkipRuntime {
 			problems = append(
@@ -131,7 +135,7 @@ func PrepareRuntime(d *Data) (func(*IncrementalOptions) error, error) {
 	values := map[string]bool{}
 	mapTypes := map[string]types.Type{}
 	for _, o := range slices.Concat(d.Objects, d.Inputs) {
-		if o.IsReserved() {
+		if o.IsReserved() || c.Federation.IsDefined() && o.Name == "Entity" {
 			continue
 		}
 		if o.HasResolvers() {
@@ -144,7 +148,7 @@ func PrepareRuntime(d *Data) (func(*IncrementalOptions) error, error) {
 		}
 	}
 	for _, o := range slices.Concat(d.Objects, d.Inputs) {
-		if o.IsReserved() {
+		if o.IsReserved() || c.Federation.IsDefined() && o.Name == "Entity" {
 			continue
 		}
 		for _, f := range o.Fields {

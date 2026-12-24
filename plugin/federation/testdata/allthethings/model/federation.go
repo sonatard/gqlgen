@@ -1,7 +1,5 @@
 package model
 
-type _FieldSet string //nolint:unused
-
 type Hello struct {
 	Name      string
 	Secondary string
@@ -18,7 +16,7 @@ func (World) IsEntity() {}
 
 type MultiHelloMultiKey struct {
 	Name string
-	Key2 int
+	Key2 string
 }
 
 func (MultiHelloMultiKey) IsEntity() {}
@@ -55,9 +53,9 @@ type VeryNestedKey struct {
 func (VeryNestedKey) IsEntity() {}
 
 type MultiHelloMultiKeyByNamesInput struct {
-	Names []string `json:"Names"`
+	Name string `json:"name"`
 }
 
 type MultiHelloMultiKeyByKey2sInput struct {
-	Key2s []string `json:"Key2s"`
+	Key2 string `json:"key2"`
 }

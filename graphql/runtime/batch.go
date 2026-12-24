@@ -126,22 +126,24 @@ func batchBinding[P, R any](
 	}
 }
 
+type batchCall func(context.Context, any, map[string]any, map[int]int) (any, error)
+
 func (d *discovery) batchField(
 	f *tableimpl.Field[*execution],
 	parent string,
 	t reflect.Type,
-	call func(context.Context, any, map[string]any) (any, error),
+	call batchCall,
 ) {
 	key := parent + "." + f.Name
 	d.batch[parent] = func(*tableimpl.Schema[*execution], *tableimpl.Object[*execution]) {}
 	f.Resolve = nil
 	f.ResolveBatch = func(ctx context.Context, _ *execution, obj any, field graphql.CollectedField) (any, error) {
-		run := func(parents any) ([]any, error) {
+		run := func(parents any, indices map[int]int) ([]any, error) {
 			var args map[string]any
 			if fc := graphql.GetFieldContext(ctx); fc != nil {
 				args = fc.Args
 			}
-			out, err := call(ctx, parents, args)
+			out, err := call(ctx, parents, args, indices)
 			v := reflect.ValueOf(out)
 			values := make([]any, v.Len())
 			for i := range values {
@@ -161,7 +163,7 @@ func (d *discovery) batchField(
 				}
 				result := group.GetFieldResult(
 					alias,
-					func() (any, error) { return run(group.Parents) },
+					func() (any, error) { return run(group.Parents, group.IndexMap) },
 				)
 				return graphql.ResolveBatchGroupResult[any](
 					ctx,
@@ -185,7 +187,7 @@ func (d *discovery) batchField(
 					for i, v := range group.Parents {
 						parents.Index(i).Set(reflect.ValueOf(v))
 					}
-					return run(parents.Interface())
+					return run(parents.Interface(), group.IndexMap)
 				})
 				return graphql.ResolveBatchGroupResult[any](
 					ctx,
@@ -199,7 +201,7 @@ func (d *discovery) batchField(
 		}
 		parents := reflect.MakeSlice(t, 1, 1)
 		parents.Index(0).Set(reflect.ValueOf(obj))
-		values, err := run(parents.Interface())
+		values, err := run(parents.Interface(), nil)
 		return graphql.ResolveBatchSingleResult(ctx, values, err, key)
 	}
 }

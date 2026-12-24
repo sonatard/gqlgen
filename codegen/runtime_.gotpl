@@ -3,7 +3,8 @@
  if cfg.Schema == nil { cfg.Schema = parsedSchema }
  return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema,cfg.Schema),
  {{if .Groups}}slices.Concat([]runtime.Binding{ {{end}}
- runtime.ValidationSchema(cfg.Schema),
+ runtime.ValidationSchema(cfg.Schema),{{if .Config.Federation.IsDefined}}
+ federationBinding(cfg),{{end}}
  runtime.Resolvers(cfg.Resolvers),
  runtime.Directives(cfg.Directives),
  {{if not .Config.OmitComplexity}}runtime.Complexity(&cfg.Complexity),{{end}}
@@ -68,7 +69,7 @@ var sources = []*ast.Source{
 {{end}}{{else}}{{range .AugmentedSources}}{Name:{{quote .RelativePath}},Input:{{rawQuote .Source}},BuiltIn:{{.BuiltIn}}},
 {{end}}{{end}}}
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
-var executionSchema = {{if .ExecutionSDL}}gqlparser.MustLoadSchema(&ast.Source{Input:{{rawQuote .ExecutionSDL}}}){{else}}parsedSchema{{end}}
+var executionSchema = {{if .ExecutionSDL}}gqlparser.MustLoadSchema(&ast.Source{Input:{{rawQuote .ExecutionSDL}}}){{else if and .Config.Federation.IsDefined (index .Schema.Types "_RequiresMap")}}federationSchema(gqlparser.MustLoadSchema(sources...)){{else}}parsedSchema{{end}}
 {{end}}
 {{define "runtimeSources"}}
 // gqlgen runtime sources

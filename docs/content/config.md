@@ -17,7 +17,7 @@ Runtime mode supports `autobind_getter_haser` for output methods,
 `subscription_context_field`, promoted output fields, and `graphql.Int32`
 as the primary model for `Int`. Object fields can select nested mutation
 and subscription roots. Map models support built-in scalar fields.
-Federation still requires functions or table mode.
+Runtime mode supports Federation 1 and 2. Keep the usual `federation` section to generate and register the service and entity resolvers.
 
 As an example, here is the default configuration file generated with `gqlgen init`:
 

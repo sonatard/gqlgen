@@ -168,9 +168,9 @@ func (ec *executionContext) resolveEntity(
 						return nil, fmt.Errorf(`finding resolver for Entity "{{.Def.Name}}": %w`, err)
 					}
 					{{ if $useFunctionSyntaxForExecutionContext -}}
-					representation, err := {{.RepresentationType.UnmarshalFunc}}(ctx, ec, map[string]any(rep))
+					representation, err := {{decoder .RepresentationType}}(ctx, ec, map[string]any(rep))
 					{{- else -}}
-					representation, err := ec.{{.RepresentationType.UnmarshalFunc}}(ctx, map[string]any(rep))
+					representation, err := ec.{{decoder .RepresentationType}}(ctx, map[string]any(rep))
 					{{- end }}
 					if err != nil {
 						return nil, fmt.Errorf(`unmarshalling representation for Entity "{{.Def.Name}}": %w`, err)
@@ -194,9 +194,9 @@ func (ec *executionContext) resolveEntity(
 					case "{{.ResolverName}}":
 						{{- range $j, $keyField := .KeyFields }}
 						{{ if $useFunctionSyntaxForExecutionContext -}}
-						id{{$j}}, err := {{.Type.UnmarshalFunc}}(ctx, ec, rep["{{.Field.Join `"].(map[string]any)["`}}"])
+						id{{$j}}, err := {{decoder .Type}}(ctx, ec, rep["{{.Field.Join `"].(map[string]any)["`}}"])
 						{{- else -}}
-						id{{$j}}, err := ec.{{.Type.UnmarshalFunc}}(ctx, rep["{{.Field.Join `"].(map[string]any)["`}}"])
+						id{{$j}}, err := ec.{{decoder .Type}}(ctx, rep["{{.Field.Join `"].(map[string]any)["`}}"])
 						{{- end }}
 							if err != nil {
 							return nil, fmt.Errorf(`unmarshalling param {{$j}} for {{$resolver.ResolverName}}(): %w`, err)
@@ -217,9 +217,9 @@ func (ec *executionContext) resolveEntity(
 									{{/* computed: resolved by a standalone field resolver, not unmarshaled here */}}
 								{{- else }}
 									{{ if $useFunctionSyntaxForExecutionContext -}}
-									entity.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}(ctx, ec, rep["{{.Field.Join `"].(map[string]any)["`}}"])
+									entity.{{.Field.JoinGo `.`}}, err = {{decoder .Type}}(ctx, ec, rep["{{.Field.Join `"].(map[string]any)["`}}"])
 									{{- else -}}
-									entity.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}(ctx, rep["{{.Field.Join `"].(map[string]any)["`}}"])
+									entity.{{.Field.JoinGo `.`}}, err = ec.{{decoder .Type}}(ctx, rep["{{.Field.Join `"].(map[string]any)["`}}"])
 									{{- end }}
 									if err != nil {
 										return nil, err
@@ -265,9 +265,9 @@ func (ec *executionContext) resolveManyEntities(
 						matchedKeys[i] = matchedKey
 					}
 					{{ if $useFunctionSyntaxForExecutionContext -}}
-					typedReps, err := {{.RepresentationType.UnmarshalFunc}}(ctx, ec, representations)
+					typedReps, err := {{decoder .RepresentationType}}(ctx, ec, representations)
 					{{- else -}}
-					typedReps, err := ec.{{.RepresentationType.UnmarshalFunc}}(ctx, representations)
+					typedReps, err := ec.{{decoder .RepresentationType}}(ctx, representations)
 					{{- end }}
 					if err != nil {
 						return fmt.Errorf(`unmarshalling representations for Entity "{{.Def.Name}}": %w`, err)
@@ -312,9 +312,9 @@ func (ec *executionContext) resolveManyEntities(
 						for i, rep := range reps {
 							{{ range $i, $keyField := .KeyFields -}}
 							{{ if $useFunctionSyntaxForExecutionContext -}}
-							id{{$i}}, err := {{.Type.UnmarshalFunc}}(ctx, ec, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
+							id{{$i}}, err := {{decoder .Type}}(ctx, ec, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
 							{{- else -}}
-							id{{$i}}, err := ec.{{.Type.UnmarshalFunc}}(ctx, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
+							id{{$i}}, err := ec.{{decoder .Type}}(ctx, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
 							{{- end }}
 								if err != nil {
 									return errors.New(fmt.Sprintf("Field %s undefined in schema.", "{{.Definition.Name}}"))
@@ -332,9 +332,9 @@ func (ec *executionContext) resolveManyEntities(
 									{{/* computed: resolved by a field resolver, not preloaded onto the input */}}
 								{{- else }}
 									{{ if $useFunctionSyntaxForExecutionContext -}}
-										representation.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}(ctx, ec, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
+										representation.{{.Field.JoinGo `.`}}, err = {{decoder .Type}}(ctx, ec, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
 										{{- else -}}
-										representation.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}(ctx, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
+										representation.{{.Field.JoinGo `.`}}, err = ec.{{decoder .Type}}(ctx, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
 									{{- end }}
 									if err != nil {
 										return err
@@ -365,9 +365,9 @@ func (ec *executionContext) resolveManyEntities(
 						for i, rep := range reps {
 							{{ range $i, $keyField := .KeyFields -}}
 							{{ if $useFunctionSyntaxForExecutionContext -}}
-							id{{$i}}, err := {{.Type.UnmarshalFunc}}(ctx, ec, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
+							id{{$i}}, err := {{decoder .Type}}(ctx, ec, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
 							{{- else -}}
-							id{{$i}}, err := ec.{{.Type.UnmarshalFunc}}(ctx, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
+							id{{$i}}, err := ec.{{decoder .Type}}(ctx, rep.entity["{{.Field.Join `"].(map[string]any)["`}}"])
 							{{- end }}
 								if err != nil {
 									return errors.New(fmt.Sprintf("Field %s undefined in schema.", "{{.Definition.Name}}"))
@@ -405,9 +405,9 @@ func (ec *executionContext) resolveManyEntities(
 									{{/* already handled above by the Populate hook */}}
 								{{- else }}
 									{{ if $useFunctionSyntaxForExecutionContext -}}
-										entity.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}(ctx, ec, reps[i].entity["{{.Field.Join `"].(map[string]any)["`}}"])
+										entity.{{.Field.JoinGo `.`}}, err = {{decoder .Type}}(ctx, ec, reps[i].entity["{{.Field.Join `"].(map[string]any)["`}}"])
 										{{- else -}}
-										entity.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}(ctx, reps[i].entity["{{.Field.Join `"].(map[string]any)["`}}"])
+										entity.{{.Field.JoinGo `.`}}, err = ec.{{decoder .Type}}(ctx, reps[i].entity["{{.Field.Join `"].(map[string]any)["`}}"])
 									{{- end }}
 									if err != nil {
 										return err
@@ -509,9 +509,9 @@ func (ec *executionContext) resolveManyEntities(
 		{{- range $entity.Requires }}
 			{{- if not .Computed }}
 				{{ if $useFunctionSyntax -}}
-				entity.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}(ctx, ec, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
+				entity.{{.Field.JoinGo `.`}}, err = {{decoder .Type}}(ctx, ec, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
 				{{- else -}}
-				entity.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}(ctx, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
+				entity.{{.Field.JoinGo `.`}}, err = ec.{{decoder .Type}}(ctx, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
 				{{- end }}
 				if err != nil {
 					return {{$ret}}err

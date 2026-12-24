@@ -136,12 +136,14 @@ func TestRuntimeOptions(t *testing.T) {
 	require.Contains(t, string(b), `runtime.SkipDirective("publish")`)
 }
 
-func TestRuntimeRejectsFederation(t *testing.T) {
+func TestRuntimeFederation(t *testing.T) {
 	t.Chdir("testdata/federation2")
 	cfg, err := config.LoadConfigFromDefaultLocations()
 	require.NoError(t, err)
 	cfg.Exec.Mode = "runtime"
-	require.ErrorContains(t, Generate(cfg), "federation")
+	t.Cleanup(func() { cleanup(".") })
+	cfg.SkipModTidy = true
+	require.NoError(t, Generate(cfg))
 }
 
 func TestRuntimeReferences(t *testing.T) {

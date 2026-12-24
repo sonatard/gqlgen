@@ -6,6 +6,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	rt "github.com/99designs/gqlgen/graphql/runtime"
+	"github.com/99designs/gqlgen/plugin/federation/fedruntime"
 )
 
 const schema = `
@@ -146,4 +147,8 @@ type Labels { text:String }`,
 		rt.Query("labels", rt.NoArgs(func(context.Context) (map[string]any, error) { return nil, nil })),
 		rt.ComputedMethod("Book", "id", func(*book) (string, error) { return "", nil }),
 		rt.OmitPanicHandler(), rt.Matrix("String", graphql.MarshalString), rt.Complexity(struct{}{}), rt.ValidationSchema(nil))
+}
+
+func generatedBinding(service func(context.Context, rt.FederationContext) (fedruntime.Service, error)) rt.Binding {
+	return rt.Federation(service, nil)
 }

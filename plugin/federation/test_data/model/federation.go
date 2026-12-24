@@ -1,7 +1,5 @@
 package model
 
-type _FieldSet string //nolint:unused
-
 type Hello struct {
 	Name      string
 	Secondary string

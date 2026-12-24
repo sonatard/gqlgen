@@ -149,7 +149,8 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 			r.kind, r.name = "InvalidGroup", "worker limit out of range"
 		}
 		return r, true
-	case "CallArgumentDirectivesWithNull",
+	case "Federation",
+		"CallArgumentDirectivesWithNull",
 		"OmitPanicHandler",
 		"Stream",
 		"MethodOrder",

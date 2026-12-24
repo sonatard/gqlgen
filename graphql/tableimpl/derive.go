@@ -654,3 +654,18 @@ func (s *Schema[EC]) ListIn(typ *ast.Type, t reflect.Type, elem *In[EC]) *In[EC]
 		nilable: true,
 	}
 }
+
+// InputDecoder resolves an input codec during schema construction.
+func (s *Schema[EC]) InputDecoder(
+	typ *ast.Type,
+	t reflect.Type,
+	in *In[EC],
+) func(context.Context, EC, any) (any, error) {
+	if in == nil {
+		in = s.defaultIn(typ)
+		if in == nil || in.goType != t {
+			in = s.derivedIn(typ, t)
+		}
+	}
+	return in.unmarshal
+}

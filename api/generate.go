@@ -97,11 +97,7 @@ func generate(
 	if cfg.Exec.Mode == "table" && !tableEnabled {
 		return errTableDisabled
 	}
-	if cfg.Exec.Mode == "runtime" {
-		if cfg.Federation.IsDefined() {
-			return errors.New("exec.mode: runtime cannot generate federation entity resolvers")
-		}
-	} else {
+	if cfg.Exec.Mode != "runtime" {
 		_ = syscall.Unlink(cfg.Exec.Filename)
 		if cfg.Model.IsDefined() {
 			_ = syscall.Unlink(cfg.Model.Filename)

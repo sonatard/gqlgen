@@ -89,7 +89,11 @@ func (d *discovery) add(
 		d.infer(ast.NamedType(def.Name, nil), p)
 	}
 	for i, a := range f.Arguments {
-		d.infer(a.Type, t.In(offset+i))
+		argType := t.In(offset + i)
+		if d.federated && g.Batch && a.Name == "_federationRequires" {
+			argType = argType.Elem()
+		}
+		d.infer(a.Type, argType)
 	}
 	d.infer(f.Type, result)
 	d.calls = append(d.calls, func() {
@@ -125,7 +129,7 @@ func (d *discovery) add(
 				got := t.In(offset + i)
 				want := d.goType(a.Type, true)
 				switch {
-				case got == want:
+				case got == want, d.federated && g.Batch && a.Name == "_federationRequires":
 					// Use the schema's default codec.
 				case method && a.DefaultValue != nil && got == withoutPointer(want),
 					reflect.PointerTo(withoutPointer(got)).Implements(reflect.TypeFor[graphql.ContextUnmarshaler]()):
@@ -189,7 +193,13 @@ func (d *discovery) add(
 				}
 			}
 			if g.Batch {
-				d.batchField(&field, def.Name, t.In(1), call)
+				batch := func(ctx context.Context, parents any, args map[string]any, _ map[int]int) (any, error) {
+					return call(ctx, parents, args)
+				}
+				if d.federated && f.Arguments.ForName("_federationRequires") != nil {
+					batch = federationBatch(call)
+				}
+				d.batchField(&field, def.Name, t.In(1), batch)
 			}
 			d.fields[def.Name] = append(d.fields[def.Name], field)
 		})

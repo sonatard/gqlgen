@@ -147,7 +147,7 @@ func scalarBinding[T any](name string, codec tableimpl.Scalar[*execution, T], va
 		s := b.e.tables
 		replaced := (name == "Int" && (t == reflect.TypeFor[int64]() || t == reflect.TypeFor[int32]())) ||
 			(name == "ID" && t != reflect.TypeFor[string]() && (t.Kind() == reflect.String || t.Kind() == reflect.Int))
-		if def.BuiltIn && !replaced {
+		if def.BuiltIn && scalarTypes[name] != nil && !replaced {
 			if scalarTypes[name] != t {
 				panic("runtime: incompatible scalar " + name)
 			}
