@@ -2,15 +2,43 @@
 
 package runmode
 
+// Imports of the generated code
 import (
 	"context"
-
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
+	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/runtime"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
+// Imports of the standard library
+
+// Imports of other packages
+import (
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
+)
+
+// Begin resolvers of ../query.graphql
+
+// Choice
+
+// Query
 type QueryResolver interface {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
 	Count(ctx context.Context) (int, error)
 	Record(ctx context.Context, id model.ID, token model.Token, result model.Result, input model.Choice) (model.Node, error)
 	Ids(ctx context.Context, ids []*model.ID) ([]*model.ID, error)
@@ -19,20 +47,65 @@ type QueryResolver interface {
 	Levels(ctx context.Context, values []model.Level) ([]model.Level, error)
 	Choose(ctx context.Context, input model.Choice) (*model.Level, error)
 	Unknown(ctx context.Context) (models.Role, error)
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
-// The runtime reads these by name.
+// End resolvers of ../query.graphql
+
+var _ context.Context
+var _ graphql.Marshaler
+
+// Begin models of ../query.graphql
+
+// The runtime reads the fields of Choice by name.
 func _(o *model.Choice) {
+
+	// optional
 	_ = o.Optional
+
+	// level
 	_ = o.Level
+
+	// access
 	_ = o.Access
+
+	// id
 	_ = o.ID
+
+	// result
 	_ = o.Result
+
+	// token
 	_ = o.Token
+
+	// plain
 	_ = o.Plain
+
 }
+
+// Query
+
+// End models of ../query.graphql
 
 // gqlgen runtime sources
+
 var source_2e2e2f71756572792e6772617068716c = &ast.Source{Name: "../query.graphql", Input: `input Choice {
   optional: Token
   level: Level = LOW
@@ -53,3 +126,17 @@ type Query {
   unknown: Access!
 }
 `, BuiltIn: false}
+
+func bindings_71756572792e67656e6572617465642e676f(cfg Config) []runtime.Binding {
+	return []runtime.Binding{
+
+		// Begin ../query.graphql
+
+		// Choice
+
+		// Query
+
+		// End ../query.graphql
+
+	}
+}

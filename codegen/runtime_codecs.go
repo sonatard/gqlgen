@@ -256,7 +256,7 @@ func runtimeDefaultFloat(t *config.TypeReference) bool {
 
 func isRuntimePointer(t types.Type) bool { _, ok := types.Unalias(t).(*types.Pointer); return ok }
 
-func (*runtimeData) PointerCodec(t *config.TypeReference) bool {
+func (*runtimeDeclaration) PointerCodec(t *config.TypeReference) bool {
 	return isRuntimePointer(t.Marshaler.Signature().Params().At(0).Type())
 }
 

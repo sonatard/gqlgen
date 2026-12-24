@@ -43,7 +43,8 @@ func mergeFilesAdditions(suffix string) map[string]string {
 		"type":     "type New" + suffix + " {\n  id: ID!\n}\n",
 		"resolver": "type New" + suffix + " {\n  id: ID! @goField(forceResolver: true)\n}\n",
 		"input":    "input New" + suffix + " {\n  id: ID!\n}\n",
-		// The generated code checks that the model implements the interface.
+		// In table mode the generated code checks that the model implements the interface. The
+		// runtime cannot find the model of an implementation.
 		"implementation": "type New" + suffix + " implements Node {\n  id: ID!\n}\n",
 		"query":          "extend type Query {\n  new" + suffix + ": String\n}\n",
 		"directive":      "directive @new" + suffix + "(a: Int) on FIELD_DEFINITION\n",
@@ -63,7 +64,8 @@ type Has` + suffix + " {\n  value: New" + suffix + "\n}\n",
 //
 // It leaves out the known conflicts, which are not to grow:
 //   - Two new files in the same slot of a list with nothing between them, which about one pair
-//     in 32 is (see tableSlots in internal/tablecodegen). The names here are not.
+//     in 32 is (see tableSlots in internal/tablecodegen and runtimeSlots in the codegen
+//     package). The names here are not.
 //   - Two directives, or two extensions of an operation root, in one file with only
 //     something else between them.
 //   - Two fields that two new files add to one type that is not an operation root.
@@ -72,20 +74,27 @@ type Has` + suffix + " {\n  value: New" + suffix + "\n}\n",
 //     function has a case for each.
 //   - The models of modelgen, which are in the order of their names.
 func TestMergeEveryPairOfFiles(t *testing.T) {
-	for _, layout := range []config.ExecLayout{
-		config.ExecLayoutFollowSchema, config.ExecLayoutSingleFile,
+	for _, tt := range []struct {
+		mode   string
+		layout config.ExecLayout
+	}{
+		{"table", config.ExecLayoutFollowSchema},
+		{"table", config.ExecLayoutSingleFile},
+		{"runtime", config.ExecLayoutFollowSchema},
 	} {
-		t.Run(string(layout), func(t *testing.T) { testMergeEveryPairOfFiles(t, layout) })
+		t.Run(tt.mode+"/"+string(tt.layout), func(t *testing.T) {
+			testMergeEveryPairOfFiles(t, tt.mode, tt.layout)
+		})
 	}
 }
 
-func testMergeEveryPairOfFiles(t *testing.T, layout config.ExecLayout) {
+func testMergeEveryPairOfFiles(t *testing.T, mode string, layout config.ExecLayout) {
 	type addition struct {
 		name, kind, file string
 		files, generated map[string]string
 	}
 	generate := func(files map[string]string) map[string]string {
-		generated := generateSchemaFiles(t, layout, files)
+		generated := generateSchemaFiles(t, mode, layout, files)
 		delete(generated, "models-gen.go")
 		return generated
 	}

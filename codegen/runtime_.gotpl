@@ -1,8 +1,20 @@
-{{define "apiImports"}}{{reserveImport "github.com/99designs/gqlgen/graphql/runtime"}}{{if .Groups}}{{reserveImport "slices"}}{{end}}{{end}}
+{{- /*
+	Two branches often change one schema in parallel, so the code generated for two changes must
+	merge when the changes do: see "Generated code must merge" in RULES.md. The types and fields
+	are in the order of their schema file. A line with its name stays for each that a list leaves
+	out. The files are in slots: see runtimeSlots.
+*/ -}}
+
+{{define "apiImports"}}{{reserveImport "github.com/99designs/gqlgen/graphql/runtime"}}{{end}}
+
+{{- /* runtimeSlot writes the line of a slot, which is there whatever the slot holds. */}}
+{{define "runtimeSlot"}}{{with .Name}}
+ // {{.}}
+{{- end}}{{end}}
+
 {{define "newExecutableSchema"}}
  if cfg.Schema == nil { cfg.Schema = parsedSchema }
- return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema,cfg.Schema),
- {{if .Groups}}slices.Concat([]runtime.Binding{ {{end}}
+ bindings := []runtime.Binding{
  runtime.ValidationSchema(cfg.Schema),{{if .Config.Federation.IsDefined}}
  federationBinding(cfg),{{end}}
  runtime.Resolvers(cfg.Resolvers),
@@ -12,16 +24,118 @@
  {{with .Config.StructTag}}runtime.StructTag({{quote .}}),{{end}}
  {{if .Config.OmitPanicHandler}}runtime.OmitPanicHandler(),{{end}}
  {{if .Config.CallArgumentDirectivesWithNull}}runtime.CallArgumentDirectivesWithNull(),{{end}}
- {{if .Groups}}},{{range .Groups}}
- {{.}}(cfg),
- {{end}})...,
- {{else}}{{template "runtimeBindings" .}}{{end}}
- )
+ }
+ {{if eq .Group "bindings_schema"}}bindings = append(bindings, bindings_schema(cfg)...)
+ {{else}}for _, file := range []func(Config) []runtime.Binding{
+ {{range .PartSlots}}{{template "runtimeSlot" .}}{{range .Items}}
+ {{.Name}},{{end}}{{end}}
+ } {
+  bindings = append(bindings, file(cfg)...)
+ }
+ {{end}}return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema, cfg.Schema), bindings...)
+{{end}}
+
+{{define "runtimeAbsent"}}
+ // {{.Name}}
+{{end}}
+
+{{- /* The lines around the types of a file keep them apart from the other files of its slot. */}}
+{{define "resolverRootMethods"}}
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Types}}
+ // Begin {{.RelativePath}}
+ {{range .Types}}{{template "runtimeAbsent" .}}
+ {{- if .HasResolvers}} {{ucFirst .Name}}() {{ucFirst .Name}}Resolver
+ {{end}}
+ {{end}}
+ // End {{.RelativePath}}
+{{end}}{{end}}{{end}}
+{{end}}
+
+{{define "directiveRootFields"}}
+{{range .DirectiveSlots}}{{template "runtimeSlot" .}}{{range .Items}}
+ {{.Declaration}}
+
+{{end}}{{end}}
+{{end}}
+
+{{define "complexityFields"}}
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Types}}
+ // Begin {{.RelativePath}}
+ {{range .Types}}{{if eq .Kind "INPUT_OBJECT"}}{{template "runtimeAbsent" .}}{{else}}
+ {{ucFirst .Name}} struct {
+ {{- range $.ComplexitySlots .}}{{template "runtimeSlot" .}}{{range .Items}}
+  {{.GoFieldName}} {{.ComplexitySignature}}
+ {{end}}{{end}}
+ }
+ {{end}}
+ {{end}}
+ // End {{.RelativePath}}
+{{end}}{{end}}{{end}}
+{{end}}
+
+{{define "resolverInterfaces"}}
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Types}}
+// Begin resolvers of {{.RelativePath}}
+{{range .Types}}
+{{template "runtimeAbsent" .}}
+{{- if .HasResolvers}}type {{if ne .Kind "INPUT_OBJECT"}}{{ucFirst .Name}}{{else}}{{.Name}}{{end}}Resolver interface {
+ {{range $.FieldSlots .}}{{template "runtimeSlot" .}}{{range .Items}}
+ {{if and .IsBatch (ne .Object.Kind "INPUT_OBJECT")}}{{.GoFieldName}}{{.ShortBatchResolverDeclaration}}
+ {{- else if .IsResolver}}{{.GoFieldName}}{{.ShortResolverDeclaration}}
+ {{- else}}// {{.Name}}{{end}}{{end}}{{end}}
+}
+{{end}}
+{{end}}
+// End resolvers of {{.RelativePath}}
+{{end}}{{end}}{{end}}
+{{end}}
+
+{{- /* runtimeImports uses the imports that only some schemas need, for the imports of every
+	schema to be the same: two first uses would add neighboring lines. */}}
+{{define "runtimeImports"}}
+var _ context.Context
+var _ graphql.Marshaler
+{{end}}
+
+{{define "runtimeRoot"}}
+{{template "api!.gotpl" .}}
+{{template "runtimeImports"}}
+var sources = runtime.SortSources(
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .ID}}
+ runtime.SchemaSource{Source: {{.ID}}{{with .Run}}, Run: {{.}}{{end}}},{{end}}{{end}}{{end}}
+)
+var parsedSchema = gqlparser.MustLoadSchema(sources...)
+var executionSchema = {{if .ExecutionSDL}}gqlparser.MustLoadSchema(&ast.Source{Input:{{rawQuote .ExecutionSDL}}}){{else if and .Config.Federation.IsDefined (index .Schema.Types "_RequiresMap")}}federationSchema(gqlparser.MustLoadSchema(sources...)){{else}}parsedSchema{{end}}
+{{end}}
+
+{{- /* runtimeFiles writes the code that follows the schema files: beside the root in the
+	single-file layout, and otherwise in a generated file per name of a schema file. */}}
+{{define "runtimeFiles"}}
+{{reserveImport "github.com/99designs/gqlgen/graphql/runtime"}}
+{{template "runtimeImports"}}
+{{template "models" .}}
+
+// gqlgen runtime sources
+{{range .FileSlots}}{{range .Items}}{{if .ID}}
+var {{.ID}} = &ast.Source{Name:{{quote .RelativePath}},Input:{{rawQuote .Source}},BuiltIn:{{.BuiltIn}}}
+{{end}}{{end}}{{end}}
+
+func {{.Group}}(cfg Config) []runtime.Binding {
+ return []runtime.Binding{
+ {{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Declarations}}
+ // Begin {{.RelativePath}}
+ {{range .Declarations}}{{template "runtimeAbsent" .}}
+ {{- template "runtimeBindings" .}}
+ {{end}}
+ // End {{.RelativePath}}
+ {{end}}{{end}}{{end}}
+ }
+}
 {{end}}
 
 {{define "runtimeBindings"}}
- {{range .Skip}}runtime.SkipDirective({{quote .}}),
- {{end}}{{range .Scalars}}runtime.{{if $.PointerCodec .}}PointerScalar{{else}}ScalarFunc{{end}}({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}),
+ {{- if .Skip}}runtime.SkipDirective({{quote (slice .Name 1)}}),
+ {{end}}{{with .Scalar}}runtime.{{if $.PointerCodec .}}PointerScalar{{else}}ScalarFunc{{end}}({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}),
  {{end}}{{range .Casts}}runtime.{{if .Alternate}}ScalarVariant{{else}}ScalarFunc{{end}}({{quote .Definition.Name}},
  {{- if .Wire}}
  func(v {{ref .Model}}) graphql.Marshaler { return {{call .Marshaler}}({{ref .Wire}}(v)) },
@@ -31,64 +145,49 @@
  },
  {{else}}{{call .Marshaler}}, {{call .Unmarshaler}},{{end}}
  ),
- {{end}}{{range .Enums}}
- runtime.EnumValues({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}, enumValues_{{.Definition.Name}}),
- {{end}}{{range .Hidden}}runtime.Object[{{ref .Type}}]({{quote .Name}}),
- {{end}}{{range .Values}}runtime.ValueObject[{{ref .Type}}]({{quote .Name}}),
- {{end}}{{range .Maps}}runtime.MapObject[{{ref .Type}}]({{quote .Name}}),
- {{end}}{{range .MapInputs}}runtime.Input[{{ref .Type}}]({{quote .Name}}),
- {{end}}{{range .QueryRefs}}runtime.BatchQueryReference[{{ref .TypeReference.GO}}]({{quote .Object.Name}},{{quote .Name}}),
+ {{end}}{{with .Enum}}runtime.EnumValues({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}, enumValues_{{.Definition.Name}}),
+ {{end}}{{with .Hidden}}runtime.Object[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{with .Value}}runtime.ValueObject[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{with .Map}}runtime.MapObject[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{with .MapInput}}runtime.Input[{{ref .Type}}]({{quote .Name}}),
+ {{end}}{{range .Fields}}{{$o := .Object.Name}}
+ // {{$o}}.{{.Name}}
+ {{if .QueryRef}}runtime.BatchQueryReference[{{ref .TypeReference.GO}}]({{quote $o}},{{quote .Name}}),
+ {{end}}{{if .Bound}}
+ {{- if .Stream}}runtime.{{if .UsesSubscriptionContext}}EventStream{{else}}Stream{{end}}[{{ref .TypeReference.GO}}]({{quote .Name}}),
  {{end}}
- {{range .Fields}}
- {{$p := .Object.Name}}
- {{if .Stream}}runtime.{{if .UsesSubscriptionContext}}EventStream{{else}}Stream{{end}}[{{ref .TypeReference.GO}}]({{quote .Name}}),{{end}}
- {{if .VOkFunc}}runtime.OptionalString({{quote $p}},{{quote .Name}},(*{{ref .Object.Type}}).{{.GoFieldName}}),{{end}}
- {{if and .IsResolver (eq .Object.Kind "INPUT_OBJECT")}}runtime.InputField({{quote $p}},{{quote .Name}},cfg.Resolvers.{{ucFirst $p}}().{{.GoFieldName}}),{{end}}
+ {{- if .VOkFunc}}runtime.OptionalString({{quote $o}},{{quote .Name}},(*{{ref .Object.Type}}).{{.GoFieldName}}),
  {{end}}
- {{range .Getters}}runtime.Getter({{quote .Object.Name}},{{quote .Name}},{{quote .GoFieldName}},{{quote .HaserMethodName}}),
- {{end}}{{range .Names}}runtime.FieldName({{quote .Object.Name}},{{quote .Name}},{{quote .GoFieldName}}),
- {{end}}{{range .Orders}}runtime.MethodOrder({{quote .Object.Name}},{{quote .Name}},{{range .Args}}{{quote .Name}},{{end}}),
- {{end}}
+ {{- if and .IsResolver (eq .Object.Kind "INPUT_OBJECT")}}runtime.InputField({{quote $o}},{{quote .Name}},cfg.Resolvers.{{ucFirst $o}}().{{.GoFieldName}}),
+ {{end}}{{end}}
+ {{- if .Getter}}runtime.Getter({{quote $o}},{{quote .Name}},{{quote .GoFieldName}},{{quote .HaserMethodName}}),
+ {{end}}{{if .Rename}}runtime.FieldName({{quote $o}},{{quote .Name}},{{quote .GoFieldName}}),
+ {{end}}{{if .Order}}runtime.MethodOrder({{quote $o}},{{quote .Name}},{{range .Args}}{{quote .Name}},{{end}}),
+ {{end}}{{end}}
 {{end}}
 
-{{define "enumMaps"}}
-{{range .Enums}}
-{{$enum := .GO}}{{if .IsNilable}}{{$enum = .GO.Elem}}{{end}}
-var enumValues_{{.Definition.Name}} = map[string]{{ref $enum}}{
+{{- /* The values of the enums are variables, which hold the values at the start of the program. */}}
+{{define "models"}}
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Declarations}}
+// Begin models of {{.RelativePath}}
+{{range $declaration := .Declarations}}
+{{$name := .Name}}
+{{- with .Enum}}{{$enum := .GO}}{{if .IsNilable}}{{$enum = .GO.Elem}}{{end}}
+var enumValues_{{$name}} = map[string]{{ref $enum}}{
  {{range .EnumValues}}{{quote .Definition.Name}}: {{obj .Object}},
+
  {{end}}
 }
-{{end}}
-{{end}}
-
-{{define "runtimeRoot"}}
-{{template "api!.gotpl" .}}
-{{if not .Groups}}{{template "enumMaps" .}}{{end}}
-var sources = []*ast.Source{
-{{if .SourceNames}}{{range .SourceNames}}{{.}},
-{{end}}{{else}}{{range .AugmentedSources}}{Name:{{quote .RelativePath}},Input:{{rawQuote .Source}},BuiltIn:{{.BuiltIn}}},
-{{end}}{{end}}}
-var parsedSchema = gqlparser.MustLoadSchema(sources...)
-var executionSchema = {{if .ExecutionSDL}}gqlparser.MustLoadSchema(&ast.Source{Input:{{rawQuote .ExecutionSDL}}}){{else if and .Config.Federation.IsDefined (index .Schema.Types "_RequiresMap")}}federationSchema(gqlparser.MustLoadSchema(sources...)){{else}}parsedSchema{{end}}
-{{end}}
-{{define "runtimeSources"}}
-// gqlgen runtime sources
-{{range $name,$s:=.Sources}}var {{$name}} = &ast.Source{Name:{{quote $s.RelativePath}},Input:{{rawQuote $s.Source}},BuiltIn:{{$s.BuiltIn}}}
-{{end}}
-{{if .Group}}
-{{reserveImport "github.com/99designs/gqlgen/graphql/runtime"}}
-{{template "enumMaps" .}}
-func {{.Group}}(cfg Config) []runtime.Binding {
- return []runtime.Binding{ {{template "runtimeBindings" .}} }
-}
-{{end}}{{end}}
-
-{{define "modelReferences"}}
-{{range .ModelReferences}}
-// The runtime reads these by name.
+{{else}}{{with $.ModelReference .Object}}{{$members := .Members}}
+// The runtime reads the fields of {{$name}} by name.
 func _(o {{ref .Receiver}}) {
- {{range .Names}}_ = o.{{.}}
- {{end -}}
+ {{range .Slots}}{{template "runtimeSlot" .}}{{range .Items}}
+ // {{.Name}}
+ {{with index $members .}}_ = o.{{.}}
+ {{end}}{{end}}{{end}}
 }
+{{else}}{{template "runtimeAbsent" $declaration}}{{end}}{{end}}
 {{end}}
+// End models of {{.RelativePath}}
+{{end}}{{end}}{{end}}
 {{end}}

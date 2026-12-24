@@ -385,23 +385,26 @@ input M {
 			b: mergeEdit{"  a2", "  b(x: Int): String" + resolver + "\n  a2"},
 		},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			base := mergeDirectives + "type Query { t: T }\n" + tc.schema
-			a, b := tc.a.apply(t, base), tc.b.apply(t, base)
-			merged := tc.b.apply(t, a)
-			files := mergeGenerated(t, base, a, b)
-			if tc.clean {
-				require.Contains(t, files, "schema.generated.go")
-				require.Contains(t, files, "root_.generated.go")
-			}
-			for name, want := range generateSchema(t, merged) {
-				if got, ok := files[name]; ok {
-					// A list that one branch adds lacks the comment of a field that the
-					// other adds, which only the next generation writes.
-					require.Equal(t, withoutFieldComments(want), withoutFieldComments(got), name)
+		for _, mode := range []string{"table", "runtime"} {
+			t.Run(mode+"/"+tc.name, func(t *testing.T) {
+				base := mergeDirectives + "type Query { t: T }\n" + tc.schema
+				a, b := tc.a.apply(t, base), tc.b.apply(t, base)
+				merged := tc.b.apply(t, a)
+				files := mergeGenerated(t, mode, base, a, b)
+				if tc.clean {
+					require.Contains(t, files, "schema.generated.go")
+					require.Contains(t, files, "root_.generated.go")
 				}
-			}
-		})
+				for name, want := range generateSchema(t, mode, merged) {
+					if got, ok := files[name]; ok {
+						// A list that one branch adds lacks the comment of a field that the
+						// other adds, which only the next generation writes.
+						want, got = withoutFieldComments(want), withoutFieldComments(got)
+						require.Equal(t, want, got, name)
+					}
+				}
+			})
+		}
 	}
 }
 
@@ -413,21 +416,23 @@ func withoutFieldComments(code string) string {
 var fieldComment = regexp.MustCompile(`(?m)^\t+// (extend )?[\w.-]+\n`)
 
 // generateSchema is generateSchemaFiles for one schema file in the follow-schema layout.
-func generateSchema(t *testing.T, schema string) map[string]string {
+func generateSchema(t *testing.T, mode, schema string) map[string]string {
 	t.Helper()
 	return generateSchemaFiles(
 		t,
+		mode,
 		config.ExecLayoutFollowSchema,
 		map[string]string{"schema.graphql": schema},
 	)
 }
 
-// generateSchemaFiles generates the executor of the schema files in the layout, and returns the
-// generated files by name. The generated code embeds the schema, as it does when the schema
-// files are in the directory of the package, so that Git does not merge the schema itself with
-// it.
+// generateSchemaFiles generates the executor of the schema files in the exec mode and the
+// layout, and returns the generated files by name. The code of table mode embeds the schema, as
+// it does when the schema files are in the directory of the package, so that Git does not merge
+// the schema itself with it. Runtime mode never embeds it.
 func generateSchemaFiles(
 	t *testing.T,
+	mode string,
 	layout config.ExecLayout,
 	schema map[string]string,
 ) map[string]string {
@@ -453,6 +458,10 @@ exec:
   package: graph
 `), 0o600))
 	generated, err := generateWith(t, configPath, func(cfg *config.Config, _ *[]plugin.Plugin) {
+		cfg.Exec.Mode = mode
+		if mode != "table" {
+			return
+		}
 		for _, src := range cfg.Sources {
 			name := filepath.Base(src.Name)
 			if _, ok := schema[name]; ok {
@@ -468,6 +477,10 @@ exec:
 	if layout == config.ExecLayoutSingleFile {
 		root = "generated.go"
 	}
+	require.Contains(t, files, root)
+	if mode != "table" {
+		return files
+	}
 	for name := range schema {
 		require.Contains(t, files[root], "//go:embed "+strconv.Quote(name),
 			"the generated code embeds the schema")
@@ -478,12 +491,12 @@ exec:
 
 // mergeGenerated generates the executors of base, a and b, and merges the changes of a and
 // b as git does. It returns the files that merge without conflicts.
-func mergeGenerated(t *testing.T, base, a, b string) map[string]string {
+func mergeGenerated(t *testing.T, mode, base, a, b string) map[string]string {
 	t.Helper()
 	dir := t.TempDir()
 	var versions [3]map[string]string
 	for i, schema := range []string{a, base, b} {
-		versions[i] = generateSchema(t, schema)
+		versions[i] = generateSchema(t, mode, schema)
 	}
 	res := map[string]string{}
 	for name := range versions[1] {

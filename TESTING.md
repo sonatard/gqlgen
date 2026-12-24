@@ -19,12 +19,12 @@ Take a look at `codegen/testserver/input_test.go` for an example.
 
 ### Testing that generated code merges
 
-`TestMergeEveryPairOfChanges` merges the table mode code of every two changes to a small schema,
-as Git does for two branches. `TestMergeEveryPairOfFiles` does so for a schema of several files,
-in both layouts of the generated code. Together they take about two minutes:
+`TestMergeEveryPairOfChanges` merges the code generated for every two changes to a small schema,
+as Git does for two branches, in table and runtime mode. `TestMergeEveryPairOfFiles` does so for a
+schema of several files, in both layouts of table mode and the follow-schema layout of runtime
+mode. Together they take a few minutes:
 
 ```bash
-go test -run TestMerge ./plugin/modelgen/
 go test -tags gqlgen_table -run TestMerge ./codegen/testserver/tablemode/
 ```
 

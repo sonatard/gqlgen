@@ -2,15 +2,23 @@
 
 package runmode
 
+// Imports of the generated code
 import (
 	"context"
-	"time"
-
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/runtime"
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
+)
+
+// Imports of the standard library
+import (
+	"time"
+)
+
+// Imports of other packages
+import (
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
 )
 
 // NewExecutableSchema creates an ExecutableSchema from the ResolverRoot interface.
@@ -18,80 +26,324 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 	if cfg.Schema == nil {
 		cfg.Schema = parsedSchema
 	}
-	return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema, cfg.Schema),
-
+	bindings := []runtime.Binding{
 		runtime.ValidationSchema(cfg.Schema),
 		runtime.Resolvers(cfg.Resolvers),
 		runtime.Directives(cfg.Directives),
 		runtime.Complexity(&cfg.Complexity),
-
-		runtime.ScalarFunc("Bytes", models.MarshalBytes, models.UnmarshalBytes),
-		runtime.ScalarFunc("Fragile", models.MarshalFragile, models.UnmarshalFragile),
-		runtime.ScalarFunc("Label", graphql.MarshalString, graphql.UnmarshalString),
-		runtime.ScalarFunc("Map", graphql.MarshalMap, graphql.UnmarshalMap),
-		runtime.ScalarFunc("Noted", graphql.MarshalString, graphql.UnmarshalString),
-		runtime.ScalarFunc("Time", graphql.MarshalTime, graphql.UnmarshalTime),
-		runtime.MapObject[models.Bag]("Bag"),
-		runtime.Input[map[string]any]("MapInput"),
-		runtime.BatchQueryReference[*models.Query]("Starship", "query"),
-
-		runtime.OptionalString("Human", "nickname", (*models.Human).Nickname),
-
-		runtime.Stream[*models.Tick]("ticks"),
-
-		runtime.Stream[*models.Tick]("requiredTicks"),
-
-		runtime.Stream[[]*models.Tick]("tickBatches"),
-
-		runtime.Stream[*int]("failingStream"),
-
-		runtime.Stream[*int]("panickingStream"),
-
-		runtime.Stream[*int]("secretTicks"),
-
-		runtime.InputField("ResolvedInput", "shout", cfg.Resolvers.ResolvedInput().Shout),
-
-		runtime.MethodOrder("Human", "greet", "b", "a"),
-		runtime.MethodOrder("Human", "greetOrder", "b", "a"),
-	)
+	}
+	bindings = append(bindings, bindings_schema(cfg)...)
+	return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema, cfg.Schema), bindings...)
 
 }
 
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Droid() DroidResolver
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// Begin ../schema.graphql
+
+	// Human
 	Human() HumanResolver
-	Mutation() MutationResolver
-	Query() QueryResolver
+
+	// Droid
+	Droid() DroidResolver
+
+	// Starship
 	Starship() StarshipResolver
-	Subscription() SubscriptionResolver
+
+	// Review
+
+	// NullChain
+
+	// Summary
+
+	// ReviewInput
+
+	// NestedInput
+
+	// Bag
+
+	// BagHolder
+
+	// MapInput
+
+	// ResolvedInput
 	ResolvedInput() ResolvedInputResolver
+
+	// TagInput
+
+	// MissingInput
+
+	// ProbeInput
+
+	// NoteInput
+
+	// RetypeInput
+
+	// ShapesInput
+
+	// OmittableInput
+
+	// Query
+	Query() QueryResolver
+
+	// Tick
+
+	// Subscription
+	Subscription() SubscriptionResolver
+
+	// Mutation
+	Mutation() MutationResolver
+
+	// End ../schema.graphql
+
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+
 }
 
 type DirectiveRoot struct {
-	ArgNote         func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Auth            func(ctx context.Context, obj any, next graphql.Resolver, role models.Role) (res any, err error)
-	Explode         func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Length          func(ctx context.Context, obj any, next graphql.Resolver, min int, max *int) (res any, err error)
-	LogMutation     func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	LogQuery        func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	Upper func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Auth func(ctx context.Context, obj any, next graphql.Resolver, role models.Role) (res any, err error)
+
+	Length func(ctx context.Context, obj any, next graphql.Resolver, min int, max *int) (res any, err error)
+
+	Nullify func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	ValidReview func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Trace func(ctx context.Context, obj any, next graphql.Resolver, label *string) (res any, err error)
+
+	LogQuery func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	LogMutation func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
 	LogSubscription func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Missing         func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Note            func(ctx context.Context, obj any, next graphql.Resolver, text *string) (res any, err error)
-	Nulled          func(ctx context.Context, obj any, next graphql.Resolver, names []string, data map[string]any) (res any, err error)
-	Nullify         func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Order           func(ctx context.Context, obj any, next graphql.Resolver, name string) (res any, err error)
-	Probe           func(ctx context.Context, obj any, next graphql.Resolver, rawArgs *string, asMap *string, it *string, nil *string, true *bool, on *bool) (res any, err error)
-	Retype          func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Tagged          func(ctx context.Context, obj any, next graphql.Resolver, note *string, ratio *float64) (res any, err error)
-	Trace           func(ctx context.Context, obj any, next graphql.Resolver, label *string) (res any, err error)
-	TrimArg         func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	Upper           func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	ValidReview     func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Explode func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	TrimArg func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Missing func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Tagged func(ctx context.Context, obj any, next graphql.Resolver, note *string, ratio *float64) (res any, err error)
+
+	ArgNote func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Note func(ctx context.Context, obj any, next graphql.Resolver, text *string) (res any, err error)
+
+	Order func(ctx context.Context, obj any, next graphql.Resolver, name string) (res any, err error)
+
+	Nulled func(ctx context.Context, obj any, next graphql.Resolver, names []string, data map[string]any) (res any, err error)
+
+	Probe func(ctx context.Context, obj any, next graphql.Resolver, rawArgs *string, asMap *string, it *string, nil *string, true *bool, on *bool) (res any, err error)
+
+	Retype func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+
 }
 
 type ComplexityRoot struct {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// Begin ../schema.graphql
+
+	Human struct {
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
+
+		Friends func(childComplexity int) int
+
+		AppearsIn func(childComplexity int) int
+
+		Height func(childComplexity int, unit models.LengthUnit) int
+
+		Mass func(childComplexity int) int
+
+		MassIn func(childComplexity int, unit *models.LengthUnit) int
+
+		Starships func(childComplexity int) int
+
+		Secret func(childComplexity int) int
+
+		Nickname func(childComplexity int) int
+
+		Tags func(childComplexity int) int
+
+		Wallet func(childComplexity int) int
+
+		Code func(childComplexity int) int
+
+		Greet func(childComplexity int, b models.Money, a models.Money) int
+
+		Words func(childComplexity int) int
+
+		GreetOrder func(childComplexity int, b string, a string) int
+
+		TagList func(childComplexity int) int
+
+		Counts func(childComplexity int) int
+
+		WordsPtr func(childComplexity int) int
+
+		MatrixA func(childComplexity int) int
+
+		MatrixB func(childComplexity int) int
+	}
+
+	Droid struct {
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
+
+		Friends func(childComplexity int) int
+
+		AppearsIn func(childComplexity int) int
+
+		PrimaryFunction func(childComplexity int) int
+
+		Serial func(childComplexity int) int
+
+		LastSeen func(childComplexity int) int
+	}
+
+	Starship struct {
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
+
+		Length func(childComplexity int, unit models.LengthUnit) int
+
+		History func(childComplexity int) int
+
+		Crew func(childComplexity int) int
+
+		Rating func(childComplexity int, scale *int) int
+
+		Miscount func(childComplexity int) int
+
+		Query func(childComplexity int) int
+	}
+
+	Review struct {
+		Stars func(childComplexity int) int
+
+		Commentary func(childComplexity int) int
+
+		Time func(childComplexity int) int
+
+		Tags func(childComplexity int) int
+
+		Episode func(childComplexity int) int
+
+		Code func(childComplexity int) int
+	}
+
+	NullChain struct {
+		Required func(childComplexity int) int
+
+		Optional func(childComplexity int) int
+
+		Child func(childComplexity int) int
+
+		RequiredChild func(childComplexity int) int
+	}
+
+	Summary struct {
+		Label func(childComplexity int) int
+
+		Count func(childComplexity int) int
+
+		Extra func(childComplexity int) int
+
+		Query func(childComplexity int) int
+	}
+
+	// ReviewInput
+
+	// NestedInput
+
 	Bag struct {
 		Name func(childComplexity int) int
 	}
@@ -100,149 +352,1340 @@ type ComplexityRoot struct {
 		Bag func(childComplexity int) int
 	}
 
-	Droid struct {
-		AppearsIn       func(childComplexity int) int
-		Friends         func(childComplexity int) int
-		ID              func(childComplexity int) int
-		LastSeen        func(childComplexity int) int
-		Name            func(childComplexity int) int
-		PrimaryFunction func(childComplexity int) int
-		Serial          func(childComplexity int) int
-	}
+	// MapInput
 
-	Human struct {
-		AppearsIn  func(childComplexity int) int
-		Code       func(childComplexity int) int
-		Counts     func(childComplexity int) int
-		Friends    func(childComplexity int) int
-		Greet      func(childComplexity int, b models.Money, a models.Money) int
-		GreetOrder func(childComplexity int, b string, a string) int
-		Height     func(childComplexity int, unit models.LengthUnit) int
-		ID         func(childComplexity int) int
-		Mass       func(childComplexity int) int
-		MassIn     func(childComplexity int, unit *models.LengthUnit) int
-		MatrixA    func(childComplexity int) int
-		MatrixB    func(childComplexity int) int
-		Name       func(childComplexity int) int
-		Nickname   func(childComplexity int) int
-		Secret     func(childComplexity int) int
-		Starships  func(childComplexity int) int
-		TagList    func(childComplexity int) int
-		Tags       func(childComplexity int) int
-		Wallet     func(childComplexity int) int
-		Words      func(childComplexity int) int
-		WordsPtr   func(childComplexity int) int
-	}
+	// ResolvedInput
 
-	Mutation struct {
-		CreateReview func(childComplexity int, episode models.Episode, review models.ReviewInput) int
-		SetRole      func(childComplexity int, role models.Role) int
-	}
+	// TagInput
 
-	NullChain struct {
-		Child         func(childComplexity int) int
-		Optional      func(childComplexity int) int
-		Required      func(childComplexity int) int
-		RequiredChild func(childComplexity int) int
-	}
+	// MissingInput
+
+	// ProbeInput
+
+	// NoteInput
+
+	// RetypeInput
+
+	// ShapesInput
+
+	// OmittableInput
 
 	Query struct {
-		BagHolder       func(childComplexity int) int
-		DecodeInputs    func(childComplexity int, raw map[string]any) int
-		Droid           func(childComplexity int, id string) int
-		EchoMap         func(childComplexity int, input map[string]any) int
-		EchoNullified   func(childComplexity int, value *string) int
-		EchoOmittable   func(childComplexity int, input models.OmittableInput) int
-		EchoResolved    func(childComplexity int, input models.ResolvedInput) int
-		EchoReview      func(childComplexity int, input models.ReviewInput) int
-		EchoReviews     func(childComplexity int, inputs []*models.ReviewInput) int
-		Exploding       func(childComplexity int) int
-		Failing         func(childComplexity int) int
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		Hero func(childComplexity int, episode *models.Episode) int
+
+		Human func(childComplexity int, id string) int
+
+		Droid func(childComplexity int, id string) int
+
+		Node func(childComplexity int, id string) int
+
+		Search func(childComplexity int, text string) int
+
+		Starship func(childComplexity int, id string) int
+
+		Reviews func(childComplexity int, episode models.Episode, since *time.Time) int
+
+		EchoReview func(childComplexity int, input models.ReviewInput) int
+
+		EchoReviews func(childComplexity int, inputs []*models.ReviewInput) int
+
+		EchoMap func(childComplexity int, input map[string]any) int
+
+		EchoResolved func(childComplexity int, input models.ResolvedInput) int
+
+		EchoOmittable func(childComplexity int, input models.OmittableInput) int
+
+		EchoNullified func(childComplexity int, value *string) int
+
+		Money func(childComplexity int, amount models.Money) int
+
+		Roles func(childComplexity int) int
+
+		WithDefaults func(childComplexity int, a *int, b *string, c []models.Episode, d *models.NestedInput) int
+
+		NullChain func(childComplexity int) int
+
+		Failing func(childComplexity int) int
+
 		FailingOptional func(childComplexity int) int
-		Fleet           func(childComplexity int) int
-		Fleets          func(childComplexity int) int
-		Fragile         func(childComplexity int, value string) int
+
+		Panicking func(childComplexity int) int
+
+		Summary func(childComplexity int) int
+
+		SecretNumber func(childComplexity int) int
+
+		Tag func(childComplexity int, input models.TagInput, eps *float64) int
+
+		Fragile func(childComplexity int, value string) int
+
 		FragileRequired func(childComplexity int, value string) int
-		Fragiles        func(childComplexity int, values []string) int
-		Hero            func(childComplexity int, episode *models.Episode) int
-		Human           func(childComplexity int, id string) int
-		MissingArg      func(childComplexity int, x *string) int
-		MissingField    func(childComplexity int) int
-		MissingInput    func(childComplexity int, input *models.MissingInput) int
-		Money           func(childComplexity int, amount models.Money) int
-		Node            func(childComplexity int, id string) int
-		Noted           func(childComplexity int, x *string, input *models.NoteInput) int
-		NullChain       func(childComplexity int) int
-		NulledNonNull   func(childComplexity int) int
-		NulledRatio     func(childComplexity int) int
-		Panicking       func(childComplexity int) int
-		PluginGuarded   func(childComplexity int) int
-		PluginRequired  func(childComplexity int) int
-		PluginTrimmed   func(childComplexity int, text string) int
-		Probed          func(childComplexity int, x *string, input *models.ProbeInput) int
-		Retyped         func(childComplexity int, blob []byte) int
-		RetypedField    func(childComplexity int) int
-		RetypedInput    func(childComplexity int, input models.RetypeInput) int
-		Reviews         func(childComplexity int, episode models.Episode, since *time.Time) int
-		Roles           func(childComplexity int) int
-		Search          func(childComplexity int, text string) int
-		SecretNumber    func(childComplexity int) int
-		Shapes          func(childComplexity int, input models.ShapesInput) int
-		Special         func(childComplexity int, kind string) int
+
+		Fragiles func(childComplexity int, values []string) int
+
+		Special func(childComplexity int, kind string) int
+
 		SpecialRequired func(childComplexity int, kind string) int
-		Starship        func(childComplexity int, id string) int
-		Stubbed         func(childComplexity int) int
-		Summary         func(childComplexity int) int
-		Tag             func(childComplexity int, input models.TagInput, eps *float64) int
-		Trimmed         func(childComplexity int, text string) int
-		WithDefaults    func(childComplexity int, a *int, b *string, c []models.Episode, d *models.NestedInput) int
-	}
 
-	Review struct {
-		Code       func(childComplexity int) int
-		Commentary func(childComplexity int) int
-		Episode    func(childComplexity int) int
-		Stars      func(childComplexity int) int
-		Tags       func(childComplexity int) int
-		Time       func(childComplexity int) int
-	}
+		Exploding func(childComplexity int) int
 
-	Starship struct {
-		Crew     func(childComplexity int) int
-		History  func(childComplexity int) int
-		ID       func(childComplexity int) int
-		Length   func(childComplexity int, unit models.LengthUnit) int
-		Miscount func(childComplexity int) int
-		Name     func(childComplexity int) int
-		Query    func(childComplexity int) int
-		Rating   func(childComplexity int, scale *int) int
-	}
+		DecodeInputs func(childComplexity int, raw map[string]any) int
 
-	Subscription struct {
-		FailingStream   func(childComplexity int) int
-		PanickingStream func(childComplexity int) int
-		RequiredTicks   func(childComplexity int, count int, nullAt *int) int
-		SecretTicks     func(childComplexity int) int
-		TickBatches     func(childComplexity int, count int) int
-		Ticks           func(childComplexity int, count int, failAt *int, nullAt *int) int
-	}
+		Trimmed func(childComplexity int, text string) int
 
-	Summary struct {
-		Count func(childComplexity int) int
-		Extra func(childComplexity int) int
-		Label func(childComplexity int) int
-		Query func(childComplexity int) int
+		NulledRatio func(childComplexity int) int
+
+		NulledNonNull func(childComplexity int) int
+
+		BagHolder func(childComplexity int) int
+
+		Probed func(childComplexity int, x *string, input *models.ProbeInput) int
+
+		MissingField func(childComplexity int) int
+
+		MissingArg func(childComplexity int, x *string) int
+
+		MissingInput func(childComplexity int, input *models.MissingInput) int
+
+		PluginGuarded func(childComplexity int) int
+
+		PluginTrimmed func(childComplexity int, text string) int
+
+		PluginRequired func(childComplexity int) int
+
+		Noted func(childComplexity int, x *string, input *models.NoteInput) int
+
+		Retyped func(childComplexity int, blob []byte) int
+
+		RetypedInput func(childComplexity int, input models.RetypeInput) int
+
+		RetypedField func(childComplexity int) int
+
+		Shapes func(childComplexity int, input models.ShapesInput) int
+
+		Stubbed func(childComplexity int) int
+
+		Fleet func(childComplexity int) int
+
+		Fleets func(childComplexity int) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
 
 	Tick struct {
-		Fail  func(childComplexity int) int
+		N func(childComplexity int) int
+
 		Label func(childComplexity int) int
-		N     func(childComplexity int) int
+
+		Fail func(childComplexity int) int
 	}
+
+	Subscription struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		Ticks func(childComplexity int, count int, failAt *int, nullAt *int) int
+
+		RequiredTicks func(childComplexity int, count int, nullAt *int) int
+
+		TickBatches func(childComplexity int, count int) int
+
+		FailingStream func(childComplexity int) int
+
+		PanickingStream func(childComplexity int) int
+
+		SecretTicks func(childComplexity int) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
+	}
+
+	Mutation struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		CreateReview func(childComplexity int, episode models.Episode, review models.ReviewInput) int
+
+		SetRole func(childComplexity int, role models.Role) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
+	}
+
+	// End ../schema.graphql
+
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+
 }
 
-var sources = []*ast.Source{
-	{Name: "../schema.graphql", Input: `# This schema is generated twice, once per exec mode, so that tests can check that
+var _ context.Context
+var _ graphql.Marshaler
+
+var sources = runtime.SortSources(
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	runtime.SchemaSource{Source: source_2e2e2f736368656d612e6772617068716c},
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
+var parsedSchema = gqlparser.MustLoadSchema(sources...)
+var executionSchema = gqlparser.MustLoadSchema(&ast.Source{Input: `directive @argNote on ARGUMENT_DEFINITION
+directive @auth(role: Role! = ADMIN) on OBJECT | FIELD_DEFINITION
+directive @defer(if: Boolean = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+directive @explode on FIELD_DEFINITION
+directive @goField(forceResolver: Boolean, name: String, omittable: Boolean, type: String, batch: Boolean) on INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+directive @goModel(model: String, models: [String!]) on OBJECT | INPUT_OBJECT | SCALAR | ENUM | INTERFACE | UNION
+directive @length(min: Int!, max: Int) on INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION
+directive @logMutation on MUTATION
+directive @logQuery on QUERY
+directive @logSubscription on SUBSCRIPTION
+directive @missing on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | INPUT_OBJECT
+directive @note(text: String = "default") on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | INPUT_OBJECT | SCALAR
+directive @nulled(names: [String!]! = ["a"], data: Map! = {}) on FIELD_DEFINITION
+directive @nullify on INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION
+directive @order(name: String!) on ARGUMENT_DEFINITION
+directive @probe(rawArgs: String, asMap: String, it: String, nil: String, true: Boolean, on: Boolean) on ARGUMENT_DEFINITION | INPUT_OBJECT
+directive @retype on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+directive @tagged(note: String @argNote, ratio: Float = 0.1234567) on SCALAR | ENUM | INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+directive @trace(label: String) on FIELD
+directive @trimArg on ARGUMENT_DEFINITION
+directive @upper on FIELD_DEFINITION
+directive @validReview on INPUT_OBJECT
+type Bag @goModel(models: ["map[string]any","github.com/99designs/gqlgen/codegen/testserver/tablemode/models.Bag"]) {
+	name: String
+}
+type BagHolder {
+	bag: Bag
+}
+scalar Bytes
+interface Character implements Node {
+	id: ID!
+	name: String!
+	friends: [Character!]!
+	appearsIn: [Episode!]!
+}
+scalar Code
+type Droid implements Character & Node @auth(role: USER) {
+	id: ID!
+	name: String!
+	friends: [Character!]!
+	appearsIn: [Episode!]!
+	primaryFunction: String!
+	serial: Int
+	lastSeen: String @goField(batch: true)
+}
+enum Episode {
+	NEWHOPE
+	EMPIRE
+	JEDI
+}
+scalar Fragile
+type Human implements Character & Node {
+	id: ID!
+	name: String! @upper
+	friends: [Character!]!
+	appearsIn: [Episode!]!
+	height(unit: LengthUnit = METER): Float!
+	mass: Float
+	massIn(unit: LengthUnit = METER): Float
+	starships: [Starship!]!
+	secret: String @auth(role: ADMIN)
+	nickname: String
+	tags: [String]
+	wallet: Money
+	code: Code!
+	greet(a: Money!, b: Money!): String!
+	words: [String!]!
+	greetOrder(a: String! @order(name: "a"), b: String! @order(name: "b")): String!
+	tagList: [Tag!]!
+	counts: [Int!]
+	wordsPtr: [String!]
+	matrixA: [[String!]!]!
+	matrixB: [[Int!]!]!
+}
+scalar Label @tagged(note: "label")
+enum LengthUnit {
+	METER
+	FOOT
+}
+scalar Map
+input MapInput @goModel(model: "map[string]any") {
+	name: String = "unnamed"
+	size: Int
+	role: Role
+}
+input MissingInput @missing @validReview {
+	value: String @missing @length(min: 0)
+}
+scalar Money
+enum Mood @tagged(note: "mood") {
+	HAPPY
+	SAD
+}
+type Mutation {
+	createReview(episode: Episode!, review: ReviewInput!): Review
+	setRole(role: Role!): Role!
+}
+input NestedInput {
+	value: String! = "default"
+	numbers: [Int!]
+	deeper: NestedInput
+}
+interface Node {
+	id: ID!
+}
+input NoteInput @note(text: null) {
+	v: String @note(text: null)
+	s: Noted
+}
+scalar Noted @note(text: null)
+type NullChain {
+	required: String!
+	optional: String
+	child: NullChain
+	requiredChild: NullChain!
+}
+input OmittableInput {
+	value: String @goField(omittable: true)
+	count: Int @goField(omittable: true)
+}
+input ProbeInput @probe(asMap: "m", it: "i") {
+	v: String
+}
+type Query {
+	hero(episode: Episode): Character
+	human(id: ID!): Human
+	droid(id: ID!): Droid
+	node(id: ID!): Node
+	search(text: String! @length(min: 1)): [SearchResult!]!
+	starship(id: ID!): Starship
+	reviews(episode: Episode!, since: Time): [Review!]!
+	echoReview(input: ReviewInput!): Review!
+	echoReviews(inputs: [ReviewInput!]): [Review!]
+	echoMap(input: MapInput): Map!
+	echoResolved(input: ResolvedInput!): String!
+	echoOmittable(input: OmittableInput!): String!
+	echoNullified(value: String @nullify): String!
+	money(amount: Money!): Money!
+	roles: [Role!]!
+	withDefaults(a: Int = 1, b: String = "x", c: [Episode!] = [EMPIRE], d: NestedInput = {value:"v",numbers:[1,2]}): String!
+	nullChain: NullChain
+	failing: String!
+	failingOptional: String
+	panicking: String
+	summary: Summary!
+	secretNumber: Int @auth(role: ADMIN)
+	tag(input: TagInput!, eps: Float = 0.0000001): Label!
+	fragile(value: String!): Fragile
+	fragileRequired(value: String!): Fragile!
+	fragiles(values: [String!]!): [Fragile!]
+	special(kind: String!): Float
+	specialRequired(kind: String!): Float!
+	exploding: String @explode
+	decodeInputs(raw: Map!): String!
+	trimmed(text: String! @trimArg): String!
+	nulledRatio: String @tagged(note: "null ratio", ratio: null)
+	nulledNonNull: String @nulled(names: null, data: null)
+	bagHolder: BagHolder
+	probed(x: String @probe(rawArgs: "r", nil: "n", true: false, on: true), input: ProbeInput): String
+	missingField: Int @missing
+	missingArg(x: String @missing @length(min: 0)): String
+	missingInput(input: MissingInput): String
+	pluginGuarded: String @auth
+	pluginTrimmed(text: String! @trimArg): String!
+	pluginRequired: String!
+	noted(x: String @note(text: null), input: NoteInput): String
+	retyped(blob: Bytes @retype): String
+	retypedInput(input: RetypeInput!): String
+	retypedField: Bytes @retype
+	shapes(input: ShapesInput!): String
+	stubbed: String @upper
+	fleet: [Starship!]
+	fleets: [[Starship!]!]!
+}
+input ResolvedInput {
+	label: String!
+	shout: String @goField(forceResolver: true)
+}
+input RetypeInput {
+	extra: Map @retype
+	blob: Bytes @retype
+}
+type Review {
+	stars: Int!
+	commentary: String
+	time: Time
+	tags: [String!]!
+	episode: Episode
+	code: Code
+}
+input ReviewInput @validReview {
+	stars: Int!
+	commentary: String @length(min: 1, max: 20)
+	time: Time
+	tags: [String!] = ["fresh"]
+	nested: NestedInput
+	note: String @nullify
+	episode: Episode = JEDI
+	wallet: Money
+	code: Code
+}
+enum Role {
+	ADMIN
+	USER
+	GUEST
+}
+union SearchResult = Human | Droid | Starship
+input ShapesInput {
+	tagList: [Tag!]
+	counts: [Int!]
+	wordsPtr: [String!]
+}
+type Starship {
+	id: ID!
+	name: String!
+	length(unit: LengthUnit = METER): Float!
+	history: [[Int!]!]!
+	crew: Int @goField(batch: true)
+	rating(scale: Int = 5): Float! @goField(batch: true)
+	miscount: Int @goField(batch: true)
+	query: Query! @goField(batch: true)
+}
+type Subscription {
+	ticks(count: Int! = 3, failAt: Int, nullAt: Int): Tick
+	requiredTicks(count: Int! = 2, nullAt: Int): Tick!
+	tickBatches(count: Int! = 2): [Tick!]
+	failingStream: Int
+	panickingStream: Int
+	secretTicks: Int @auth(role: ADMIN)
+}
+type Summary {
+	label: String!
+	count: Int!
+	extra: Map
+	query: Query!
+}
+scalar Tag
+input TagInput {
+	label: Label!
+	mood: Mood
+	ratio: Float = 0.0000001
+	negative: Float = -0.0
+	words: [String!]
+}
+type Tick {
+	n: Int!
+	label: String! @upper
+	fail: String
+}
+scalar Time
+
+schema {
+query: Query
+mutation: Mutation
+subscription: Subscription
+}
+`})
+
+// slot 00
+// slot 01
+// slot 02
+// slot 03
+// slot 04
+// slot 05
+// slot 06
+// slot 07
+// slot 08
+// slot 09
+// slot 10
+// slot 11
+// slot 12
+// slot 13
+// slot 14
+// slot 15
+// Begin resolvers of ../schema.graphql
+
+// Human
+type HumanResolver interface {
+
+	// id
+	// name
+	Friends(ctx context.Context, obj *models.Human) ([]models.Character, error)
+	// appearsIn
+	// height
+	// mass
+	// massIn
+	Starships(ctx context.Context, obj *models.Human) ([]*models.Starship, error)
+	// secret
+	// nickname
+	// tags
+	// wallet
+	// code
+	// greet
+	// words
+	// greetOrder
+	// tagList
+	// counts
+	// wordsPtr
+	// matrixA
+	// matrixB
+}
+
+// Droid
+type DroidResolver interface {
+
+	// id
+	// name
+	Friends(ctx context.Context, obj *models.Droid) ([]models.Character, error)
+	// appearsIn
+	// primaryFunction
+	// serial
+	LastSeen(ctx context.Context, objs []*models.Droid) ([]*string, error)
+}
+
+// Starship
+type StarshipResolver interface {
+
+	// id
+	// name
+	// length
+	// history
+	Crew(ctx context.Context, objs []*models.Starship) ([]*int, error)
+	Rating(ctx context.Context, objs []*models.Starship, scale *int) ([]float64, error)
+	Miscount(ctx context.Context, objs []*models.Starship) ([]*int, error)
+	Query(ctx context.Context, objs []*models.Starship) ([]*models.Query, error)
+}
+
+// Review
+
+// NullChain
+
+// Summary
+
+// ReviewInput
+
+// NestedInput
+
+// Bag
+
+// BagHolder
+
+// MapInput
+
+// ResolvedInput
+type ResolvedInputResolver interface {
+
+	// label
+	Shout(ctx context.Context, obj *models.ResolvedInput, data *string) error
+}
+
+// TagInput
+
+// MissingInput
+
+// ProbeInput
+
+// NoteInput
+
+// RetypeInput
+
+// ShapesInput
+
+// OmittableInput
+
+// Query
+type QueryResolver interface {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	Hero(ctx context.Context, episode *models.Episode) (models.Character, error)
+	Human(ctx context.Context, id string) (*models.Human, error)
+	Droid(ctx context.Context, id string) (*models.Droid, error)
+	Node(ctx context.Context, id string) (models.Node, error)
+	Search(ctx context.Context, text string) ([]models.SearchResult, error)
+	Starship(ctx context.Context, id string) (*models.Starship, error)
+	Reviews(ctx context.Context, episode models.Episode, since *time.Time) ([]*models.Review, error)
+	EchoReview(ctx context.Context, input models.ReviewInput) (*models.Review, error)
+	EchoReviews(ctx context.Context, inputs []*models.ReviewInput) ([]*models.Review, error)
+	EchoMap(ctx context.Context, input map[string]any) (map[string]any, error)
+	EchoResolved(ctx context.Context, input models.ResolvedInput) (string, error)
+	EchoOmittable(ctx context.Context, input models.OmittableInput) (string, error)
+	EchoNullified(ctx context.Context, value *string) (string, error)
+	Money(ctx context.Context, amount models.Money) (models.Money, error)
+	Roles(ctx context.Context) ([]models.Role, error)
+	WithDefaults(ctx context.Context, a *int, b *string, c []models.Episode, d *models.NestedInput) (string, error)
+	NullChain(ctx context.Context) (*models.NullChain, error)
+	Failing(ctx context.Context) (string, error)
+	FailingOptional(ctx context.Context) (*string, error)
+	Panicking(ctx context.Context) (*string, error)
+	Summary(ctx context.Context) (*models.Summary, error)
+	SecretNumber(ctx context.Context) (*int, error)
+	Tag(ctx context.Context, input models.TagInput, eps *float64) (string, error)
+	Fragile(ctx context.Context, value string) (*models.Fragile, error)
+	FragileRequired(ctx context.Context, value string) (models.Fragile, error)
+	Fragiles(ctx context.Context, values []string) ([]models.Fragile, error)
+	Special(ctx context.Context, kind string) (*float64, error)
+	SpecialRequired(ctx context.Context, kind string) (float64, error)
+	Exploding(ctx context.Context) (*string, error)
+	DecodeInputs(ctx context.Context, raw map[string]any) (string, error)
+	Trimmed(ctx context.Context, text string) (string, error)
+	NulledRatio(ctx context.Context) (*string, error)
+	NulledNonNull(ctx context.Context) (*string, error)
+	BagHolder(ctx context.Context) (*models.BagHolder, error)
+	Probed(ctx context.Context, x *string, input *models.ProbeInput) (*string, error)
+	MissingField(ctx context.Context) (*int, error)
+	MissingArg(ctx context.Context, x *string) (*string, error)
+	MissingInput(ctx context.Context, input *models.MissingInput) (*string, error)
+	PluginGuarded(ctx context.Context) (*string, error)
+	PluginTrimmed(ctx context.Context, text string) (string, error)
+	PluginRequired(ctx context.Context) (string, error)
+	Noted(ctx context.Context, x *string, input *models.NoteInput) (*string, error)
+	Retyped(ctx context.Context, blob []byte) (*string, error)
+	RetypedInput(ctx context.Context, input models.RetypeInput) (*string, error)
+	RetypedField(ctx context.Context) ([]byte, error)
+	Shapes(ctx context.Context, input models.ShapesInput) (*string, error)
+	Stubbed(ctx context.Context) (*string, error)
+	Fleet(ctx context.Context) ([]*models.Starship, error)
+	Fleets(ctx context.Context) ([][]*models.Starship, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+}
+
+// Tick
+
+// Subscription
+type SubscriptionResolver interface {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	Ticks(ctx context.Context, count int, failAt *int, nullAt *int) (<-chan *models.Tick, error)
+	RequiredTicks(ctx context.Context, count int, nullAt *int) (<-chan *models.Tick, error)
+	TickBatches(ctx context.Context, count int) (<-chan []*models.Tick, error)
+	FailingStream(ctx context.Context) (<-chan *int, error)
+	PanickingStream(ctx context.Context) (<-chan *int, error)
+	SecretTicks(ctx context.Context) (<-chan *int, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+}
+
+// Mutation
+type MutationResolver interface {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	CreateReview(ctx context.Context, episode models.Episode, review models.ReviewInput) (*models.Review, error)
+	SetRole(ctx context.Context, role models.Role) (models.Role, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+}
+
+// End resolvers of ../schema.graphql
+
+// slot 16
+// slot 17
+// slot 18
+// slot 19
+// slot 20
+// slot 21
+// slot 22
+// slot 23
+// slot 24
+// slot 25
+// slot 26
+// slot 27
+// slot 28
+// slot 29
+// slot 30
+// slot 31
+
+var _ context.Context
+var _ graphql.Marshaler
+
+// slot 00
+// slot 01
+// slot 02
+// slot 03
+// slot 04
+// slot 05
+// slot 06
+// slot 07
+// slot 08
+// slot 09
+// slot 10
+// slot 11
+// slot 12
+// slot 13
+// Begin models of prelude.graphql
+
+// Int
+
+// Float
+
+// String
+
+// Boolean
+
+// ID
+
+// End models of prelude.graphql
+
+// slot 14
+// slot 15
+// Begin models of ../schema.graphql
+
+// @goModel
+
+// @goField
+
+// @defer
+
+// @upper
+
+// @auth
+
+// @length
+
+// @nullify
+
+// @validReview
+
+// @trace
+
+// @logQuery
+
+// @logMutation
+
+// @logSubscription
+
+// @explode
+
+// @trimArg
+
+// @missing
+
+// @tagged
+
+// @argNote
+
+// @note
+
+// @order
+
+// @nulled
+
+// @probe
+
+// @retype
+
+// Time
+
+// Money
+
+// Map
+
+// Code
+
+// Label
+
+// Fragile
+
+// Noted
+
+// Bytes
+
+// Tag
+
+// Role
+
+// Episode
+
+// Mood
+
+// LengthUnit
+
+// Node
+
+// Character
+
+// The runtime reads the fields of Human by name.
+func _(o *models.Human) {
+
+	// id
+	_ = o.ID
+
+	// name
+	_ = o.Name
+
+	// friends
+
+	// appearsIn
+	_ = o.AppearsIn
+
+	// height
+	_ = o.Height
+
+	// mass
+	_ = o.Mass
+
+	// massIn
+	_ = o.MassIn
+
+	// starships
+
+	// secret
+	_ = o.Secret
+
+	// nickname
+	_ = o.Nickname
+
+	// tags
+	_ = o.Tags
+
+	// wallet
+	_ = o.Wallet
+
+	// code
+	_ = o.Code
+
+	// greet
+	_ = o.Greet
+
+	// words
+	_ = o.Words
+
+	// greetOrder
+	_ = o.GreetOrder
+
+	// tagList
+	_ = o.TagList
+
+	// counts
+	_ = o.Counts
+
+	// wordsPtr
+	_ = o.WordsPtr
+
+	// matrixA
+	_ = o.MatrixA
+
+	// matrixB
+	_ = o.MatrixB
+
+}
+
+// The runtime reads the fields of Droid by name.
+func _(o *models.Droid) {
+
+	// id
+	_ = o.ID
+
+	// name
+	_ = o.Name
+
+	// friends
+
+	// appearsIn
+	_ = o.AppearsIn
+
+	// primaryFunction
+	_ = o.PrimaryFunction
+
+	// serial
+	_ = o.Serial
+
+	// lastSeen
+
+}
+
+// The runtime reads the fields of Starship by name.
+func _(o *models.Starship) {
+
+	// id
+	_ = o.ID
+
+	// name
+	_ = o.Name
+
+	// length
+	_ = o.Length
+
+	// history
+	_ = o.History
+
+	// crew
+
+	// rating
+
+	// miscount
+
+	// query
+
+}
+
+// SearchResult
+
+// The runtime reads the fields of Review by name.
+func _(o *models.Review) {
+
+	// stars
+	_ = o.Stars
+
+	// commentary
+	_ = o.Commentary
+
+	// time
+	_ = o.Time
+
+	// tags
+	_ = o.Tags
+
+	// episode
+	_ = o.Episode
+
+	// code
+	_ = o.Code
+
+}
+
+// The runtime reads the fields of NullChain by name.
+func _(o *models.NullChain) {
+
+	// required
+	_ = o.Required
+
+	// optional
+	_ = o.Optional
+
+	// child
+	_ = o.Child
+
+	// requiredChild
+	_ = o.RequiredChild
+
+}
+
+// The runtime reads the fields of Summary by name.
+func _(o *models.Summary) {
+
+	// label
+	_ = o.Label
+
+	// count
+	_ = o.Count
+
+	// extra
+	_ = o.Extra
+
+	// query
+
+}
+
+// The runtime reads the fields of ReviewInput by name.
+func _(o *models.ReviewInput) {
+
+	// stars
+	_ = o.Stars
+
+	// commentary
+	_ = o.Commentary
+
+	// time
+	_ = o.Time
+
+	// tags
+	_ = o.Tags
+
+	// nested
+	_ = o.Nested
+
+	// note
+	_ = o.Note
+
+	// episode
+	_ = o.Episode
+
+	// wallet
+	_ = o.Wallet
+
+	// code
+	_ = o.Code
+
+}
+
+// The runtime reads the fields of NestedInput by name.
+func _(o *models.NestedInput) {
+
+	// value
+	_ = o.Value
+
+	// numbers
+	_ = o.Numbers
+
+	// deeper
+	_ = o.Deeper
+
+}
+
+// Bag
+
+// The runtime reads the fields of BagHolder by name.
+func _(o *models.BagHolder) {
+
+	// bag
+	_ = o.Bag
+
+}
+
+// MapInput
+
+// The runtime reads the fields of ResolvedInput by name.
+func _(o *models.ResolvedInput) {
+
+	// label
+	_ = o.Label
+
+	// shout
+
+}
+
+// The runtime reads the fields of TagInput by name.
+func _(o *models.TagInput) {
+
+	// label
+	_ = o.Label
+
+	// mood
+	_ = o.Mood
+
+	// ratio
+	_ = o.Ratio
+
+	// negative
+	_ = o.Negative
+
+	// words
+	_ = o.Words
+
+}
+
+// The runtime reads the fields of MissingInput by name.
+func _(o *models.MissingInput) {
+
+	// value
+	_ = o.Value
+
+}
+
+// The runtime reads the fields of ProbeInput by name.
+func _(o *models.ProbeInput) {
+
+	// v
+	_ = o.V
+
+}
+
+// The runtime reads the fields of NoteInput by name.
+func _(o *models.NoteInput) {
+
+	// v
+	_ = o.V
+
+	// s
+	_ = o.S
+
+}
+
+// The runtime reads the fields of RetypeInput by name.
+func _(o *models.RetypeInput) {
+
+	// extra
+	_ = o.Extra
+
+	// blob
+	_ = o.Blob
+
+}
+
+// The runtime reads the fields of ShapesInput by name.
+func _(o *models.ShapesInput) {
+
+	// tagList
+	_ = o.TagList
+
+	// counts
+	_ = o.Counts
+
+	// wordsPtr
+	_ = o.WordsPtr
+
+}
+
+// The runtime reads the fields of OmittableInput by name.
+func _(o *models.OmittableInput) {
+
+	// value
+	_ = o.Value
+
+	// count
+	_ = o.Count
+
+}
+
+// Query
+
+// The runtime reads the fields of Tick by name.
+func _(o *models.Tick) {
+
+	// n
+	_ = o.N
+
+	// label
+	_ = o.Label
+
+	// fail
+	_ = o.Fail
+
+}
+
+// Subscription
+
+// Mutation
+
+// End models of ../schema.graphql
+
+// slot 16
+// slot 17
+// slot 18
+// slot 19
+// slot 20
+// slot 21
+// slot 22
+// slot 23
+// slot 24
+// slot 25
+// slot 26
+// slot 27
+// slot 28
+// slot 29
+// slot 30
+// slot 31
+
+// gqlgen runtime sources
+
+var source_2e2e2f736368656d612e6772617068716c = &ast.Source{Name: "../schema.graphql", Input: `# This schema is generated twice, once per exec mode, so that tests can check that
 # table mode answers every request exactly like the functions mode does.
 
 directive @goModel(
@@ -623,493 +2066,275 @@ type Mutation {
   createReview(episode: Episode!, review: ReviewInput!): Review
   setRole(role: Role!): Role!
 }
-`, BuiltIn: false},
-}
-var parsedSchema = gqlparser.MustLoadSchema(sources...)
-var executionSchema = gqlparser.MustLoadSchema(&ast.Source{Input: `directive @argNote on ARGUMENT_DEFINITION
-directive @auth(role: Role! = ADMIN) on OBJECT | FIELD_DEFINITION
-directive @defer(if: Boolean = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
-directive @explode on FIELD_DEFINITION
-directive @goField(forceResolver: Boolean, name: String, omittable: Boolean, type: String, batch: Boolean) on INPUT_FIELD_DEFINITION | FIELD_DEFINITION
-directive @goModel(model: String, models: [String!]) on OBJECT | INPUT_OBJECT | SCALAR | ENUM | INTERFACE | UNION
-directive @length(min: Int!, max: Int) on INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION
-directive @logMutation on MUTATION
-directive @logQuery on QUERY
-directive @logSubscription on SUBSCRIPTION
-directive @missing on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | INPUT_OBJECT
-directive @note(text: String = "default") on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | INPUT_OBJECT | SCALAR
-directive @nulled(names: [String!]! = ["a"], data: Map! = {}) on FIELD_DEFINITION
-directive @nullify on INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION
-directive @order(name: String!) on ARGUMENT_DEFINITION
-directive @probe(rawArgs: String, asMap: String, it: String, nil: String, true: Boolean, on: Boolean) on ARGUMENT_DEFINITION | INPUT_OBJECT
-directive @retype on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | FIELD_DEFINITION
-directive @tagged(note: String @argNote, ratio: Float = 0.1234567) on SCALAR | ENUM | INPUT_FIELD_DEFINITION | FIELD_DEFINITION
-directive @trace(label: String) on FIELD
-directive @trimArg on ARGUMENT_DEFINITION
-directive @upper on FIELD_DEFINITION
-directive @validReview on INPUT_OBJECT
-type Bag @goModel(models: ["map[string]any","github.com/99designs/gqlgen/codegen/testserver/tablemode/models.Bag"]) {
-	name: String
-}
-type BagHolder {
-	bag: Bag
-}
-scalar Bytes
-interface Character implements Node {
-	id: ID!
-	name: String!
-	friends: [Character!]!
-	appearsIn: [Episode!]!
-}
-scalar Code
-type Droid implements Character & Node @auth(role: USER) {
-	id: ID!
-	name: String!
-	friends: [Character!]!
-	appearsIn: [Episode!]!
-	primaryFunction: String!
-	serial: Int
-	lastSeen: String @goField(batch: true)
-}
-enum Episode {
-	NEWHOPE
-	EMPIRE
-	JEDI
-}
-scalar Fragile
-type Human implements Character & Node {
-	id: ID!
-	name: String! @upper
-	friends: [Character!]!
-	appearsIn: [Episode!]!
-	height(unit: LengthUnit = METER): Float!
-	mass: Float
-	massIn(unit: LengthUnit = METER): Float
-	starships: [Starship!]!
-	secret: String @auth(role: ADMIN)
-	nickname: String
-	tags: [String]
-	wallet: Money
-	code: Code!
-	greet(a: Money!, b: Money!): String!
-	words: [String!]!
-	greetOrder(a: String! @order(name: "a"), b: String! @order(name: "b")): String!
-	tagList: [Tag!]!
-	counts: [Int!]
-	wordsPtr: [String!]
-	matrixA: [[String!]!]!
-	matrixB: [[Int!]!]!
-}
-scalar Label @tagged(note: "label")
-enum LengthUnit {
-	METER
-	FOOT
-}
-scalar Map
-input MapInput @goModel(model: "map[string]any") {
-	name: String = "unnamed"
-	size: Int
-	role: Role
-}
-input MissingInput @missing @validReview {
-	value: String @missing @length(min: 0)
-}
-scalar Money
-enum Mood @tagged(note: "mood") {
-	HAPPY
-	SAD
-}
-type Mutation {
-	createReview(episode: Episode!, review: ReviewInput!): Review
-	setRole(role: Role!): Role!
-}
-input NestedInput {
-	value: String! = "default"
-	numbers: [Int!]
-	deeper: NestedInput
-}
-interface Node {
-	id: ID!
-}
-input NoteInput @note(text: null) {
-	v: String @note(text: null)
-	s: Noted
-}
-scalar Noted @note(text: null)
-type NullChain {
-	required: String!
-	optional: String
-	child: NullChain
-	requiredChild: NullChain!
-}
-input OmittableInput {
-	value: String @goField(omittable: true)
-	count: Int @goField(omittable: true)
-}
-input ProbeInput @probe(asMap: "m", it: "i") {
-	v: String
-}
-type Query {
-	hero(episode: Episode): Character
-	human(id: ID!): Human
-	droid(id: ID!): Droid
-	node(id: ID!): Node
-	search(text: String! @length(min: 1)): [SearchResult!]!
-	starship(id: ID!): Starship
-	reviews(episode: Episode!, since: Time): [Review!]!
-	echoReview(input: ReviewInput!): Review!
-	echoReviews(inputs: [ReviewInput!]): [Review!]
-	echoMap(input: MapInput): Map!
-	echoResolved(input: ResolvedInput!): String!
-	echoOmittable(input: OmittableInput!): String!
-	echoNullified(value: String @nullify): String!
-	money(amount: Money!): Money!
-	roles: [Role!]!
-	withDefaults(a: Int = 1, b: String = "x", c: [Episode!] = [EMPIRE], d: NestedInput = {value:"v",numbers:[1,2]}): String!
-	nullChain: NullChain
-	failing: String!
-	failingOptional: String
-	panicking: String
-	summary: Summary!
-	secretNumber: Int @auth(role: ADMIN)
-	tag(input: TagInput!, eps: Float = 0.0000001): Label!
-	fragile(value: String!): Fragile
-	fragileRequired(value: String!): Fragile!
-	fragiles(values: [String!]!): [Fragile!]
-	special(kind: String!): Float
-	specialRequired(kind: String!): Float!
-	exploding: String @explode
-	decodeInputs(raw: Map!): String!
-	trimmed(text: String! @trimArg): String!
-	nulledRatio: String @tagged(note: "null ratio", ratio: null)
-	nulledNonNull: String @nulled(names: null, data: null)
-	bagHolder: BagHolder
-	probed(x: String @probe(rawArgs: "r", nil: "n", true: false, on: true), input: ProbeInput): String
-	missingField: Int @missing
-	missingArg(x: String @missing @length(min: 0)): String
-	missingInput(input: MissingInput): String
-	pluginGuarded: String @auth
-	pluginTrimmed(text: String! @trimArg): String!
-	pluginRequired: String!
-	noted(x: String @note(text: null), input: NoteInput): String
-	retyped(blob: Bytes @retype): String
-	retypedInput(input: RetypeInput!): String
-	retypedField: Bytes @retype
-	shapes(input: ShapesInput!): String
-	stubbed: String @upper
-	fleet: [Starship!]
-	fleets: [[Starship!]!]!
-}
-input ResolvedInput {
-	label: String!
-	shout: String @goField(forceResolver: true)
-}
-input RetypeInput {
-	extra: Map @retype
-	blob: Bytes @retype
-}
-type Review {
-	stars: Int!
-	commentary: String
-	time: Time
-	tags: [String!]!
-	episode: Episode
-	code: Code
-}
-input ReviewInput @validReview {
-	stars: Int!
-	commentary: String @length(min: 1, max: 20)
-	time: Time
-	tags: [String!] = ["fresh"]
-	nested: NestedInput
-	note: String @nullify
-	episode: Episode = JEDI
-	wallet: Money
-	code: Code
-}
-enum Role {
-	ADMIN
-	USER
-	GUEST
-}
-union SearchResult = Human | Droid | Starship
-input ShapesInput {
-	tagList: [Tag!]
-	counts: [Int!]
-	wordsPtr: [String!]
-}
-type Starship {
-	id: ID!
-	name: String!
-	length(unit: LengthUnit = METER): Float!
-	history: [[Int!]!]!
-	crew: Int @goField(batch: true)
-	rating(scale: Int = 5): Float! @goField(batch: true)
-	miscount: Int @goField(batch: true)
-	query: Query! @goField(batch: true)
-}
-type Subscription {
-	ticks(count: Int! = 3, failAt: Int, nullAt: Int): Tick
-	requiredTicks(count: Int! = 2, nullAt: Int): Tick!
-	tickBatches(count: Int! = 2): [Tick!]
-	failingStream: Int
-	panickingStream: Int
-	secretTicks: Int @auth(role: ADMIN)
-}
-type Summary {
-	label: String!
-	count: Int!
-	extra: Map
-	query: Query!
-}
-scalar Tag
-input TagInput {
-	label: Label!
-	mood: Mood
-	ratio: Float = 0.0000001
-	negative: Float = -0.0
-	words: [String!]
-}
-type Tick {
-	n: Int!
-	label: String! @upper
-	fail: String
-}
-scalar Time
+`, BuiltIn: false}
 
-schema {
-query: Query
-mutation: Mutation
-subscription: Subscription
-}
-`})
+func bindings_schema(cfg Config) []runtime.Binding {
+	return []runtime.Binding{
 
-type DroidResolver interface {
-	Friends(ctx context.Context, obj *models.Droid) ([]models.Character, error)
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// Begin prelude.graphql
 
-	LastSeen(ctx context.Context, objs []*models.Droid) ([]*string, error)
-}
-type HumanResolver interface {
-	Friends(ctx context.Context, obj *models.Human) ([]models.Character, error)
+		// Int
 
-	Starships(ctx context.Context, obj *models.Human) ([]*models.Starship, error)
-}
-type MutationResolver interface {
-	CreateReview(ctx context.Context, episode models.Episode, review models.ReviewInput) (*models.Review, error)
-	SetRole(ctx context.Context, role models.Role) (models.Role, error)
-}
-type QueryResolver interface {
-	Hero(ctx context.Context, episode *models.Episode) (models.Character, error)
-	Human(ctx context.Context, id string) (*models.Human, error)
-	Droid(ctx context.Context, id string) (*models.Droid, error)
-	Node(ctx context.Context, id string) (models.Node, error)
-	Search(ctx context.Context, text string) ([]models.SearchResult, error)
-	Starship(ctx context.Context, id string) (*models.Starship, error)
-	Reviews(ctx context.Context, episode models.Episode, since *time.Time) ([]*models.Review, error)
-	EchoReview(ctx context.Context, input models.ReviewInput) (*models.Review, error)
-	EchoReviews(ctx context.Context, inputs []*models.ReviewInput) ([]*models.Review, error)
-	EchoMap(ctx context.Context, input map[string]any) (map[string]any, error)
-	EchoResolved(ctx context.Context, input models.ResolvedInput) (string, error)
-	EchoOmittable(ctx context.Context, input models.OmittableInput) (string, error)
-	EchoNullified(ctx context.Context, value *string) (string, error)
-	Money(ctx context.Context, amount models.Money) (models.Money, error)
-	Roles(ctx context.Context) ([]models.Role, error)
-	WithDefaults(ctx context.Context, a *int, b *string, c []models.Episode, d *models.NestedInput) (string, error)
-	NullChain(ctx context.Context) (*models.NullChain, error)
-	Failing(ctx context.Context) (string, error)
-	FailingOptional(ctx context.Context) (*string, error)
-	Panicking(ctx context.Context) (*string, error)
-	Summary(ctx context.Context) (*models.Summary, error)
-	SecretNumber(ctx context.Context) (*int, error)
-	Tag(ctx context.Context, input models.TagInput, eps *float64) (string, error)
-	Fragile(ctx context.Context, value string) (*models.Fragile, error)
-	FragileRequired(ctx context.Context, value string) (models.Fragile, error)
-	Fragiles(ctx context.Context, values []string) ([]models.Fragile, error)
-	Special(ctx context.Context, kind string) (*float64, error)
-	SpecialRequired(ctx context.Context, kind string) (float64, error)
-	Exploding(ctx context.Context) (*string, error)
-	DecodeInputs(ctx context.Context, raw map[string]any) (string, error)
-	Trimmed(ctx context.Context, text string) (string, error)
-	NulledRatio(ctx context.Context) (*string, error)
-	NulledNonNull(ctx context.Context) (*string, error)
-	BagHolder(ctx context.Context) (*models.BagHolder, error)
-	Probed(ctx context.Context, x *string, input *models.ProbeInput) (*string, error)
-	MissingField(ctx context.Context) (*int, error)
-	MissingArg(ctx context.Context, x *string) (*string, error)
-	MissingInput(ctx context.Context, input *models.MissingInput) (*string, error)
-	PluginGuarded(ctx context.Context) (*string, error)
-	PluginTrimmed(ctx context.Context, text string) (string, error)
-	PluginRequired(ctx context.Context) (string, error)
-	Noted(ctx context.Context, x *string, input *models.NoteInput) (*string, error)
-	Retyped(ctx context.Context, blob []byte) (*string, error)
-	RetypedInput(ctx context.Context, input models.RetypeInput) (*string, error)
-	RetypedField(ctx context.Context) ([]byte, error)
-	Shapes(ctx context.Context, input models.ShapesInput) (*string, error)
-	Stubbed(ctx context.Context) (*string, error)
-	Fleet(ctx context.Context) ([]*models.Starship, error)
-	Fleets(ctx context.Context) ([][]*models.Starship, error)
-}
-type StarshipResolver interface {
-	Crew(ctx context.Context, objs []*models.Starship) ([]*int, error)
-	Rating(ctx context.Context, objs []*models.Starship, scale *int) ([]float64, error)
-	Miscount(ctx context.Context, objs []*models.Starship) ([]*int, error)
-	Query(ctx context.Context, objs []*models.Starship) ([]*models.Query, error)
-}
-type SubscriptionResolver interface {
-	Ticks(ctx context.Context, count int, failAt *int, nullAt *int) (<-chan *models.Tick, error)
-	RequiredTicks(ctx context.Context, count int, nullAt *int) (<-chan *models.Tick, error)
-	TickBatches(ctx context.Context, count int) (<-chan []*models.Tick, error)
-	FailingStream(ctx context.Context) (<-chan *int, error)
-	PanickingStream(ctx context.Context) (<-chan *int, error)
-	SecretTicks(ctx context.Context) (<-chan *int, error)
-}
+		// Float
 
-type ResolvedInputResolver interface {
-	Shout(ctx context.Context, obj *models.ResolvedInput, data *string) error
-}
+		// String
 
-// The runtime reads these by name.
-func _(o *models.BagHolder) {
-	_ = o.Bag
-}
+		// Boolean
 
-// The runtime reads these by name.
-func _(o *models.Droid) {
-	_ = o.ID
-	_ = o.Name
-	_ = o.AppearsIn
-	_ = o.PrimaryFunction
-	_ = o.Serial
-}
+		// ID
 
-// The runtime reads these by name.
-func _(o *models.Human) {
-	_ = o.ID
-	_ = o.Name
-	_ = o.AppearsIn
-	_ = o.Height
-	_ = o.Mass
-	_ = o.MassIn
-	_ = o.Secret
-	_ = o.Nickname
-	_ = o.Tags
-	_ = o.Wallet
-	_ = o.Code
-	_ = o.Greet
-	_ = o.Words
-	_ = o.GreetOrder
-	_ = o.TagList
-	_ = o.Counts
-	_ = o.WordsPtr
-	_ = o.MatrixA
-	_ = o.MatrixB
-}
+		// End prelude.graphql
 
-// The runtime reads these by name.
-func _(o *models.NullChain) {
-	_ = o.Required
-	_ = o.Optional
-	_ = o.Child
-	_ = o.RequiredChild
-}
+		// slot 14
+		// slot 15
+		// Begin ../schema.graphql
 
-// The runtime reads these by name.
-func _(o *models.Review) {
-	_ = o.Stars
-	_ = o.Commentary
-	_ = o.Time
-	_ = o.Tags
-	_ = o.Episode
-	_ = o.Code
-}
+		// @goModel
 
-// The runtime reads these by name.
-func _(o *models.Starship) {
-	_ = o.ID
-	_ = o.Name
-	_ = o.Length
-	_ = o.History
-}
+		// @goField
 
-// The runtime reads these by name.
-func _(o *models.Summary) {
-	_ = o.Label
-	_ = o.Count
-	_ = o.Extra
-}
+		// @defer
 
-// The runtime reads these by name.
-func _(o *models.Tick) {
-	_ = o.N
-	_ = o.Label
-	_ = o.Fail
-}
+		// @upper
 
-// The runtime reads these by name.
-func _(o *models.MissingInput) {
-	_ = o.Value
-}
+		// @auth
 
-// The runtime reads these by name.
-func _(o *models.NestedInput) {
-	_ = o.Value
-	_ = o.Numbers
-	_ = o.Deeper
-}
+		// @length
 
-// The runtime reads these by name.
-func _(o *models.NoteInput) {
-	_ = o.V
-	_ = o.S
-}
+		// @nullify
 
-// The runtime reads these by name.
-func _(o *models.OmittableInput) {
-	_ = o.Value
-	_ = o.Count
-}
+		// @validReview
 
-// The runtime reads these by name.
-func _(o *models.ProbeInput) {
-	_ = o.V
-}
+		// @trace
 
-// The runtime reads these by name.
-func _(o *models.ResolvedInput) {
-	_ = o.Label
-}
+		// @logQuery
 
-// The runtime reads these by name.
-func _(o *models.RetypeInput) {
-	_ = o.Extra
-	_ = o.Blob
-}
+		// @logMutation
 
-// The runtime reads these by name.
-func _(o *models.ReviewInput) {
-	_ = o.Stars
-	_ = o.Commentary
-	_ = o.Time
-	_ = o.Tags
-	_ = o.Nested
-	_ = o.Note
-	_ = o.Episode
-	_ = o.Wallet
-	_ = o.Code
-}
+		// @logSubscription
 
-// The runtime reads these by name.
-func _(o *models.ShapesInput) {
-	_ = o.TagList
-	_ = o.Counts
-	_ = o.WordsPtr
-}
+		// @explode
 
-// The runtime reads these by name.
-func _(o *models.TagInput) {
-	_ = o.Label
-	_ = o.Mood
-	_ = o.Ratio
-	_ = o.Negative
-	_ = o.Words
+		// @trimArg
+
+		// @missing
+
+		// @tagged
+
+		// @argNote
+
+		// @note
+
+		// @order
+
+		// @nulled
+
+		// @probe
+
+		// @retype
+
+		// Time
+		runtime.ScalarFunc("Time", graphql.MarshalTime, graphql.UnmarshalTime),
+
+		// Money
+
+		// Map
+		runtime.ScalarFunc("Map", graphql.MarshalMap, graphql.UnmarshalMap),
+
+		// Code
+
+		// Label
+		runtime.ScalarFunc("Label", graphql.MarshalString, graphql.UnmarshalString),
+
+		// Fragile
+		runtime.ScalarFunc("Fragile", models.MarshalFragile, models.UnmarshalFragile),
+
+		// Noted
+		runtime.ScalarFunc("Noted", graphql.MarshalString, graphql.UnmarshalString),
+
+		// Bytes
+		runtime.ScalarFunc("Bytes", models.MarshalBytes, models.UnmarshalBytes),
+
+		// Tag
+
+		// Role
+
+		// Episode
+
+		// Mood
+
+		// LengthUnit
+
+		// Node
+
+		// Character
+
+		// Human
+
+		// Human.id
+
+		// Human.name
+
+		// Human.friends
+
+		// Human.appearsIn
+
+		// Human.height
+
+		// Human.mass
+
+		// Human.massIn
+
+		// Human.starships
+
+		// Human.secret
+
+		// Human.nickname
+		runtime.OptionalString("Human", "nickname", (*models.Human).Nickname),
+
+		// Human.tags
+
+		// Human.wallet
+
+		// Human.code
+
+		// Human.greet
+		runtime.MethodOrder("Human", "greet", "b", "a"),
+
+		// Human.words
+
+		// Human.greetOrder
+		runtime.MethodOrder("Human", "greetOrder", "b", "a"),
+
+		// Human.tagList
+
+		// Human.counts
+
+		// Human.wordsPtr
+
+		// Human.matrixA
+
+		// Human.matrixB
+
+		// Droid
+
+		// Starship
+
+		// Starship.id
+
+		// Starship.name
+
+		// Starship.length
+
+		// Starship.history
+
+		// Starship.crew
+
+		// Starship.rating
+
+		// Starship.miscount
+
+		// Starship.query
+		runtime.BatchQueryReference[*models.Query]("Starship", "query"),
+
+		// SearchResult
+
+		// Review
+
+		// NullChain
+
+		// Summary
+
+		// ReviewInput
+
+		// NestedInput
+
+		// Bag
+		runtime.MapObject[models.Bag]("Bag"),
+
+		// BagHolder
+
+		// MapInput
+		runtime.Input[map[string]any]("MapInput"),
+
+		// ResolvedInput
+
+		// ResolvedInput.label
+
+		// ResolvedInput.shout
+		runtime.InputField("ResolvedInput", "shout", cfg.Resolvers.ResolvedInput().Shout),
+
+		// TagInput
+
+		// MissingInput
+
+		// ProbeInput
+
+		// NoteInput
+
+		// RetypeInput
+
+		// ShapesInput
+
+		// OmittableInput
+
+		// Query
+
+		// Tick
+
+		// Subscription
+
+		// Subscription.ticks
+		runtime.Stream[*models.Tick]("ticks"),
+
+		// Subscription.requiredTicks
+		runtime.Stream[*models.Tick]("requiredTicks"),
+
+		// Subscription.tickBatches
+		runtime.Stream[[]*models.Tick]("tickBatches"),
+
+		// Subscription.failingStream
+		runtime.Stream[*int]("failingStream"),
+
+		// Subscription.panickingStream
+		runtime.Stream[*int]("panickingStream"),
+
+		// Subscription.secretTicks
+		runtime.Stream[*int]("secretTicks"),
+
+		// Mutation
+
+		// End ../schema.graphql
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
+	}
 }

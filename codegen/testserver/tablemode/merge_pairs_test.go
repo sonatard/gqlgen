@@ -62,7 +62,8 @@ const mergePairsHelp = `Two changes to a schema that Git merges must give genera
 Usual causes in a template:
   - a number, an index or a count that a new field or type changes in the code of others
   - code that only the first or the last element of a list has
-  - a list that leaves out some fields without a comment in their place (see tableAbsent)
+  - a list that leaves out some fields without a comment in their place (see tableAbsent and
+    runtimeAbsent)
   - an order by name rather than the order of the schema
   - names or comments that gofmt aligns with those of the neighbors
 See "Generated code must merge" in RULES.md.`
@@ -155,14 +156,22 @@ func schemaChanges() []schemaChange {
 //   - The models of modelgen, which are in the order of their names.
 //   - A new type whose name starts a function of the tables, which one name in 32 does (see
 //     groupTables): it moves the types after it to that function. No name here does.
+//
+// Runtime mode has no tables, and so no conflict between the first inputs.
 func TestMergeEveryPairOfChanges(t *testing.T) {
+	for _, mode := range []string{"table", "runtime"} {
+		t.Run(mode, func(t *testing.T) { testMergeEveryPairOfChanges(t, mode) })
+	}
+}
+
+func testMergeEveryPairOfChanges(t *testing.T, mode string) {
 	changes := schemaChanges()
 	dir := t.TempDir()
 	// Each version is one file, with what merges on its own file by file, so that a pair
 	// takes one merge.
 	write := func(version, schema string) {
 		schema = mergeDirectives + schema
-		files := generateSchema(t, schema)
+		files := generateSchema(t, mode, schema)
 		require.Contains(t, files, "schema.generated.go")
 		require.Contains(t, files, "root_.generated.go")
 		var code strings.Builder
@@ -183,7 +192,8 @@ func TestMergeEveryPairOfChanges(t *testing.T) {
 	var pairs []pair
 	for b := range changes {
 		for a := range b {
-			if first := changes[a].first; first == "" || first != changes[b].first {
+			if first := changes[a].first; first == "" || first != changes[b].first ||
+				mode == "runtime" && first == "inputs" {
 				pairs = append(pairs, pair{a, b})
 			}
 		}

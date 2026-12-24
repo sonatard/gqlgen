@@ -26,8 +26,13 @@ var runtimeTemplates embed.FS
 
 type runtimeData struct {
 	*Data
-	SourceNames                    []string
-	Groups                         []string
+	// Files holds the schema files whose code the generated file has.
+	Files []*runtimeFile
+	// Split reports whether the generated file has only the code of schema files of its name.
+	Split bool
+	// Groups holds the functions with the bindings of the generated files, and Group that
+	// of this one.
+	Groups                         []runtimeGroup
 	Group                          string
 	Values                         Objects
 	ExecutionSDL                   string
@@ -329,6 +334,15 @@ func (r *runtimeData) render() error {
 				path,
 			)
 		}
+		prune := c.GetPruneOptions()
+		// Branches add imports of other packages only.
+		prune.SeparateImports = []string{
+			"context",
+			"github.com/99designs/gqlgen/graphql",
+			"github.com/99designs/gqlgen/graphql/runtime",
+			"github.com/vektah/gqlparser/v2",
+			"github.com/vektah/gqlparser/v2/ast",
+		}
 		return templates.Render(
 			templates.Options{
 				PackageName:     c.Exec.Package,
@@ -338,64 +352,41 @@ func (r *runtimeData) render() error {
 				Packages:        c.Packages,
 				TemplateFS:      runtimeTemplates,
 				Template:        t,
-				PruneOptions:    c.GetPruneOptions(),
+				PruneOptions:    prune,
 			},
 		)
 	}
+	if err := r.layOut(); err != nil {
+		return err
+	}
 	const root = `{{template "runtimeRoot" .}}`
-	const resolvers = `{{template "generated!.gotpl" .}}{{template "modelReferences" .}}`
+	const files = `{{template "generated!.gotpl" .}}{{template "runtimeFiles" .}}`
 	if c.Exec.Layout == config.ExecLayoutSingleFile {
-		if err := render(c.Exec.Filename, root+resolvers, r); err != nil {
+		r.Group = "bindings_schema"
+		if err := render(c.Exec.Filename, root+files, r); err != nil {
 			return err
 		}
 		return cleanRuntimeFiles(c.Exec.Dir(), written)
 	}
-	builds := map[string]*Data{}
-	if err := addObjects(r.Data, &builds); err != nil {
-		return err
-	}
-	if err := addInputs(r.Data, &builds); err != nil {
-		return err
-	}
-	type part struct {
-		*runtimeData
-		Sources map[string]AugmentedSource
-	}
-	parts := map[string]*part{}
-	for name, build := range builds {
-		parts[name] = &part{&runtimeData{Data: build}, map[string]AugmentedSource{}}
-	}
-	ensurePart := func(name string) *part {
+	parts := map[string]*runtimeData{}
+	for _, f := range r.Files {
+		name := filename(&ast.Position{Src: f.source}, c)
 		if parts[name] == nil {
-			parts[name] = &part{&runtimeData{Data: &Data{Config: c}}, map[string]AugmentedSource{}}
+			parts[name] = &runtimeData{
+				// FieldSlots reads the names of the files.
+				Data:  &Data{Config: c, AugmentedSources: r.AugmentedSources},
+				Split: true,
+				Group: fmt.Sprintf("bindings_%x", name),
+			}
+			r.Groups = append(r.Groups, runtimeGroup{parts[name].Group, f.RelativePath})
 		}
-		return parts[name]
+		parts[name].Files = append(parts[name].Files, f)
 	}
-	for _, s := range r.AugmentedSources {
-		src := &ast.Source{Name: s.RelativePath}
-		name := filename(&ast.Position{Src: src}, c)
-		id := fmt.Sprintf("source_%x", s.RelativePath)
-		ensurePart(name).Sources[id] = s
-		r.SourceNames = append(r.SourceNames, id)
-	}
-	r.splitBindings(func(pos *ast.Position) *runtimeData {
-		name := filename(pos, c)
-		p := ensurePart(name)
-		p.Group = fmt.Sprintf("bindings_%x", name)
-		return p.runtimeData
-	})
 	for _, name := range slices.Sorted(maps.Keys(parts)) {
-		if group := parts[name].Group; group != "" {
-			r.Groups = append(r.Groups, group)
-		}
 		if name == "root_.generated.go" {
 			return fmt.Errorf("exec.mode: runtime schema filename conflicts with %s", name)
 		}
-		if err := render(
-			filepath.Join(c.Exec.DirName, name),
-			resolvers+`{{template "runtimeSources" .}}`,
-			parts[name],
-		); err != nil {
+		if err := render(filepath.Join(c.Exec.DirName, name), files, parts[name]); err != nil {
 			return err
 		}
 	}
@@ -403,68 +394,6 @@ func (r *runtimeData) render() error {
 		return err
 	}
 	return cleanRuntimeFiles(c.Exec.Dir(), written)
-}
-
-// Keep each exceptional binding with the SDL declaration that requires it.
-func (r *runtimeData) splitBindings(at func(*ast.Position) *runtimeData) {
-	for _, name := range r.Skip {
-		p := at(r.Schema.Directives[name].Position)
-		p.Skip = append(p.Skip, name)
-	}
-	for name, t := range r.Scalars {
-		p := at(t.Definition.Position)
-		if p.Scalars == nil {
-			p.Scalars = map[string]*config.TypeReference{}
-		}
-		p.Scalars[name] = t
-	}
-	for _, cast := range r.Casts {
-		p := at(cast.Definition.Position)
-		p.Casts = append(p.Casts, cast)
-	}
-	for name, t := range r.Enums {
-		p := at(t.Definition.Position)
-		if p.Enums == nil {
-			p.Enums = make(map[string]*config.TypeReference)
-		}
-		p.Enums[name] = t
-	}
-	for _, o := range r.Hidden {
-		p := at(o.Position)
-		p.Hidden = append(p.Hidden, o)
-	}
-	for _, o := range r.Values {
-		p := at(o.Position)
-		p.Values = append(p.Values, o)
-	}
-	for _, o := range r.Maps {
-		p := at(o.Position)
-		p.Maps = append(p.Maps, o)
-	}
-	for _, o := range r.MapInputs {
-		p := at(o.Position)
-		p.MapInputs = append(p.MapInputs, o)
-	}
-	for _, f := range r.Fields {
-		p := at(f.Position)
-		p.Fields = append(p.Fields, f)
-	}
-	for _, f := range r.Names {
-		p := at(f.Position)
-		p.Names = append(p.Names, f)
-	}
-	for _, f := range r.Getters {
-		p := at(f.Position)
-		p.Getters = append(p.Getters, f)
-	}
-	for _, f := range r.Orders {
-		p := at(f.Position)
-		p.Orders = append(p.Orders, f)
-	}
-	for _, f := range r.QueryRefs {
-		p := at(f.Position)
-		p.QueryRefs = append(p.QueryRefs, f)
-	}
 }
 
 func hasRuntimeGeneratedHeader(b []byte) bool {
@@ -500,41 +429,4 @@ func cleanRuntimeFiles(dir string, written map[string]bool) error {
 		}
 	}
 	return nil
-}
-
-// ModelReferences uses the same per-file objects as the resolver interfaces.
-func (r *runtimeData) ModelReferences() []modelReference {
-	var refs []modelReference
-	for _, o := range slices.Concat(r.Objects, r.Inputs) {
-		if o.IsReserved() || o.Type == nil {
-			continue
-		}
-		receiver := o.Type
-		switch receiver.Underlying().(type) {
-		case *types.Map:
-			continue
-		case *types.Interface, *types.Pointer:
-		default:
-			receiver = types.NewPointer(receiver)
-		}
-		var names []string
-		for _, f := range o.Fields {
-			if f.IsReserved() || f.IsResolver || (!f.IsVariable() && !f.IsMethod()) {
-				continue
-			}
-			member, _, _ := types.LookupFieldOrMethod(receiver, true, nil, f.GoFieldName)
-			if member != nil && member.Exported() && !slices.Contains(names, member.Name()) {
-				names = append(names, member.Name())
-			}
-		}
-		if len(names) > 0 {
-			refs = append(refs, modelReference{receiver, names})
-		}
-	}
-	return refs
-}
-
-type modelReference struct {
-	Receiver types.Type
-	Names    []string
 }

@@ -2,16 +2,54 @@
 
 package runmode
 
+// Imports of the generated code
 import (
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
+	"context"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/runtime"
 )
+
+// Imports of the standard library
+
+// Imports of other packages
+import (
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
+)
+
+var _ context.Context
+var _ graphql.Marshaler
+
+// Begin models of prelude.graphql
+
+// Int
+
+// Float
+
+// String
+
+// Boolean
+
+// ID
+
+// End models of prelude.graphql
 
 // gqlgen runtime sources
 
 func bindings_7072656c7564652e67656e6572617465642e676f(cfg Config) []runtime.Binding {
 	return []runtime.Binding{
+
+		// Begin prelude.graphql
+
+		// Int
+		runtime.ScalarVariant("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
+
+		// Float
+
+		// String
+
+		// Boolean
+
+		// ID
 		runtime.ScalarFunc("ID",
 			func(v model.ID) graphql.Marshaler { return graphql.MarshalString(string(v)) },
 			func(v any) (model.ID, error) {
@@ -20,6 +58,8 @@ func bindings_7072656c7564652e67656e6572617465642e676f(cfg Config) []runtime.Bin
 			},
 		),
 		runtime.ScalarVariant("ID", graphql.MarshalID, graphql.UnmarshalID),
-		runtime.ScalarVariant("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
+
+		// End prelude.graphql
+
 	}
 }

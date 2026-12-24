@@ -2,15 +2,20 @@
 
 package runmode
 
+// Imports of the generated code
 import (
-	"slices"
-
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
+	"context"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/runtime"
 	"github.com/vektah/gqlparser/v2"
-	"github.com/vektah/gqlparser/v2/ast"
+)
+
+// Imports of the standard library
+
+// Imports of other packages
+import (
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
 )
 
 // NewExecutableSchema creates an ExecutableSchema from the ResolverRoot interface.
@@ -18,56 +23,298 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 	if cfg.Schema == nil {
 		cfg.Schema = parsedSchema
 	}
-	return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema, cfg.Schema),
-		slices.Concat([]runtime.Binding{
-			runtime.ValidationSchema(cfg.Schema),
-			runtime.Resolvers(cfg.Resolvers),
-			runtime.Directives(cfg.Directives),
-			runtime.Complexity(&cfg.Complexity),
-		},
-			bindings_6c6576656c732e67656e6572617465642e676f(cfg),
+	bindings := []runtime.Binding{
+		runtime.ValidationSchema(cfg.Schema),
+		runtime.Resolvers(cfg.Resolvers),
+		runtime.Directives(cfg.Directives),
+		runtime.Complexity(&cfg.Complexity),
+	}
+	for _, file := range []func(Config) []runtime.Binding{
 
-			bindings_7072656c7564652e67656e6572617465642e676f(cfg),
-		)...,
-	)
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		bindings_7072656c7564652e67656e6572617465642e676f,
+		bindings_71756572792e67656e6572617465642e676f,
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
+		bindings_6c6576656c732e67656e6572617465642e676f,
+	} {
+		bindings = append(bindings, file(cfg)...)
+	}
+	return runtime.MustLinkSchema(runtime.ExecutionSchema(executionSchema, cfg.Schema), bindings...)
 
 }
 
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// Begin ../query.graphql
+
+	// Choice
+
+	// Query
 	Query() QueryResolver
+
+	// End ../query.graphql
+
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+	// Begin ../levels.graphql
+
+	// Record
+
+	// End ../levels.graphql
+
 }
 
 type DirectiveRoot struct {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+
 }
 
 type ComplexityRoot struct {
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// Begin ../query.graphql
+
+	// Choice
+
 	Query struct {
-		Access  func(childComplexity int, value *models.Role) int
-		Choose  func(childComplexity int, input model.Choice) int
-		Count   func(childComplexity int) int
-		Ids     func(childComplexity int, ids []*model.ID) int
-		Levels  func(childComplexity int, values []model.Level) int
-		Record  func(childComplexity int, id model.ID, token model.Token, result model.Result, input model.Choice) int
-		Shop    func(childComplexity int, id model.ShopifyID) int
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		Count func(childComplexity int) int
+
+		Record func(childComplexity int, id model.ID, token model.Token, result model.Result, input model.Choice) int
+
+		Ids func(childComplexity int, ids []*model.ID) int
+
+		Shop func(childComplexity int, id model.ShopifyID) int
+
+		Access func(childComplexity int, value *models.Role) int
+
+		Levels func(childComplexity int, values []model.Level) int
+
+		Choose func(childComplexity int, input model.Choice) int
+
 		Unknown func(childComplexity int) int
+
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
+
+	// End ../query.graphql
+
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+	// Begin ../levels.graphql
 
 	Record struct {
-		Count   func(childComplexity int) int
+		Count func(childComplexity int) int
+
+		Other func(childComplexity int) int
+
+		ID func(childComplexity int) int
+
+		Plain func(childComplexity int) int
+
+		Result func(childComplexity int) int
+
+		Token func(childComplexity int) int
+
 		Display func(childComplexity int) int
-		ID      func(childComplexity int) int
-		Other   func(childComplexity int) int
-		Plain   func(childComplexity int) int
-		Result  func(childComplexity int) int
-		Token   func(childComplexity int) int
 	}
+
+	// End ../levels.graphql
+
 }
 
-var sources = []*ast.Source{
-	source_2e2e2f6c6576656c732e6772617068716c,
-	source_2e2e2f71756572792e6772617068716c,
-}
+var _ context.Context
+var _ graphql.Marshaler
+
+var sources = runtime.SortSources(
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	runtime.SchemaSource{Source: source_2e2e2f71756572792e6772617068716c},
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+	runtime.SchemaSource{Source: source_2e2e2f6c6576656c732e6772617068716c},
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 var executionSchema = parsedSchema

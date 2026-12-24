@@ -2,26 +2,85 @@
 
 package runmode
 
+// Imports of the generated code
 import (
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
-	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
+	"context"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/runtime"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// The runtime reads these by name.
-func _(o *model.Record) {
-	_ = o.Count
-	_ = o.Other
-	_ = o.ID
-	_ = o.Plain
-	_ = o.Result
-	_ = o.Token
-	_ = o.Display
+// Imports of the standard library
+
+// Imports of other packages
+import (
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/models"
+)
+
+// Begin resolvers of ../levels.graphql
+
+// Record
+
+// End resolvers of ../levels.graphql
+
+var _ context.Context
+var _ graphql.Marshaler
+
+// Begin models of ../levels.graphql
+
+// @goEnum
+
+var enumValues_Access = map[string]models.Role{
+	"FULL": models.RoleAdmin,
+
+	"LIMITED": models.RoleUser,
 }
 
+var enumValues_Level = map[string]model.Level{
+	"LOW": model.Low,
+
+	"HIGH": model.High,
+}
+
+// Result
+
+// Token
+
+// ShopifyID
+
+// Node
+
+// The runtime reads the fields of Record by name.
+func _(o *model.Record) {
+
+	// count
+	_ = o.Count
+
+	// otherLabel
+	_ = o.Other
+
+	// id
+	_ = o.ID
+
+	// plain
+	_ = o.Plain
+
+	// result
+	_ = o.Result
+
+	// token
+	_ = o.Token
+
+	// label
+	_ = o.Display
+
+}
+
+// End models of ../levels.graphql
+
 // gqlgen runtime sources
+
 var source_2e2e2f6c6576656c732e6772617068716c = &ast.Source{Name: "../levels.graphql", Input: `directive @goEnum(value: String!) on ENUM_VALUE
 enum Access {
   FULL @goEnum(value: "github.com/99designs/gqlgen/codegen/testserver/tablemode/models.RoleAdmin")
@@ -43,19 +102,20 @@ type Record implements Node {
 }
 `, BuiltIn: false}
 
-var enumValues_Access = map[string]models.Role{
-	"FULL":    models.RoleAdmin,
-	"LIMITED": models.RoleUser,
-}
-
-var enumValues_Level = map[string]model.Level{
-	"LOW":  model.Low,
-	"HIGH": model.High,
-}
-
 func bindings_6c6576656c732e67656e6572617465642e676f(cfg Config) []runtime.Binding {
 	return []runtime.Binding{
-		runtime.ScalarFunc("ShopifyID", model.MarshalShopifyID, model.UnmarshalShopifyID),
+
+		// Begin ../levels.graphql
+
+		// @goEnum
+
+		// Access
+		runtime.EnumValues("Access", graphql.MarshalString, graphql.UnmarshalString, enumValues_Access),
+
+		// Level
+		runtime.EnumValues("Level", graphql.MarshalString, graphql.UnmarshalString, enumValues_Level),
+
+		// Result
 		runtime.ScalarFunc("Result",
 			func(v model.Result) graphql.Marshaler { return graphql.MarshalString(string(v)) },
 			func(v any) (model.Result, error) {
@@ -63,6 +123,8 @@ func bindings_6c6576656c732e67656e6572617465642e676f(cfg Config) []runtime.Bindi
 				return model.Result(x), err
 			},
 		),
+
+		// Token
 		runtime.ScalarFunc("Token",
 			func(v model.Token) graphql.Marshaler { return graphql.MarshalString(string(v)) },
 			func(v any) (model.Token, error) {
@@ -71,12 +133,31 @@ func bindings_6c6576656c732e67656e6572617465642e676f(cfg Config) []runtime.Bindi
 			},
 		),
 
-		runtime.EnumValues("Access", graphql.MarshalString, graphql.UnmarshalString, enumValues_Access),
+		// ShopifyID
+		runtime.ScalarFunc("ShopifyID", model.MarshalShopifyID, model.UnmarshalShopifyID),
 
-		runtime.EnumValues("Level", graphql.MarshalString, graphql.UnmarshalString, enumValues_Level),
+		// Node
+
+		// Record
 		runtime.Object[model.Record]("Record"),
 
+		// Record.count
+
+		// Record.otherLabel
 		runtime.FieldName("Record", "otherLabel", "Other"),
+
+		// Record.id
+
+		// Record.plain
+
+		// Record.result
+
+		// Record.token
+
+		// Record.label
 		runtime.FieldName("Record", "label", "Display"),
+
+		// End ../levels.graphql
+
 	}
 }
