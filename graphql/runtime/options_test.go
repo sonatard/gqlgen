@@ -20,16 +20,19 @@ import (
 	"github.com/99designs/gqlgen/graphql/runtime/internal/options/model"
 )
 
-// load records how many calls overlap. Calls wait for want others, or for
-// the timeout when a worker limit keeps them apart.
+// Calls wait until want calls overlap, then release together.
 type load struct {
+	t            *testing.T
 	active, peak atomic.Int32
 	want         int32
 	full         chan struct{}
 	once         sync.Once
+	limited      bool
 }
 
-func newLoad(want int32) *load { return &load{want: want, full: make(chan struct{})} }
+func newLoad(t *testing.T, want int32) *load {
+	return &load{t: t, want: want, full: make(chan struct{})}
+}
 
 func (l *load) run() {
 	n := l.active.Add(1)
@@ -37,11 +40,21 @@ func (l *load) run() {
 	for old := l.peak.Load(); n > old && !l.peak.CompareAndSwap(old, n); old = l.peak.Load() {
 	}
 	if n >= l.want {
-		l.once.Do(func() { close(l.full) })
+		l.once.Do(func() {
+			if l.limited {
+				// Give excess workers time to overlap the first batch.
+				time.Sleep(20 * time.Millisecond)
+			}
+			close(l.full)
+		})
 	}
 	select {
 	case <-l.full:
-	case <-time.After(20 * time.Millisecond):
+	case <-time.After(10 * time.Second):
+		l.once.Do(func() {
+			l.t.Errorf("timed out waiting for %d concurrent calls, peak %d", l.want, l.peak.Load())
+			close(l.full)
+		})
 	}
 }
 
@@ -127,13 +140,13 @@ func TestGeneratorOptions(t *testing.T) {
 	} {
 		generated := executor.New(
 			options.NewExecutableSchema(
-				options.Config{Resolvers: optionsConfig{&optionsRoot{newLoad(1)}}},
+				options.Config{Resolvers: optionsConfig{&optionsRoot{newLoad(t, 1)}}},
 			),
 		)
 		linked := executor.New(
 			runtime.MustNewExecutableSchema(
 				options.SDL,
-				optionBindings(&optionsRoot{newLoad(1)})...),
+				optionBindings(&optionsRoot{newLoad(t, 1)})...),
 		)
 		generated.Use(extension.Introspection{})
 		linked.Use(extension.Introspection{})
@@ -141,7 +154,7 @@ func TestGeneratorOptions(t *testing.T) {
 		require.Empty(t, want.Errors)
 		require.Equal(t, want, request(t, linked, q), q)
 	}
-	r := &optionsRoot{newLoad(1)}
+	r := &optionsRoot{newLoad(t, 1)}
 	got := request(
 		t,
 		executor.New(runtime.MustNewExecutableSchema(options.SDL, optionBindings(r)...)),
@@ -157,8 +170,9 @@ func TestGeneratorOptions(t *testing.T) {
 func TestWorkerLimit(t *testing.T) {
 	const count = 8
 	q := fmt.Sprintf("{accounts(count:%d){load}}", count)
-	peak := func(build func(*optionsRoot) graphql.ExecutableSchema) int32 {
-		r := &optionsRoot{newLoad(count)}
+	peak := func(want int32, build func(*optionsRoot) graphql.ExecutableSchema) int32 {
+		r := &optionsRoot{newLoad(t, want)}
+		r.load.limited = want < count
 		require.Empty(t, request(t, executor.New(build(r)), q).Errors)
 		return r.load.peak.Load()
 	}
@@ -167,12 +181,12 @@ func TestWorkerLimit(t *testing.T) {
 			return runtime.MustNewExecutableSchema(options.SDL, optionBindings(r, extra...)...)
 		}
 	}
-	require.LessOrEqual(t, peak(func(r *optionsRoot) graphql.ExecutableSchema {
+	require.LessOrEqual(t, peak(2, func(r *optionsRoot) graphql.ExecutableSchema {
 		return options.NewExecutableSchema(options.Config{Resolvers: optionsConfig{r}})
 	}), int32(2))
-	require.LessOrEqual(t, peak(bind(runtime.WorkerLimit(2))), int32(2))
-	require.EqualValues(t, count, peak(bind()))
-	require.EqualValues(t, count, peak(bind(runtime.WorkerLimit(0))))
+	require.LessOrEqual(t, peak(2, bind(runtime.WorkerLimit(2))), int32(2))
+	require.EqualValues(t, count, peak(count, bind()))
+	require.EqualValues(t, count, peak(count, bind(runtime.WorkerLimit(0))))
 }
 
 type limitedItem struct{ Rank int }
@@ -200,7 +214,12 @@ func TestWorkerLimitListBindings(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, limit := range []uint{0, 2} {
-				l := newLoad(count)
+				want := int32(count)
+				if limit > 0 {
+					want = int32(limit)
+				}
+				l := newLoad(t, want)
+				l.limited = limit > 0
 				es := runtime.MustNewExecutableSchema(
 					sdl,
 					append(
