@@ -89,7 +89,7 @@ func declarationsBySource(b *ModelBuild) []*sourceDeclarations {
 
 // unionMember is a member of a union with a model, or the name of one without.
 type unionMember struct {
-	*Object
+	Object *Object
 	Absent string
 }
 

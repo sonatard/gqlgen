@@ -41,9 +41,11 @@ func (a *absentFields) declare(f *Field) {
 	a.last = len(a.fields)
 }
 
-// fieldLine is a field, or the name of one that is absent.
+// fieldLine is a field, or the name of one that is absent. Neither it nor getterLine and
+// unionMember embed what they hold: a template looks up a promoted field by a search of the
+// embedded structs, which allocates each time.
 type fieldLine struct {
-	*Field
+	Field  *Field
 	Absent string
 }
 
@@ -69,7 +71,7 @@ func fieldLines(fields []*Field, absent []*absentField) []fieldLine {
 
 // getterLine is a getter, or the name of an interface field without one.
 type getterLine struct {
-	*Getter
+	Getter *Getter
 	Absent string
 }
 
@@ -91,7 +93,7 @@ func getterLines(b *ModelBuild, impl *Implementation) []getterLine {
 		}
 		g := slices.IndexFunc(impl.Getters, func(g *Getter) bool { return g.source == line.Field })
 		if g < 0 {
-			res = append(res, getterLine{Absent: line.Name})
+			res = append(res, getterLine{Absent: line.Field.Name})
 			continue
 		}
 		res = append(res, getterLine{Getter: impl.Getters[g]})

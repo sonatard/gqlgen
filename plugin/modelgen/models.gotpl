@@ -53,9 +53,10 @@
 			{{- end }}
 			Is{{ goModelName .Name }}()
 		{{- end }}
-		{{- range $field := fieldLines . }}
+		{{- range fieldLines . }}
 			{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
-			{{- with .Description }}
+			{{- $field := .Field }}
+			{{- with $field.Description }}
 				{{.|prefixLines "// "}}
 			{{- end}}
 			Get{{ $field.GoName }}() {{ $field.Type | ref }}
@@ -65,7 +66,7 @@
 	{{ $union := . }}
 	{{- range unionMembers . }}
 		{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
-		func ({{ goModelName .Name }}) Is{{ goModelName $union.Name }}() {}
+		func ({{ goModelName .Object.Name }}) Is{{ goModelName $union.Name }}() {}
 
 	{{ end }}
 	{{- /* The line keeps the last method apart from the next type, as that below does. */}}
@@ -76,12 +77,13 @@
 	{{- $model := . }}
 	{{with .Description }} {{.|prefixLines "// "}} {{end}}
 	type {{ goModelName .Name }} struct {
-		{{- range $i, $field := fieldLines . }}
+		{{- range $i, $line := fieldLines . }}
 			{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
-			{{- if and $i (not .Description) }}
+			{{- $field := .Field }}
+			{{- if and $i (not $field.Description) }}
 				{{/* keeps gofmt from aligning the line with its neighbors */}}
 			{{ end }}
-			{{- with .Description }}
+			{{- with $field.Description }}
 				{{.|prefixLines "// "}}
 			{{- end}}
 			{{ if $field.GoName }}{{ $field.GoName }} {{ end }}{{$field.Type | ref}}{{ if $field.Tag }} `{{$field.Tag}}`{{ end }}
@@ -93,10 +95,10 @@
 		func ({{ goModelName $model.Name }}) Is{{ goModelName .Interface }}() {}
 		{{ range getterLines . }}
 			{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
-			{{ with .Description }}
+			{{ with .Getter.Description }}
 				{{- .|prefixLines "// "}}
 			{{- end}}
-			{{ getter $model .Getter (.Type | ref) }}
+			{{ getter $model .Getter (.Getter.Type | ref) }}
 		{{ end }}
 	{{ end }}
 	// End methods of {{ goModelName $model.Name }}
