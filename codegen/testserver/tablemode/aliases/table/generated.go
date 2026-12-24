@@ -34,6 +34,7 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
 	// AInput
 
 	// BInput
@@ -49,10 +50,9 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
 	// AInput
-
 	// BInput
-
 	Query struct {
 		A func(childComplexity int, in *model.Input) int
 
@@ -62,6 +62,8 @@ type ComplexityRoot struct {
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// schema.graphql
 
 // AInput
 
@@ -208,15 +210,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -244,43 +245,37 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
 		// AInput
+		{Input: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
 
 		// BInput
+		{Input: &_BInput_table, Name: "BInput", Zero: (*model1.Input)(nil), GoType: "model1.Input"},
 
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "a", Case: _Queryᚐa, IsResolver: true},
-				{Name: "b", Case: _Queryᚐb, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "a", Decl: "(in: AInput): String", Case: _Queryᚐa, IsResolver: true},
+				{Name: "b", Decl: "(in: BInput): String", Case: _Queryᚐb, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// end of the list
 	})
 
-	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		// AInput
-		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
-
-		// BInput
-
-		// Query
-
-		// end of the list
-	})
-
-	// AInput
-	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
-
-	// Query
 }
 
+// schema.graphql
+
 var _AInput_table tableInput
+
+func _(inputValue *model.Input) {
+	inputValue.X = (*int)(nil)
+}
 
 // UnmarshalAInput unmarshals raw into AInput. ctx must come from a gqlgen request.
 func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
@@ -289,21 +284,17 @@ func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	return out, err
 }
 
-func _(inputValue *model.Input) {
-	inputValue.X = (*int)(nil)
-}
-
 var _BInput_table tableInput
+
+func _(inputValue *model1.Input) {
+	inputValue.Y = (*int)(nil)
+}
 
 // UnmarshalBInput unmarshals raw into BInput. ctx must come from a gqlgen request.
 func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	var out model1.Input
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "BInput", raw, &out)
 	return out, err
-}
-
-func _(inputValue *model1.Input) {
-	inputValue.Y = (*int)(nil)
 }
 
 var _Query_table tableObject
@@ -326,6 +317,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }

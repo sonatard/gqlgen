@@ -25,7 +25,7 @@ func {{$.FuncReceiver}}_{{$interface.Name}}(ctx context.Context, {{$.ECFuncParam
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
 		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of {{$interface.Name}} must implement graphql.Marshaler", obj))
+			panic(tableimpl.UnexpectedImplementor(obj, {{ $interface.Name | quote }}))
 		}
 	}
 }

@@ -877,7 +877,7 @@ func (d *Data) GeneratesMarshaler(t *config.TypeReference) bool {
 func (d *Data) TableMarshalChecks(name string) []string {
 	var checks []string
 	for _, t := range d.tableSelfMarshalers(name) {
-		if t.MarshalFunc() == "" || d.GeneratesMarshaler(t) {
+		if t.MarshalFunc() == "" || !d.isLeaf(t) && d.GeneratesMarshaler(t) {
 			continue
 		}
 		iface := "graphql.Marshaler"
@@ -892,13 +892,14 @@ func (d *Data) TableMarshalChecks(name string) []string {
 }
 
 // TableUnmarshalChecks is TableMarshalChecks for the unmarshalers, which call UnmarshalGQL
-// with an any. The template puts them into a function with the parameters ec, ctx and v,
+// with an any. The template puts them into a function inside that one, with the parameters ec, ctx and v,
 // as the unmarshalers of the functions mode have, which hide packages of those names in
 // both.
 func (d *Data) TableUnmarshalChecks(name string) []string {
 	var checks []string
 	for _, t := range d.tableSelfMarshalers(name) {
-		if t.UnmarshalFunc() == "" || t.Unmarshaler != nil || d.GeneratesUnmarshaler(t) {
+		if t.UnmarshalFunc() == "" || t.Unmarshaler != nil ||
+			!d.isLeaf(t) && d.GeneratesUnmarshaler(t) {
 			continue
 		}
 		// The functions mode calls the method on a variable of the type, or on a new
@@ -919,14 +920,24 @@ func (d *Data) TableUnmarshalChecks(name string) []string {
 	return slices.Compact(checks)
 }
 
+// TableHasChecks reports whether TableMarshalChecks or TableUnmarshalChecks return any for the
+// type called name.
+func (d *Data) TableHasChecks(name string) bool {
+	return len(d.TableMarshalChecks(name)) > 0 || len(d.TableUnmarshalChecks(name)) > 0
+}
+
 // tableSelfMarshalers returns the type references of d that marshal or unmarshal
 // themselves, other than the lists and pointers to them, whose marshalers and
-// unmarshalers call those of their elements, in the order of their keys.
+// unmarshalers call those of their elements, in the order of their keys. The enum or scalar
+// of a leaf has the same reference whether or not a field uses it.
 func (d *Data) tableSelfMarshalers(name string) []*config.TypeReference {
 	var refs []*config.TypeReference
+	if leaf := d.shared.leaves[name]; leaf != nil {
+		refs = append(refs, leaf)
+	}
 	for _, key := range slices.Sorted(maps.Keys(d.ReferencedTypes)) {
 		t := d.ReferencedTypes[key]
-		if t.Definition.Name == name && t.IsMarshaler &&
+		if t.Definition.Name == name && t.IsMarshaler && !d.isLeaf(t) &&
 			!t.IsSlice() && !t.IsPtrToSlice() && !t.IsPtrToIntf() {
 			refs = append(refs, t)
 		}
@@ -1670,40 +1681,6 @@ func listDepth(t *config.TypeReference) int {
 	return 1 + listDepth(t.Elem())
 }
 
-// TableTypes returns the objects and all the inputs in the order of the schema.
-func (d *Data) TableTypes() []*codegen.Object {
-	res := slices.Concat(d.Objects, d.Inputs)
-	slices.SortFunc(res, d.schemaOrder())
-	return res
-}
-
-// TableDeclarations returns TableTypes with the interfaces, unions, enums and scalars of the
-// file, in the order of the schema.
-func (d *Data) TableDeclarations() []*codegen.Object {
-	res := slices.Concat(d.Objects, d.Inputs)
-	seen := map[string]bool{}
-	for _, o := range res {
-		seen[o.Name] = true
-	}
-	add := func(def *ast.Definition) {
-		if !seen[def.Name] {
-			seen[def.Name] = true
-			res = append(res, &codegen.Object{Definition: def})
-		}
-	}
-	for _, iface := range d.Interfaces {
-		add(iface.Definition)
-	}
-	for _, t := range d.ReferencedTypes {
-		if len(d.TableMarshalChecks(t.Definition.Name)) > 0 ||
-			len(d.TableUnmarshalChecks(t.Definition.Name)) > 0 {
-			add(t.Definition)
-		}
-	}
-	slices.SortFunc(res, d.schemaOrder())
-	return res
-}
-
 // tableObjects returns the objects and inputs that table mode generates a table for.
 func (d *Data) tableObjects() []*codegen.Object {
 	res := slices.Clone(d.Objects)
@@ -1844,7 +1821,8 @@ const tableInitTypes = 32
 type TableInitGroup struct {
 	// Func is the name of the function.
 	Func string
-	// Tables are the objects and inputs whose tables it builds.
+	// Tables are the types that it registers, and those between them in the schema that it
+	// does not. See tablePlaces.
 	Tables []*codegen.Object
 	// Parts are the parts that it registers. See TablePart.
 	Parts []*TablePart
@@ -1861,27 +1839,30 @@ func (d *Data) TableInitGroups() []*TableInitGroup {
 	return d.groups
 }
 
-// TableSparseObjects returns the objects of g that InitSparseObjects registers.
-func (d *Data) TableSparseObjects(g *TableInitGroup) []*codegen.Object {
-	return filterObjects(g.Tables, d.TableInSparseObjects)
+// TableHasEntries reports whether g registers a type, so that it has a list of them.
+func (d *Data) TableHasEntries(g *TableInitGroup) bool {
+	return slices.ContainsFunc(g.Tables, func(o *codegen.Object) bool {
+		return d.TableHasTable(o) || d.TableRegistersType(o)
+	})
 }
 
-// TableInSparseObjects reports whether InitSparseObjects registers o.
-func (d *Data) TableInSparseObjects(o *codegen.Object) bool {
-	return o.Kind != ast.InputObject && d.TableObjectSparse(o) || tableRegistersType(o)
+// TableHasTable reports whether o has a table: whether it is an object, or an input that does
+// not unmarshal itself.
+func (d *Data) TableHasTable(o *codegen.Object) bool { return d.info.tableVars[o.Name] != "" }
+
+// TableRegistersType reports whether o is a type without a table whose Go type InitTables
+// registers.
+func (d *Data) TableRegistersType(o *codegen.Object) bool {
+	return !d.TableHasTable(o) && d.info.registered[o.Name] != nil
 }
 
-// tableRegistersType reports whether o is not an object or an input but another type, whose
-// Go type InitSparseObjects registers.
-func tableRegistersType(o *codegen.Object) bool {
-	return o.Kind != ast.Object && o.Kind != ast.InputObject
+// TableRegisteredType returns the Go type of o that InitTables registers.
+func (d *Data) TableRegisteredType(o *codegen.Object) types.Type {
+	return d.info.registered[o.Name]
 }
-
-// TableHasTable reports whether o has a table.
-func (d *Data) TableHasTable(o *codegen.Object) bool { return !tableRegistersType(o) }
 
 // TableInterfaceFunc returns the name of the function that marshals the interface or union o
-// that InitSparseObjects registers, or "" for the types that the runtime marshals.
+// that InitTables registers, or "" for the types that the runtime marshals.
 func (d *Data) TableInterfaceFunc(o *codegen.Object) string {
 	for _, iface := range d.info.registerInterfaces {
 		if iface.Name == o.Name {
@@ -1889,40 +1870,6 @@ func (d *Data) TableInterfaceFunc(o *codegen.Object) string {
 		}
 	}
 	return ""
-}
-
-// TableSparseInputs returns the inputs of g that InitSparseInputs registers.
-func (d *Data) TableSparseInputs(g *TableInitGroup) []*codegen.Object {
-	return filterObjects(g.Tables, d.TableInSparseInputs)
-}
-
-// TableInSparseInputs reports whether InitSparseInputs registers o.
-func (d *Data) TableInSparseInputs(o *codegen.Object) bool {
-	return o.Kind == ast.InputObject &&
-		d.TableInputUseInitSparse(o, templates.CurrentImports.LookupType(o.Type))
-}
-
-// TableStatements returns the objects and inputs of g with statements of their own, which
-// neither InitSparseObjects nor InitSparseInputs makes unnecessary.
-func (d *Data) TableStatements(g *TableInitGroup) []*codegen.Object {
-	return filterObjects(g.Tables, d.TableHasStatement)
-}
-
-// TableHasStatement reports whether TableStatements returns o.
-func (d *Data) TableHasStatement(o *codegen.Object) bool {
-	switch {
-	case tableRegistersType(o):
-		return false
-	case o.Kind == ast.InputObject:
-		return !d.TableInSparseInputs(o)
-	}
-	return !d.TableObjectSparse(o)
-}
-
-func filterObjects(objects []*codegen.Object, keep func(*codegen.Object) bool) []*codegen.Object {
-	return slices.DeleteFunc(slices.Clone(objects), func(o *codegen.Object) bool {
-		return !keep(o)
-	})
 }
 
 // TableInitFuncs returns the names of the functions that build the tables of each file.
@@ -1938,20 +1885,12 @@ func (d *Data) TableInitFuncs() []string {
 // them, which is "" in the single-file layout.
 func (d *Data) tableInitGroups() map[string][]*TableInitGroup {
 	tables := map[string][]*codegen.Object{}
-	types := d.tableObjects()
-	for _, t := range d.info.registerTypes {
-		types = append(types, &codegen.Object{
-			Definition: d.Config.Schema.Types[t.name],
-			Type:       t.goType,
-		})
-	}
-	for _, iface := range d.info.registerInterfaces {
-		types = append(types, &codegen.Object{Definition: iface.Definition, Type: iface.Type})
-	}
-	slices.SortFunc(types, d.schemaOrder())
-	for _, o := range types {
+	for _, o := range d.info.places.types {
 		var file string
 		if d.Config.Exec.Layout == config.ExecLayoutFollowSchema {
+			if tableIsFile(o) {
+				continue
+			}
 			file = filename(o.Position, d.Config)
 		}
 		tables[file] = append(tables[file], o)
@@ -1977,10 +1916,23 @@ func (d *Data) tableInitGroups() map[string][]*TableInitGroup {
 	return byFile
 }
 
+// registeredTypes returns the Go types of the types without a table that InitTables registers.
+func (d *Data) registeredTypes() map[string]types.Type {
+	res := map[string]types.Type{}
+	for _, t := range d.info.registerTypes {
+		res[t.name] = t.goType
+	}
+	for _, iface := range d.info.registerInterfaces {
+		res[iface.Name] = iface.Type
+	}
+	return res
+}
+
 // groupTables splits tables, those of a file, into groups. The first group, whose function is
 // called name, has the parts and calls the functions of the others, each named after its
-// first table. The name of a type alone decides whether it starts a group, so that a change
-// to one type moves no other between functions, which would conflict with changes to it.
+// first table. The name of an object or an input alone decides whether it starts a group, so
+// that a change to one type moves no other between functions, which would conflict with
+// changes to it.
 func (d *Data) groupTables(
 	name string,
 	tables []*codegen.Object,
@@ -1989,7 +1941,8 @@ func (d *Data) groupTables(
 	first := &TableInitGroup{Func: name, Parts: parts}
 	res := []*TableInitGroup{first}
 	for _, o := range tables {
-		if crc32.ChecksumIEEE([]byte(o.Name))%tableInitTypes == 0 {
+		if (o.Kind == ast.Object || o.Kind == ast.InputObject) &&
+			crc32.ChecksumIEEE([]byte(o.Name))%tableInitTypes == 0 {
 			group := &TableInitGroup{Func: "init" + templates.UcFirst(d.TableObjectVar(o))}
 			first.Calls = append(first.Calls, group.Func)
 			res = append(res, group)
@@ -2216,7 +2169,10 @@ type tableInfo struct {
 	tableVars map[string]string
 	// partsByFile holds the parts of the objects that several files declare. See TablePart.
 	partsByFile map[string][]*TablePart
+	places      tablePlaces
 	tableDefaults
+	// registered holds the Go types of the types without a table that InitTables registers.
+	registered map[string]types.Type
 }
 
 type tableDefaultType struct {
@@ -2249,7 +2205,7 @@ func (d *Data) tableVar(name string) string {
 
 // newTableInfo uses a private copy of Data for the helpers that read the
 // previous stages. Only the completed result is published to the renderers.
-func newTableInfo(data *Data) *tableInfo {
+func newTableInfo(data *Data) (*tableInfo, error) {
 	d := *data
 	info := &tableInfo{tableBindings: d.tableBindings()}
 	d.info = info
@@ -2259,9 +2215,14 @@ func newTableInfo(data *Data) *tableInfo {
 	info.builtins = d.tableBuiltins()
 	info.tableVars = d.tableVars()
 	info.tableDefaults = d.tableDefaults()
+	info.registered = d.registeredTypes()
+	var err error
+	if info.places, err = d.tablePlaces(); err != nil {
+		return nil, err
+	}
 	info.partsByFile = d.tableParts()
 	info.groupsByFile = d.tableInitGroups()
-	return info
+	return info, nil
 }
 
 func (d *Data) tableBindings() tableBindings {
@@ -2752,6 +2713,16 @@ func (d *Data) scalarDefaults(info tableDefaults) tableDefaults {
 		info.defaultTypes[name] = base
 		info.registerTypes = append(info.registerTypes, tableDefaultType{name: name, goType: base})
 	}
+	for _, name := range slices.Sorted(maps.Keys(d.shared.leaves)) {
+		if info.defaultTypes[name] == nil {
+			base := d.shared.leaves[name].GO
+			info.defaultTypes[name] = base
+			info.registerTypes = append(
+				info.registerTypes,
+				tableDefaultType{name: name, goType: base},
+			)
+		}
+	}
 	sort.Slice(info.registerTypes, func(i, j int) bool {
 		return info.registerTypes[i].name < info.registerTypes[j].name
 	})
@@ -2897,7 +2868,7 @@ func (d *Data) tableNeedsEntry(f *codegen.Field) bool {
 		f.IsResolver || f.IsConcurrent() || f.IsMethod() ||
 		d.TableBatch(f) ||
 		!d.tableIsDefaultOut(f.TypeReference) ||
-		!d.TableFieldDefaultArgs(f)
+		len(f.Arguments) > 0
 }
 
 // TableGeneratesInterface reports whether table mode emits a generated _<Name> type-switch
@@ -2935,16 +2906,21 @@ func (d *Data) TableInputSparse(in *codegen.Object) bool {
 func (d *Data) TableInputOverrides(in *codegen.Object) []*codegen.Field {
 	var res []*codegen.Field
 	for _, f := range in.Fields {
-		if d.TableInputHasEntry(f) {
+		if d.TableInputHasEntry(f, true) {
 			res = append(res, f)
 		}
 	}
 	return res
 }
 
-// TableInputHasEntry reports whether TableInputOverrides returns f.
-func (d *Data) TableInputHasEntry(f *codegen.Field) bool {
-	return f.IsResolver || !d.tableIsDefaultIn(f.TypeReference) || d.TableInputGoType(f) != ""
+// TableInputHasEntry reports whether the field f of an input has an entry: every field does
+// when the input is not sparse.
+func (d *Data) TableInputHasEntry(f *codegen.Field, sparse bool) bool {
+	if tableIsPlace(f) {
+		return false
+	}
+	return !sparse || f.IsResolver || !d.tableIsDefaultIn(f.TypeReference) ||
+		d.TableInputGoType(f) != ""
 }
 
 type tableBindings struct {

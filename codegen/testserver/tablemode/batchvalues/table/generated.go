@@ -33,6 +33,7 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
 	// Query
 	Query() QueryResolver
 
@@ -50,6 +51,7 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
 	Query struct {
 		Users func(childComplexity int) int
 	}
@@ -73,6 +75,8 @@ type ComplexityRoot struct {
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// schema.graphql
 
 // Query
 type QueryResolver interface {
@@ -228,15 +232,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -301,37 +304,40 @@ func (ec *executionContext) resolveBatch_Post_author(ctx context.Context, field 
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "users", Decl: "[User!]!", Case: _Queryᚐusers, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// User
-		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
+		{Object: &_User_table, Name: "User", Zero: (**model.User)(nil)},
 
 		// Post
-		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil),
+		{Object: &_Post_table, Name: "Post", Zero: (**model.Post)(nil),
 			Fields: []tableField{
 				// id
-				{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				{Name: "author", Decl: "Author!", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 					return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
 				}},
 			},
 		},
 
 		// Author
-		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
+		{Object: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
 
 		// end of the list
 	})
 
 }
+
+// schema.graphql
 
 var _Query_table tableObject
 
@@ -350,8 +356,9 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _User_table tableObject

@@ -67,8 +67,9 @@ fields or types at the same place still conflict. After merging, regenerate the 
 when Git reported no conflict.
 
 A generated list that leaves out some fields or types, such as the cases of the resolvers of a
-type, has a comment with the name of each of them, such as `// id`. These lines keep changes
-before and after it apart, so that Git can merge them.
+type, has a comment with the name of each of them, such as `// id`. The lists of types also
+have one for the start of an extension and of a schema file, such as `// extend Query`. These
+lines keep changes before and after it apart, so that Git can merge them.
 
 ## How the tables are linked
 
@@ -93,7 +94,8 @@ after the field, such as `_Queryᚐhero`, which keeps compilation costs down. `L
 schema to fill in what the tables leave out, and checks the fields that they name against it.
 The order of the fields does not matter to the generated code. When a schema loaded via
 `go:embed` changed since the code was generated, the first call to `NewExecutableSchema`
-panics if a field has no resolver or its Go field has another type.
+panics if a field has no resolver, its Go field has another type, or the schema declares other
+types or arguments for a resolver than the `Decl` of its entry.
 
 On a synthetic schema with 1,600 objects, 1,100 inputs and 8,675 fields,
 table mode reduced peak memory for `go build` from 5.01–5.17 GB to 0.40–0.41 GB

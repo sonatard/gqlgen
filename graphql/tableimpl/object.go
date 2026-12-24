@@ -97,6 +97,10 @@ type Object[EC Context] struct {
 // its name and what ties it to Go; Schema.Link reads the rest from the schema into field.
 type Field[EC Context] struct {
 	Name string
+	// Decl is what the schema declared for the field when the code was generated, as Decl
+	// writes it, for the fields that generated code resolves or whose arguments it reads. It
+	// asserts the types that these had, so that Link panics when the schema has changed.
+	Decl string
 	// Concurrent is set for fields that are resolved in their own goroutine, and may
 	// be deferred, besides the resolvers, which Link marks itself.
 	Concurrent bool
@@ -267,45 +271,6 @@ func (o *Object[EC]) InitSparse(
 	s.objects[name] = o
 }
 
-// SparseObject is an object that InitSparseObjects registers: what InitSparse takes. Without
-// a Table it is another type, whose Go type is that of Zero: what RegisterType takes, or
-// RegisterInterface when it has an Interface.
-type SparseObject[EC Context] struct {
-	Table   *Object[EC]
-	Name    string
-	Resolve Resolve[EC]
-	Zero    any
-	Fields  []Field[EC]
-	// ComplexityRoot, ComplexityNames and Complexity are what SetComplexity takes, which is
-	// not called without a ComplexityRoot.
-	ComplexityRoot  string
-	ComplexityNames []ComplexityName
-	Complexity      ComplexityOf[EC]
-	// Interface marshals the values of an interface or union.
-	Interface func(ctx context.Context, ec EC, sel ast.SelectionSet, v any) graphql.Marshaler
-}
-
-// InitSparseObjects calls InitSparse for each of objects. Most of them are constant data,
-// which costs the compiler less than a call for each.
-//
-//go:noinline
-func InitSparseObjects[EC Context](s *Schema[EC], objects []SparseObject[EC]) {
-	for i := range objects {
-		o := &objects[i]
-		switch {
-		case o.Interface != nil:
-			s.RegisterInterface(o.Name, o.Zero, o.Interface)
-		case o.Table == nil:
-			s.RegisterType(o.Name, o.Zero)
-		default:
-			o.Table.InitSparse(s, o.Name, o.Resolve, o.Zero, o.Fields)
-			if o.ComplexityRoot != "" {
-				o.Table.SetComplexity(o.ComplexityRoot, o.ComplexityNames, o.Complexity)
-			}
-		}
-	}
-}
-
 // objectPart is what ExtendObject registers.
 type objectPart[EC Context] struct {
 	resolve Resolve[EC]
@@ -449,6 +414,7 @@ func (s *Schema[EC]) linkObjectField(
 	if fd == nil {
 		panic(fmt.Sprintf("tableimpl:type %s has no field %s", name, f.Name))
 	}
+	s.checkDecl(name+"."+f.Name, f.Decl, fd)
 	f.link(s, fd, sequential, o.sparse)
 	switch {
 	case f.ResolveBatch != nil:
@@ -472,6 +438,33 @@ func (s *Schema[EC]) linkObjectField(
 	}
 	if def == s.schema.Subscription && f.Stream == nil {
 		s.mismatch(fmt.Sprintf("tableimpl:no Stream for %s.%s", name, f.Name))
+	}
+}
+
+// Decl returns the arguments of fd and its type as the schema declares them, without what the
+// runtime reads from the schema, such as the defaults of the arguments. See Field.Decl.
+func Decl(fd *ast.FieldDefinition) string {
+	if len(fd.Arguments) == 0 {
+		return fd.Type.String()
+	}
+	args := make([]string, len(fd.Arguments))
+	for i, arg := range fd.Arguments {
+		args[i] = arg.Name + ": " + arg.Type.String()
+	}
+	return "(" + strings.Join(args, ", ") + "): " + fd.Type.String()
+}
+
+// checkDecl reports the field called name when the schema has changed since the code was
+// generated with decl.
+func (s *Schema[EC]) checkDecl(name, decl string, fd *ast.FieldDefinition) {
+	if decl == "" {
+		return
+	}
+	if got := Decl(fd); got != decl {
+		s.mismatch(fmt.Sprintf(
+			"tableimpl:the schema declares %s as %q, but the code was generated for %q",
+			name, got, decl,
+		))
 	}
 }
 

@@ -73,7 +73,7 @@ func (ec *executionContext) resolveBatch_{{$.Object.Name}}_{{$.Field.Name}}(ctx 
 		case nil:
 			return ({{.TypeReference.GO | ref}})(nil), nil
 		default:
-			return nil, fmt.Errorf("unexpected type %T for field %s", v, {{ .Name | quote}})
+			return nil, tableimpl.UnexpectedType(v, "field {{ .Name }}")
 		}
 	{{- else if .IsMethod -}}
 		{{- if .HasHaser -}}

@@ -33,9 +33,12 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
 	// Query
 	Query() QueryResolver
 
+	// Status
+	// CurrencyCode
 	// Money
 
 	// PageInfo
@@ -58,10 +61,13 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
 	Query struct {
 		Products func(childComplexity int, first int) int
 	}
 
+	// Status
+	// CurrencyCode
 	Money struct {
 		Amount func(childComplexity int) int
 
@@ -132,6 +138,8 @@ type ComplexityRoot struct {
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// schema.graphql
+
 // Query
 type QueryResolver interface {
 	Products(ctx context.Context, first int) (*model.ProductConnection, error)
@@ -141,27 +149,21 @@ type QueryResolver interface {
 }
 
 // Status
-
-// Status marshals itself.
+// The type marshals or unmarshals itself.
 func _() {
 	var _ graphql.Marshaler = *new(model.Status)
-}
-
-// Status unmarshals itself.
-func _(ec *executionContext, ctx context.Context, v any) {
-	_ = graphql.ErrorOnPath(ctx, new(model.Status).UnmarshalGQL(v))
+	_ = func(ec *executionContext, ctx context.Context, v any) {
+		_ = graphql.ErrorOnPath(ctx, new(model.Status).UnmarshalGQL(v))
+	}
 }
 
 // CurrencyCode
-
-// CurrencyCode marshals itself.
+// The type marshals or unmarshals itself.
 func _() {
 	var _ graphql.Marshaler = *new(model.CurrencyCode)
-}
-
-// CurrencyCode unmarshals itself.
-func _(ec *executionContext, ctx context.Context, v any) {
-	_ = graphql.ErrorOnPath(ctx, new(model.CurrencyCode).UnmarshalGQL(v))
+	_ = func(ec *executionContext, ctx context.Context, v any) {
+		_ = graphql.ErrorOnPath(ctx, new(model.CurrencyCode).UnmarshalGQL(v))
+	}
 }
 
 // Money
@@ -382,15 +384,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -429,14 +430,15 @@ func (t *tables) initMarshalers() {
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "products", Case: _Queryᚐproducts, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "products", Decl: "(first: Int!): ProductConnection!", Case: _Queryᚐproducts, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
@@ -452,6 +454,8 @@ func (t *tables) initTables() {
 	t.initObjectMoney()
 
 }
+
+// schema.graphql
 
 var _Query_table tableObject
 
@@ -470,53 +474,58 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
+// Status
+
+// CurrencyCode
+
 func (t *tables) initObjectMoney() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Money
-		{Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil)},
+		{Object: &_Money_table, Name: "Money", Zero: (**model.Money)(nil)},
 
 		// PageInfo
-		{Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil)},
+		{Object: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil)},
 
 		// ProductConnection
-		{Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
+		{Object: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
 
 		// Product
-		{Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
+		{Object: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
 			Resolve: _Product_resolve,
 			Fields: []tableField{
 				// id
 				// code
 				// createdAt
 				// updatedAt
-				{Name: "title", Case: _Productᚐtitle, IsResolver: true},
-				{Name: "description", Case: _Productᚐdescription, IsResolver: true},
+				{Name: "title", Decl: "String!", Case: _Productᚐtitle, IsResolver: true},
+				{Name: "description", Decl: "String!", Case: _Productᚐdescription, IsResolver: true},
 				// status
-				{Name: "vendor", Case: _Productᚐvendor, IsResolver: true},
-				{Name: "tags", Case: _Productᚐtags, IsResolver: true},
-				{Name: "totalVariants", Case: _ProductᚐtotalVariants, IsResolver: true},
-				{Name: "variants", Case: _Productᚐvariants, IsResolver: true},
+				{Name: "vendor", Decl: "String!", Case: _Productᚐvendor, IsResolver: true},
+				{Name: "tags", Decl: "[String!]!", Case: _Productᚐtags, IsResolver: true},
+				{Name: "totalVariants", Decl: "Int!", Case: _ProductᚐtotalVariants, IsResolver: true},
+				{Name: "variants", Decl: "(first: Int!): VariantConnection!", Case: _Productᚐvariants, IsResolver: true},
 			},
 		},
 
 		// VariantConnection
-		{Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
+		{Object: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
 
 		// Variant
-		{Table: &_Variant_table, Name: "Variant", Zero: (**model.Variant)(nil),
+		{Object: &_Variant_table, Name: "Variant", Zero: (**model.Variant)(nil),
 			Resolve: _Variant_resolve,
 			Fields: []tableField{
 				// id
 				// sku
 				// index
-				{Name: "title", Case: _Variantᚐtitle, IsResolver: true},
-				{Name: "barcode", Case: _Variantᚐbarcode, IsResolver: true},
+				{Name: "title", Decl: "String!", Case: _Variantᚐtitle, IsResolver: true},
+				{Name: "barcode", Decl: "String!", Case: _Variantᚐbarcode, IsResolver: true},
 				// price
-				{Name: "stock", Case: _Variantᚐstock, IsResolver: true},
+				{Name: "stock", Decl: "Int!", Case: _Variantᚐstock, IsResolver: true},
 				// status
 			},
 		},
@@ -584,8 +593,9 @@ func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 		return ec.Resolvers.Product().TotalVariants(ctx, obj)
 	case _Productᚐvariants:
 		return ec.Resolvers.Product().Variants(ctx, obj, fieldArgs["first"].(int))
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func _(obj *model.Product) {
@@ -636,9 +646,10 @@ func _Variant_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	// price
 	case _Variantᚐstock:
 		return ec.Resolvers.Variant().Stock(ctx, obj)
-		// status
+	// status
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func _(obj *model.Variant) {

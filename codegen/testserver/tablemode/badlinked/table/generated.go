@@ -32,6 +32,8 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
+	// Tagged
 	// MarkInput
 
 	// Query
@@ -48,8 +50,9 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
+	// Tagged
 	// MarkInput
-
 	Query struct {
 		PluginMisplaced func(childComplexity int) int
 
@@ -65,6 +68,10 @@ type ComplexityRoot struct {
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// schema.graphql
+
+// Tagged
 
 // MarkInput
 
@@ -245,15 +252,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -311,42 +317,47 @@ func (t *tables) initMarshalers_7c93a040() {
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
+		// Tagged
+
 		// MarkInput
+		{Input: &_MarkInput_table, Name: "MarkInput", Zero: (*MarkInput)(nil), GoType: "MarkInput"},
 
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "pluginMisplaced", Case: _QueryᚐpluginMisplaced, IsResolver: true},
-				{Name: "pluginObjectOnField", Case: _QueryᚐpluginObjectOnField, IsResolver: true},
-				{Name: "pluginInputObjectOnField", Case: _QueryᚐpluginInputObjectOnField, IsResolver: true},
-				{Name: "pluginTyped", Case: _QueryᚐpluginTyped, IsResolver: true},
-				{Name: "pluginInput", Case: _QueryᚐpluginInput, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "pluginMisplaced", Decl: "String", Case: _QueryᚐpluginMisplaced, IsResolver: true},
+				{Name: "pluginObjectOnField", Decl: "String", Case: _QueryᚐpluginObjectOnField, IsResolver: true},
+				{Name: "pluginInputObjectOnField", Decl: "String", Case: _QueryᚐpluginInputObjectOnField, IsResolver: true},
+				{Name: "pluginTyped", Decl: "Tagged", Case: _QueryᚐpluginTyped, IsResolver: true},
+				{Name: "pluginInput", Decl: "(in: MarkInput): String", Case: _QueryᚐpluginInput, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// end of the list
 	})
 
-	_MarkInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MarkInput", GoType: "MarkInput", Zero: (*MarkInput)(nil), Sparse: true}, nil)
-
-	// Query
 }
 
+// schema.graphql
+
+// Tagged
+
 var _MarkInput_table tableInput
+
+func _(inputValue *MarkInput) {
+	inputValue.V = (*string)(nil)
+}
 
 // UnmarshalMarkInput unmarshals raw into MarkInput. ctx must come from a gqlgen request.
 func UnmarshalMarkInput(ctx context.Context, raw any) (MarkInput, error) {
 	var out MarkInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "MarkInput", raw, &out)
 	return out, err
-}
-
-func _(inputValue *MarkInput) {
-	inputValue.V = (*string)(nil)
 }
 
 var _Query_table tableObject
@@ -378,6 +389,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }

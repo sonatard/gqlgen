@@ -33,12 +33,15 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// a_animal.graphql
 	// Query
 	Query() QueryResolver
 
+	// Animal
 	// Dog
 	Dog() DogResolver
 
+	// b_cat.graphql
 	// Cat
 	Cat() CatResolver
 
@@ -49,16 +52,19 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// a_animal.graphql
 	Query struct {
 		Animals func(childComplexity int) int
 	}
 
+	// Animal
 	Dog struct {
 		ID func(childComplexity int) int
 
 		BatchProp func(childComplexity int) int
 	}
 
+	// b_cat.graphql
 	Cat struct {
 		ID func(childComplexity int) int
 
@@ -202,15 +208,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl

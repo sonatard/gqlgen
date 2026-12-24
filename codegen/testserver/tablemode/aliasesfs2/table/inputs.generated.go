@@ -8,14 +8,22 @@ import (
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/aliases/a/model"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
+	"github.com/vektah/gqlparser/v2/ast"
 )
+
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
 // AInput
 
+// The file imports these packages whether or not its types need them, so that its imports
+// merge.
+func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
+
 func (t *tables) initFile_inputs() {
-	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// AInput
-		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
+		{Input: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
 
 		// end of the list
 	})
@@ -24,13 +32,13 @@ func (t *tables) initFile_inputs() {
 
 var _AInput_table tableInput
 
+func _(inputValue *model.Input) {
+	inputValue.X = (*int)(nil)
+}
+
 // UnmarshalAInput unmarshals raw into AInput. ctx must come from a gqlgen request.
 func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	var out model.Input
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "AInput", raw, &out)
 	return out, err
-}
-
-func _(inputValue *model.Input) {
-	inputValue.X = (*int)(nil)
 }

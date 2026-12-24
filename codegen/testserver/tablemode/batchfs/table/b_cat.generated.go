@@ -8,6 +8,7 @@ import (
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchfs/model"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
@@ -43,13 +44,17 @@ func (ec *executionContext) resolveBatch_Cat_batchProp(ctx context.Context, fiel
 	)
 }
 
+// The file imports these packages whether or not its types need them, so that its imports
+// merge.
+func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
+
 func (t *tables) initFile_b_cat() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Cat
-		{Table: &_Cat_table, Name: "Cat", Zero: (**model.Cat)(nil),
+		{Object: &_Cat_table, Name: "Cat", Zero: (**model.Cat)(nil),
 			Fields: []tableField{
 				// id
-				{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				{Name: "batchProp", Decl: "String!", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 					return ec.resolveBatch_Cat_batchProp(ctx, collectedField, o.(*model.Cat))
 				}},
 			},

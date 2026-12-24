@@ -33,6 +33,8 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
+	// extend String
 	// Query
 	Query() QueryResolver
 
@@ -49,6 +51,8 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
+	// extend String
 	Query struct {
 		PluginRequired func(childComplexity int) int
 
@@ -70,6 +74,10 @@ type ComplexityRoot struct {
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// schema.graphql
+
+// extend String
 
 // Query
 type QueryResolver interface {
@@ -272,15 +280,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -308,25 +315,27 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
+		// extend String
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true},
-				{Name: "plan", Case: _Queryᚐplan, IsResolver: true},
-				{Name: "name", Case: _Queryᚐname, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "pluginRequired", Decl: "String!", Case: _QueryᚐpluginRequired, IsResolver: true},
+				{Name: "plan", Decl: "(id: ID!): Subscription", Case: _Queryᚐplan, IsResolver: true},
+				{Name: "name", Decl: "String", Case: _Queryᚐname, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// Subscription
-		{Table: &_Subscription_table, Name: "Subscription", Zero: (**model.Subscription)(nil),
+		{Object: &_Subscription_table, Name: "Subscription", Zero: (**model.Subscription)(nil),
 			Resolve: _Subscription_resolve,
 			Fields: []tableField{
 				// name
-				{Name: "fail", Case: _Subscriptionᚐfail, IsMethod: true},
+				{Name: "fail", Decl: "String", Case: _Subscriptionᚐfail, IsMethod: true},
 			},
 		},
 
@@ -336,6 +345,10 @@ func (t *tables) initTables() {
 	t.initObjectMutation()
 
 }
+
+// schema.graphql
+
+// extend String
 
 var _Query_table tableObject
 
@@ -360,8 +373,9 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Subscription_table tableObject
@@ -378,8 +392,9 @@ func _Subscription_resolve(ctx context.Context, ec *executionContext, o any, fie
 	// name
 	case _Subscriptionᚐfail:
 		return obj.Fail()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func _(obj *model.Subscription) {
@@ -388,12 +403,12 @@ func _(obj *model.Subscription) {
 }
 
 func (t *tables) initObjectMutation() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Mutation
-		{Table: &_Mutation_table, Name: "Mutation",
+		{Object: &_Mutation_table, Name: "Mutation",
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
-				{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
+				{Name: "ping", Decl: "Int", Case: _Mutationᚐping, IsResolver: true},
 			},
 		},
 
@@ -413,6 +428,7 @@ func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCa
 	switch fieldCase {
 	case _Mutationᚐping:
 		return ec.Resolvers.Mutation().Ping(ctx)
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }

@@ -190,6 +190,9 @@ type Input[EC Context] struct {
 // into inputField.
 type InputField[EC Context] struct {
 	Name string
+	// Decl is the type of the field in the schema when the code was generated, for a field
+	// with a SetWith. See Field.Decl.
+	Decl string
 	// In unmarshals the field.
 	In *In[EC]
 	// Type is set instead of In when Link derives the In from the type of the field and
@@ -257,37 +260,6 @@ func (in *Input[EC]) Init(s *Schema[EC], def Input[EC], fields []InputField[EC])
 	s.inputs[def.Name] = in
 }
 
-// InitSparse is like Init for a struct input with Sparse:true, default GoType,
-// Pointer:false, IsMap:false, and reflection-backed field storage (Set:nil).
-//
-//go:noinline
-func (in *Input[EC]) InitSparse(
-	s *Schema[EC],
-	name string,
-	zero any,
-	overrides []InputField[EC],
-) {
-	in.Init(s, Input[EC]{Name: name, Zero: zero, Sparse: true}, overrides)
-}
-
-// SparseInput is an input that InitSparseInputs registers: what InitSparse takes.
-type SparseInput[EC Context] struct {
-	Table  *Input[EC]
-	Name   string
-	Zero   any
-	Fields []InputField[EC]
-}
-
-// InitSparseInputs calls InitSparse for each of inputs, as InitSparseObjects does.
-//
-//go:noinline
-func InitSparseInputs[EC Context](s *Schema[EC], inputs []SparseInput[EC]) {
-	for i := range inputs {
-		in := &inputs[i]
-		in.Table.InitSparse(s, in.Name, in.Zero, in.Fields)
-	}
-}
-
 // link reads what the tables leave to the schema: see Schema.Link.
 func (in *Input[EC]) link(s *Schema[EC], name string) {
 	def := s.definition(name)
@@ -333,6 +305,7 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 			if fd == nil {
 				panic(fmt.Sprintf("tableimpl:input %s has no field %s", name, f.Name))
 			}
+			s.checkDecl(name+"."+f.Name, f.Decl, fd)
 			if fd.DefaultValue != nil {
 				f.defaultValue = literal(fd.DefaultValue, "the default of "+name+"."+f.Name)
 			}
@@ -359,6 +332,9 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 			}
 			f.nilOK = f.In.nilable
 			in.setWith = in.setWith || f.SetWith != nil
+			if f.SetWith == nil && in.Set != nil {
+				in.checkSet(f.Name, f.In)
+			}
 			if f.SetWith == nil && byLower != nil {
 				idx, ok := byLower[strings.ToLower(f.Name)]
 				if !ok {
@@ -386,6 +362,23 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 				}
 			}
 		})
+	}
+}
+
+// checkSet panics when the Set of in does not store the values of from in the field called
+// name, as when the schema has changed since the code was generated.
+func (in *Input[EC]) checkSet(name string, from *In[EC]) {
+	it := reflect.New(in.Type)
+	if in.IsMap {
+		it.Elem().Set(reflect.MakeMap(in.Type))
+	}
+	set := func() (err error) {
+		// A field of an embedded pointer, which is nil here, has no place to store it.
+		defer func() { _ = recover() }()
+		return in.Set(it.Interface(), name, from.zero)
+	}
+	if err := set(); err != nil {
+		panic(fmt.Sprintf("tableimpl:input %s: %v", in.Name, err))
 	}
 }
 

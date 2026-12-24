@@ -25,13 +25,16 @@ const _ = tableimpl.SupportPackageIsVersion1
    first resolver, and an empty line after it, so that this change merges with a new type
    before or after it. */}}
 {{- define "resolverRootMethods" }}
+{{- $data := . }}
 {{- range $object := .TableTypes }}
 {{- if not $object.IsReserved }}
 {{- template "tableAbsent" $object }}
 {{- if $object.HasResolvers }}
 	{{ ucFirst $object.Name }}() {{ ucFirst $object.Name }}Resolver
 {{- end }}
+{{- if $data.TableHasFields $object }}
 {{ end }}
+{{- end }}
 {{- end }}
 {{- template "tableListEnd" }}
 {{- end }}
@@ -42,9 +45,9 @@ const _ = tableimpl.SupportPackageIsVersion1
 {{ template "tableAbsent" $object }}
 {{- if or $object.IsReserved (not $object.HasResolvers) }}
 {{- else if eq $object.Kind "INPUT_OBJECT" }}
-{{- template "inputResolver" $object }}
+{{- template "inputResolver" ($data.TableWithExtensions $object) }}
 {{- else }}
-{{- template "objectResolver" $object }}
+{{- template "objectResolver" ($data.TableWithExtensions $object) }}
 {{- end }}
 {{- with $data.TableInterface $object.Name }}
 {{- template "tableInterface" (dict "Data" $data "Interface" .) }}
@@ -59,11 +62,15 @@ const _ = tableimpl.SupportPackageIsVersion1
 {{- define "complexityFields" }}
 {{- $data := . }}
 {{- range $object := $data.TableTypes }}
-{{- if eq $object.Kind "INPUT_OBJECT" }}
+{{- if ne $object.Kind "OBJECT" }}
 {{- template "tableAbsent" $object }}
-{{ else if not $object.IsReserved }}
+{{- else if not $object.IsReserved }}
 	{{ ucFirst $object.Name }} struct {
 	{{- range $field := $data.TableComplexityFields $object }}
+		{{- if not $field.Type }}
+		{{- template "tableAbsent" $field }}
+		{{- continue }}
+		{{- end }}
 		{{ $field.GoFieldName }} {{ $field.ComplexitySignature }}
 {{ end }}
 	}
@@ -164,8 +171,7 @@ type (
 	tableField        = tableimpl.Field[*executionContext]
 	tableArg          = tableimpl.Arg[*executionContext]
 	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
+	tableEntry        = tableimpl.Table[*executionContext]
 	tableObject       = tableimpl.Object[*executionContext]
 	tableInput        = tableimpl.Input[*executionContext]
 	tableOut          = *tableimpl.Out[*executionContext]
@@ -262,7 +268,7 @@ func {{ $u.Name }}(ctx context.Context, ec *executionContext, v any) ({{ $u.Type
 {{- define "generatedImports" }}
 {{ reserveImport "reflect" }}
 {{ reserveImport "github.com/99designs/gqlgen/graphql/tableimpl" }}
-{{- if .Objects }}
+{{- if or .Objects .TableFixesImports }}
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
@@ -289,21 +295,18 @@ func (ec *executionContext) FieldMiddleware(ctx context.Context, obj any, next g
    themselves when the package compiles, as the functions mode does. The parameters have the
    names that the unmarshalers of the functions mode have. */}}
 {{- define "typeChecks" }}
-{{- with .Data.TableMarshalChecks .Name }}
-
-// {{ $.Name }} marshals itself.
+{{- if .Data.TableHasChecks .Name }}
+// The type marshals or unmarshals itself.
 func _() {
-	{{- range . }}
+	{{- range .Data.TableMarshalChecks .Name }}
 	{{ . }}
 	{{- end }}
-}
-{{- end }}
-{{- with .Data.TableUnmarshalChecks .Name }}
-
-// {{ $.Name }} unmarshals itself.
-func _(ec *executionContext, ctx context.Context, v any) {
-	{{- range . }}
-	{{ . }}
+	{{- with .Data.TableUnmarshalChecks .Name }}
+	_ = func(ec *executionContext, ctx context.Context, v any) {
+		{{- range . }}
+		{{ . }}
+		{{- end }}
+	}
 	{{- end }}
 }
 {{- end }}

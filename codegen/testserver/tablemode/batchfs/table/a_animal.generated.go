@@ -4,7 +4,6 @@ package table
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/batchfs/model"
 	"github.com/99designs/gqlgen/graphql"
@@ -47,7 +46,7 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
 		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of Animal must implement graphql.Marshaler", obj))
+			panic(tableimpl.UnexpectedImplementor(obj, "Animal"))
 		}
 	}
 }
@@ -82,23 +81,29 @@ func (ec *executionContext) resolveBatch_Dog_batchProp(ctx context.Context, fiel
 	)
 }
 
+// The file imports these packages whether or not its types need them, so that its imports
+// merge.
+func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
+
 func (t *tables) initFile_a_animal() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "animals", Case: _Queryᚐanimals, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "animals", Decl: "[Animal!]!", Case: _Queryᚐanimals, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
+		// Animal
+
 		// Dog
-		{Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil),
+		{Object: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil),
 			Fields: []tableField{
 				// id
-				{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+				{Name: "batchProp", Decl: "String!", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 					return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
 				}},
 			},
@@ -126,9 +131,12 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
+
+// Animal
 
 var _Dog_table tableObject
 

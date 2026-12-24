@@ -9,6 +9,7 @@ import (
 	model1 "github.com/99designs/gqlgen/codegen/testserver/tablemode/aliases/b/model"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
@@ -25,26 +26,28 @@ type QueryResolver interface {
 
 // BInput
 
+// The file imports these packages whether or not its types need them, so that its imports
+// merge.
+func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
+
 func (t *tables) initFile_schema() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "a", Case: _Queryᚐa, IsResolver: true},
-				{Name: "b", Case: _Queryᚐb, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "a", Decl: "(in: AInput): String", Case: _Queryᚐa, IsResolver: true},
+				{Name: "b", Decl: "(in: BInput): String", Case: _Queryᚐb, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// BInput
+		{Input: &_BInput_table, Name: "BInput", Zero: (*model1.Input)(nil), GoType: "model1.Input"},
 
 		// end of the list
 	})
-
-	// Query
-	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
 
 }
 
@@ -68,19 +71,20 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _BInput_table tableInput
+
+func _(inputValue *model1.Input) {
+	inputValue.Y = (*int)(nil)
+}
 
 // UnmarshalBInput unmarshals raw into BInput. ctx must come from a gqlgen request.
 func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	var out model1.Input
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "BInput", raw, &out)
 	return out, err
-}
-
-func _(inputValue *model1.Input) {
-	inputValue.Y = (*int)(nil)
 }

@@ -33,6 +33,8 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
+	// Boom
 	// Query
 	Query() QueryResolver
 
@@ -48,6 +50,8 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
+	// Boom
 	Query struct {
 		Ok func(childComplexity int) int
 	}
@@ -68,17 +72,15 @@ type ComplexityRoot struct {
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// schema.graphql
+
 // Boom
-
-// Boom marshals itself.
+// The type marshals or unmarshals itself.
 func _() {
-	var _ graphql.Marshaler = *new(*models.Boom)
 	var _ graphql.Marshaler = *new(models.Boom)
-}
-
-// Boom unmarshals itself.
-func _(ec *executionContext, ctx context.Context, v any) {
-	_ = graphql.ErrorOnPath(ctx, new(models.Boom).UnmarshalGQL(v))
+	_ = func(ec *executionContext, ctx context.Context, v any) {
+		_ = graphql.ErrorOnPath(ctx, new(models.Boom).UnmarshalGQL(v))
+	}
 }
 
 // Query
@@ -249,15 +251,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -281,22 +282,23 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
 		// Boom
 		{Name: "Boom", Zero: (*models.Boom)(nil)},
 
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "ok", Case: _Queryᚐok, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "ok", Decl: "String", Case: _Queryᚐok, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// Holder
-		{Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil)},
+		{Object: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil)},
 
 		// end of the list
 	})
@@ -304,6 +306,10 @@ func (t *tables) initTables() {
 	t.initObjectMutation()
 
 }
+
+// schema.graphql
+
+// Boom
 
 var _Query_table tableObject
 
@@ -322,8 +328,9 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Holder_table tableObject
@@ -333,14 +340,14 @@ func _(obj *models.Holder) {
 }
 
 func (t *tables) initObjectMutation() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Mutation
-		{Table: &_Mutation_table, Name: "Mutation",
+		{Object: &_Mutation_table, Name: "Mutation",
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
-				{Name: "panics", Case: _Mutationᚐpanics, IsResolver: true},
-				{Name: "parses", Case: _Mutationᚐparses, IsResolver: true},
-				{Name: "holder", Case: _Mutationᚐholder, IsResolver: true},
+				{Name: "panics", Decl: "String", Case: _Mutationᚐpanics, IsResolver: true},
+				{Name: "parses", Decl: "(v: Boom): String", Case: _Mutationᚐparses, IsResolver: true},
+				{Name: "holder", Decl: "(value: Boom!): Holder", Case: _Mutationᚐholder, IsResolver: true},
 			},
 		},
 
@@ -366,6 +373,7 @@ func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCa
 		return ec.Resolvers.Mutation().Parses(ctx, fieldArgs["v"].(*models.Boom))
 	case _Mutationᚐholder:
 		return ec.Resolvers.Mutation().Holder(ctx, fieldArgs["value"].(models.Boom))
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }

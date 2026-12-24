@@ -10,6 +10,7 @@ import (
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/aliasesfs/holder"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
@@ -21,37 +22,28 @@ import (
 
 // BInput
 
+// The file imports these packages whether or not its types need them, so that its imports
+// merge.
+func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
+
 func (t *tables) initFile_inputs() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Holder
-		{Table: &_Holder_table, Name: "Holder", Zero: (**holder.Holder)(nil),
+		{Object: &_Holder_table, Name: "Holder", Zero: (**holder.Holder)(nil),
 			Resolve: _Holder_resolve,
 			Fields: []tableField{
-				{Name: "b", Case: _Holderᚐb, IsMethod: true},
+				{Name: "b", Decl: "(in: BInput): String", Case: _Holderᚐb, IsMethod: true},
 			},
 		},
 
 		// AInput
+		{Input: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
 
 		// BInput
+		{Input: &_BInput_table, Name: "BInput", Zero: (*model1.Input)(nil), GoType: "model1.Input"},
 
 		// end of the list
 	})
-
-	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		// Holder
-
-		// AInput
-		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
-
-		// BInput
-
-		// end of the list
-	})
-
-	// Holder
-	// AInput
-	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
 
 }
 
@@ -67,11 +59,20 @@ func _Holder_resolve(ctx context.Context, ec *executionContext, o any, fieldCase
 	switch fieldCase {
 	case _Holderᚐb:
 		return obj.B(fieldArgs["in"].(*model1.Input)), nil
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
+}
+
+func _(obj *holder.Holder) {
+	// b
 }
 
 var _AInput_table tableInput
+
+func _(inputValue *model.Input) {
+	inputValue.X = (*int)(nil)
+}
 
 // UnmarshalAInput unmarshals raw into AInput. ctx must come from a gqlgen request.
 func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
@@ -80,19 +81,15 @@ func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	return out, err
 }
 
-func _(inputValue *model.Input) {
-	inputValue.X = (*int)(nil)
-}
-
 var _BInput_table tableInput
+
+func _(inputValue *model1.Input) {
+	inputValue.Y = (*int)(nil)
+}
 
 // UnmarshalBInput unmarshals raw into BInput. ctx must come from a gqlgen request.
 func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	var out model1.Input
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "BInput", raw, &out)
 	return out, err
-}
-
-func _(inputValue *model1.Input) {
-	inputValue.Y = (*int)(nil)
 }

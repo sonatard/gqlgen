@@ -33,6 +33,7 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
 	// Query
 	Query() QueryResolver
 
@@ -49,6 +50,8 @@ type ComplexityRoot struct {
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// schema.graphql
 
 // Query
 type QueryResolver interface {
@@ -185,15 +188,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -216,22 +218,23 @@ func newTables(schemaToLink *ast.Schema) *tables {
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "caseArgs", Case: _QueryᚐcaseArgs, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "caseArgs", Decl: "CaseArgs", Case: _QueryᚐcaseArgs, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// CaseArgs
-		{Table: &_CaseArgs_table, Name: "CaseArgs", Zero: (**models.CaseArgs)(nil),
+		{Object: &_CaseArgs_table, Name: "CaseArgs", Zero: (**models.CaseArgs)(nil),
 			Resolve: _CaseArgs_resolve,
 			Fields: []tableField{
-				{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", Default: true}, {Name: "id", Default: true}}},
+				{Name: "f", Decl: "(id: ID!): String!", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", Default: true}, {Name: "id", Default: true}}},
 			},
 		},
 
@@ -239,6 +242,8 @@ func (t *tables) initTables() {
 	})
 
 }
+
+// schema.graphql
 
 var _Query_table tableObject
 
@@ -257,8 +262,9 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _CaseArgs_table tableObject
@@ -273,6 +279,11 @@ func _CaseArgs_resolve(ctx context.Context, ec *executionContext, o any, fieldCa
 	switch fieldCase {
 	case _CaseArgsᚐf:
 		return obj.F(fieldArgs["id"].(string), fieldArgs["id"].(string)), nil
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
+}
+
+func _(obj *models.CaseArgs) {
+	// f
 }

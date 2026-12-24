@@ -19,6 +19,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/codegen"
+	"github.com/99designs/gqlgen/codegen/config"
 )
 
 // The templates of table mode, which differ from those of the functions mode in the files
@@ -61,6 +62,9 @@ type Data struct {
 	// groups are the groups of tables that the generated file of this Data builds. See
 	// TableInitGroups.
 	groups []*TableInitGroup
+	// file is the name of the generated file of the follow-schema layout that this Data is
+	// for, or "" for the root file and the single-file layout.
+	file string
 	// runtimeObjects are the types of introspection, whose tables the runtime builds, which
 	// tableDropIntrospection left out of the objects. Their Go types stay those of their
 	// type references.
@@ -87,6 +91,9 @@ type shared struct {
 	// or of the results of their methods, which may not be the types that their
 	// TypeReference marshals, as BuildData bound them. See tableGoTypes.
 	goTypes map[*codegen.Field]types.Type
+	// leaves holds the enums and scalars whose Go types marshal and unmarshal themselves, as
+	// BuildData bound them. See tableLeaves.
+	leaves map[string]*config.TypeReference
 }
 
 // Build does in table mode what codegen.BuildData does for it, once data holds the data of
@@ -101,6 +108,7 @@ func Build(data *codegen.Data) (*Data, error) {
 			funcs:           map[*codegen.Object]string{},
 			complexityFuncs: map[*codegen.Object]string{},
 			goTypes:         tableGoTypes(data.Objects),
+			leaves:          tableLeaves(data),
 		},
 	}
 	if err := d.tableCheckDirectives(); err != nil {

@@ -5,7 +5,6 @@ package table
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"reflect"
 	"sync"
 	"sync/atomic"
@@ -34,6 +33,8 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
+	// Map
 	// Query
 	Query() QueryResolver
 
@@ -50,18 +51,22 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
+	// Map
 	Query struct {
 		Echo func(childComplexity int, input models.DefaultsInput, asMap map[string]any) int
 	}
 
 	// DefaultsInput
-
 	// MapDefaultsInput
-
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// schema.graphql
+
+// Map
 
 // Query
 type QueryResolver interface {
@@ -218,15 +223,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -274,40 +278,36 @@ func (t *tables) initMarshalers() {
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// schema.graphql
+		// Map
+
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "echo", Decl: "(input: DefaultsInput!, asMap: MapDefaultsInput!): String!", Case: _Queryᚐecho, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// DefaultsInput
+		{Input: &_DefaultsInput_table, Name: "DefaultsInput", Zero: (*models.DefaultsInput)(nil)},
 
 		// MapDefaultsInput
+		{Input: &_MapDefaultsInput_table, Name: "MapDefaultsInput", Zero: (*map[string]any)(nil), GoType: "map[string]any", IsMap: true,
+			Set: _MapDefaultsInput_set,
+		},
 
 		// end of the list
 	})
-
-	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		// Query
-
-		// DefaultsInput
-		{Table: &_DefaultsInput_table, Name: "DefaultsInput", Zero: (*models.DefaultsInput)(nil)},
-
-		// MapDefaultsInput
-
-		// end of the list
-	})
-
-	// Query
-	// DefaultsInput
-	_MapDefaultsInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapDefaultsInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapDefaultsInput_set}, nil)
 
 }
+
+// schema.graphql
+
+// Map
 
 var _Query_table tableObject
 
@@ -326,21 +326,22 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _DefaultsInput_table tableInput
+
+func _(inputValue *models.DefaultsInput) {
+	inputValue.Data = (map[string]any)(nil)
+}
 
 // UnmarshalDefaultsInput unmarshals raw into DefaultsInput. ctx must come from a gqlgen request.
 func UnmarshalDefaultsInput(ctx context.Context, raw any) (models.DefaultsInput, error) {
 	var out models.DefaultsInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "DefaultsInput", raw, &out)
 	return out, err
-}
-
-func _(inputValue *models.DefaultsInput) {
-	inputValue.Data = (map[string]any)(nil)
 }
 
 var _MapDefaultsInput_table tableInput
@@ -351,7 +352,7 @@ func _MapDefaultsInput_set(inputValue any, fieldName string, v any) error {
 	case "data":
 		x, ok := v.(map[string]any)
 		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for MapDefaultsInput.data", v)
+			return tableimpl.UnexpectedType(v, "MapDefaultsInput.data")
 		}
 		m["data"] = x
 	default:
