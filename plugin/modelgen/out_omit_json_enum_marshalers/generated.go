@@ -2,11 +2,17 @@
 
 package out_omit_json_enum_marshalers
 
+// Imports of the generated code
 import (
 	"fmt"
 	"io"
 	"strconv"
+)
 
+// Imports of the standard library
+
+// Imports of other packages
+import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
@@ -42,6 +48,8 @@ func (this MissingTypeNotNull) GetName() *string { return &this.Name }
 
 func (MissingTypeNotNull) IsExistingInterface() {}
 
+// name is not declared here
+
 // End methods of MissingTypeNotNull
 
 type MissingTypeNullable struct {
@@ -61,6 +69,8 @@ func (MissingTypeNullable) IsMissingInterface() {}
 func (this MissingTypeNullable) GetName() *string { return this.Name }
 
 func (MissingTypeNullable) IsExistingInterface() {}
+
+// name is not declared here
 
 // End methods of MissingTypeNullable
 
@@ -154,6 +164,8 @@ func (ExistingType) IsMissingInterface() {}
 func (this ExistingType) GetName() *string { return this.Name }
 
 func (ExistingType) IsExistingInterface() {}
+
+// name is not declared here
 
 // End methods of ExistingType
 
@@ -360,13 +372,19 @@ func (this CDImplemented) GetC() bool { return this.C }
 
 func (CDImplemented) IsA() {}
 
+// a is not declared here
+
 func (CDImplemented) IsD() {}
+
+// a is not declared here
 
 func (this CDImplemented) GetB() int { return this.B }
 
 func (this CDImplemented) GetD() *string { return this.D }
 
 func (CDImplemented) IsB() {}
+
+// b is not declared here
 
 // End methods of CDImplemented
 

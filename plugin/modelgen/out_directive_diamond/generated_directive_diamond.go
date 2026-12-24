@@ -2,6 +2,12 @@
 
 package out_directive_diamond
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -64,7 +70,11 @@ func (this BaseConflicting) GetName() string { return this.Name }
 
 func (BaseConflicting) IsHasID() {}
 
+// id is not declared here
+
 func (BaseConflicting) IsHasIdentifier() {}
+
+// identifier is not declared here
 
 // End methods of BaseConflicting
 
@@ -103,6 +113,12 @@ func (this BaseNoConflict) GetTitle() string { return this.Title }
 type ConcreteConflicting struct {
 	BaseConflicting
 
+	// id is not declared here
+
+	// identifier is not declared here
+
+	// name is not declared here
+
 	Extra string `json:"extra"`
 }
 
@@ -116,12 +132,20 @@ func (this ConcreteConflicting) GetName() string { return this.Name }
 
 func (ConcreteConflicting) IsHasID() {}
 
+// id is not declared here
+
 func (ConcreteConflicting) IsHasIdentifier() {}
+
+// identifier is not declared here
 
 // End methods of ConcreteConflicting
 
 type ConcreteNoConflict struct {
 	BaseNoConflict
+
+	// name is not declared here
+
+	// title is not declared here
 
 	Extra string `json:"extra"`
 }
@@ -134,7 +158,11 @@ func (this ConcreteNoConflict) GetTitle() string { return this.Title }
 
 func (ConcreteNoConflict) IsHasName() {}
 
+// name is not declared here
+
 func (ConcreteNoConflict) IsHasTitle() {}
+
+// title is not declared here
 
 // End methods of ConcreteNoConflict
 

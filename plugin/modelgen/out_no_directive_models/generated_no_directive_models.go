@@ -2,6 +2,12 @@
 
 package out_no_directive_models
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -35,6 +41,8 @@ func (this Magnesium) GetName() string { return this.Name }
 
 func (Magnesium) IsNode() {}
 
+// id is not declared here
+
 // End methods of Magnesium
 
 type Potassium struct {
@@ -53,6 +61,8 @@ func (this Potassium) GetName() string { return this.Name }
 
 func (Potassium) IsNode() {}
 
+// id is not declared here
+
 // End methods of Potassium
 
 type Carbon struct {
@@ -70,6 +80,8 @@ func (this Carbon) GetID() string { return this.ID }
 func (this Carbon) GetName() string { return this.Name }
 
 func (Carbon) IsNode() {}
+
+// id is not declared here
 
 // End methods of Carbon
 

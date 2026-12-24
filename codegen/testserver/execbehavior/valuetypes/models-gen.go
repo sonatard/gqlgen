@@ -2,10 +2,18 @@
 
 package valuetypes
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
 // Begin types of schema.graphql
+
+// Level is not declared here
 
 type Item struct {
 	Name string `json:"name"`

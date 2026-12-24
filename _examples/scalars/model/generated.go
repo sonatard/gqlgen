@@ -2,6 +2,11 @@
 
 package model
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
 import (
 	"github.com/99designs/gqlgen/_examples/scalars/external"
 )
@@ -14,10 +19,24 @@ import (
 type Query struct {
 }
 
+// User is not declared here
+
 type Address struct {
 	ID external.ObjectID `json:"id"`
 
 	Location *Point `json:"location,omitempty"`
 }
+
+// SearchArgs is not declared here
+
+// Tier is not declared here
+
+// Timestamp is not declared here
+
+// Point is not declared here
+
+// Banned is not declared here
+
+// DarkMode is not declared here
 
 // End types of schema.graphql

@@ -2,6 +2,11 @@
 
 package out_directive_binding_models
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
 import (
 	"github.com/99designs/gqlgen/plugin/modelgen/out_directive_embedding_models"
 )
@@ -9,10 +14,26 @@ import (
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
+// Begin types of testdata/interface_embedding/schema_directive_basic.graphql
+
+// Node is not declared here
+
+// Element is not declared here
+
+// Magnesium is not declared here
+
+// Potassium is not declared here
+
+// Carbon is not declared here
+
+// End types of testdata/interface_embedding/schema_directive_basic.graphql
+
 // Begin types of testdata/interface_embedding/schema_directive_binding.graphql
 
 type Molecule struct {
 	out_directive_embedding_models.BaseNode
+
+	// id is not declared here
 
 	Elements []out_directive_embedding_models.Element `json:"elements,omitempty"`
 }
@@ -23,6 +44,10 @@ func (Molecule) IsNode() {}
 
 type Oxygen struct {
 	out_directive_embedding_models.BaseElement
+
+	// id is not declared here
+
+	// name is not declared here
 
 	Purity float64 `json:"purity"`
 }

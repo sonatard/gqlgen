@@ -2,6 +2,12 @@
 
 package out_directive_embedding_models
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -43,10 +49,16 @@ func (this BaseElement) GetName() string { return this.Name }
 
 func (BaseElement) IsNode() {}
 
+// id is not declared here
+
 // End methods of BaseElement
 
 type Magnesium struct {
 	BaseElement
+
+	// id is not declared here
+
+	// name is not declared here
 
 	Types int `json:"types"`
 }
@@ -59,10 +71,16 @@ func (this Magnesium) GetName() string { return this.Name }
 
 func (Magnesium) IsNode() {}
 
+// id is not declared here
+
 // End methods of Magnesium
 
 type Potassium struct {
 	BaseElement
+
+	// id is not declared here
+
+	// name is not declared here
 
 	Price float64 `json:"price"`
 }
@@ -75,10 +93,16 @@ func (this Potassium) GetName() string { return this.Name }
 
 func (Potassium) IsNode() {}
 
+// id is not declared here
+
 // End methods of Potassium
 
 type Carbon struct {
 	BaseElement
+
+	// id is not declared here
+
+	// name is not declared here
 
 	Footprint string `json:"footprint"`
 }
@@ -90,6 +114,8 @@ func (this Carbon) GetID() string { return this.ID }
 func (this Carbon) GetName() string { return this.Name }
 
 func (Carbon) IsNode() {}
+
+// id is not declared here
 
 // End methods of Carbon
 

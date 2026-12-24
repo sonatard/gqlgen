@@ -2,6 +2,12 @@
 
 package out_directive_partial
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -56,10 +62,18 @@ func (this BaseMetal) GetAtomicNumber() int { return this.AtomicNumber }
 
 func (BaseMetal) IsNode() {}
 
+// id is not declared here
+
 // End methods of BaseMetal
 
 type Gold struct {
 	BaseMetal
+
+	// id is not declared here
+
+	// name is not declared here
+
+	// atomicNumber is not declared here
 
 	Karat int `json:"karat"`
 }
@@ -74,12 +88,24 @@ func (this Gold) GetAtomicNumber() int { return this.AtomicNumber }
 
 func (Gold) IsElement() {}
 
+// id is not declared here
+
+// name is not declared here
+
 func (Gold) IsNode() {}
+
+// id is not declared here
 
 // End methods of Gold
 
 type Silver struct {
 	BaseMetal
+
+	// id is not declared here
+
+	// name is not declared here
+
+	// atomicNumber is not declared here
 
 	Purity float64 `json:"purity"`
 }
@@ -94,7 +120,13 @@ func (this Silver) GetAtomicNumber() int { return this.AtomicNumber }
 
 func (Silver) IsElement() {}
 
+// id is not declared here
+
+// name is not declared here
+
 func (Silver) IsNode() {}
+
+// id is not declared here
 
 // End methods of Silver
 

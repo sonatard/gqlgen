@@ -2,9 +2,15 @@
 
 package model
 
+// Imports of the generated code
+
+// Imports of the standard library
 import (
 	"time"
+)
 
+// Imports of other packages
+import (
 	"github.com/google/uuid"
 )
 
@@ -12,6 +18,12 @@ import (
 // of their names, so that the changes of several branches merge.
 
 // Begin types of graph/schema.graphqls
+
+// Time is not declared here
+
+// UUID is not declared here
+
+// Int64 is not declared here
 
 type Post struct {
 	ID int64 `json:"id"`

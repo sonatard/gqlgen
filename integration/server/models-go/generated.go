@@ -2,6 +2,7 @@
 
 package models
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -9,10 +10,24 @@ import (
 	"strconv"
 )
 
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
+// Begin types of schema/testomitempty.graphql
+
+// RemoteModelWithOmitempty is not declared here
+
+// End types of schema/testomitempty.graphql
+
 // Begin types of schema/schema.graphql
+
+// Map is not declared here
+
+// Element is not declared here
 
 type DateFilterOp string
 
@@ -96,6 +111,8 @@ type DateFilter struct {
 	Op *DateFilterOp `json:"op,omitempty"`
 }
 
+// Viewer is not declared here
+
 type ListCoercion struct {
 	EnumVal []*ErrorType `json:"enumVal,omitempty"`
 
@@ -168,3 +185,9 @@ func (e ErrorType) MarshalJSON() ([]byte, error) {
 }
 
 // End types of schema/schema.graphql
+
+// Begin types of schema/user.graphql
+
+// User is not declared here
+
+// End types of schema/user.graphql

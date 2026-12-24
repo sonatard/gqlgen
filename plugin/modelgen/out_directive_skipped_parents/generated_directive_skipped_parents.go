@@ -2,6 +2,12 @@
 
 package out_directive_skipped_parents
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -65,10 +71,22 @@ func (this BaseC) GetFieldC() string { return this.FieldC }
 
 func (BaseC) IsA() {}
 
+// id is not declared here
+
+// fieldA is not declared here
+
 // End methods of BaseC
 
 type ConcreteC struct {
 	BaseC
+
+	// id is not declared here
+
+	// fieldA is not declared here
+
+	// fieldB is not declared here
+
+	// fieldC is not declared here
 
 	ConcreteField string `json:"concreteField"`
 }
@@ -85,7 +103,17 @@ func (this ConcreteC) GetFieldC() string { return this.FieldC }
 
 func (ConcreteC) IsB() {}
 
+// id is not declared here
+
+// fieldA is not declared here
+
+// fieldB is not declared here
+
 func (ConcreteC) IsA() {}
+
+// id is not declared here
+
+// fieldA is not declared here
 
 // End methods of ConcreteC
 

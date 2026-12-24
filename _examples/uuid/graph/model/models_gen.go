@@ -2,6 +2,11 @@
 
 package model
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
 import (
 	"github.com/google/uuid"
 )
@@ -34,5 +39,7 @@ type NewTodo struct {
 
 type Mutation struct {
 }
+
+// UUID is not declared here
 
 // End types of graph/schema.graphqls

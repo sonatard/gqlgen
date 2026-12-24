@@ -2,6 +2,12 @@
 
 package out_directive_nullable_models
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -48,10 +54,18 @@ func (this BaseResource) GetSize() *float64 { return this.Size }
 
 func (BaseResource) IsNode() {}
 
+// id is not declared here
+
 // End methods of BaseResource
 
 type Document struct {
 	BaseResource
+
+	// id is not declared here
+
+	// name is not declared here
+
+	// size is not declared here
 
 	Format *string `json:"format,omitempty"`
 }
@@ -65,6 +79,8 @@ func (this Document) GetName() *string { return this.Name }
 func (this Document) GetSize() *float64 { return this.Size }
 
 func (Document) IsNode() {}
+
+// id is not declared here
 
 // End methods of Document
 

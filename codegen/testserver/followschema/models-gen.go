@@ -2,13 +2,21 @@
 
 package followschema
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
 	"io"
 	"strconv"
-	"time"
+)
 
+// Imports of the standard library
+import (
+	"time"
+)
+
+// Imports of other packages
+import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
@@ -33,6 +41,34 @@ type DefaultParametersMirror struct {
 }
 
 // End types of defaults.graphql
+
+// Begin types of ptr_to_any.graphql
+
+// Any is not declared here
+
+// PtrToAnyContainer is not declared here
+
+// End types of ptr_to_any.graphql
+
+// Begin types of issue4053.graphql
+
+// Issue4053Input1 is not declared here
+
+// Issue4053Input2 is not declared here
+
+// End types of issue4053.graphql
+
+// Begin types of typefallback.graphql
+
+// FallbackToStringEncoding is not declared here
+
+// End types of typefallback.graphql
+
+// Begin types of variadic.graphql
+
+// VariadicModel is not declared here
+
+// End types of variadic.graphql
 
 // Begin types of issue896.graphql
 
@@ -76,6 +112,8 @@ type ObjectDirectives struct {
 	Order []string `json:"order"`
 }
 
+// ObjectDirectivesWithCustomGoModel is not declared here
+
 // End types of directive.graphql
 
 // Begin types of nested_query.graphql
@@ -85,6 +123,30 @@ type NestedQueryPayload struct {
 }
 
 // End types of nested_query.graphql
+
+// Begin types of inline_arguments_test.graphql
+
+// SearchFilters is not declared here
+
+// RequiredFilters is not declared here
+
+// UpdateProductInput is not declared here
+
+// SearchWithDefaults is not declared here
+
+// DirectiveInput is not declared here
+
+// End types of inline_arguments_test.graphql
+
+// Begin types of embedded.graphql
+
+// EmbeddedCase1 is not declared here
+
+// EmbeddedCase2 is not declared here
+
+// EmbeddedCase3 is not declared here
+
+// End types of embedded.graphql
 
 // Begin types of slices.graphql
 
@@ -98,13 +160,33 @@ type Slices struct {
 	Test4 []string `json:"test4"`
 }
 
+// Bytes is not declared here
+
 // End types of slices.graphql
+
+// Begin types of nulls.graphql
+
+// Errors is not declared here
+
+// Error is not declared here
+
+// End types of nulls.graphql
+
+// Begin types of panics.graphql
+
+// Panics is not declared here
+
+// MarshalPanic is not declared here
+
+// End types of panics.graphql
 
 // Begin types of fields_order.graphql
 
 type FieldsOrderPayload struct {
 	FirstFieldValue *string `json:"firstFieldValue,omitempty"`
 }
+
+// FieldsOrderInput is not declared here
 
 // End types of fields_order.graphql
 
@@ -174,11 +256,43 @@ type InputWithEnumValue struct {
 
 // End types of enum.graphql
 
+// Begin types of primitive_objects.graphql
+
+// Primitive is not declared here
+
+// PrimitiveString is not declared here
+
+// End types of primitive_objects.graphql
+
+// Begin types of wrapped_type.graphql
+
+// WrappedStruct is not declared here
+
+// WrappedScalar is not declared here
+
+// WrappedMap is not declared here
+
+// WrappedSlice is not declared here
+
+// End types of wrapped_type.graphql
+
 // Begin types of maps.graphql
+
+// MapStringInterfaceType is not declared here
+
+// MapNested is not declared here
+
+// MapStringInterfaceInput is not declared here
+
+// MapNestedInput is not declared here
+
+// CustomScalar is not declared here
 
 type NestedMapInput struct {
 	Map map[string]any `json:"map,omitempty"`
 }
+
+// MapNestedMapSliceInput is not declared here
 
 // End types of maps.graphql
 
@@ -269,7 +383,15 @@ func (ContentPost) IsContentChild() {}
 
 // End types of validtypes.graphql
 
+// Begin types of complexity.graphql
+
+// OverlappingFields is not declared here
+
+// End types of complexity.graphql
+
 // Begin types of mutation_with_custom_scalar.graphql
+
+// Email is not declared here
 
 type SpecialInput struct {
 	Nesting *NestedInput `json:"nesting"`
@@ -280,6 +402,26 @@ type NestedInput struct {
 }
 
 // End types of mutation_with_custom_scalar.graphql
+
+// Begin types of scalar_context.graphql
+
+// StringFromContextInterface is not declared here
+
+// StringFromContextFunction is not declared here
+
+// End types of scalar_context.graphql
+
+// Begin types of ptr_to_ptr_input.graphql
+
+// PtrToPtrOuter is not declared here
+
+// PtrToPtrInner is not declared here
+
+// UpdatePtrToPtrOuter is not declared here
+
+// UpdatePtrToPtrInner is not declared here
+
+// End types of ptr_to_ptr_input.graphql
 
 // Begin types of loops.graphql
 
@@ -302,6 +444,14 @@ type SkipIncludeTestType struct {
 }
 
 // End types of skip-include.graphql
+
+// Begin types of v-ok.graphql
+
+// VOkCaseValue is not declared here
+
+// VOkCaseNil is not declared here
+
+// End types of v-ok.graphql
 
 // Begin types of defer.graphql
 
@@ -350,7 +500,15 @@ type Map struct {
 
 // End types of builtinscalar.graphql
 
+// Begin types of ptr_to_slice.graphql
+
+// PtrToSliceContainer is not declared here
+
+// End types of ptr_to_slice.graphql
+
 // Begin types of scalar_default.graphql
+
+// DefaultScalarImplementation is not declared here
 
 type EmbeddedDefaultScalar struct {
 	Value *string `json:"value,omitempty"`
@@ -384,6 +542,18 @@ type User struct {
 	Pets []*Pet `json:"pets,omitempty"`
 }
 
+// Autobind is not declared here
+
+// ModelMethods is not declared here
+
+// InvalidIdentifier is not declared here
+
+// It is not declared here
+
+// Changes is not declared here
+
+// RecursiveInputSlice is not declared here
+
 type InnerInput struct {
 	ID int `json:"id"`
 }
@@ -410,6 +580,8 @@ type OmittableInput struct {
 	Object graphql.Omittable[*OuterInput] `json:"object,omitempty"`
 }
 
+// ThirdParty is not declared here
+
 type OuterObject struct {
 	Inner *InnerObject `json:"inner"`
 }
@@ -417,6 +589,12 @@ type OuterObject struct {
 type InnerObject struct {
 	ID int `json:"id"`
 }
+
+// ForcedResolver is not declared here
+
+// EmbeddedPointer is not declared here
+
+// UUID is not declared here
 
 type Status string
 
@@ -476,6 +654,8 @@ func (e Status) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// Time is not declared here
+
 // End types of schema.graphql
 
 // Begin types of weird_type_cases.graphql
@@ -520,6 +700,8 @@ type Size struct {
 	Weight int `json:"weight"`
 }
 
+// BackedByInterface is not declared here
+
 type Dog struct {
 	Species string `json:"species"`
 
@@ -558,6 +740,20 @@ type Coordinates struct {
 	Y float64 `json:"y"`
 }
 
+// Shape is not declared here
+
+// Circle is not declared here
+
+// Rectangle is not declared here
+
+// ShapeUnion is not declared here
+
+// Node is not declared here
+
+// ConcreteNodeA is not declared here
+
+// ConcreteNodeInterface is not declared here
+
 type Mammalian interface {
 	IsAnimal()
 	IsMammalian()
@@ -580,6 +776,10 @@ func (this Horse) GetSpecies() string { return this.Species }
 func (this Horse) GetSize() *Size { return this.Size }
 
 func (Horse) IsAnimal() {}
+
+// species is not declared here
+
+// size is not declared here
 
 // End methods of Horse
 

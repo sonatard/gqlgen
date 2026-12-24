@@ -2,6 +2,7 @@
 
 package out
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -9,10 +10,20 @@ import (
 	"strconv"
 )
 
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
 // Begin types of testdata/schema_omit_root_models.graphql
+
+// Query is not declared here
+
+// Mutation is not declared here
+
+// Subscription is not declared here
 
 type SomeContent string
 

@@ -2,12 +2,17 @@
 
 package todo
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
 	"io"
 	"strconv"
 )
+
+// Imports of the standard library
+
+// Imports of other packages
 
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
@@ -78,6 +83,8 @@ type MyQuery struct {
 type MyMutation struct {
 }
 
+// Todo is not declared here
+
 // Passed to createTodo to create a new todo
 type TodoInput struct {
 	// The body text
@@ -87,5 +94,7 @@ type TodoInput struct {
 
 	Number Number `json:"number"`
 }
+
+// Map is not declared here
 
 // End types of schema.graphql

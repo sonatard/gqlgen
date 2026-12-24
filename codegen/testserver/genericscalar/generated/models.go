@@ -2,6 +2,11 @@
 
 package generated
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
 import (
 	"github.com/99designs/gqlgen/codegen/testserver/genericscalar"
 )
@@ -10,6 +15,10 @@ import (
 // of their names, so that the changes of several branches merge.
 
 // Begin types of schema.graphql
+
+// User is not declared here
+
+// Post is not declared here
 
 type NewPost struct {
 	AuthorID genericscalar.UserID `json:"authorId"`

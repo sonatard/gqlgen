@@ -2,12 +2,18 @@
 
 package out_struct_pointers
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
 	"io"
 	"strconv"
+)
 
+// Imports of the standard library
+
+// Imports of other packages
+import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
@@ -149,7 +155,13 @@ func (MissingTypeNotNull) IsMissingUnion() {}
 
 func (MissingTypeNullable) IsMissingUnion() {}
 
+// ExistingType is not declared here
+
 // End members of MissingUnion
+
+// ExistingType is not declared here
+
+// ExistingInput is not declared here
 
 type FieldMutationHook struct {
 	Name *string `json:"name,omitempty" anotherTag:"tag" database:"FieldMutationHookname"`
@@ -160,6 +172,12 @@ type FieldMutationHook struct {
 
 	Repeated *string `json:"repeated,omitempty" someTag:"value" repeated:"true" database:"FieldMutationHookrepeated"`
 }
+
+// ExistingEnum is not declared here
+
+// ExistingInterface is not declared here
+
+// ExistingUnion is not declared here
 
 // TypeWithDescription is a type with a description
 type TypeWithDescription struct {
@@ -236,6 +254,8 @@ type UnionWithDescription interface {
 }
 
 func (TypeWithDescription) IsUnionWithDescription() {}
+
+// ExistingType is not declared here
 
 // End members of UnionWithDescription
 

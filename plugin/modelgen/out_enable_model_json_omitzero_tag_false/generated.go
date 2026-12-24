@@ -2,12 +2,18 @@
 
 package out_enable_model_json_omitzero_tag_false
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
 	"io"
 	"strconv"
+)
 
+// Imports of the standard library
+
+// Imports of other packages
+import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/plugin/modelgen/out"
 )
@@ -155,7 +161,13 @@ func (MissingTypeNotNull) IsMissingUnion() {}
 
 func (MissingTypeNullable) IsMissingUnion() {}
 
+// ExistingType is not declared here
+
 // End members of MissingUnion
+
+// ExistingType is not declared here
+
+// ExistingInput is not declared here
 
 type FieldMutationHook struct {
 	Name *string `json:"name,omitempty" anotherTag:"tag" database:"FieldMutationHookname"`
@@ -166,6 +178,12 @@ type FieldMutationHook struct {
 
 	Repeated *string `json:"repeated,omitempty" someTag:"value" repeated:"true" database:"FieldMutationHookrepeated"`
 }
+
+// ExistingEnum is not declared here
+
+// ExistingInterface is not declared here
+
+// ExistingUnion is not declared here
 
 // TypeWithDescription is a type with a description
 type TypeWithDescription struct {
@@ -244,6 +262,8 @@ type UnionWithDescription interface {
 
 func (TypeWithDescription) IsUnionWithDescription() {}
 
+// ExistingType is not declared here
+
 // End members of UnionWithDescription
 
 type FooBarer interface {
@@ -305,13 +325,19 @@ func (this CDImplemented) GetC() bool { return this.C }
 
 func (CDImplemented) IsA() {}
 
+// a is not declared here
+
 func (CDImplemented) IsD() {}
+
+// a is not declared here
 
 func (this CDImplemented) GetB() int { return this.B }
 
 func (this CDImplemented) GetD() *string { return this.D }
 
 func (CDImplemented) IsB() {}
+
+// b is not declared here
 
 // End methods of CDImplemented
 

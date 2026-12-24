@@ -2,10 +2,90 @@
 
 package runmode
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
 // Begin types of ../schema.graphql
+
+// Time is not declared here
+
+// Money is not declared here
+
+// Map is not declared here
+
+// Code is not declared here
+
+// Label is not declared here
+
+// Fragile is not declared here
+
+// Noted is not declared here
+
+// Bytes is not declared here
+
+// Tag is not declared here
+
+// Role is not declared here
+
+// Episode is not declared here
+
+// Mood is not declared here
+
+// LengthUnit is not declared here
+
+// Node is not declared here
+
+// Character is not declared here
+
+// Human is not declared here
+
+// Droid is not declared here
+
+// Starship is not declared here
+
+// SearchResult is not declared here
+
+// Review is not declared here
+
+// NullChain is not declared here
+
+// Summary is not declared here
+
+// ReviewInput is not declared here
+
+// NestedInput is not declared here
+
+// Bag is not declared here
+
+// BagHolder is not declared here
+
+// MapInput is not declared here
+
+// ResolvedInput is not declared here
+
+// TagInput is not declared here
+
+// MissingInput is not declared here
+
+// ProbeInput is not declared here
+
+// NoteInput is not declared here
+
+// RetypeInput is not declared here
+
+// ShapesInput is not declared here
+
+// OmittableInput is not declared here
+
+// Query is not declared here
+
+// Tick is not declared here
 
 type Subscription struct {
 }

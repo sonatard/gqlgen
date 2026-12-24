@@ -2,6 +2,12 @@
 
 package table
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -9,5 +15,21 @@ package table
 
 type Query struct {
 }
+
+// Status is not declared here
+
+// CurrencyCode is not declared here
+
+// Money is not declared here
+
+// PageInfo is not declared here
+
+// ProductConnection is not declared here
+
+// Product is not declared here
+
+// VariantConnection is not declared here
+
+// Variant is not declared here
 
 // End types of ../schema.graphql

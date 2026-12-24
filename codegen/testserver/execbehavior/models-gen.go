@@ -2,12 +2,18 @@
 
 package execbehavior
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
 	"io"
 	"strconv"
+)
 
+// Imports of the standard library
+
+// Imports of other packages
+import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
@@ -32,6 +38,12 @@ type LimitedItem struct {
 
 // End types of worker_limit.graphql
 
+// Begin types of input_unmarshaler.graphql
+
+// Coordinates is not declared here
+
+// End types of input_unmarshaler.graphql
+
 // Begin types of input_coercion.graphql
 
 type CoerceInput struct {
@@ -45,6 +57,18 @@ type CoerceItem struct {
 }
 
 // End types of input_coercion.graphql
+
+// Begin types of named_input.graphql
+
+// Map is not declared here
+
+// End types of named_input.graphql
+
+// Begin types of output_values.graphql
+
+// MapOut is not declared here
+
+// End types of output_values.graphql
 
 // Begin types of root_typed_field.graphql
 
@@ -61,7 +85,35 @@ type Viewer struct {
 type Mutation struct {
 }
 
+// ValueViewer is not declared here
+
 // End types of root_typed_field.graphql
+
+// Begin types of abstract_types.graphql
+
+// Animal is not declared here
+
+// Dog is not declared here
+
+// Cat is not declared here
+
+// Pet is not declared here
+
+// End types of abstract_types.graphql
+
+// Begin types of function_scalars.graphql
+
+// Maybe is not declared here
+
+// CtxMaybe is not declared here
+
+// End types of function_scalars.graphql
+
+// Begin types of nullability.graphql
+
+// Nullability is not declared here
+
+// End types of nullability.graphql
 
 // Begin types of resolver_errors.graphql
 
@@ -82,6 +134,8 @@ type ErrorProbe struct {
 // End types of resolver_errors.graphql
 
 // Begin types of introspection.graphql
+
+// Url is not declared here
 
 // An object with descriptions and deprecations.
 type Described struct {
@@ -266,6 +320,20 @@ type OmittableInput struct {
 
 // End types of omittable.graphql
 
+// Begin types of int_widths.graphql
+
+// IntWidths is not declared here
+
+// IntWidthsInput is not declared here
+
+// End types of int_widths.graphql
+
+// Begin types of map_input.graphql
+
+// MapNote is not declared here
+
+// End types of map_input.graphql
+
 // Begin types of mark_non_null.graphql
 
 type MarkedParent struct {
@@ -302,6 +370,8 @@ func (this MarkedLeaf) GetID() string { return this.ID }
 // End types of mark_non_null.graphql
 
 // Begin types of arguments.graphql
+
+// Strict is not declared here
 
 type ArgObject struct {
 	Echo *string `json:"echo,omitempty"`
@@ -342,6 +412,8 @@ type ResolvedInput struct {
 // End types of input_field_resolver.graphql
 
 // Begin types of schema_values.graphql
+
+// Any is not declared here
 
 type DefaultMapInput struct {
 	Meta map[string]any `json:"meta,omitempty"`

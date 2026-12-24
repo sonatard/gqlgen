@@ -2,6 +2,12 @@
 
 package dataloader
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -9,6 +15,8 @@ package dataloader
 
 type Query struct {
 }
+
+// Customer is not declared here
 
 type Address struct {
 	ID int `json:"id"`
@@ -18,8 +26,12 @@ type Address struct {
 	Country string `json:"country"`
 }
 
+// Order is not declared here
+
 type Item struct {
 	Name string `json:"name"`
 }
+
+// Time is not declared here
 
 // End types of schema.graphql

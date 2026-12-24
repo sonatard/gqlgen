@@ -2,6 +2,12 @@
 
 package out_omit_resolver_fields
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -9,6 +15,8 @@ package out_omit_resolver_fields
 
 type Base struct {
 	StandardField string `json:"StandardField" database:"BaseStandardField"`
+
+	// ResolverField is not declared here
 
 	ForceGeneratedField string `json:"ForceGeneratedField" database:"BaseForceGeneratedField"`
 }

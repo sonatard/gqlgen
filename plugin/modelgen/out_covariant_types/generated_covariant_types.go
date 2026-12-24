@@ -2,6 +2,12 @@
 
 package out_covariant_types
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
@@ -93,12 +99,20 @@ func (this BaseNode) GetData() NodeData { return this.Data }
 
 func (BaseNode) IsIdentifiable() {}
 
+// id is not declared here
+
 func (BaseNode) IsTypeable() {}
+
+// type is not declared here
 
 // End methods of BaseNode
 
 type ProductNodeData struct {
 	BaseNodeData
+
+	// name is not declared here
+
+	// childrenIds is not declared here
 
 	ProductSpecificField string `json:"productSpecificField"`
 }
@@ -140,7 +154,11 @@ func (this ProductNode) GetData() NodeData { return *this.Data }
 
 func (ProductNode) IsIdentifiable() {}
 
+// id is not declared here
+
 func (ProductNode) IsTypeable() {}
+
+// type is not declared here
 
 // End methods of ProductNode
 
@@ -170,6 +188,8 @@ func (this BaseTags) GetData() []string {
 
 type ProductTags struct {
 	BaseTags
+
+	// data is not declared here
 
 	ProductSpecific *bool `json:"productSpecific,omitempty"`
 }
@@ -209,7 +229,11 @@ func (this ExtendedProductNode) GetData() NodeData { return *this.Data }
 
 func (ExtendedProductNode) IsIdentifiable() {}
 
+// id is not declared here
+
 func (ExtendedProductNode) IsTypeable() {}
+
+// type is not declared here
 
 // End methods of ExtendedProductNode
 

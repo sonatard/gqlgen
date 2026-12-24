@@ -2,12 +2,17 @@
 
 package models
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
 	"io"
 	"strconv"
 )
+
+// Imports of the standard library
+
+// Imports of other packages
 
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
@@ -149,6 +154,12 @@ func (e LengthUnit) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// Human is not declared here
+
+// Droid is not declared here
+
+// FriendsConnection is not declared here
+
 type FriendsEdge struct {
 	Cursor string `json:"cursor"`
 
@@ -162,6 +173,10 @@ type PageInfo struct {
 
 	HasNextPage bool `json:"hasNextPage"`
 }
+
+// Review is not declared here
+
+// ReviewInput is not declared here
 
 type Starship struct {
 	ID string `json:"id"`
@@ -177,8 +192,14 @@ type SearchResult interface {
 	IsSearchResult()
 }
 
+// Human is not declared here
+
+// Droid is not declared here
+
 func (Starship) IsSearchResult() {}
 
 // End members of SearchResult
+
+// Time is not declared here
 
 // End types of schema.graphql

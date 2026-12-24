@@ -2,12 +2,38 @@
 
 package runmode
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
 // The types of a schema file are in the order of the file, and the files in the order of a hash
 // of their names, so that the changes of several branches merge.
 
 // Begin types of ../query.graphql
 
+// Choice is not declared here
+
 type Query struct {
 }
 
 // End types of ../query.graphql
+
+// Begin types of ../levels.graphql
+
+// Access is not declared here
+
+// Level is not declared here
+
+// Result is not declared here
+
+// Token is not declared here
+
+// ShopifyID is not declared here
+
+// Node is not declared here
+
+// Record is not declared here
+
+// End types of ../levels.graphql
