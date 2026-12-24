@@ -101,6 +101,8 @@ func (Query) Droid(ctx context.Context, id string) (*models.Droid, error) {
 	return &d, nil
 }
 
+func (Query) Priced(context.Context) (*models.Priced, error) { return &models.Priced{}, nil }
+
 func (Query) Node(ctx context.Context, id string) (models.Node, error) {
 	if c := character(id); c != nil {
 		return c, nil
@@ -941,6 +943,16 @@ func HeightComplexity(childComplexity int, unit models.LengthUnit) int {
 		return 100
 	}
 	return 1
+}
+
+// CostComplexity returns the function of a field without arguments that costs cost.
+func CostComplexity(cost int) func(childComplexity int) int {
+	return func(int) int { return cost }
+}
+
+// CostTimesComplexity returns the function of a field that costs cost times its argument.
+func CostTimesComplexity(cost int) func(childComplexity, times int) int {
+	return func(_, times int) int { return cost * times }
 }
 
 // FriendsComplexity makes the friends of droids expensive, to test that complexity uses

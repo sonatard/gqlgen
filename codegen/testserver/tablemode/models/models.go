@@ -171,6 +171,13 @@ func (h *Human) Nickname() (string, bool) {
 }
 
 // Droid is bound as a value type, so interfaces see both Droid and *Droid.
+type Priced struct{}
+
+func (Priced) LowCost() int           { return 1 }
+func (Priced) HighCost(times int) int { return times }
+func (Priced) Plain() int             { return 2 }
+func (Priced) Scaled(by int) int      { return by }
+
 type Droid struct {
 	ID        string
 	Name      string

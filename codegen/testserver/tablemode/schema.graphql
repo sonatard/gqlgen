@@ -217,6 +217,15 @@ input NestedInput {
 
 # Bag is bound to map[string]any and to the named map type models.Bag, which the field of
 # BagHolder has: the functions mode converts it to the first model.
+# Priced has a field whose Go name the runtime does not find by its name, next to others that
+# it does, all of which have a function of the ComplexityRoot.
+type Priced {
+  low_cost: Int!
+  high_cost(times: Int!): Int!
+  plain: Int!
+  scaled(by: Int!): Int!
+}
+
 type Bag
   @goModel(
     models: [
@@ -354,6 +363,7 @@ type Query {
   # fleets holds lists of starships, whose inner lists group the parents of the batch
   # resolvers.
   fleets: [[Starship!]!]!
+  priced: Priced!
 }
 
 type Tick {

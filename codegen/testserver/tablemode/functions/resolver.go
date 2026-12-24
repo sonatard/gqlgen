@@ -53,5 +53,9 @@ func NewSchemaFor(schema *ast.Schema) graphql.ExecutableSchema {
 	}
 	cfg.Complexity.Human.Height = resolvers.HeightComplexity
 	cfg.Complexity.Droid.Friends = resolvers.FriendsComplexity
+	cfg.Complexity.Priced.LowCost = resolvers.CostComplexity(100)
+	cfg.Complexity.Priced.HighCost = resolvers.CostTimesComplexity(1000)
+	cfg.Complexity.Priced.Plain = resolvers.CostComplexity(10000)
+	cfg.Complexity.Priced.Scaled = resolvers.CostTimesComplexity(100000)
 	return NewExecutableSchema(cfg)
 }

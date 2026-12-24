@@ -55,6 +55,8 @@ type ResolverRoot interface {
 
 	// NestedInput
 
+	// Priced
+
 	// Bag
 
 	// BagHolder
@@ -231,6 +233,16 @@ type ComplexityRoot struct {
 
 	// NestedInput
 
+	Priced struct {
+		LowCost func(childComplexity int) int
+
+		HighCost func(childComplexity int, times int) int
+
+		Plain func(childComplexity int) int
+
+		Scaled func(childComplexity int, by int) int
+	}
+
 	Bag struct {
 		Name func(childComplexity int) int
 	}
@@ -355,6 +367,8 @@ type ComplexityRoot struct {
 		Fleet func(childComplexity int) int
 
 		Fleets func(childComplexity int) int
+
+		Priced func(childComplexity int) int
 	}
 
 	Tick struct {
@@ -628,6 +642,8 @@ func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionS
 
 // NestedInput
 
+// Priced
+
 // Bag
 
 // BagHolder
@@ -705,6 +721,7 @@ type QueryResolver interface {
 	Stubbed(ctx context.Context) (*string, error)
 	Fleet(ctx context.Context) ([]*models.Starship, error)
 	Fleets(ctx context.Context) ([][]*models.Starship, error)
+	Priced(ctx context.Context) (*models.Priced, error)
 	// __type
 	// __schema
 
@@ -1104,6 +1121,15 @@ input NestedInput {
 
 # Bag is bound to map[string]any and to the named map type models.Bag, which the field of
 # BagHolder has: the functions mode converts it to the first model.
+# Priced has a field whose Go name the runtime does not find by its name, next to others that
+# it does, all of which have a function of the ComplexityRoot.
+type Priced {
+  low_cost: Int!
+  high_cost(times: Int!): Int!
+  plain: Int!
+  scaled(by: Int!): Int!
+}
+
 type Bag
   @goModel(
     models: [
@@ -1241,6 +1267,7 @@ type Query {
   # fleets holds lists of starships, whose inner lists group the parents of the batch
   # resolvers.
   fleets: [[Starship!]!]!
+  priced: Priced!
 }
 
 type Tick {
@@ -1413,6 +1440,12 @@ input OmittableInput {
 	value: String
 	count: Int
 }
+type Priced {
+	low_cost: Int!
+	high_cost(times: Int!): Int!
+	plain: Int!
+	scaled(by: Int!): Int!
+}
 input ProbeInput @probe(asMap: "m", it: "i") {
 	v: String
 }
@@ -1466,6 +1499,7 @@ type Query {
 	stubbed: String @upper
 	fleet: [Starship!]
 	fleets: [[Starship!]!]!
+	priced: Priced!
 }
 input ResolvedInput {
 	label: String!
@@ -2428,6 +2462,22 @@ func (t *tables) initObjectMoney() {
 
 		// NestedInput
 
+		// Priced
+		{Table: &_Priced_table, Name: "Priced", Zero: (**models.Priced)(nil),
+			Resolve: _Priced_resolve,
+			Fields: []tableField{
+				{Name: "low_cost", Case: _Pricedᚐlow_cost, IsMethod: true},
+				{Name: "high_cost", Case: _Pricedᚐhigh_cost, IsMethod: true},
+				{Name: "plain", Case: _Pricedᚐplain, IsMethod: true},
+				{Name: "scaled", Case: _Pricedᚐscaled, IsMethod: true},
+			},
+			ComplexityRoot: "Priced",
+			ComplexityNames: []tableimpl.ComplexityName{
+				{Field: "low_cost", Func: "LowCost"},
+				{Field: "high_cost", Func: "HighCost"},
+			},
+		},
+
 		// Bag
 		{Table: &_Bag_table, Name: "Bag",
 			Resolve: _Bag_resolve,
@@ -2510,6 +2560,7 @@ func (t *tables) initObjectMoney() {
 				{Name: "stubbed", Case: _Queryᚐstubbed, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
 				{Name: "fleet", Case: _Queryᚐfleet, IsResolver: true},
 				{Name: "fleets", Case: _Queryᚐfleets, IsResolver: true},
+				{Name: "priced", Case: _Queryᚐpriced, IsResolver: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
@@ -2564,6 +2615,8 @@ func (t *tables) initObjectMoney() {
 
 		// NestedInput
 		{Table: &_NestedInput_table, Name: "NestedInput", Zero: (*models.NestedInput)(nil)},
+
+		// Priced
 
 		// Bag
 
@@ -2649,6 +2702,7 @@ func (t *tables) initObjectMoney() {
 	// Summary
 	// ReviewInput
 	// NestedInput
+	// Priced
 	// Bag
 	// BagHolder
 	_MapInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MapInput", GoType: "map[string]any", Zero: (*map[string]any)(nil), IsMap: true, Sparse: true, Set: _MapInput_set}, nil)
@@ -2929,6 +2983,31 @@ func _(inputValue *models.NestedInput) {
 	inputValue.Deeper = (*models.NestedInput)(nil)
 }
 
+var _Priced_table tableObject
+
+const (
+	_ = iota
+	_Pricedᚐlow_cost
+	_Pricedᚐhigh_cost
+	_Pricedᚐplain
+	_Pricedᚐscaled
+)
+
+func _Priced_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*models.Priced)
+	switch fieldCase {
+	case _Pricedᚐlow_cost:
+		return obj.LowCost(), nil
+	case _Pricedᚐhigh_cost:
+		return obj.HighCost(fieldArgs["times"].(int)), nil
+	case _Pricedᚐplain:
+		return obj.Plain(), nil
+	case _Pricedᚐscaled:
+		return obj.Scaled(fieldArgs["by"].(int)), nil
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
 var _Bag_table tableObject
 
 const (
@@ -3178,6 +3257,7 @@ const (
 	_Queryᚐstubbed
 	_Queryᚐfleet
 	_Queryᚐfleets
+	_Queryᚐpriced
 	_Queryᚐ__type
 	_Queryᚐ__schema
 )
@@ -3282,6 +3362,8 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.Resolvers.Query().Fleet(ctx)
 	case _Queryᚐfleets:
 		return ec.Resolvers.Query().Fleets(ctx)
+	case _Queryᚐpriced:
+		return ec.Resolvers.Query().Priced(ctx)
 	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:

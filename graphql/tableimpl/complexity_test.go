@@ -2,6 +2,7 @@ package tableimpl
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -258,4 +259,59 @@ func TestSchemaComplexityRuntimeArgs(t *testing.T) {
 	got, ok = s2.Complexity(ctx, nil, c2, "Query", "scaled", 3, map[string]any{"factor": 5})
 	require.True(t, ok)
 	require.Equal(t, 15, got)
+}
+
+// TestSchemaComplexityOfOtherFields checks that the runtime calls the functions of the fields
+// that neither SetComplexity names nor its ComplexityOf computes, on an object with both.
+func TestSchemaComplexityOfOtherFields(t *testing.T) {
+	s := NewSchema[*testEC](gqlparser.MustLoadSchema(&ast.Source{Input: `
+		type Query { m_p1: Int p1: Int id: ID scaled(n: Int): Int twice(n: Int): Int }
+	`}))
+	n := []Arg[*testEC]{{Name: "n", In: inInt.In}}
+	var query Object[*testEC]
+	query.Init(s, "Query", nil, []Field[*testEC]{
+		{Name: "m_p1"},
+		{Name: "p1"},
+		{Name: "id"},
+		{Name: "scaled", Args: n},
+		// The method that twice is bound to takes n in two parameters.
+		{Name: "twice", Args: slices.Concat(n, n)},
+	})
+	var root struct {
+		Query struct {
+			MP1    func(childComplexity int) int
+			P1     func(childComplexity int) int
+			ID     func(childComplexity int) int
+			Scaled func(childComplexity, n int) int
+			Twice  func(childComplexity, n, m int) int
+		}
+	}
+	root.Query.MP1 = func(int) int { return 10 }
+	root.Query.P1 = func(int) int { return 20 }
+	root.Query.ID = func(int) int { return 30 }
+	root.Query.Scaled = func(_, n int) int { return 40 * n }
+	root.Query.Twice = func(_, n, m int) int { return 100 * (n + m) }
+	var computed []string
+	query.SetComplexity("Query", []ComplexityName{{"m_p1", "MP1"}},
+		func(_ *testEC, field string, child int, rawArgs FieldArgs[*testEC]) (int, bool) {
+			computed = append(computed, field)
+			args, ok := rawArgs.ParseIf(root.Query.Twice != nil)
+			require.True(t, ok)
+			return root.Query.Twice(child, args["n"].(int), args["n"].(int)), true
+		})
+	s.Link()
+	c := s.ComplexitiesOf(&root)
+
+	for field, want := range map[string]int{
+		"m_p1": 10, "p1": 20, "id": 30, "scaled": 80, "twice": 400,
+	} {
+		var rawArgs map[string]any
+		if field == "scaled" || field == "twice" {
+			rawArgs = map[string]any{"n": 2}
+		}
+		got, ok := s.Complexity(t.Context(), nil, c, "Query", field, 1, rawArgs)
+		require.True(t, ok, field)
+		require.Equal(t, want, got, field)
+	}
+	require.Equal(t, []string{"twice"}, computed, "the others need no generated code")
 }
