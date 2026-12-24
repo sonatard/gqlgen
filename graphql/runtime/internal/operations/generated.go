@@ -302,8 +302,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "user", Case: _Queryᚐuser, IsResolver: true},
@@ -348,8 +348,8 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Mutation
-			Table: &_Mutation_table, Name: "Mutation",
+		// Mutation
+		{Table: &_Mutation_table, Name: "Mutation",
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
 				{Name: "updateUser", Case: _MutationᚐupdateUser, IsResolver: true},
@@ -359,9 +359,8 @@ func (t *tables) initObjectMutation() {
 
 		// Patch
 
-		{ // User
-			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
-		},
+		// User
+		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
 
 		// Subscription
 
@@ -412,12 +411,7 @@ func _Patch_set(inputValue any, fieldName string, v any) error {
 	return nil
 }
 
-// UnmarshalPatch unmarshals raw into the Patch input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
+// UnmarshalPatch unmarshals raw into Patch. ctx must come from a gqlgen request.
 func UnmarshalPatch(ctx context.Context, raw any) (model.Patch, error) {
 	var out model.Patch
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "Patch", raw, &out)
@@ -426,8 +420,7 @@ func UnmarshalPatch(ctx context.Context, raw any) (model.Patch, error) {
 
 var _User_table tableObject
 
-func _() {
-	var obj *model.User
+func _(obj *model.User) {
 	var _ string = obj.ID
 	var _ string = obj.Name
 }

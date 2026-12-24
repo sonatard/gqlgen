@@ -232,8 +232,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
@@ -242,9 +242,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // User
-			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
-		},
+		// User
+		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
 	})
 
 }
@@ -272,8 +271,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _User_table tableObject
 
-func _() {
-	var obj *model.User
+func _(obj *model.User) {
 	var _ string = obj.ID
 	var _ string = obj.Name
 }

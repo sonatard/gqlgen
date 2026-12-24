@@ -312,8 +312,8 @@ func _() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "count", Case: _Queryᚐcount, IsResolver: true},
@@ -324,20 +324,19 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // Product
-			Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
-		},
+		// Product
+		{Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil)},
 
-		{ // Entity
-			Table: &_Entity_table, Name: "Entity",
+		// Entity
+		{Table: &_Entity_table, Name: "Entity",
 			Resolve: _Entity_resolve,
 			Fields: []tableField{
 				{Name: "findProductByID", Case: _EntityᚐfindProductByID, IsResolver: true},
 			},
 		},
 
-		{ // _Service
-			Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
+		// _Service
+		{Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
 			Fields: []tableField{
 				{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
 			},
@@ -394,8 +393,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Product_table tableObject
 
-func _() {
-	var obj *model.Product
+func _(obj *model.Product) {
 	var _ string = obj.ID
 	var _ string = obj.Name
 }
@@ -426,8 +424,7 @@ func __Service_complexity(ec *executionContext, fieldName string, childComplexit
 	return 0, false
 }
 
-func _() {
-	var obj *fedruntime.Service
+func _(obj *fedruntime.Service) {
 	var _ string = obj.SDL
 }
 

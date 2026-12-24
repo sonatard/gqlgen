@@ -293,8 +293,8 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "matrix", Case: _Queryᚐmatrix, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
@@ -317,13 +317,11 @@ func (t *tables) initTables() {
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
 		// Query
 
-		{ // Filter
-			Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil),
-		},
+		// Filter
+		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
 
-		{ // Options
-			Table: &_Options_table, Name: "Options", Zero: (*model.Options)(nil),
-		},
+		// Options
+		{Table: &_Options_table, Name: "Options", Zero: (*model.Options)(nil)},
 	})
 
 }
@@ -366,40 +364,28 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Filter_table tableInput
 
-// UnmarshalFilter unmarshals raw into the Filter input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
+// UnmarshalFilter unmarshals raw into Filter. ctx must come from a gqlgen request.
 func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
 	var out model.Filter
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "Filter", raw, &out)
 	return out, err
 }
 
-func _() {
-	var inputValue *model.Filter
+func _(inputValue *model.Filter) {
 	inputValue.Prefix = string("")
 	inputValue.Limit = int(0)
 }
 
 var _Options_table tableInput
 
-// UnmarshalOptions unmarshals raw into the Options input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
+// UnmarshalOptions unmarshals raw into Options. ctx must come from a gqlgen request.
 func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
 	var out model.Options
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "Options", raw, &out)
 	return out, err
 }
 
-func _() {
-	var inputValue *model.Options
+func _(inputValue *model.Options) {
 	inputValue.Tags = ([]string)(nil)
 	inputValue.Filters = ([]*model.Filter)(nil)
 }

@@ -257,8 +257,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
@@ -269,8 +269,8 @@ func (t *tables) initTables() {
 
 		// Filter
 
-		{ // User
-			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
+		// User
+		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
 			Resolve: _User_resolve,
 			Fields: []tableField{
 				// id
@@ -280,17 +280,15 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // Profile
-			Table: &_Profile_table, Name: "Profile", Zero: (**model.Profile)(nil),
-		},
+		// Profile
+		{Table: &_Profile_table, Name: "Profile", Zero: (**model.Profile)(nil)},
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
 		// Query
 
-		{ // Filter
-			Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil),
-		},
+		// Filter
+		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
 
 		// User
 
@@ -323,20 +321,14 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Filter_table tableInput
 
-// UnmarshalFilter unmarshals raw into the Filter input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
+// UnmarshalFilter unmarshals raw into Filter. ctx must come from a gqlgen request.
 func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
 	var out model.Filter
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "Filter", raw, &out)
 	return out, err
 }
 
-func _() {
-	var inputValue *model.Filter
+func _(inputValue *model.Filter) {
 	inputValue.Prefix = string("")
 	inputValue.Limit = int(0)
 }
@@ -363,8 +355,7 @@ func _User_resolve(ctx context.Context, ec *executionContext, o any, fieldCase i
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *model.User
+func _(obj *model.User) {
 	var _ string = obj.ID
 	var _ string = obj.Name
 	var _ *model.Profile = obj.Profile
@@ -373,7 +364,6 @@ func _() {
 
 var _Profile_table tableObject
 
-func _() {
-	var obj *model.Profile
+func _(obj *model.Profile) {
 	var _ string = obj.City
 }

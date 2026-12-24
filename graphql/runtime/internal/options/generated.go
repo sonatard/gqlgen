@@ -270,8 +270,8 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "account", Case: _Queryᚐaccount, IsResolver: true},
@@ -281,8 +281,8 @@ func (t *tables) initTables() {
 			},
 		},
 
-		{ // Account
-			Table: &_Account_table, Name: "Account", Zero: (**model.Account)(nil),
+		// Account
+		{Table: &_Account_table, Name: "Account", Zero: (**model.Account)(nil),
 			Resolve: _Account_resolve,
 			Fields: []tableField{
 				// id
@@ -371,8 +371,7 @@ func _Account_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *model.Account
+func _(obj *model.Account) {
 	var _ string = obj.ID
 	// created_at
 	// label
@@ -423,12 +422,7 @@ func _AccountFilter_set(inputValue any, fieldName string, v any) error {
 	return nil
 }
 
-// UnmarshalAccountFilter unmarshals raw into the AccountFilter input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
+// UnmarshalAccountFilter unmarshals raw into AccountFilter. ctx must come from a gqlgen request.
 func UnmarshalAccountFilter(ctx context.Context, raw any) (model.AccountFilter, error) {
 	var out model.AccountFilter
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "AccountFilter", raw, &out)

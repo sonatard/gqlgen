@@ -272,16 +272,14 @@ func _() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Book
-			Table: &_Book_table, Name: "Book", Zero: (**model.Book)(nil),
-		},
+		// Book
+		{Table: &_Book_table, Name: "Book", Zero: (**model.Book)(nil)},
 
-		{ // Author
-			Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil),
-		},
+		// Author
+		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
 
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "node", Case: _Queryᚐnode, IsResolver: true},
@@ -297,8 +295,7 @@ func (t *tables) initTables() {
 
 var _Book_table tableObject
 
-func _() {
-	var obj *model.Book
+func _(obj *model.Book) {
 	var _ string = obj.ID
 	var _ string = obj.Title
 	var _ model.Code = obj.Code
@@ -306,8 +303,7 @@ func _() {
 
 var _Author_table tableObject
 
-func _() {
-	var obj *model.Author
+func _(obj *model.Author) {
 	var _ string = obj.ID
 	var _ string = obj.Name
 }
