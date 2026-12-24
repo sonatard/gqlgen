@@ -96,12 +96,6 @@ func _() {
 {{- end }}
 {{- end }}
 
-{{- /* tableAbsent writes a line for a field or a type that a list leaves out, which keeps
-   apart what two branches add to the list before and after it, so that it merges. */}}
-{{- define "tableAbsent" }}
-	// {{ .Name }}
-{{- end }}
-
 {{- /* fieldWithoutResolver does the same for the interfaces of the resolvers. */}}
 {{- define "fieldWithoutResolver" }}// {{ .Name }}{{ end }}
 

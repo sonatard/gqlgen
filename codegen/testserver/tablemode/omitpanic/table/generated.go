@@ -33,7 +33,12 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// Holder
+
+	// Mutation
 	Mutation() MutationResolver
 }
 
@@ -50,21 +55,28 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		Holder func(childComplexity int, value models.Boom) int
 		Panics func(childComplexity int) int
+
 		Parses func(childComplexity int, v *models.Boom) int
+
+		Holder func(childComplexity int, value models.Boom) int
 	}
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Query
 type QueryResolver interface {
 	Ok(ctx context.Context) (*string, error)
 	// __type
 	// __schema
 
 }
+
+// Holder
+
+// Mutation
 type MutationResolver interface {
 	Panics(ctx context.Context) (*string, error)
 	Parses(ctx context.Context, v *models.Boom) (*string, error)

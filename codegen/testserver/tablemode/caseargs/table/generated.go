@@ -33,7 +33,11 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// CaseArgs
+
 }
 
 type DirectiveRoot struct {
@@ -42,15 +46,18 @@ type DirectiveRoot struct {
 type ComplexityRoot struct {
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Query
 type QueryResolver interface {
 	CaseArgs(ctx context.Context) (*models.CaseArgs, error)
 	// __type
 	// __schema
 
 }
+
+// CaseArgs
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]

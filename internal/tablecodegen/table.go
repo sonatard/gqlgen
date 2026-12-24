@@ -1668,6 +1668,13 @@ func listDepth(t *config.TypeReference) int {
 	return 1 + listDepth(t.Elem())
 }
 
+// TableTypes returns the objects and all the inputs in the order of the schema.
+func (d *Data) TableTypes() []*codegen.Object {
+	res := slices.Concat(d.Objects, d.Inputs)
+	slices.SortFunc(res, d.schemaOrder())
+	return res
+}
+
 // tableObjects returns the objects and inputs that table mode generates a table for.
 func (d *Data) tableObjects() []*codegen.Object {
 	res := slices.Clone(d.Objects)

@@ -33,8 +33,21 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// Money
+
+	// PageInfo
+
+	// ProductConnection
+
+	// Product
 	Product() ProductResolver
+
+	// VariantConnection
+
+	// Variant
 	Variant() VariantResolver
 }
 
@@ -48,60 +61,90 @@ type ComplexityRoot struct {
 	}
 
 	Money struct {
-		Amount       func(childComplexity int) int
+		Amount func(childComplexity int) int
+
 		CurrencyCode func(childComplexity int) int
 	}
 
 	PageInfo struct {
-		EndCursor   func(childComplexity int) int
 		HasNextPage func(childComplexity int) int
+
+		EndCursor func(childComplexity int) int
 	}
 
 	ProductConnection struct {
-		Nodes    func(childComplexity int) int
+		Nodes func(childComplexity int) int
+
 		PageInfo func(childComplexity int) int
 	}
 
 	Product struct {
-		Code          func(childComplexity int) int
-		CreatedAt     func(childComplexity int) int
-		Description   func(childComplexity int) int
-		ID            func(childComplexity int) int
-		Status        func(childComplexity int) int
-		Tags          func(childComplexity int) int
-		Title         func(childComplexity int) int
+		ID func(childComplexity int) int
+
+		Code func(childComplexity int) int
+
+		CreatedAt func(childComplexity int) int
+
+		UpdatedAt func(childComplexity int) int
+
+		Title func(childComplexity int) int
+
+		Description func(childComplexity int) int
+
+		Status func(childComplexity int) int
+
+		Vendor func(childComplexity int) int
+
+		Tags func(childComplexity int) int
+
 		TotalVariants func(childComplexity int) int
-		UpdatedAt     func(childComplexity int) int
-		Variants      func(childComplexity int, first int) int
-		Vendor        func(childComplexity int) int
+
+		Variants func(childComplexity int, first int) int
 	}
 
 	VariantConnection struct {
-		Nodes    func(childComplexity int) int
+		Nodes func(childComplexity int) int
+
 		PageInfo func(childComplexity int) int
 	}
 
 	Variant struct {
+		ID func(childComplexity int) int
+
+		SKU func(childComplexity int) int
+
+		Index func(childComplexity int) int
+
+		Title func(childComplexity int) int
+
 		Barcode func(childComplexity int) int
-		ID      func(childComplexity int) int
-		Index   func(childComplexity int) int
-		Price   func(childComplexity int) int
-		SKU     func(childComplexity int) int
-		Status  func(childComplexity int) int
-		Stock   func(childComplexity int) int
-		Title   func(childComplexity int) int
+
+		Price func(childComplexity int) int
+
+		Stock func(childComplexity int) int
+
+		Status func(childComplexity int) int
 	}
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Query
 type QueryResolver interface {
 	Products(ctx context.Context, first int) (*model.ProductConnection, error)
 	// __type
 	// __schema
 
 }
+
+// Money
+
+// PageInfo
+
+// ProductConnection
+
+// Product
 type ProductResolver interface {
 	// id
 	// code
@@ -115,6 +158,10 @@ type ProductResolver interface {
 	TotalVariants(ctx context.Context, obj *model.Product) (int, error)
 	Variants(ctx context.Context, obj *model.Product, first int) (*model.VariantConnection, error)
 }
+
+// VariantConnection
+
+// Variant
 type VariantResolver interface {
 	// id
 	// sku

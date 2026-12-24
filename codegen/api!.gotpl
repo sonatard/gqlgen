@@ -25,6 +25,7 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+{{- block "resolverRootMethods" . }}
 {{- range $object := .Objects -}}
 	{{ if $object.HasResolvers -}}
 		{{ucFirst $object.Name}}() {{ucFirst $object.Name}}Resolver
@@ -34,6 +35,7 @@ type ResolverRoot interface {
 	{{ if $object.HasResolvers -}}
 		{{ucFirst $object.Name}}() {{ucFirst $object.Name}}Resolver
 	{{ end }}
+{{- end }}
 {{- end }}
 }
 
@@ -45,6 +47,7 @@ type DirectiveRoot struct {
 
 type ComplexityRoot struct {
 {{- if not .Config.OmitComplexity }}
+{{- block "complexityFields" . }}
 {{ range $object := .Objects }}
 	{{ if not $object.IsReserved -}}
 		{{ ucFirst $object.Name }} struct {
@@ -57,5 +60,6 @@ type ComplexityRoot struct {
 		}
 	{{- end }}
 {{ end }}
+{{- end }}
 {{- end }}
 }

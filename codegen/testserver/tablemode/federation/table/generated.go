@@ -36,9 +36,31 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// Hello
+
+	// World
+
+	// Planet
+
+	// MultiHello
+
+	// Product
 	Product() ProductResolver
+
+	// Item
+
+	// MultiHelloByNamesInput
+
+	// ProductByIDsInput
+
+	// Entity
 	Entity() EntityResolver
+
+	// _Service
+
 }
 
 type DirectiveRoot struct {
@@ -47,26 +69,33 @@ type DirectiveRoot struct {
 
 type ComplexityRoot struct {
 	Query struct {
-		Ping               func(childComplexity int) int
-		__resolve__service func(childComplexity int) int
+		Ping func(childComplexity int) int
+
 		__resolve_entities func(childComplexity int, representations []map[string]any) int
+
+		__resolve__service func(childComplexity int) int
 	}
 
 	Hello struct {
+		Name func(childComplexity int) int
+
 		Greeting func(childComplexity int) int
-		Name     func(childComplexity int) int
 	}
 
 	World struct {
-		Bar   func(childComplexity int) int
-		Foo   func(childComplexity int) int
+		Foo func(childComplexity int) int
+
+		Bar func(childComplexity int) int
+
 		Hello func(childComplexity int) int
 	}
 
 	Planet struct {
+		Name func(childComplexity int) int
+
 		Diameter func(childComplexity int) int
-		Name     func(childComplexity int) int
-		Size     func(childComplexity int) int
+
+		Size func(childComplexity int) int
 	}
 
 	MultiHello struct {
@@ -74,28 +103,45 @@ type ComplexityRoot struct {
 	}
 
 	Product struct {
+		ID func(childComplexity int) int
+
 		Category func(childComplexity int) int
+
+		Price func(childComplexity int) int
+
+		Display func(childComplexity int) int
+
+		Tax func(childComplexity int, federationRequires map[string]any) int
+
 		Discount func(childComplexity int, federationRequires map[string]any) int
-		Display  func(childComplexity int) int
-		ID       func(childComplexity int) int
-		Price    func(childComplexity int) int
-		Tax      func(childComplexity int, federationRequires map[string]any) int
 	}
 
 	Item struct {
-		ID    func(childComplexity int) int
+		ID func(childComplexity int) int
+
 		Label func(childComplexity int) int
 	}
 
+	// MultiHelloByNamesInput
+
+	// ProductByIDsInput
+
 	Entity struct {
-		FindHelloByName            func(childComplexity int, name string) int
-		FindItemByID               func(childComplexity int, id string) int
-		FindManyMultiHelloByNames  func(childComplexity int, reps []*model.MultiHelloByNamesInput) int
-		FindManyProductByIDs       func(childComplexity int, reps []*model.ProductByIDsInput) int
-		FindNodeByID               func(childComplexity int, id string) int
-		FindPlanetByName           func(childComplexity int, name string) int
-		FindWorldByBar             func(childComplexity int, bar int) int
+		FindHelloByName func(childComplexity int, name string) int
+
+		FindItemByID func(childComplexity int, id string) int
+
+		FindManyMultiHelloByNames func(childComplexity int, reps []*model.MultiHelloByNamesInput) int
+
+		FindNodeByID func(childComplexity int, id string) int
+
+		FindPlanetByName func(childComplexity int, name string) int
+
+		FindManyProductByIDs func(childComplexity int, reps []*model.ProductByIDsInput) int
+
 		FindWorldByHelloNameAndFoo func(childComplexity int, helloName string, foo string) int
+
+		FindWorldByBar func(childComplexity int, bar int) int
 	}
 
 	_Service struct {
@@ -103,9 +149,10 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Query
 type QueryResolver interface {
 	Ping(ctx context.Context) (*string, error)
 	// _entities
@@ -114,6 +161,16 @@ type QueryResolver interface {
 	// __schema
 
 }
+
+// Hello
+
+// World
+
+// Planet
+
+// MultiHello
+
+// Product
 type ProductResolver interface {
 	// id
 	// category
@@ -122,6 +179,14 @@ type ProductResolver interface {
 	Tax(ctx context.Context, obj *model.Product, federationRequires map[string]any) (*int, error)
 	Discount(ctx context.Context, objs []*model.Product, federationRequires []map[string]any) ([]*int, error)
 }
+
+// Item
+
+// MultiHelloByNamesInput
+
+// ProductByIDsInput
+
+// Entity
 type EntityResolver interface {
 	FindHelloByName(ctx context.Context, name string) (*model.Hello, error)
 	FindItemByID(ctx context.Context, id string) (*model.Item, error)
@@ -132,6 +197,8 @@ type EntityResolver interface {
 	FindWorldByHelloNameAndFoo(ctx context.Context, helloName string, foo string) (*model.World, error)
 	FindWorldByBar(ctx context.Context, bar int) (*model.World, error)
 }
+
+// _Service
 
 var (
 	builtInDirectivePopulateFromRepresentations = func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error) {

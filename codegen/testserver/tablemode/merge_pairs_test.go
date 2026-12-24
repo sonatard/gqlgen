@@ -38,6 +38,9 @@ type U {
   p1: String
   p2: String
 }
+type V {
+  p1: String
+}
 input N {
   i1: String
 }
@@ -89,14 +92,14 @@ func schemaChanges() []schemaChange {
 			continue
 		}
 		var firstResolver string
-		if typ == "U" {
-			firstResolver = "resolvers of U"
+		if typ == "U" || typ == "V" {
+			firstResolver = "resolvers of " + typ
 		}
 		change("new field", "", 0, fmt.Sprintf("  new%d: String", i))
 		if kind == "type" {
 			change("new resolver", firstResolver, 0, fmt.Sprintf("  res%d: String", i)+resolver)
 		}
-		if line == "}" || typ == "Query" || typ == "N" {
+		if line == "}" || typ == "Query" || typ == "V" || typ == "N" {
 			continue
 		}
 		change("removed field", "", 1)
@@ -116,8 +119,6 @@ func schemaChanges() []schemaChange {
 // It leaves out the known conflicts, which are not to grow:
 //   - Two first elements of a list, which both add the list: the resolvers of a type, or
 //     the inputs of a function that builds tables.
-//   - The ComplexityRoot, whose fields are in the order of their names, as in the functions
-//     mode.
 //   - The models of modelgen, which are in the order of their names.
 //   - A new type whose name starts a function of the tables, which one name in 32 does (see
 //     groupTables): it moves the types after it to that function. No name here does.
@@ -128,7 +129,7 @@ func TestMergeEveryPairOfChanges(t *testing.T) {
 	// takes one merge.
 	write := func(version, schema string) {
 		schema = mergeDirectives + schema
-		files := generateSchema(t, schema, "omit_complexity: true")
+		files := generateSchema(t, schema)
 		require.Contains(t, files, "schema.generated.go")
 		require.Contains(t, files, "root_.generated.go")
 		delete(files, "models-gen.go")
