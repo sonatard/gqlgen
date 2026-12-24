@@ -2,26 +2,36 @@
 
 package deferexample
 
-type Mutation struct {
+// Begin types of schema.graphql
+
+type Todo struct {
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	Done bool `json:"done"`
+
+	User *User `json:"user"`
+
+	userID string `json:"-"`
 }
 
-type NewTodo struct {
-	Text   string `json:"text"`
-	UserID string `json:"userId"`
+type User struct {
+	ID string `json:"id"`
+
+	Name string `json:"name"`
 }
 
 type Query struct {
 }
 
-type Todo struct {
-	ID     string `json:"id"`
-	Text   string `json:"text"`
-	Done   bool   `json:"done"`
-	User   *User  `json:"user"`
-	userID string `json:"-"`
+type NewTodo struct {
+	Text string `json:"text"`
+
+	UserID string `json:"userId"`
 }
 
-type User struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+type Mutation struct {
 }
+
+// End types of schema.graphql

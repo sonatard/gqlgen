@@ -2,8 +2,12 @@
 
 package subscriptionwithcontext
 
+// Begin types of schema.graphql
+
 type Query struct {
 }
 
 type Subscription struct {
 }
+
+// End types of schema.graphql

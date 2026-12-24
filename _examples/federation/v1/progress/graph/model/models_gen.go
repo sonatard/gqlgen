@@ -2,27 +2,41 @@
 
 package model
 
-type Query struct {
-}
+// Begin types of graph/schema.graphqls
 
 type User struct {
-	ID       string           `json:"id"`
-	Username string           `json:"username"`
+	ID string `json:"id"`
+
+	Username string `json:"username"`
+
 	Progress []*VideoProgress `json:"progress"`
-	Greeting string           `json:"greeting"`
+
+	Greeting string `json:"greeting"`
 }
 
 func (User) IsEntity() {}
 
 type Video struct {
-	ID    string `json:"id"`
+	ID string `json:"id"`
+
 	Title string `json:"title"`
 }
 
 func (Video) IsEntity() {}
 
 type VideoProgress struct {
-	Video       *Video  `json:"video"`
-	Percent     float64 `json:"percent"`
+	Video *Video `json:"video"`
+
+	Percent float64 `json:"percent"`
+
 	CompletedOn *string `json:"completedOn,omitempty"`
 }
+
+// End types of graph/schema.graphqls
+
+// Begin types of federation/entity.graphql
+
+type Query struct {
+}
+
+// End types of federation/entity.graphql

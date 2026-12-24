@@ -2,26 +2,39 @@
 
 package model
 
+// Begin types of federation/entity.graphql
+
+type ProductByIDsInput struct {
+	ID string `json:"ID"`
+
+	Category string `json:"-"`
+}
+
+// End types of federation/entity.graphql
+
+// Begin types of testdata/mixedrequires/schema.graphql
+
+type Query struct {
+}
+
 type Planet struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Size     int    `json:"size"`
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Size int `json:"size"`
 }
 
 func (Planet) IsEntity() {}
 
 type Product struct {
-	ID       string `json:"id"`
+	ID string `json:"id"`
+
 	Category string `json:"category"`
-	Display  string `json:"display"`
+
+	Display string `json:"display"`
 }
 
 func (Product) IsEntity() {}
 
-type ProductByIDsInput struct {
-	ID       string `json:"ID"`
-	Category string `json:"-"`
-}
-
-type Query struct {
-}
+// End types of testdata/mixedrequires/schema.graphql

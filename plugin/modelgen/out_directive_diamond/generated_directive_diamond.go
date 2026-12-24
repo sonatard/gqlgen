@@ -2,6 +2,34 @@
 
 package out_directive_diamond
 
+// Begin types of testdata/interface_embedding/schema_directive_diamond.graphql
+
+type HasID interface {
+	IsHasID()
+	GetID() string
+}
+
+type BaseHasID struct {
+	ID string `json:"id"`
+}
+
+func (BaseHasID) IsHasID() {}
+
+func (this BaseHasID) GetID() string { return this.ID }
+
+type HasIdentifier interface {
+	IsHasIdentifier()
+	GetIdentifier() string
+}
+
+type BaseHasIdentifier struct {
+	Identifier string `json:"identifier"`
+}
+
+func (BaseHasIdentifier) IsHasIdentifier() {}
+
+func (this BaseHasIdentifier) GetIdentifier() string { return this.Identifier }
+
 type Conflicting interface {
 	IsHasID()
 	IsHasIdentifier()
@@ -11,15 +39,25 @@ type Conflicting interface {
 	GetName() string
 }
 
-type HasID interface {
-	IsHasID()
-	GetID() string
+type BaseConflicting struct {
+	BaseHasID
+
+	BaseHasIdentifier
+
+	Name string `json:"name"`
 }
 
-type HasIdentifier interface {
-	IsHasIdentifier()
-	GetIdentifier() string
-}
+func (BaseConflicting) IsConflicting() {}
+
+func (this BaseConflicting) GetID() string { return this.ID }
+
+func (this BaseConflicting) GetIdentifier() string { return this.Identifier }
+
+func (this BaseConflicting) GetName() string { return this.Name }
+
+func (BaseConflicting) IsHasID() {}
+
+func (BaseConflicting) IsHasIdentifier() {}
 
 type HasName interface {
 	IsHasName()
@@ -39,53 +77,31 @@ type NoConflict interface {
 	GetTitle() string
 }
 
-type BaseConflicting struct {
-	BaseHasID
-	BaseHasIdentifier
-	Name string `json:"name"`
-}
-
-func (BaseConflicting) IsConflicting()             {}
-func (this BaseConflicting) GetID() string         { return this.ID }
-func (this BaseConflicting) GetIdentifier() string { return this.Identifier }
-func (this BaseConflicting) GetName() string       { return this.Name }
-
-func (BaseConflicting) IsHasID() {}
-
-func (BaseConflicting) IsHasIdentifier() {}
-
-type BaseHasID struct {
-	ID string `json:"id"`
-}
-
-func (BaseHasID) IsHasID()           {}
-func (this BaseHasID) GetID() string { return this.ID }
-
-type BaseHasIdentifier struct {
-	Identifier string `json:"identifier"`
-}
-
-func (BaseHasIdentifier) IsHasIdentifier()           {}
-func (this BaseHasIdentifier) GetIdentifier() string { return this.Identifier }
-
 type BaseNoConflict struct {
-	Name  string `json:"name"`
+	Name string `json:"name"`
+
 	Title string `json:"title"`
 }
 
-func (BaseNoConflict) IsNoConflict()         {}
-func (this BaseNoConflict) GetName() string  { return this.Name }
+func (BaseNoConflict) IsNoConflict() {}
+
+func (this BaseNoConflict) GetName() string { return this.Name }
+
 func (this BaseNoConflict) GetTitle() string { return this.Title }
 
 type ConcreteConflicting struct {
 	BaseConflicting
+
 	Extra string `json:"extra"`
 }
 
-func (ConcreteConflicting) IsConflicting()             {}
-func (this ConcreteConflicting) GetID() string         { return this.ID }
+func (ConcreteConflicting) IsConflicting() {}
+
+func (this ConcreteConflicting) GetID() string { return this.ID }
+
 func (this ConcreteConflicting) GetIdentifier() string { return this.Identifier }
-func (this ConcreteConflicting) GetName() string       { return this.Name }
+
+func (this ConcreteConflicting) GetName() string { return this.Name }
 
 func (ConcreteConflicting) IsHasID() {}
 
@@ -93,16 +109,21 @@ func (ConcreteConflicting) IsHasIdentifier() {}
 
 type ConcreteNoConflict struct {
 	BaseNoConflict
+
 	Extra string `json:"extra"`
 }
 
-func (ConcreteNoConflict) IsNoConflict()         {}
-func (this ConcreteNoConflict) GetName() string  { return this.Name }
+func (ConcreteNoConflict) IsNoConflict() {}
+
+func (this ConcreteNoConflict) GetName() string { return this.Name }
+
 func (this ConcreteNoConflict) GetTitle() string { return this.Title }
 
 func (ConcreteNoConflict) IsHasName() {}
 
 func (ConcreteNoConflict) IsHasTitle() {}
+
+// End types of testdata/interface_embedding/schema_directive_diamond.graphql
 
 type Query struct {
 }

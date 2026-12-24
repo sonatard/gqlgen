@@ -9,42 +9,42 @@ import (
 	"strconv"
 )
 
-type Data interface {
-	IsData()
-}
+// Begin types of schemas/schema.graphql
 
 type Node interface {
 	IsNode()
 	GetID() string
 }
 
-type MyMutation struct {
-}
-
-type MyQuery struct {
-}
-
 type Todo struct {
-	ID       string `json:"id"`
-	Text     string `json:"text"`
-	State    State  `json:"state"`
-	Verified bool   `json:"verified"`
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	State State `json:"state"`
+
+	Verified bool `json:"verified"`
 }
 
-func (Todo) IsNode()            {}
+func (Todo) IsNode() {}
+
 func (this Todo) GetID() string { return this.ID }
 
 func (Todo) IsData() {}
 
-type TodoInput struct {
-	Text string `json:"text"`
+type MyQuery struct {
+}
+
+type Data interface {
+	IsData()
 }
 
 type State string
 
 const (
 	StateNotYet State = "NOT_YET"
-	StateDone   State = "DONE"
+
+	StateDone State = "DONE"
 )
 
 var AllState = []State{
@@ -54,10 +54,12 @@ var AllState = []State{
 
 func (e State) IsValid() bool {
 	switch e {
-	case StateNotYet, StateDone:
-		return true
+	case StateNotYet:
+	case StateDone:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e State) String() string {
@@ -94,3 +96,16 @@ func (e State) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+// End types of schemas/schema.graphql
+
+// Begin types of schemas/schema-extension.graphql
+
+type MyMutation struct {
+}
+
+type TodoInput struct {
+	Text string `json:"text"`
+}
+
+// End types of schemas/schema-extension.graphql

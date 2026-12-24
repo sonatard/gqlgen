@@ -2,6 +2,8 @@
 
 package model
 
+// Begin types of graph/schema.graphqls
+
 type EmailHost struct {
 	ID string `json:"id"`
 }
@@ -14,10 +16,17 @@ type Manufacturer struct {
 
 func (Manufacturer) IsEntity() {}
 
+// End types of graph/schema.graphqls
+
+// Begin types of federation/entity.graphql
+
 type ProductByManufacturerIDAndIDsInput struct {
 	ManufacturerID string `json:"ManufacturerID"`
-	ID             string `json:"ID"`
+
+	ID string `json:"ID"`
 }
 
 type Query struct {
 }
+
+// End types of federation/entity.graphql

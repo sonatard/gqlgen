@@ -2,6 +2,15 @@
 
 package generated
 
+// Begin types of federation/entity.graphql
+
+type Query struct {
+}
+
+// End types of federation/entity.graphql
+
+// Begin types of testdata/entityinterfaces/interface.graphql
+
 type Hello interface {
 	IsEntity()
 	IsHello()
@@ -9,16 +18,18 @@ type Hello interface {
 	GetTitle() string
 }
 
-type Query struct {
-}
-
 type World struct {
-	ID    string `json:"id"`
+	ID string `json:"id"`
+
 	Title string `json:"title"`
 }
 
-func (World) IsHello()              {}
-func (this World) GetID() string    { return this.ID }
+func (World) IsHello() {}
+
+func (this World) GetID() string { return this.ID }
+
 func (this World) GetTitle() string { return this.Title }
 
 func (World) IsEntity() {}
+
+// End types of testdata/entityinterfaces/interface.graphql

@@ -9,30 +9,21 @@ import (
 	"strconv"
 )
 
-type DateFilter struct {
-	Value    string        `json:"value"`
-	Timezone *string       `json:"timezone,omitempty"`
-	Op       *DateFilterOp `json:"op,omitempty"`
-}
-
-type ListCoercion struct {
-	EnumVal   []*ErrorType     `json:"enumVal,omitempty"`
-	StrVal    []*string        `json:"strVal,omitempty"`
-	IntVal    []*int           `json:"intVal,omitempty"`
-	ScalarVal []map[string]any `json:"scalarVal,omitempty"`
-}
-
-type Query struct {
-}
+// Begin types of schema/schema.graphql
 
 type DateFilterOp string
 
 const (
-	DateFilterOpEq  DateFilterOp = "EQ"
+	DateFilterOpEq DateFilterOp = "EQ"
+
 	DateFilterOpNeq DateFilterOp = "NEQ"
-	DateFilterOpGt  DateFilterOp = "GT"
+
+	DateFilterOpGt DateFilterOp = "GT"
+
 	DateFilterOpGte DateFilterOp = "GTE"
-	DateFilterOpLt  DateFilterOp = "LT"
+
+	DateFilterOpLt DateFilterOp = "LT"
+
 	DateFilterOpLte DateFilterOp = "LTE"
 )
 
@@ -47,10 +38,16 @@ var AllDateFilterOp = []DateFilterOp{
 
 func (e DateFilterOp) IsValid() bool {
 	switch e {
-	case DateFilterOpEq, DateFilterOpNeq, DateFilterOpGt, DateFilterOpGte, DateFilterOpLt, DateFilterOpLte:
-		return true
+	case DateFilterOpEq:
+	case DateFilterOpNeq:
+	case DateFilterOpGt:
+	case DateFilterOpGte:
+	case DateFilterOpLt:
+	case DateFilterOpLte:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e DateFilterOp) String() string {
@@ -88,10 +85,32 @@ func (e DateFilterOp) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type DateFilter struct {
+	Value string `json:"value"`
+
+	Timezone *string `json:"timezone,omitempty"`
+
+	Op *DateFilterOp `json:"op,omitempty"`
+}
+
+type ListCoercion struct {
+	EnumVal []*ErrorType `json:"enumVal,omitempty"`
+
+	StrVal []*string `json:"strVal,omitempty"`
+
+	IntVal []*int `json:"intVal,omitempty"`
+
+	ScalarVal []map[string]any `json:"scalarVal,omitempty"`
+}
+
+type Query struct {
+}
+
 type ErrorType string
 
 const (
 	ErrorTypeCustom ErrorType = "CUSTOM"
+
 	ErrorTypeNormal ErrorType = "NORMAL"
 )
 
@@ -102,10 +121,12 @@ var AllErrorType = []ErrorType{
 
 func (e ErrorType) IsValid() bool {
 	switch e {
-	case ErrorTypeCustom, ErrorTypeNormal:
-		return true
+	case ErrorTypeCustom:
+	case ErrorTypeNormal:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e ErrorType) String() string {
@@ -142,3 +163,5 @@ func (e ErrorType) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+// End types of schema/schema.graphql

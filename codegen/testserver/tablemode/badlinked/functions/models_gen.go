@@ -2,9 +2,13 @@
 
 package functions
 
+// Begin types of ../schema.graphql
+
 type MarkInput struct {
 	V *string `json:"v,omitempty"`
 }
 
 type Query struct {
 }
+
+// End types of ../schema.graphql

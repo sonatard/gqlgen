@@ -9,61 +9,63 @@ import (
 	"strconv"
 )
 
+// Begin types of graph/schema.graphqls
+
 type Content interface {
 	IsContent()
 	GetID() string
 	GetTitle() string
 }
 
-type SearchResult interface {
-	IsSearchResult()
-}
-
-type Article struct {
-	ID        string `json:"id"`
-	Title     string `json:"title"`
-	WordCount int    `json:"wordCount"`
-}
-
-func (Article) IsContent()            {}
-func (this Article) GetID() string    { return this.ID }
-func (this Article) GetTitle() string { return this.Title }
-
-func (Article) IsSearchResult() {}
-
-func (Article) IsEntity() {}
-
-type ArticleByIDsInput struct {
-	ID string `json:"ID"`
-}
-
-type Query struct {
-}
-
 type Video struct {
-	ID              string  `json:"id"`
-	Title           string  `json:"title"`
-	DurationSeconds int     `json:"durationSeconds"`
-	PublishedOn     *string `json:"publishedOn,omitempty"`
+	ID string `json:"id"`
+
+	Title string `json:"title"`
+
+	DurationSeconds int `json:"durationSeconds"`
+
+	PublishedOn *string `json:"publishedOn,omitempty"`
 }
 
-func (Video) IsContent()            {}
-func (this Video) GetID() string    { return this.ID }
+func (Video) IsContent() {}
+
+func (this Video) GetID() string { return this.ID }
+
 func (this Video) GetTitle() string { return this.Title }
 
 func (Video) IsSearchResult() {}
 
 func (Video) IsEntity() {}
 
-type VideoByIDsInput struct {
-	ID string `json:"ID"`
+type Article struct {
+	ID string `json:"id"`
+
+	Title string `json:"title"`
+
+	WordCount int `json:"wordCount"`
+}
+
+func (Article) IsContent() {}
+
+func (this Article) GetID() string { return this.ID }
+
+func (this Article) GetTitle() string { return this.Title }
+
+func (Article) IsSearchResult() {}
+
+func (Article) IsEntity() {}
+
+type SearchResult interface {
+	IsSearchResult()
 }
 
 type ContentKind string
 
 const (
-	ContentKindVideo    ContentKind = "VIDEO"
-	ContentKindArticle  ContentKind = "ARTICLE"
+	ContentKindVideo ContentKind = "VIDEO"
+
+	ContentKindArticle ContentKind = "ARTICLE"
+
 	ContentKindExercise ContentKind = "EXERCISE"
 )
 
@@ -75,10 +77,13 @@ var AllContentKind = []ContentKind{
 
 func (e ContentKind) IsValid() bool {
 	switch e {
-	case ContentKindVideo, ContentKindArticle, ContentKindExercise:
-		return true
+	case ContentKindVideo:
+	case ContentKindArticle:
+	case ContentKindExercise:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e ContentKind) String() string {
@@ -115,3 +120,20 @@ func (e ContentKind) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+type Query struct {
+}
+
+// End types of graph/schema.graphqls
+
+// Begin types of federation/entity.graphql
+
+type ArticleByIDsInput struct {
+	ID string `json:"ID"`
+}
+
+type VideoByIDsInput struct {
+	ID string `json:"ID"`
+}
+
+// End types of federation/entity.graphql

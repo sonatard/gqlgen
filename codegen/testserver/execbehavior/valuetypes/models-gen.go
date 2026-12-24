@@ -2,27 +2,41 @@
 
 package valuetypes
 
-type Item struct {
-	Name      string   `json:"name"`
-	Note      *string  `json:"note,omitempty"`
-	Level     Level    `json:"level"`
-	Levels    []Level  `json:"levels"`
-	Tags      []string `json:"tags,omitempty"`
-	Child     *Item    `json:"child,omitempty"`
-	Owner     *Owner   `json:"owner,omitempty"`
-	MainOwner Owner    `json:"mainOwner"`
-}
+// Begin types of schema.graphql
 
-type ItemInput struct {
-	Name  string   `json:"name"`
-	Note  *string  `json:"note,omitempty"`
-	Level *Level   `json:"level,omitempty"`
-	Tags  []string `json:"tags,omitempty"`
+type Item struct {
+	Name string `json:"name"`
+
+	Note *string `json:"note,omitempty"`
+
+	Level Level `json:"level"`
+
+	Levels []Level `json:"levels"`
+
+	Tags []string `json:"tags,omitempty"`
+
+	Child *Item `json:"child,omitempty"`
+
+	Owner *Owner `json:"owner,omitempty"`
+
+	MainOwner Owner `json:"mainOwner"`
 }
 
 type Owner struct {
 	Name string `json:"name"`
 }
 
+type ItemInput struct {
+	Name string `json:"name"`
+
+	Note *string `json:"note,omitempty"`
+
+	Level *Level `json:"level,omitempty"`
+
+	Tags []string `json:"tags,omitempty"`
+}
+
 type Query struct {
 }
+
+// End types of schema.graphql

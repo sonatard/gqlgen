@@ -2,5 +2,9 @@
 
 package models
 
+// Begin types of directive.graphql
+
 type Query struct {
 }
+
+// End types of directive.graphql

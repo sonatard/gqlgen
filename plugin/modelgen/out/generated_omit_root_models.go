@@ -9,12 +9,17 @@ import (
 	"strconv"
 )
 
+// Begin types of testdata/schema_omit_root_models.graphql
+
 type SomeContent string
 
 const (
 	SomeContentThis SomeContent = "This"
-	SomeContentIs   SomeContent = "Is"
-	SomeContentA    SomeContent = "A"
+
+	SomeContentIs SomeContent = "Is"
+
+	SomeContentA SomeContent = "A"
+
 	SomeContentTest SomeContent = "Test"
 )
 
@@ -27,10 +32,14 @@ var AllSomeContent = []SomeContent{
 
 func (e SomeContent) IsValid() bool {
 	switch e {
-	case SomeContentThis, SomeContentIs, SomeContentA, SomeContentTest:
-		return true
+	case SomeContentThis:
+	case SomeContentIs:
+	case SomeContentA:
+	case SomeContentTest:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e SomeContent) String() string {
@@ -67,3 +76,5 @@ func (e SomeContent) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+// End types of testdata/schema_omit_root_models.graphql

@@ -2,13 +2,7 @@
 
 package model
 
-type MultiPlanet struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Size     int    `json:"size"`
-}
-
-func (MultiPlanet) IsEntity() {}
+// Begin types of federation/entity.graphql
 
 type MultiPlanetRepresentation struct {
 	Name *string `json:"name,omitempty"`
@@ -16,14 +10,6 @@ type MultiPlanetRepresentation struct {
 	// gqlgen sets it from the fields the router sent; the router does not send it.
 	MatchedKey MultiPlanetMatchedKey `json:"-"`
 }
-
-type Planet struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Size     int    `json:"size"`
-}
-
-func (Planet) IsEntity() {}
 
 type PlanetRepresentation struct {
 	Name *string `json:"name,omitempty"`
@@ -34,3 +20,29 @@ type PlanetRepresentation struct {
 
 type Query struct {
 }
+
+// End types of federation/entity.graphql
+
+// Begin types of testdata/perentityfunctionsyntax/schema.graphql
+
+type Planet struct {
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Size int `json:"size"`
+}
+
+func (Planet) IsEntity() {}
+
+type MultiPlanet struct {
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Size int `json:"size"`
+}
+
+func (MultiPlanet) IsEntity() {}
+
+// End types of testdata/perentityfunctionsyntax/schema.graphql

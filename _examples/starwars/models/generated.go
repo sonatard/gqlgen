@@ -9,51 +9,22 @@ import (
 	"strconv"
 )
 
-type Character interface {
-	IsCharacter()
-	GetID() string
-	GetName() string
-	GetFriends() []Character
-	GetFriendsConnection() *FriendsConnection
-	GetAppearsIn() []Episode
-}
+// Begin types of schema.graphql
 
-type SearchResult interface {
-	IsSearchResult()
-}
-
-type FriendsEdge struct {
-	Cursor string    `json:"cursor"`
-	Node   Character `json:"node,omitempty"`
+type Query struct {
 }
 
 type Mutation struct {
 }
 
-type PageInfo struct {
-	StartCursor string `json:"startCursor"`
-	EndCursor   string `json:"endCursor"`
-	HasNextPage bool   `json:"hasNextPage"`
-}
-
-type Query struct {
-}
-
-type Starship struct {
-	ID      string  `json:"id"`
-	Name    string  `json:"name"`
-	Length  float64 `json:"length"`
-	History [][]int `json:"history"`
-}
-
-func (Starship) IsSearchResult() {}
-
 type Episode string
 
 const (
 	EpisodeNewhope Episode = "NEWHOPE"
-	EpisodeEmpire  Episode = "EMPIRE"
-	EpisodeJedi    Episode = "JEDI"
+
+	EpisodeEmpire Episode = "EMPIRE"
+
+	EpisodeJedi Episode = "JEDI"
 )
 
 var AllEpisode = []Episode{
@@ -64,10 +35,13 @@ var AllEpisode = []Episode{
 
 func (e Episode) IsValid() bool {
 	switch e {
-	case EpisodeNewhope, EpisodeEmpire, EpisodeJedi:
-		return true
+	case EpisodeNewhope:
+	case EpisodeEmpire:
+	case EpisodeJedi:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e Episode) String() string {
@@ -105,11 +79,21 @@ func (e Episode) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type Character interface {
+	IsCharacter()
+	GetID() string
+	GetName() string
+	GetFriends() []Character
+	GetFriendsConnection() *FriendsConnection
+	GetAppearsIn() []Episode
+}
+
 type LengthUnit string
 
 const (
 	LengthUnitMeter LengthUnit = "METER"
-	LengthUnitFoot  LengthUnit = "FOOT"
+
+	LengthUnitFoot LengthUnit = "FOOT"
 )
 
 var AllLengthUnit = []LengthUnit{
@@ -119,10 +103,12 @@ var AllLengthUnit = []LengthUnit{
 
 func (e LengthUnit) IsValid() bool {
 	switch e {
-	case LengthUnitMeter, LengthUnitFoot:
-		return true
+	case LengthUnitMeter:
+	case LengthUnitFoot:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e LengthUnit) String() string {
@@ -159,3 +145,35 @@ func (e LengthUnit) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+type FriendsEdge struct {
+	Cursor string `json:"cursor"`
+
+	Node Character `json:"node,omitempty"`
+}
+
+type PageInfo struct {
+	StartCursor string `json:"startCursor"`
+
+	EndCursor string `json:"endCursor"`
+
+	HasNextPage bool `json:"hasNextPage"`
+}
+
+type Starship struct {
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
+	Length float64 `json:"length"`
+
+	History [][]int `json:"history"`
+}
+
+func (Starship) IsSearchResult() {}
+
+type SearchResult interface {
+	IsSearchResult()
+}
+
+// End types of schema.graphql

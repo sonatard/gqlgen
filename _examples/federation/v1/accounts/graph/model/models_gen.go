@@ -2,22 +2,30 @@
 
 package model
 
-type CreateStudentsInput struct {
-	Usernames   []string `json:"usernames"`
-	ClassroomID *string  `json:"classroomID,omitempty"`
-	ListKey     *string  `json:"listKey,omitempty"`
+// Begin types of graph/schema.graphqls
+
+type User struct {
+	ID string `json:"id"`
+
+	Username string `json:"username"`
+
+	AvatarURL *string `json:"avatarURL,omitempty"`
 }
 
-type Mutation struct {
+func (User) IsEntity() {}
+
+type CreateStudentsInput struct {
+	Usernames []string `json:"usernames"`
+
+	ClassroomID *string `json:"classroomID,omitempty"`
+
+	ListKey *string `json:"listKey,omitempty"`
 }
 
 type Query struct {
 }
 
-type User struct {
-	ID        string  `json:"id"`
-	Username  string  `json:"username"`
-	AvatarURL *string `json:"avatarURL,omitempty"`
+type Mutation struct {
 }
 
-func (User) IsEntity() {}
+// End types of graph/schema.graphqls

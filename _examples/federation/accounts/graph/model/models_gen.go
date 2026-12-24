@@ -2,21 +2,29 @@
 
 package model
 
+// Begin types of graph/schema.graphqls
+
+type Query struct {
+}
+
 type EmailHost struct {
-	ID   string `json:"id"`
+	ID string `json:"id"`
+
 	Name string `json:"name"`
 }
 
 func (EmailHost) IsEntity() {}
 
-type Query struct {
-}
-
 type User struct {
-	ID       string     `json:"id"`
-	Host     *EmailHost `json:"host"`
-	Email    string     `json:"email"`
-	Username string     `json:"username"`
+	ID string `json:"id"`
+
+	Host *EmailHost `json:"host"`
+
+	Email string `json:"email"`
+
+	Username string `json:"username"`
 }
 
 func (User) IsEntity() {}
+
+// End types of graph/schema.graphqls

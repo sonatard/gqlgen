@@ -2,5 +2,9 @@
 
 package runmode
 
+// Begin types of ../query.graphql
+
 type Query struct {
 }
+
+// End types of ../query.graphql

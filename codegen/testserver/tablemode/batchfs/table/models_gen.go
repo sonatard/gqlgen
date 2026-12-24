@@ -2,5 +2,9 @@
 
 package table
 
+// Begin types of ../a_animal.graphql
+
 type Query struct {
 }
+
+// End types of ../a_animal.graphql

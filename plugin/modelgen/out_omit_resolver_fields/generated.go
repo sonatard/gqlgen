@@ -2,10 +2,15 @@
 
 package out_omit_resolver_fields
 
+// Begin types of testdata/schema_omit_resolver_fields.graphql
+
 type Base struct {
-	StandardField       string `json:"StandardField" database:"BaseStandardField"`
+	StandardField string `json:"StandardField" database:"BaseStandardField"`
+
 	ForceGeneratedField string `json:"ForceGeneratedField" database:"BaseForceGeneratedField"`
 }
+
+// End types of testdata/schema_omit_resolver_fields.graphql
 
 type Query struct {
 }

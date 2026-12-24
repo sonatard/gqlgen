@@ -2,8 +2,12 @@
 
 package functions
 
-type Mutation struct {
-}
+// Begin types of ../schema.graphql
 
 type Subscription struct {
 }
+
+type Mutation struct {
+}
+
+// End types of ../schema.graphql

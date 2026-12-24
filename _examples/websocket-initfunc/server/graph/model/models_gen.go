@@ -2,17 +2,23 @@
 
 package model
 
+// Begin types of graph/schema.graphqls
+
 type Dummy struct {
-	ID   string `json:"id"`
+	ID string `json:"id"`
+
 	Text string `json:"text"`
-	Done bool   `json:"done"`
+
+	Done bool `json:"done"`
 }
 
 type Mutation struct {
 }
 
-type Query struct {
+type Subscription struct {
 }
 
-type Subscription struct {
+// End types of graph/schema.graphqls
+
+type Query struct {
 }

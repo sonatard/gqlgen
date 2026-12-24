@@ -2,6 +2,15 @@
 
 package directiveargnames
 
+// Begin types of schema.graphql
+
+type Query struct {
+}
+
+type Shelf struct {
+	Box *Box `json:"box,omitempty"`
+}
+
 type Box struct {
 	V *string `json:"v,omitempty"`
 }
@@ -10,9 +19,4 @@ type ProbeInput struct {
 	V *string `json:"v,omitempty"`
 }
 
-type Query struct {
-}
-
-type Shelf struct {
-	Box *Box `json:"box,omitempty"`
-}
+// End types of schema.graphql

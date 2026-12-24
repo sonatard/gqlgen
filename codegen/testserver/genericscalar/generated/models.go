@@ -6,13 +6,18 @@ import (
 	"github.com/99designs/gqlgen/codegen/testserver/genericscalar"
 )
 
-type Mutation struct {
-}
+// Begin types of schema.graphql
 
 type NewPost struct {
-	AuthorID       genericscalar.UserID   `json:"authorId"`
+	AuthorID genericscalar.UserID `json:"authorId"`
+
 	RelatedPostIds []genericscalar.PostID `json:"relatedPostIds"`
 }
 
 type Query struct {
 }
+
+type Mutation struct {
+}
+
+// End types of schema.graphql

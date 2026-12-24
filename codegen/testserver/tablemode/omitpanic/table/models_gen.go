@@ -2,8 +2,12 @@
 
 package table
 
-type Mutation struct {
-}
+// Begin types of ../schema.graphql
 
 type Query struct {
 }
+
+type Mutation struct {
+}
+
+// End types of ../schema.graphql

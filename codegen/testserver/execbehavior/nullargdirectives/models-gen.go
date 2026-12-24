@@ -2,5 +2,9 @@
 
 package nullargdirectives
 
+// Begin types of schema.graphql
+
 type Query struct {
 }
+
+// End types of schema.graphql

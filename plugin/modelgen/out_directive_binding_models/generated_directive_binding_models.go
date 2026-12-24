@@ -6,8 +6,11 @@ import (
 	"github.com/99designs/gqlgen/plugin/modelgen/out_directive_embedding_models"
 )
 
+// Begin types of testdata/interface_embedding/schema_directive_binding.graphql
+
 type Molecule struct {
 	out_directive_embedding_models.BaseNode
+
 	Elements []out_directive_embedding_models.Element `json:"elements,omitempty"`
 }
 
@@ -15,9 +18,12 @@ func (Molecule) IsNode() {}
 
 type Oxygen struct {
 	out_directive_embedding_models.BaseElement
+
 	Purity float64 `json:"purity"`
 }
 
 func (Oxygen) IsElement() {}
 
 func (Oxygen) IsNode() {}
+
+// End types of testdata/interface_embedding/schema_directive_binding.graphql

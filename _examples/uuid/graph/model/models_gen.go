@@ -6,21 +6,30 @@ import (
 	"github.com/google/uuid"
 )
 
-type Mutation struct {
-}
+// Begin types of graph/schema.graphqls
 
-type NewTodo struct {
-	Text   string    `json:"text"`
-	UserID string    `json:"userId"`
-	UID    uuid.UUID `json:"uid"`
+type Todo struct {
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	Done bool `json:"done"`
+
+	UID uuid.UUID `json:"uid"`
 }
 
 type Query struct {
 }
 
-type Todo struct {
-	ID   string    `json:"id"`
-	Text string    `json:"text"`
-	Done bool      `json:"done"`
-	UID  uuid.UUID `json:"uid"`
+type NewTodo struct {
+	Text string `json:"text"`
+
+	UserID string `json:"userId"`
+
+	UID uuid.UUID `json:"uid"`
 }
+
+type Mutation struct {
+}
+
+// End types of graph/schema.graphqls

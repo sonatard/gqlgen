@@ -2,15 +2,14 @@
 
 package generated
 
+// Begin types of schema.graphql
+
 type Input struct {
 	N *int `json:"n,omitempty"`
 }
 
 type Input64 struct {
 	N *int `json:"n,omitempty"`
-}
-
-type Query struct {
 }
 
 type Result struct {
@@ -20,3 +19,8 @@ type Result struct {
 type Result64 struct {
 	N int `json:"n"`
 }
+
+type Query struct {
+}
+
+// End types of schema.graphql

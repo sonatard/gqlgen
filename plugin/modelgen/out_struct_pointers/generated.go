@@ -11,117 +11,26 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-type A interface {
-	IsA()
+// Begin types of testdata/schema.graphql
+
+type Query struct {
 }
 
-type ArrayOfA interface {
-	IsArrayOfA()
+type Mutation struct {
 }
 
-type B interface {
-	IsB()
-}
-
-type C interface {
-	IsA()
-	IsC()
-}
-
-type D interface {
-	IsA()
-	IsB()
-	IsD()
-}
-
-type FooBarer interface {
-	IsFooBarer()
-}
-
-// InterfaceWithDescription is an interface with a description
-type InterfaceWithDescription interface {
-	IsInterfaceWithDescription()
-}
-
-type MissingInterface interface {
-	IsMissingInterface()
-}
-
-type MissingUnion interface {
-	IsMissingUnion()
-}
-
-// UnionWithDescription is an union with a description
-type UnionWithDescription interface {
-	IsUnionWithDescription()
-}
-
-type X interface {
-	IsX()
-}
-
-type CDImplemented struct {
-	A string  `json:"a" database:"CDImplementeda"`
-	B int     `json:"b" database:"CDImplementedb"`
-	C bool    `json:"c" database:"CDImplementedc"`
-	D *string `json:"d,omitempty" database:"CDImplementedd"`
-}
-
-func (CDImplemented) IsC() {}
-
-func (CDImplemented) IsA() {}
-
-func (CDImplemented) IsD() {}
-
-func (CDImplemented) IsB() {}
-
-type CyclicalA struct {
-	FieldOne   *CyclicalB `json:"field_one,omitempty" database:"CyclicalAfield_one"`
-	FieldTwo   *CyclicalB `json:"field_two,omitempty" database:"CyclicalAfield_two"`
-	FieldThree *CyclicalB `json:"field_three,omitempty" database:"CyclicalAfield_three"`
-	FieldFour  string     `json:"field_four" database:"CyclicalAfield_four"`
-}
-
-type CyclicalB struct {
-	FieldOne   *CyclicalA `json:"field_one,omitempty" database:"CyclicalBfield_one"`
-	FieldTwo   *CyclicalA `json:"field_two,omitempty" database:"CyclicalBfield_two"`
-	FieldThree *CyclicalA `json:"field_three,omitempty" database:"CyclicalBfield_three"`
-	FieldFour  *CyclicalA `json:"field_four,omitempty" database:"CyclicalBfield_four"`
-	FieldFive  string     `json:"field_five" database:"CyclicalBfield_five"`
-}
-
-type ExtraFieldsTest struct {
-	SchemaField string `json:"SchemaField" database:"ExtraFieldsTestSchemaField"`
-}
-
-type FieldMutationHook struct {
-	Name     *string       `json:"name,omitempty" anotherTag:"tag" database:"FieldMutationHookname"`
-	Enum     *ExistingEnum `json:"enum,omitempty" yetAnotherTag:"12" database:"FieldMutationHookenum"`
-	NoVal    *string       `json:"noVal,omitempty" yaml:"noVal" repeated:"true" database:"FieldMutationHooknoVal"`
-	Repeated *string       `json:"repeated,omitempty" someTag:"value" repeated:"true" database:"FieldMutationHookrepeated"`
-}
-
-type ImplArrayOfA struct {
-	TrickyField        []*CDImplemented `json:"trickyField" database:"ImplArrayOfAtrickyField"`
-	TrickyFieldPointer []*CDImplemented `json:"trickyFieldPointer,omitempty" database:"ImplArrayOfAtrickyFieldPointer"`
-}
-
-func (ImplArrayOfA) IsArrayOfA() {}
-
-type MissingInput struct {
-	Name          *string                           `json:"name,omitempty" database:"MissingInputname"`
-	Enum          *MissingEnum                      `json:"enum,omitempty" database:"MissingInputenum"`
-	NonNullString string                            `json:"nonNullString" database:"MissingInputnonNullString"`
-	NullString    graphql.Omittable[*string]        `json:"nullString,omitempty" database:"MissingInputnullString"`
-	NullEnum      graphql.Omittable[*MissingEnum]   `json:"nullEnum,omitempty" database:"MissingInputnullEnum"`
-	NullObject    graphql.Omittable[*ExistingInput] `json:"nullObject,omitempty" database:"MissingInputnullObject"`
+type Subscription struct {
 }
 
 type MissingTypeNotNull struct {
-	Name     string              `json:"name" database:"MissingTypeNotNullname"`
-	Enum     MissingEnum         `json:"enum" database:"MissingTypeNotNullenum"`
-	Int      MissingInterface    `json:"int" database:"MissingTypeNotNullint"`
-	Existing ExistingType        `json:"existing" database:"MissingTypeNotNullexisting"`
+	Name string `json:"name" database:"MissingTypeNotNullname"`
+
+	Enum MissingEnum `json:"enum" database:"MissingTypeNotNullenum"`
+
+	Int MissingInterface `json:"int" database:"MissingTypeNotNullint"`
+
+	Existing ExistingType `json:"existing" database:"MissingTypeNotNullexisting"`
+
 	Missing2 MissingTypeNullable `json:"missing2" database:"MissingTypeNotNullmissing2"`
 }
 
@@ -134,10 +43,14 @@ func (MissingTypeNotNull) IsMissingUnion() {}
 func (MissingTypeNotNull) IsExistingUnion() {}
 
 type MissingTypeNullable struct {
-	Name     *string             `json:"name,omitempty" database:"MissingTypeNullablename"`
-	Enum     *MissingEnum        `json:"enum,omitempty" database:"MissingTypeNullableenum"`
-	Int      MissingInterface    `json:"int,omitempty" database:"MissingTypeNullableint"`
-	Existing *ExistingType       `json:"existing,omitempty" database:"MissingTypeNullableexisting"`
+	Name *string `json:"name,omitempty" database:"MissingTypeNullablename"`
+
+	Enum *MissingEnum `json:"enum,omitempty" database:"MissingTypeNullableenum"`
+
+	Int MissingInterface `json:"int,omitempty" database:"MissingTypeNullableint"`
+
+	Existing *ExistingType `json:"existing,omitempty" database:"MissingTypeNullableexisting"`
+
 	Missing2 *MissingTypeNotNull `json:"missing2,omitempty" database:"MissingTypeNullablemissing2"`
 }
 
@@ -149,45 +62,94 @@ func (MissingTypeNullable) IsMissingUnion() {}
 
 func (MissingTypeNullable) IsExistingUnion() {}
 
-type Mutation struct {
+type MissingInput struct {
+	Name *string `json:"name,omitempty" database:"MissingInputname"`
+
+	Enum *MissingEnum `json:"enum,omitempty" database:"MissingInputenum"`
+
+	NonNullString string `json:"nonNullString" database:"MissingInputnonNullString"`
+
+	NullString graphql.Omittable[*string] `json:"nullString,omitempty" database:"MissingInputnullString"`
+
+	NullEnum graphql.Omittable[*MissingEnum] `json:"nullEnum,omitempty" database:"MissingInputnullEnum"`
+
+	NullObject graphql.Omittable[*ExistingInput] `json:"nullObject,omitempty" database:"MissingInputnullObject"`
 }
 
-type NotCyclicalA struct {
-	FieldOne string `json:"FieldOne" database:"NotCyclicalAFieldOne"`
-	FieldTwo int    `json:"FieldTwo" database:"NotCyclicalAFieldTwo"`
+type MissingEnum string
+
+const (
+	MissingEnumHello MissingEnum = "Hello"
+
+	MissingEnumGoodbye MissingEnum = "Goodbye"
+)
+
+var AllMissingEnum = []MissingEnum{
+	MissingEnumHello,
+	MissingEnumGoodbye,
 }
 
-type NotCyclicalB struct {
-	FieldOne string       `json:"FieldOne" database:"NotCyclicalBFieldOne"`
-	FieldTwo NotCyclicalA `json:"FieldTwo" database:"NotCyclicalBFieldTwo"`
+func (e MissingEnum) IsValid() bool {
+	switch e {
+	case MissingEnumHello:
+	case MissingEnumGoodbye:
+	default:
+		return false
+	}
+	return true
 }
 
-type OmitEmptyJSONTagTest struct {
-	ValueNonNil string  `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
-	Value       *string `json:"Value,omitempty" database:"OmitEmptyJsonTagTestValue"`
+func (e MissingEnum) String() string {
+	return string(e)
 }
 
-type OmitZeroJSONTagTest struct {
-	ValueNonNil string  `json:"ValueNonNil" database:"OmitZeroJSONTagTestValueNonNil"`
-	Value       *string `json:"Value,omitempty" database:"OmitZeroJSONTagTestValue"`
+func (e *MissingEnum) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = MissingEnum(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid MissingEnum", str)
+	}
+	return nil
 }
 
-type Query struct {
+func (e MissingEnum) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
-type Recursive struct {
-	FieldOne   *Recursive `json:"FieldOne" database:"RecursiveFieldOne"`
-	FieldTwo   *Recursive `json:"FieldTwo" database:"RecursiveFieldTwo"`
-	FieldThree *Recursive `json:"FieldThree" database:"RecursiveFieldThree"`
-	FieldFour  string     `json:"FieldFour" database:"RecursiveFieldFour"`
+func (e *MissingEnum) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
 }
 
-type RenameFieldTest struct {
-	BadName    string `json:"badName" database:"RenameFieldTestbadName"`
-	OtherField string `json:"otherField" database:"RenameFieldTestotherField"`
+func (e MissingEnum) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
-type Subscription struct {
+type MissingInterface interface {
+	IsMissingInterface()
+}
+
+type MissingUnion interface {
+	IsMissingUnion()
+}
+
+type FieldMutationHook struct {
+	Name *string `json:"name,omitempty" anotherTag:"tag" database:"FieldMutationHookname"`
+
+	Enum *ExistingEnum `json:"enum,omitempty" yetAnotherTag:"12" database:"FieldMutationHookenum"`
+
+	NoVal *string `json:"noVal,omitempty" yaml:"noVal" repeated:"true" database:"FieldMutationHooknoVal"`
+
+	Repeated *string `json:"repeated,omitempty" someTag:"value" repeated:"true" database:"FieldMutationHookrepeated"`
 }
 
 // TypeWithDescription is a type with a description
@@ -197,24 +159,12 @@ type TypeWithDescription struct {
 
 func (TypeWithDescription) IsUnionWithDescription() {}
 
-type Xer struct {
-	Id   string `json:"Id" database:"XerId"`
-	Name string `json:"Name" database:"XerName"`
-}
-
-func (Xer) IsX() {}
-
-type FooBarr struct {
-	Name string `json:"name" database:"_Foo_Barrname"`
-}
-
-func (FooBarr) IsFooBarer() {}
-
 // EnumWithDescription is an enum with a description
 type EnumWithDescription string
 
 const (
 	EnumWithDescriptionCat EnumWithDescription = "CAT"
+
 	EnumWithDescriptionDog EnumWithDescription = "DOG"
 )
 
@@ -225,10 +175,12 @@ var AllEnumWithDescription = []EnumWithDescription{
 
 func (e EnumWithDescription) IsValid() bool {
 	switch e {
-	case EnumWithDescriptionCat, EnumWithDescriptionDog:
-		return true
+	case EnumWithDescriptionCat:
+	case EnumWithDescriptionDog:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e EnumWithDescription) String() string {
@@ -266,57 +218,151 @@ func (e EnumWithDescription) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-type MissingEnum string
-
-const (
-	MissingEnumHello   MissingEnum = "Hello"
-	MissingEnumGoodbye MissingEnum = "Goodbye"
-)
-
-var AllMissingEnum = []MissingEnum{
-	MissingEnumHello,
-	MissingEnumGoodbye,
+// InterfaceWithDescription is an interface with a description
+type InterfaceWithDescription interface {
+	IsInterfaceWithDescription()
 }
 
-func (e MissingEnum) IsValid() bool {
-	switch e {
-	case MissingEnumHello, MissingEnumGoodbye:
-		return true
-	}
-	return false
+// UnionWithDescription is an union with a description
+type UnionWithDescription interface {
+	IsUnionWithDescription()
 }
 
-func (e MissingEnum) String() string {
-	return string(e)
+type FooBarer interface {
+	IsFooBarer()
 }
 
-func (e *MissingEnum) UnmarshalGQL(v any) error {
-	str, ok := v.(string)
-	if !ok {
-		return fmt.Errorf("enums must be strings")
-	}
-
-	*e = MissingEnum(str)
-	if !e.IsValid() {
-		return fmt.Errorf("%s is not a valid MissingEnum", str)
-	}
-	return nil
+type FooBarr struct {
+	Name string `json:"name" database:"_Foo_Barrname"`
 }
 
-func (e MissingEnum) MarshalGQL(w io.Writer) {
-	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+func (FooBarr) IsFooBarer() {}
+
+type A interface {
+	IsA()
 }
 
-func (e *MissingEnum) UnmarshalJSON(b []byte) error {
-	s, err := strconv.Unquote(string(b))
-	if err != nil {
-		return err
-	}
-	return e.UnmarshalGQL(s)
+type B interface {
+	IsB()
 }
 
-func (e MissingEnum) MarshalJSON() ([]byte, error) {
-	var buf bytes.Buffer
-	e.MarshalGQL(&buf)
-	return buf.Bytes(), nil
+type C interface {
+	IsA()
+	IsC()
 }
+
+type D interface {
+	IsA()
+	IsB()
+	IsD()
+}
+
+type CDImplemented struct {
+	A string `json:"a" database:"CDImplementeda"`
+
+	B int `json:"b" database:"CDImplementedb"`
+
+	C bool `json:"c" database:"CDImplementedc"`
+
+	D *string `json:"d,omitempty" database:"CDImplementedd"`
+}
+
+func (CDImplemented) IsC() {}
+
+func (CDImplemented) IsA() {}
+
+func (CDImplemented) IsD() {}
+
+func (CDImplemented) IsB() {}
+
+type CyclicalA struct {
+	FieldOne *CyclicalB `json:"field_one,omitempty" database:"CyclicalAfield_one"`
+
+	FieldTwo *CyclicalB `json:"field_two,omitempty" database:"CyclicalAfield_two"`
+
+	FieldThree *CyclicalB `json:"field_three,omitempty" database:"CyclicalAfield_three"`
+
+	FieldFour string `json:"field_four" database:"CyclicalAfield_four"`
+}
+
+type CyclicalB struct {
+	FieldOne *CyclicalA `json:"field_one,omitempty" database:"CyclicalBfield_one"`
+
+	FieldTwo *CyclicalA `json:"field_two,omitempty" database:"CyclicalBfield_two"`
+
+	FieldThree *CyclicalA `json:"field_three,omitempty" database:"CyclicalBfield_three"`
+
+	FieldFour *CyclicalA `json:"field_four,omitempty" database:"CyclicalBfield_four"`
+
+	FieldFive string `json:"field_five" database:"CyclicalBfield_five"`
+}
+
+type NotCyclicalA struct {
+	FieldOne string `json:"FieldOne" database:"NotCyclicalAFieldOne"`
+
+	FieldTwo int `json:"FieldTwo" database:"NotCyclicalAFieldTwo"`
+}
+
+type NotCyclicalB struct {
+	FieldOne string `json:"FieldOne" database:"NotCyclicalBFieldOne"`
+
+	FieldTwo NotCyclicalA `json:"FieldTwo" database:"NotCyclicalBFieldTwo"`
+}
+
+type Recursive struct {
+	FieldOne *Recursive `json:"FieldOne" database:"RecursiveFieldOne"`
+
+	FieldTwo *Recursive `json:"FieldTwo" database:"RecursiveFieldTwo"`
+
+	FieldThree *Recursive `json:"FieldThree" database:"RecursiveFieldThree"`
+
+	FieldFour string `json:"FieldFour" database:"RecursiveFieldFour"`
+}
+
+type RenameFieldTest struct {
+	BadName string `json:"badName" database:"RenameFieldTestbadName"`
+
+	OtherField string `json:"otherField" database:"RenameFieldTestotherField"`
+}
+
+type ArrayOfA interface {
+	IsArrayOfA()
+}
+
+type ImplArrayOfA struct {
+	TrickyField []*CDImplemented `json:"trickyField" database:"ImplArrayOfAtrickyField"`
+
+	TrickyFieldPointer []*CDImplemented `json:"trickyFieldPointer,omitempty" database:"ImplArrayOfAtrickyFieldPointer"`
+}
+
+func (ImplArrayOfA) IsArrayOfA() {}
+
+type X interface {
+	IsX()
+}
+
+type Xer struct {
+	Id string `json:"Id" database:"XerId"`
+
+	Name string `json:"Name" database:"XerName"`
+}
+
+func (Xer) IsX() {}
+
+type ExtraFieldsTest struct {
+	SchemaField string `json:"SchemaField" database:"ExtraFieldsTestSchemaField"`
+}
+
+type OmitEmptyJSONTagTest struct {
+	ValueNonNil string `json:"ValueNonNil" database:"OmitEmptyJsonTagTestValueNonNil"`
+
+	Value *string `json:"Value,omitempty" database:"OmitEmptyJsonTagTestValue"`
+}
+
+type OmitZeroJSONTagTest struct {
+	ValueNonNil string `json:"ValueNonNil" database:"OmitZeroJSONTagTestValueNonNil"`
+
+	Value *string `json:"Value,omitempty" database:"OmitZeroJSONTagTestValue"`
+}
+
+// End types of testdata/schema.graphql

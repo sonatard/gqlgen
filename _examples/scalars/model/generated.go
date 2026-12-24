@@ -6,10 +6,15 @@ import (
 	"github.com/99designs/gqlgen/_examples/scalars/external"
 )
 
-type Address struct {
-	ID       external.ObjectID `json:"id"`
-	Location *Point            `json:"location,omitempty"`
-}
+// Begin types of schema.graphql
 
 type Query struct {
 }
+
+type Address struct {
+	ID external.ObjectID `json:"id"`
+
+	Location *Point `json:"location,omitempty"`
+}
+
+// End types of schema.graphql

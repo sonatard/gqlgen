@@ -2,5 +2,9 @@
 
 package functions
 
+// Begin types of ../query.graphql
+
 type Query struct {
 }
+
+// End types of ../query.graphql

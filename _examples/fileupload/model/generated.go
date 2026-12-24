@@ -6,24 +6,32 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+// Begin types of schema.graphql
+
 // The `File` type, represents the response of uploading a file.
 type File struct {
-	ID          int    `json:"id"`
-	Name        string `json:"name"`
-	Content     string `json:"content"`
+	ID int `json:"id"`
+
+	Name string `json:"name"`
+
+	Content string `json:"content"`
+
 	ContentType string `json:"contentType"`
 }
 
-// The `Mutation` type, represents all updates we can make to our data.
-type Mutation struct {
+// The `UploadFile` type, represents the request for uploading a file with certain payload.
+type UploadFile struct {
+	ID int `json:"id"`
+
+	File graphql.Upload `json:"file"`
 }
 
 // The `Query` type, represents all of the entry points into our object graph.
 type Query struct {
 }
 
-// The `UploadFile` type, represents the request for uploading a file with certain payload.
-type UploadFile struct {
-	ID   int            `json:"id"`
-	File graphql.Upload `json:"file"`
+// The `Mutation` type, represents all updates we can make to our data.
+type Mutation struct {
 }
+
+// End types of schema.graphql

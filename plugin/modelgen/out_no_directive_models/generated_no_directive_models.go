@@ -2,6 +2,13 @@
 
 package out_no_directive_models
 
+// Begin types of testdata/interface_embedding/schema_no_directive.graphql
+
+type Node interface {
+	IsNode()
+	GetID() string
+}
+
 type Element interface {
 	IsNode()
 	IsElement()
@@ -9,46 +16,55 @@ type Element interface {
 	GetName() string
 }
 
-type Node interface {
-	IsNode()
-	GetID() string
-}
-
-type Carbon struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Footprint string `json:"footprint"`
-}
-
-func (Carbon) IsElement()           {}
-func (this Carbon) GetID() string   { return this.ID }
-func (this Carbon) GetName() string { return this.Name }
-
-func (Carbon) IsNode() {}
-
 type Magnesium struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Types int    `json:"types"`
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
+	Types int `json:"types"`
 }
 
-func (Magnesium) IsElement()           {}
-func (this Magnesium) GetID() string   { return this.ID }
+func (Magnesium) IsElement() {}
+
+func (this Magnesium) GetID() string { return this.ID }
+
 func (this Magnesium) GetName() string { return this.Name }
 
 func (Magnesium) IsNode() {}
 
 type Potassium struct {
-	ID    string  `json:"id"`
-	Name  string  `json:"name"`
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
 	Price float64 `json:"price"`
 }
 
-func (Potassium) IsElement()           {}
-func (this Potassium) GetID() string   { return this.ID }
+func (Potassium) IsElement() {}
+
+func (this Potassium) GetID() string { return this.ID }
+
 func (this Potassium) GetName() string { return this.Name }
 
 func (Potassium) IsNode() {}
+
+type Carbon struct {
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
+	Footprint string `json:"footprint"`
+}
+
+func (Carbon) IsElement() {}
+
+func (this Carbon) GetID() string { return this.ID }
+
+func (this Carbon) GetName() string { return this.Name }
+
+func (Carbon) IsNode() {}
+
+// End types of testdata/interface_embedding/schema_no_directive.graphql
 
 type Query struct {
 }

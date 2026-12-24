@@ -2,23 +2,38 @@
 
 package config
 
-type Mutation struct {
+// Begin types of todo.graphql
+
+type Todo struct {
+	ID string `json:"id"`
+
+	DatabaseID int `json:"databaseId"`
+
+	Description string `json:"text"`
+
+	Done bool `json:"done"`
+
+	User *User `json:"user"`
+
+	Query *Query `json:"query"`
+
+	Mutation *Mutation `json:"mutation"`
 }
 
 type NewTodo struct {
-	Text   string `json:"text"`
+	Text string `json:"text"`
+
 	UserID string `json:"userId"`
 }
+
+// End types of todo.graphql
+
+// Begin types of schema.graphql
 
 type Query struct {
 }
 
-type Todo struct {
-	ID          string    `json:"id"`
-	DatabaseID  int       `json:"databaseId"`
-	Description string    `json:"text"`
-	Done        bool      `json:"done"`
-	User        *User     `json:"user"`
-	Query       *Query    `json:"query"`
-	Mutation    *Mutation `json:"mutation"`
+type Mutation struct {
 }
+
+// End types of schema.graphql

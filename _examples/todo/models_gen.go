@@ -9,25 +9,13 @@ import (
 	"strconv"
 )
 
-type MyMutation struct {
-}
-
-type MyQuery struct {
-}
-
-// Passed to createTodo to create a new todo
-type TodoInput struct {
-	// The body text
-	Text string `json:"text"`
-	// Is it done already?
-	Done   *bool  `json:"done,omitempty"`
-	Number Number `json:"number"`
-}
+// Begin types of schema.graphql
 
 type Role string
 
 const (
 	RoleAdmin Role = "ADMIN"
+
 	RoleOwner Role = "OWNER"
 )
 
@@ -38,10 +26,12 @@ var AllRole = []Role{
 
 func (e Role) IsValid() bool {
 	switch e {
-	case RoleAdmin, RoleOwner:
-		return true
+	case RoleAdmin:
+	case RoleOwner:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e Role) String() string {
@@ -78,3 +68,21 @@ func (e Role) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+type MyQuery struct {
+}
+
+type MyMutation struct {
+}
+
+// Passed to createTodo to create a new todo
+type TodoInput struct {
+	// The body text
+	Text string `json:"text"`
+	// Is it done already?
+	Done *bool `json:"done,omitempty"`
+
+	Number Number `json:"number"`
+}
+
+// End types of schema.graphql

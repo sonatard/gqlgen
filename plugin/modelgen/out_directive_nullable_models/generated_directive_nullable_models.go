@@ -2,10 +2,20 @@
 
 package out_directive_nullable_models
 
+// Begin types of testdata/interface_embedding/schema_directive_nullable.graphql
+
 type Node interface {
 	IsNode()
 	GetID() string
 }
+
+type BaseNode struct {
+	ID string `json:"id"`
+}
+
+func (BaseNode) IsNode() {}
+
+func (this BaseNode) GetID() string { return this.ID }
 
 type Resource interface {
 	IsNode()
@@ -15,37 +25,41 @@ type Resource interface {
 	GetSize() *float64
 }
 
-type BaseNode struct {
-	ID string `json:"id"`
-}
-
-func (BaseNode) IsNode()            {}
-func (this BaseNode) GetID() string { return this.ID }
-
 type BaseResource struct {
 	BaseNode
-	Name *string  `json:"name,omitempty"`
+
+	Name *string `json:"name,omitempty"`
+
 	Size *float64 `json:"size,omitempty"`
 }
 
-func (BaseResource) IsResource()            {}
-func (this BaseResource) GetID() string     { return this.ID }
-func (this BaseResource) GetName() *string  { return this.Name }
+func (BaseResource) IsResource() {}
+
+func (this BaseResource) GetID() string { return this.ID }
+
+func (this BaseResource) GetName() *string { return this.Name }
+
 func (this BaseResource) GetSize() *float64 { return this.Size }
 
 func (BaseResource) IsNode() {}
 
 type Document struct {
 	BaseResource
+
 	Format *string `json:"format,omitempty"`
 }
 
-func (Document) IsResource()            {}
-func (this Document) GetID() string     { return this.ID }
-func (this Document) GetName() *string  { return this.Name }
+func (Document) IsResource() {}
+
+func (this Document) GetID() string { return this.ID }
+
+func (this Document) GetName() *string { return this.Name }
+
 func (this Document) GetSize() *float64 { return this.Size }
 
 func (Document) IsNode() {}
+
+// End types of testdata/interface_embedding/schema_directive_nullable.graphql
 
 type Query struct {
 }

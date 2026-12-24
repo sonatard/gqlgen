@@ -2,9 +2,16 @@
 
 package dataloader
 
+// Begin types of schema.graphql
+
+type Query struct {
+}
+
 type Address struct {
-	ID      int    `json:"id"`
-	Street  string `json:"street"`
+	ID int `json:"id"`
+
+	Street string `json:"street"`
+
 	Country string `json:"country"`
 }
 
@@ -12,5 +19,4 @@ type Item struct {
 	Name string `json:"name"`
 }
 
-type Query struct {
-}
+// End types of schema.graphql

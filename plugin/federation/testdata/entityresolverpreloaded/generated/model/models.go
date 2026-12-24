@@ -2,18 +2,29 @@
 
 package model
 
-type Product struct {
-	ID       string `json:"id"`
-	Category string `json:"category"`
-	Display  string `json:"display"`
-}
-
-func (Product) IsEntity() {}
+// Begin types of federation/entity.graphql
 
 type ProductByIDsInput struct {
-	ID       string `json:"ID"`
+	ID string `json:"ID"`
+
 	Category string `json:"-"`
 }
 
 type Query struct {
 }
+
+// End types of federation/entity.graphql
+
+// Begin types of testdata/entityresolverpreloaded/schema.graphql
+
+type Product struct {
+	ID string `json:"id"`
+
+	Category string `json:"category"`
+
+	Display string `json:"display"`
+}
+
+func (Product) IsEntity() {}
+
+// End types of testdata/entityresolverpreloaded/schema.graphql

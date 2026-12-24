@@ -2,5 +2,9 @@
 
 package subdir
 
+// Begin types of schemadir/root.graphqls
+
 type Query struct {
 }
+
+// End types of schemadir/root.graphqls

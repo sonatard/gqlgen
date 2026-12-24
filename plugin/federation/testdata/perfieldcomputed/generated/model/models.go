@@ -2,24 +2,37 @@
 
 package model
 
-type Info struct {
-	Label string `json:"label"`
+// Begin types of federation/entity.graphql
+
+type ProductByIDsInput struct {
+	ID string `json:"ID"`
+
+	Category string `json:"-"`
+}
+
+// End types of federation/entity.graphql
+
+// Begin types of testdata/perfieldcomputed/schema.graphql
+
+type Query struct {
 }
 
 type Product struct {
-	ID       string `json:"id"`
+	ID string `json:"id"`
+
 	Category string `json:"category"`
-	Info     *Info  `json:"info"`
-	Display  string `json:"display"`
-	Summary  string `json:"summary"`
+
+	Info *Info `json:"info"`
+
+	Display string `json:"display"`
+
+	Summary string `json:"summary"`
 }
 
 func (Product) IsEntity() {}
 
-type ProductByIDsInput struct {
-	ID       string `json:"ID"`
-	Category string `json:"-"`
+type Info struct {
+	Label string `json:"label"`
 }
 
-type Query struct {
-}
+// End types of testdata/perfieldcomputed/schema.graphql

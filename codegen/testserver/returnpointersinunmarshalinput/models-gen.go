@@ -2,19 +2,29 @@
 
 package returnpointersinunmarshalinput
 
-type CheckedInput struct {
-	Mode  string `json:"mode"`
-	Value string `json:"value"`
+// Begin types of schema.graphql
+
+type Query struct {
+}
+
+type SearchFilters struct {
+	Name *string `json:"name,omitempty"`
+
+	Limit *int `json:"limit,omitempty"`
 }
 
 type LegacyFilters struct {
 	Name *string `json:"name,omitempty"`
 }
 
-type Query struct {
+// End types of schema.graphql
+
+// Begin types of input_object_directive.graphql
+
+type CheckedInput struct {
+	Mode string `json:"mode"`
+
+	Value string `json:"value"`
 }
 
-type SearchFilters struct {
-	Name  *string `json:"name,omitempty"`
-	Limit *int    `json:"limit,omitempty"`
-}
+// End types of input_object_directive.graphql

@@ -2,9 +2,13 @@
 
 package omittypedinputunmarshalers
 
+// Begin types of schema.graphql
+
 type Query struct {
 }
 
 type SearchFilters struct {
 	Query *string `json:"query,omitempty"`
 }
+
+// End types of schema.graphql

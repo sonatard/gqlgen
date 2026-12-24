@@ -2,35 +2,39 @@
 
 package generated
 
-type Gender interface {
-	IsGender()
-}
-
-type Female struct {
-	Description string `json:"description"`
-}
-
-func (Female) IsGender() {}
+// Begin types of testdata/explicitrequires/schema.graphql
 
 type Hello struct {
-	Name      string `json:"name"`
+	Name string `json:"name"`
+
 	Secondary string `json:"secondary"`
 }
 
 func (Hello) IsEntity() {}
 
-type HelloMultiSingleKeys struct {
-	Key1 string `json:"key1"`
-	Key2 string `json:"key2"`
+type World struct {
+	Foo string `json:"foo"`
+
+	Bar int `json:"bar"`
+
+	Hello *Hello `json:"hello,omitempty"`
 }
 
-func (HelloMultiSingleKeys) IsEntity() {}
+func (World) IsEntity() {}
 
-type HelloWithErrors struct {
+type Person struct {
 	Name string `json:"name"`
+
+	Gender Gender `json:"gender"`
+
+	WelcomeMessage *string `json:"welcomeMessage,omitempty"`
 }
 
-func (HelloWithErrors) IsEntity() {}
+func (Person) IsEntity() {}
+
+type Gender interface {
+	IsGender()
+}
 
 type Male struct {
 	Description string `json:"description"`
@@ -38,110 +42,21 @@ type Male struct {
 
 func (Male) IsGender() {}
 
-type MultiHello struct {
-	Name string `json:"name"`
+type Female struct {
+	Description string `json:"description"`
 }
 
-func (MultiHello) IsEntity() {}
+func (Female) IsGender() {}
 
-type MultiHelloByNamesInput struct {
-	Name string `json:"Name"`
-}
+type WorldWithMultipleKeys struct {
+	Foo string `json:"foo"`
 
-type MultiHelloMultipleRequires struct {
-	Name string `json:"name"`
-	Key1 string `json:"key1"`
-	Key2 string `json:"key2"`
-	Key3 string `json:"key3"`
-}
+	Bar int `json:"bar"`
 
-func (MultiHelloMultipleRequires) IsEntity() {}
-
-type MultiHelloMultipleRequiresByNamesInput struct {
-	Name string `json:"Name"`
-}
-
-type MultiHelloRequires struct {
-	Name string `json:"name"`
-	Key1 string `json:"key1"`
-	Key2 string `json:"key2"`
-}
-
-func (MultiHelloRequires) IsEntity() {}
-
-type MultiHelloRequiresByNamesInput struct {
-	Name string `json:"Name"`
-}
-
-type MultiHelloWithError struct {
-	Name string `json:"name"`
-}
-
-func (MultiHelloWithError) IsEntity() {}
-
-type MultiHelloWithErrorByNamesInput struct {
-	Name string `json:"Name"`
-}
-
-type MultiPlanetRequiresNested struct {
-	Name   string   `json:"name"`
-	World  *World   `json:"world"`
-	Worlds []*World `json:"worlds,omitempty"`
-	Size   int      `json:"size"`
-	Sizes  []int    `json:"sizes,omitempty"`
-}
-
-func (MultiPlanetRequiresNested) IsEntity() {}
-
-type MultiPlanetRequiresNestedByNamesInput struct {
-	Name string `json:"Name"`
-}
-
-type Person struct {
-	Name           string  `json:"name"`
-	Gender         Gender  `json:"gender"`
-	WelcomeMessage *string `json:"welcomeMessage,omitempty"`
-}
-
-func (Person) IsEntity() {}
-
-type PlanetMultipleRequires struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Density  int    `json:"density"`
-	Weight   int    `json:"weight"`
-}
-
-func (PlanetMultipleRequires) IsEntity() {}
-
-type PlanetRequires struct {
-	Name     string `json:"name"`
-	Size     int    `json:"size"`
-	Diameter int    `json:"diameter"`
-}
-
-func (PlanetRequires) IsEntity() {}
-
-type PlanetRequiresNested struct {
-	Name   string   `json:"name"`
-	World  *World   `json:"world"`
-	Worlds []*World `json:"worlds,omitempty"`
-	Size   int      `json:"size"`
-	Sizes  []int    `json:"sizes,omitempty"`
-}
-
-func (PlanetRequiresNested) IsEntity() {}
-
-type Query struct {
-}
-
-type World struct {
-	Foo   string `json:"foo"`
-	Bar   int    `json:"bar"`
 	Hello *Hello `json:"hello,omitempty"`
 }
 
-func (World) IsEntity() {}
+func (WorldWithMultipleKeys) IsEntity() {}
 
 type WorldName struct {
 	Name string `json:"name"`
@@ -149,10 +64,129 @@ type WorldName struct {
 
 func (WorldName) IsEntity() {}
 
-type WorldWithMultipleKeys struct {
-	Foo   string `json:"foo"`
-	Bar   int    `json:"bar"`
-	Hello *Hello `json:"hello,omitempty"`
+type HelloWithErrors struct {
+	Name string `json:"name"`
 }
 
-func (WorldWithMultipleKeys) IsEntity() {}
+func (HelloWithErrors) IsEntity() {}
+
+type PlanetRequires struct {
+	Name string `json:"name"`
+
+	Size int `json:"size"`
+
+	Diameter int `json:"diameter"`
+}
+
+func (PlanetRequires) IsEntity() {}
+
+type PlanetMultipleRequires struct {
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Density int `json:"density"`
+
+	Weight int `json:"weight"`
+}
+
+func (PlanetMultipleRequires) IsEntity() {}
+
+type PlanetRequiresNested struct {
+	Name string `json:"name"`
+
+	World *World `json:"world"`
+
+	Worlds []*World `json:"worlds,omitempty"`
+
+	Size int `json:"size"`
+
+	Sizes []int `json:"sizes,omitempty"`
+}
+
+func (PlanetRequiresNested) IsEntity() {}
+
+type MultiPlanetRequiresNested struct {
+	Name string `json:"name"`
+
+	World *World `json:"world"`
+
+	Worlds []*World `json:"worlds,omitempty"`
+
+	Size int `json:"size"`
+
+	Sizes []int `json:"sizes,omitempty"`
+}
+
+func (MultiPlanetRequiresNested) IsEntity() {}
+
+type MultiHello struct {
+	Name string `json:"name"`
+}
+
+func (MultiHello) IsEntity() {}
+
+type MultiHelloWithError struct {
+	Name string `json:"name"`
+}
+
+func (MultiHelloWithError) IsEntity() {}
+
+type HelloMultiSingleKeys struct {
+	Key1 string `json:"key1"`
+
+	Key2 string `json:"key2"`
+}
+
+func (HelloMultiSingleKeys) IsEntity() {}
+
+type MultiHelloRequires struct {
+	Name string `json:"name"`
+
+	Key1 string `json:"key1"`
+
+	Key2 string `json:"key2"`
+}
+
+func (MultiHelloRequires) IsEntity() {}
+
+type MultiHelloMultipleRequires struct {
+	Name string `json:"name"`
+
+	Key1 string `json:"key1"`
+
+	Key2 string `json:"key2"`
+
+	Key3 string `json:"key3"`
+}
+
+func (MultiHelloMultipleRequires) IsEntity() {}
+
+// End types of testdata/explicitrequires/schema.graphql
+
+// Begin types of federation/entity.graphql
+
+type MultiHelloByNamesInput struct {
+	Name string `json:"Name"`
+}
+
+type MultiHelloMultipleRequiresByNamesInput struct {
+	Name string `json:"Name"`
+}
+
+type MultiHelloRequiresByNamesInput struct {
+	Name string `json:"Name"`
+}
+
+type MultiHelloWithErrorByNamesInput struct {
+	Name string `json:"Name"`
+}
+
+type MultiPlanetRequiresNestedByNamesInput struct {
+	Name string `json:"Name"`
+}
+
+type Query struct {
+}
+
+// End types of federation/entity.graphql

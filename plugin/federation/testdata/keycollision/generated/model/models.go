@@ -2,45 +2,59 @@
 
 package model
 
-type Collision struct {
-	ID string `json:"id"`
-	I  *Inner `json:"i"`
-}
-
-func (Collision) IsEntity() {}
-
-type CollisionByIDAndIDsInput struct {
-	ID  string `json:"ID"`
-	ID2 string `json:"ID2"`
-}
+// Begin types of testdata/keycollision/keycollision.graphqls
 
 type Inner struct {
 	D string `json:"d"`
 }
 
+type Collision struct {
+	ID string `json:"id"`
+
+	I *Inner `json:"i"`
+}
+
+func (Collision) IsEntity() {}
+
 type Port struct {
-	LegacyID   string `json:"_id"`
-	ID         string `json:"id"`
+	LegacyID string `json:"_id"`
+
+	ID string `json:"id"`
+
 	ResolvedBy string `json:"resolvedBy"`
 }
 
 func (Port) IsEntity() {}
 
-type Query struct {
-}
-
 type Ship struct {
-	LegacyID   string `json:"_id"`
-	ID         string `json:"id"`
+	LegacyID string `json:"_id"`
+
+	ID string `json:"id"`
+
 	ResolvedBy string `json:"resolvedBy"`
 }
 
 func (Ship) IsEntity() {}
 
-type ShipByIDsInput struct {
+// End types of testdata/keycollision/keycollision.graphqls
+
+// Begin types of federation/entity.graphql
+
+type CollisionByIDAndIDsInput struct {
 	ID string `json:"ID"`
+
+	ID2 string `json:"ID2"`
 }
 
 type ShipByLegacyIDsInput struct {
 	ID string `json:"ID"`
 }
+
+type ShipByIDsInput struct {
+	ID string `json:"ID"`
+}
+
+type Query struct {
+}
+
+// End types of federation/entity.graphql

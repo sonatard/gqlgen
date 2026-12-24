@@ -2,15 +2,7 @@
 
 package unionextension
 
-type Event interface {
-	IsEvent()
-}
-
-type Like struct {
-	From string `json:"from"`
-}
-
-func (Like) IsEvent() {}
+// Begin types of schema.graphql
 
 type Post struct {
 	Message string `json:"message"`
@@ -18,5 +10,17 @@ type Post struct {
 
 func (Post) IsEvent() {}
 
+type Like struct {
+	From string `json:"from"`
+}
+
+func (Like) IsEvent() {}
+
+type Event interface {
+	IsEvent()
+}
+
 type Query struct {
 }
+
+// End types of schema.graphql

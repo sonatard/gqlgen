@@ -6,19 +6,27 @@ import (
 	"time"
 )
 
-type Message struct {
-	ID           string        `json:"id"`
-	Text         string        `json:"text"`
-	CreatedBy    string        `json:"createdBy"`
-	CreatedAt    time.Time     `json:"createdAt"`
-	Subscription *Subscription `json:"subscription"`
-}
+// Begin types of schema.graphql
 
-type Mutation struct {
+type Message struct {
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	CreatedBy string `json:"createdBy"`
+
+	CreatedAt time.Time `json:"createdAt"`
+
+	Subscription *Subscription `json:"subscription"`
 }
 
 type Query struct {
 }
 
+type Mutation struct {
+}
+
 type Subscription struct {
 }
+
+// End types of schema.graphql

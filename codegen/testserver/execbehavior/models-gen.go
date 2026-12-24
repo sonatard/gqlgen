@@ -11,162 +11,91 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-type MarkedNode interface {
-	IsMarkedNode()
-	GetID() string
-}
+// Begin types of skip_runtime.graphql
 
-type ProbeUnion interface {
-	IsProbeUnion()
-}
-
-type ArgObject struct {
-	Echo *string `json:"echo,omitempty"`
-	Ok   string  `json:"ok"`
-}
-
-type CheckedInput struct {
-	Mode  string `json:"mode"`
+type GenerationOnlyInput struct {
 	Value string `json:"value"`
 }
 
-type ChildProbe struct {
-	Scalar    *string             `json:"scalar,omitempty"`
-	EnumValue *ProbeEnum          `json:"enumValue,omitempty"`
-	Union     ProbeUnion          `json:"union,omitempty"`
-	Iface     MarkedNode          `json:"iface,omitempty"`
-	Object    *ChildProbeObject   `json:"object,omitempty"`
-	List      []*ChildProbeObject `json:"list,omitempty"`
+// End types of skip_runtime.graphql
+
+// Begin types of worker_limit.graphql
+
+type LimitedItem struct {
+	ID int `json:"id"`
+
+	Slow int `json:"slow"`
 }
 
-type ChildProbeObject struct {
-	ID     string  `json:"id"`
-	Nested *string `json:"nested,omitempty"`
-}
+// End types of worker_limit.graphql
 
-func (ChildProbeObject) IsProbeUnion() {}
+// Begin types of input_coercion.graphql
 
 type CoerceInput struct {
-	Numbers []int         `json:"numbers,omitempty"`
-	Items   []*CoerceItem `json:"items,omitempty"`
+	Numbers []int `json:"numbers,omitempty"`
+
+	Items []*CoerceItem `json:"items,omitempty"`
 }
 
 type CoerceItem struct {
 	Value Strict `json:"value"`
 }
 
-type DefaultMapInput struct {
-	Meta map[string]any `json:"meta,omitempty"`
-}
+// End types of input_coercion.graphql
 
-type DeferItem struct {
-	ID             int     `json:"id"`
-	Slow           string  `json:"slow"`
-	Failing        *string `json:"failing,omitempty"`
-	NonNullFailing string  `json:"nonNullFailing"`
-}
+// Begin types of root_typed_field.graphql
 
-// An object with descriptions and deprecations.
-type Described struct {
-	// The current name.
-	Name    string  `json:"name"`
-	OldName *string `json:"oldName,omitempty"`
-	Link    *string `json:"link,omitempty"`
-}
+type Viewer struct {
+	Name string `json:"name"`
 
-type DescribedInput struct {
-	// The name.
-	Name    *string `json:"name,omitempty"`
-	OldName *string `json:"oldName,omitempty"`
-}
+	Query *Query `json:"query"`
 
-type ErrorProbe struct {
-	Ok             string  `json:"ok"`
-	Failing        *string `json:"failing,omitempty"`
-	FailingNonNull string  `json:"failingNonNull"`
-	WithExtensions *string `json:"withExtensions,omitempty"`
-	Multiple       *string `json:"multiple,omitempty"`
-	ValueAndError  *string `json:"valueAndError,omitempty"`
-}
+	OptionalQuery *Query `json:"optionalQuery,omitempty"`
 
-type GenerationOnlyInput struct {
-	Value string `json:"value"`
-}
-
-type LimitedItem struct {
-	ID   int `json:"id"`
-	Slow int `json:"slow"`
-}
-
-type MarkedChild struct {
-	Value         *string    `json:"value,omitempty"`
-	ResolvedValue *string    `json:"resolvedValue,omitempty"`
-	Node          MarkedNode `json:"node,omitempty"`
-	PlainNode     MarkedNode `json:"plainNode,omitempty"`
-}
-
-type MarkedLeaf struct {
-	ID string `json:"id"`
-}
-
-func (MarkedLeaf) IsMarkedNode()      {}
-func (this MarkedLeaf) GetID() string { return this.ID }
-
-type MarkedParent struct {
-	Name  *string      `json:"name,omitempty"`
-	Child *MarkedChild `json:"child,omitempty"`
+	Mutation *Mutation `json:"mutation,omitempty"`
 }
 
 type Mutation struct {
 }
 
-type OmittableInput struct {
-	Text  graphql.Omittable[*string]  `json:"text,omitempty"`
-	Count graphql.Omittable[*int]     `json:"count,omitempty"`
-	List  graphql.Omittable[[]string] `json:"list,omitempty"`
+// End types of root_typed_field.graphql
+
+// Begin types of resolver_errors.graphql
+
+type ErrorProbe struct {
+	Ok string `json:"ok"`
+
+	Failing *string `json:"failing,omitempty"`
+
+	FailingNonNull string `json:"failingNonNull"`
+
+	WithExtensions *string `json:"withExtensions,omitempty"`
+
+	Multiple *string `json:"multiple,omitempty"`
+
+	ValueAndError *string `json:"valueAndError,omitempty"`
 }
 
-// Exactly one of the fields.
-type OneOfInput struct {
-	ByName *string `json:"byName,omitempty"`
-	ByID   *string `json:"byId,omitempty"`
-}
+// End types of resolver_errors.graphql
 
-type Query struct {
-}
+// Begin types of introspection.graphql
 
-type ResolvedInput struct {
-	Plain    *string `json:"plain,omitempty"`
-	Resolved *string `json:"resolved,omitempty"`
-	Directed *string `json:"directed,omitempty"`
-}
+// An object with descriptions and deprecations.
+type Described struct {
+	// The current name.
+	Name string `json:"name"`
 
-type Subscription struct {
-}
+	OldName *string `json:"oldName,omitempty"`
 
-type Viewer struct {
-	Name          string    `json:"name"`
-	Query         *Query    `json:"query"`
-	OptionalQuery *Query    `json:"optionalQuery,omitempty"`
-	Mutation      *Mutation `json:"mutation,omitempty"`
-}
-
-type WrongTypeInput struct {
-	Value *string `json:"value,omitempty"`
-}
-
-type WrongTypes struct {
-	IntAsString          *string `json:"intAsString,omitempty"`
-	NonNullIntAsString   string  `json:"nonNullIntAsString"`
-	Marshaler            string  `json:"marshaler"`
-	ReplacedByMiddleware *string `json:"replacedByMiddleware,omitempty"`
+	Link *string `json:"link,omitempty"`
 }
 
 // How to format a name.
 type NameFormat string
 
 const (
-	NameFormatFull  NameFormat = "FULL"
+	NameFormatFull NameFormat = "FULL"
+
 	NameFormatShort NameFormat = "SHORT"
 )
 
@@ -177,10 +106,12 @@ var AllNameFormat = []NameFormat{
 
 func (e NameFormat) IsValid() bool {
 	switch e {
-	case NameFormatFull, NameFormatShort:
-		return true
+	case NameFormatFull:
+	case NameFormatShort:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e NameFormat) String() string {
@@ -218,6 +149,50 @@ func (e NameFormat) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// Exactly one of the fields.
+type OneOfInput struct {
+	ByName *string `json:"byName,omitempty"`
+
+	ByID *string `json:"byId,omitempty"`
+}
+
+type DescribedInput struct {
+	// The name.
+	Name *string `json:"name,omitempty"`
+
+	OldName *string `json:"oldName,omitempty"`
+}
+
+// End types of introspection.graphql
+
+// Begin types of field_context_child.graphql
+
+type ChildProbe struct {
+	Scalar *string `json:"scalar,omitempty"`
+
+	EnumValue *ProbeEnum `json:"enumValue,omitempty"`
+
+	Union ProbeUnion `json:"union,omitempty"`
+
+	Iface MarkedNode `json:"iface,omitempty"`
+
+	Object *ChildProbeObject `json:"object,omitempty"`
+
+	List []*ChildProbeObject `json:"list,omitempty"`
+}
+
+type ChildProbeObject struct {
+	ID string `json:"id"`
+
+	Nested *string `json:"nested,omitempty"`
+}
+
+func (ChildProbeObject) IsProbeUnion() {}
+
+type ProbeUnion interface {
+	IsProbeUnion()
+}
+
 type ProbeEnum string
 
 const (
@@ -231,9 +206,10 @@ var AllProbeEnum = []ProbeEnum{
 func (e ProbeEnum) IsValid() bool {
 	switch e {
 	case ProbeEnumA:
-		return true
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e ProbeEnum) String() string {
@@ -270,3 +246,136 @@ func (e ProbeEnum) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+// End types of field_context_child.graphql
+
+// Begin types of omittable.graphql
+
+type OmittableInput struct {
+	Text graphql.Omittable[*string] `json:"text,omitempty"`
+
+	Count graphql.Omittable[*int] `json:"count,omitempty"`
+
+	List graphql.Omittable[[]string] `json:"list,omitempty"`
+}
+
+// End types of omittable.graphql
+
+// Begin types of mark_non_null.graphql
+
+type MarkedParent struct {
+	Name *string `json:"name,omitempty"`
+
+	Child *MarkedChild `json:"child,omitempty"`
+}
+
+type MarkedChild struct {
+	Value *string `json:"value,omitempty"`
+
+	ResolvedValue *string `json:"resolvedValue,omitempty"`
+
+	Node MarkedNode `json:"node,omitempty"`
+
+	PlainNode MarkedNode `json:"plainNode,omitempty"`
+}
+
+type MarkedNode interface {
+	IsMarkedNode()
+	GetID() string
+}
+
+type MarkedLeaf struct {
+	ID string `json:"id"`
+}
+
+func (MarkedLeaf) IsMarkedNode() {}
+
+func (this MarkedLeaf) GetID() string { return this.ID }
+
+// End types of mark_non_null.graphql
+
+// Begin types of arguments.graphql
+
+type ArgObject struct {
+	Echo *string `json:"echo,omitempty"`
+
+	Ok string `json:"ok"`
+}
+
+// End types of arguments.graphql
+
+// Begin types of wrong_type.graphql
+
+type WrongTypes struct {
+	IntAsString *string `json:"intAsString,omitempty"`
+
+	NonNullIntAsString string `json:"nonNullIntAsString"`
+
+	Marshaler string `json:"marshaler"`
+
+	ReplacedByMiddleware *string `json:"replacedByMiddleware,omitempty"`
+}
+
+type WrongTypeInput struct {
+	Value *string `json:"value,omitempty"`
+}
+
+// End types of wrong_type.graphql
+
+// Begin types of input_field_resolver.graphql
+
+type ResolvedInput struct {
+	Plain *string `json:"plain,omitempty"`
+
+	Resolved *string `json:"resolved,omitempty"`
+
+	Directed *string `json:"directed,omitempty"`
+}
+
+// End types of input_field_resolver.graphql
+
+// Begin types of schema_values.graphql
+
+type DefaultMapInput struct {
+	Meta map[string]any `json:"meta,omitempty"`
+}
+
+// End types of schema_values.graphql
+
+// Begin types of defer.graphql
+
+type DeferItem struct {
+	ID int `json:"id"`
+
+	Slow string `json:"slow"`
+
+	Failing *string `json:"failing,omitempty"`
+
+	NonNullFailing string `json:"nonNullFailing"`
+}
+
+// End types of defer.graphql
+
+// Begin types of schema.graphql
+
+type Query struct {
+}
+
+// End types of schema.graphql
+
+// Begin types of input_object_directive.graphql
+
+type CheckedInput struct {
+	Mode string `json:"mode"`
+
+	Value string `json:"value"`
+}
+
+// End types of input_object_directive.graphql
+
+// Begin types of subscription.graphql
+
+type Subscription struct {
+}
+
+// End types of subscription.graphql

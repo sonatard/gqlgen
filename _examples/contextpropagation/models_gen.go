@@ -2,14 +2,19 @@
 
 package contextpropagation
 
+// Begin types of schema.graphql
+
 type Query struct {
 }
 
 type Todo struct {
-	Text    string       `json:"text"`
+	Text string `json:"text"`
+
 	Context *TodoContext `json:"context"`
 }
 
 type TodoContext struct {
 	Value *string `json:"value,omitempty"`
 }
+
+// End types of schema.graphql

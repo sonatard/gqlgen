@@ -2,13 +2,29 @@
 
 package model
 
+// Begin types of graph/schema.graphqls
+
 type Product struct {
-	ID         string       `json:"id"`
+	ID string `json:"id"`
+
 	Variations []*Variation `json:"variations"`
-	Display    *Variation   `json:"display"`
+
+	Display *Variation `json:"display"`
 }
 
 func (Product) IsEntity() {}
+
+type Variation struct {
+	ID string `json:"id"`
+
+	ImageURL string `json:"imageUrl"`
+
+	Price float64 `json:"price"`
+}
+
+// End types of graph/schema.graphqls
+
+// Begin types of federation/entity.graphql
 
 type ProductByIDsInput struct {
 	ID string `json:"ID"`
@@ -17,8 +33,4 @@ type ProductByIDsInput struct {
 type Query struct {
 }
 
-type Variation struct {
-	ID       string  `json:"id"`
-	ImageURL string  `json:"imageUrl"`
-	Price    float64 `json:"price"`
-}
+// End types of federation/entity.graphql

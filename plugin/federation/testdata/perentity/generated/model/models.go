@@ -2,23 +2,7 @@
 
 package model
 
-type Holder interface {
-	IsHolder()
-	GetID() string
-}
-
-type Node interface {
-	IsEntity()
-	IsNode()
-	GetID() string
-}
-
-type Berth struct {
-	Holder     Holder `json:"holder"`
-	ResolvedBy string `json:"resolvedBy"`
-}
-
-func (Berth) IsEntity() {}
+// Begin types of federation/entity.graphql
 
 type BerthRepresentation struct {
 	Holder *HolderRepresentation `json:"holder,omitempty"`
@@ -27,33 +11,15 @@ type BerthRepresentation struct {
 	MatchedKey BerthMatchedKey `json:"-"`
 }
 
-type Captain struct {
-	ID   string  `json:"id"`
-	Name *string `json:"name,omitempty"`
+type HolderRepresentation struct {
+	ID *string `json:"id,omitempty"`
 }
-
-func (Captain) IsHolder()          {}
-func (this Captain) GetID() string { return this.ID }
-
-type Dock struct {
-	ID     string `json:"id"`
-	Berths int    `json:"berths"`
-}
-
-func (Dock) IsNode()            {}
-func (this Dock) GetID() string { return this.ID }
-
-func (Dock) IsEntity() {}
 
 type DockRepresentation struct {
 	ID *string `json:"id,omitempty"`
 	// The @key this representation matched: one of the DockMatchedKey constants.
 	// gqlgen sets it from the fields the router sent; the router does not send it.
 	MatchedKey DockMatchedKey `json:"-"`
-}
-
-type HolderRepresentation struct {
-	ID *string `json:"id,omitempty"`
 }
 
 type NodeRepresentation struct {
@@ -63,50 +29,108 @@ type NodeRepresentation struct {
 	MatchedKey NodeMatchedKey `json:"-"`
 }
 
-type Owner struct {
-	ID   string  `json:"id"`
-	Name *string `json:"name,omitempty"`
+type PortRepresentation struct {
+	LegacyID *string `json:"_id,omitempty"`
+
+	ID *string `json:"id,omitempty"`
+	// The @key this representation matched: one of the PortMatchedKey constants.
+	// gqlgen sets it from the fields the router sent; the router does not send it.
+	MatchedKey PortMatchedKey `json:"-"`
+}
+
+type ShipRepresentation struct {
+	ID *string `json:"id,omitempty"`
+
+	Owner *OwnerRepresentation `json:"owner,omitempty"`
+
+	LegacyID *string `json:"_id,omitempty"`
+	// The @key this representation matched: one of the ShipMatchedKey constants.
+	// gqlgen sets it from the fields the router sent; the router does not send it.
+	MatchedKey ShipMatchedKey `json:"-"`
 }
 
 type OwnerRepresentation struct {
 	ID *string `json:"id,omitempty"`
 }
 
+// End types of federation/entity.graphql
+
+// Begin types of testdata/perentity/schema.graphql
+
 type Port struct {
-	LegacyID   string `json:"_id"`
-	ID         string `json:"id"`
-	Size       int    `json:"size"`
-	Label      string `json:"label"`
+	LegacyID string `json:"_id"`
+
+	ID string `json:"id"`
+
+	Size int `json:"size"`
+
+	Label string `json:"label"`
+
 	ResolvedBy string `json:"resolvedBy"`
 }
 
 func (Port) IsEntity() {}
 
-type PortRepresentation struct {
-	LegacyID *string `json:"_id,omitempty"`
-	ID       *string `json:"id,omitempty"`
-	// The @key this representation matched: one of the PortMatchedKey constants.
-	// gqlgen sets it from the fields the router sent; the router does not send it.
-	MatchedKey PortMatchedKey `json:"-"`
-}
-
-type Query struct {
-}
-
 type Ship struct {
-	LegacyID   string `json:"_id"`
-	ID         string `json:"id"`
-	Owner      *Owner `json:"owner"`
+	LegacyID string `json:"_id"`
+
+	ID string `json:"id"`
+
+	Owner *Owner `json:"owner"`
+
 	ResolvedBy string `json:"resolvedBy"`
 }
 
 func (Ship) IsEntity() {}
 
-type ShipRepresentation struct {
-	ID       *string              `json:"id,omitempty"`
-	Owner    *OwnerRepresentation `json:"owner,omitempty"`
-	LegacyID *string              `json:"_id,omitempty"`
-	// The @key this representation matched: one of the ShipMatchedKey constants.
-	// gqlgen sets it from the fields the router sent; the router does not send it.
-	MatchedKey ShipMatchedKey `json:"-"`
+type Owner struct {
+	ID string `json:"id"`
+
+	Name *string `json:"name,omitempty"`
 }
+
+type Berth struct {
+	Holder Holder `json:"holder"`
+
+	ResolvedBy string `json:"resolvedBy"`
+}
+
+func (Berth) IsEntity() {}
+
+type Holder interface {
+	IsHolder()
+	GetID() string
+}
+
+type Captain struct {
+	ID string `json:"id"`
+
+	Name *string `json:"name,omitempty"`
+}
+
+func (Captain) IsHolder() {}
+
+func (this Captain) GetID() string { return this.ID }
+
+type Node interface {
+	IsEntity()
+	IsNode()
+	GetID() string
+}
+
+type Dock struct {
+	ID string `json:"id"`
+
+	Berths int `json:"berths"`
+}
+
+func (Dock) IsNode() {}
+
+func (this Dock) GetID() string { return this.ID }
+
+func (Dock) IsEntity() {}
+
+type Query struct {
+}
+
+// End types of testdata/perentity/schema.graphql

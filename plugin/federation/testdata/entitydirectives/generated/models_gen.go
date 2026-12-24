@@ -2,28 +2,37 @@
 
 package generated
 
-type Basic struct {
-	ID    string `json:"id"`
-	Value string `json:"value"`
-}
-
-func (Basic) IsEntity() {}
+// Begin types of testdata/entitydirectives/schema.graphql
 
 type Person struct {
-	ID    string `json:"id"`
+	ID string `json:"id"`
+
 	Email string `json:"email"`
+
 	Phone string `json:"phone"`
 }
 
 func (Person) IsEntity() {}
 
 type Product struct {
-	Sku   string  `json:"sku"`
-	Name  string  `json:"name"`
+	Sku string `json:"sku"`
+
+	Name string `json:"name"`
+
 	Price float64 `json:"price"`
 }
 
 func (Product) IsEntity() {}
 
+type Basic struct {
+	ID string `json:"id"`
+
+	Value string `json:"value"`
+}
+
+func (Basic) IsEntity() {}
+
 type Query struct {
 }
+
+// End types of testdata/entitydirectives/schema.graphql

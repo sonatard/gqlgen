@@ -2,6 +2,21 @@
 
 package out_directive_embedding_models
 
+// Begin types of testdata/interface_embedding/schema_directive_basic.graphql
+
+type Node interface {
+	IsNode()
+	GetID() string
+}
+
+type BaseNode struct {
+	ID string `json:"id"`
+}
+
+func (BaseNode) IsNode() {}
+
+func (this BaseNode) GetID() string { return this.ID }
+
 type Element interface {
 	IsNode()
 	IsElement()
@@ -9,61 +24,63 @@ type Element interface {
 	GetName() string
 }
 
-type Node interface {
-	IsNode()
-	GetID() string
-}
-
 type BaseElement struct {
 	BaseNode
+
 	Name string `json:"name"`
 }
 
-func (BaseElement) IsElement()           {}
-func (this BaseElement) GetID() string   { return this.ID }
+func (BaseElement) IsElement() {}
+
+func (this BaseElement) GetID() string { return this.ID }
+
 func (this BaseElement) GetName() string { return this.Name }
 
 func (BaseElement) IsNode() {}
 
-type BaseNode struct {
-	ID string `json:"id"`
-}
-
-func (BaseNode) IsNode()            {}
-func (this BaseNode) GetID() string { return this.ID }
-
-type Carbon struct {
-	BaseElement
-	Footprint string `json:"footprint"`
-}
-
-func (Carbon) IsElement()           {}
-func (this Carbon) GetID() string   { return this.ID }
-func (this Carbon) GetName() string { return this.Name }
-
-func (Carbon) IsNode() {}
-
 type Magnesium struct {
 	BaseElement
+
 	Types int `json:"types"`
 }
 
-func (Magnesium) IsElement()           {}
-func (this Magnesium) GetID() string   { return this.ID }
+func (Magnesium) IsElement() {}
+
+func (this Magnesium) GetID() string { return this.ID }
+
 func (this Magnesium) GetName() string { return this.Name }
 
 func (Magnesium) IsNode() {}
 
 type Potassium struct {
 	BaseElement
+
 	Price float64 `json:"price"`
 }
 
-func (Potassium) IsElement()           {}
-func (this Potassium) GetID() string   { return this.ID }
+func (Potassium) IsElement() {}
+
+func (this Potassium) GetID() string { return this.ID }
+
 func (this Potassium) GetName() string { return this.Name }
 
 func (Potassium) IsNode() {}
+
+type Carbon struct {
+	BaseElement
+
+	Footprint string `json:"footprint"`
+}
+
+func (Carbon) IsElement() {}
+
+func (this Carbon) GetID() string { return this.ID }
+
+func (this Carbon) GetName() string { return this.Name }
+
+func (Carbon) IsNode() {}
+
+// End types of testdata/interface_embedding/schema_directive_basic.graphql
 
 type Query struct {
 }

@@ -2,11 +2,15 @@
 
 package nopanichandler
 
-type Mutation struct {
-}
+// Begin types of schema.graphql
 
 type Query struct {
 }
 
+type Mutation struct {
+}
+
 type Subscription struct {
 }
+
+// End types of schema.graphql
