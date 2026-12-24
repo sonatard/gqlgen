@@ -173,6 +173,30 @@ func (d *discovery) batchField(
 				)
 			}
 		}
+		// A batch returning an interface slice cannot supply []*P, even if
+		// every result happens to have the same concrete type.
+		fc := graphql.GetFieldContext(ctx)
+		if fc != nil && fc.Parent != nil && fc.Parent.Field.Definition != nil &&
+			fc.Parent.Field.Definition.Type.NamedType == parent {
+			if group, ok := graphql.BatchParentsFor[any](ctx, parent); ok &&
+				reflect.TypeOf(group.Parents[0]) == t.Elem() {
+				result := group.FieldResult(field, func() (any, error) {
+					parents := reflect.MakeSlice(t, len(group.Parents), len(group.Parents))
+					for i, v := range group.Parents {
+						parents.Index(i).Set(reflect.ValueOf(v))
+					}
+					return run(parents.Interface())
+				})
+				return graphql.ResolveBatchGroupResult[any](
+					ctx,
+					group.Index,
+					len(group.Parents),
+					result,
+					key,
+					group.IndexMap,
+				)
+			}
+		}
 		parents := reflect.MakeSlice(t, 1, 1)
 		parents.Index(0).Set(reflect.ValueOf(obj))
 		values, err := run(parents.Interface())

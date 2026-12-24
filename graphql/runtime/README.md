@@ -29,16 +29,20 @@ MarshalGQL and UnmarshalGQL. An unmapped output value encodes as an empty string
 For named scalar and enum types without methods, generated Go code uses the
 conversion and codec selected by gqlgen. A scalar can have additional Go
 types for individual fields and arguments. Lists and Omittable must share
-one primary element type per scalar. Pointer-taking scalar functions and
-custom context codecs are unsupported.
+one primary element type per scalar. A custom scalar can use paired functions accepting
+and returning the same pointer type. Built-in scalar inputs can use
+UnmarshalGQLContext on the model. Custom context functions and context
+output methods are unsupported.
 
 Generation checks field, argument and input model types against the selected
 bindings. It cannot prove reflection-based method and field lookup, custom
-codec behavior, or changes made by plugins after these checks. Nested
-mutation and subscription roots are rejected.
+codec behavior, or changes made by plugins after these checks. Object fields can return a nested
+mutation or subscription root. A nested subscription reads one event.
+Lists of these roots and direct references from another root are unsupported.
 
-Federation, subscription context events, getter/haser discovery and promoted
-model fields are unsupported. Plugins that call generated execution helpers
+The adapter binds subscription context events, getter methods with
+optional presence checks, and promoted output fields. Federation still
+requires a different execution mode. Plugins that call generated execution helpers
 need functions mode. The discovery restrictions below still apply. Validate
 the adapter by constructing the schema in a test, since reflection checks
 resolver signatures at startup.
@@ -241,8 +245,7 @@ nullable scalar inputs wrapped in graphql.Omittable.
 - FieldName and StructTag change the Go fields that Object and Input checks
   compare. A FieldName for a field with a resolver is an error.
 - QueryReference and BatchQueryReference count as explicit field bindings.
-  ValueObject uses values for non-null objects. MapObject requires nullable
-  String fields. Matrix supplies the element type for `[[T!]!]!` outputs.
+  ValueObject uses values for non-null objects. MapObject supports built-in scalar fields. Matrix supplies the element type for `[[T!]!]!` outputs.
 - Scalar and Enum check that the pointer type implements UnmarshalGQL. The generic
   constraint checks MarshalGQL at compile time.
 - ScalarFunc checks the inferred or explicit Go type, rejects pointer types
@@ -362,9 +365,12 @@ fixtures is used only as a reference for response and cost comparisons.
 | Directive | Bind a directive on FIELD_DEFINITION, ARGUMENT_DEFINITION, INPUT_FIELD_DEFINITION or INPUT_OBJECT. The function receives context, parent, graphql.Resolver and a typed argument struct. Use struct{} for no arguments. |
 | Batch | Bind an argument-free field with a function taking []*Parent and returning one result per parent. Direct lists of parents require non-null elements. Derived interface and union lists group batch parents by concrete type and preserve original response indices. When the selection cannot include a batch field, the runtime skips creating those groups. Named fragment spreads conservatively retain grouping. |
 | Resolver, ModelMethod | Bind fields with typed argument structs. ModelMethod uses Go parameter order and preserves method metadata. |
+| Getter | Select a getter and optional presence method for a discovered field. |
+| EventStream[T] | Receive graphql.Event[T] from a discovered subscription and propagate its context. |
+| PointerScalar[T] | Bind a custom scalar with a marshal function taking *T and a decoder returning *T. |
 | OptionalString | Bind a method returning (string, bool) to a nullable string. |
 | ValueObject[T] | Use T for non-null objects and []T for lists of non-null objects. |
-| MapObject[M] | Read nullable string fields from a named map with string keys and any values. |
+| MapObject[M] | Read built-in scalar fields from a named map with string keys and any values. |
 | QueryReference[T], BatchQueryReference[T] | Execute a nested selection on the query root. Use the batch variant for the resolver metadata of `@goField(batch: true)`. |
 | ScalarFunc | Register marshal and unmarshal functions for custom scalars, enums and named string IDs, or override built-in scalar codecs, including introspection. |
 | Matrix | Register a non-null two-dimensional scalar list with non-null rows and elements. |
@@ -398,9 +404,9 @@ advanced bindings and dynamically transformed schemas.
 
 ## Reusing existing Go models
 
-Register `runtime.ScalarFunc("Int", graphql.MarshalInt64, graphql.UnmarshalInt64)`
-when the schema uses Go `int64` throughout. Match nullable arguments with
-`*int64`. The default Go type remains `int`. This option changes the Go binding
+Use `runtime.ScalarFunc("Int", graphql.MarshalInt32, graphql.UnmarshalInt32)`
+for Go `int32` or `runtime.ScalarFunc("Int", graphql.MarshalInt64, graphql.UnmarshalInt64)`
+for Go `int64`. Match nullable arguments with `*int32` or `*int64`, respectively. The default Go type remains `int`. This option changes the Go binding
 and leaves GraphQL validation in place.
 
 A named string type without codec methods works the same way. ScalarFunc binds
@@ -469,9 +475,9 @@ es := runtime.MustNewExecutableSchema(sdl,
 | `use_function_syntax_for_execution_context`, layouts, file names, `model` and `resolver` sections, JSON tags | None. They only shape generated code |
 
 Names match without regard to case, then without underscores, so
-`created_at` maps to CreatedAt in models, arguments and entity keys. Unlike
-the generator, the runtime does not bind promoted fields of embedded structs
-or methods by name. Register methods with ModelMethod or ComputedMethod.
+`created_at` maps to CreatedAt in models, arguments and entity keys. For promoted
+output fields, supply the exact Go name with FieldName. Promoted input
+fields are unsupported. Register methods with ModelMethod or ComputedMethod.
 `@goField(batch: true)` requires a batch binding on the concrete object,
 including federation entities, even with `forceResolver: false`. Interface
 annotations do not propagate to implementations. The runtime rejects
@@ -482,7 +488,9 @@ binding rules apply and explicit batch bindings still work. The runtime
 does not read `gqlgen.yml`. The Resolvers adapter recognizes the slice of parents in a
 generated batch signature.
 
-`@goField(autoBindGetterHaser:)` is unsupported.
+The generator honors `@goField(autoBindGetterHaser:)` and
+`autobind_getter_haser`. For manual discovery, use Getter to specify the
+method and optional presence check.
 When linking SDL manually, the runtime ignores `@goModel`, `@goExtraField`,
 `@goTag` and `@goEnum`. Supply EnumValues for mapped enums.
 

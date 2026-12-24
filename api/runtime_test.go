@@ -42,13 +42,14 @@ func TestRuntimeGeneration(t *testing.T) {
 			require.NoError(t, os.WriteFile(resolverPath, []byte(resolver), 0o600))
 			original := read(path)
 			cfg = load()
-			cfg.Exec.Mode = "runtime"
-			cfg.AutobindGetterHaser = true
-			require.ErrorContains(t, Generate(cfg), "autobind_getter_haser")
+			cfg.Exec.Mode = "invalid"
+			require.ErrorContains(t, Generate(cfg), "mode")
 			require.Equal(t, original, read(path))
 			for i := range 2 {
 				cfg = load()
 				cfg.Exec.Mode = "runtime"
+				cfg.AutobindGetterHaser = true
+				cfg.SubscriptionContextField = true
 				require.NoError(t, GenerateIncremental(cfg, []string{"unknown.graphqls"}, false))
 				got := read(path)
 				require.Contains(t, got, "runtime.MustLinkSchema")

@@ -105,6 +105,18 @@ func (s *Schema[EC]) newOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 		if t.Kind() == reflect.Pointer {
 			return objectPtrOut(name, o, t)
 		}
+		if t.Kind() == reflect.Struct && s.defaultTypes[def.Name] == reflect.PointerTo(t) {
+			return &Out[EC]{
+				accept: func(v any) bool { return reflect.TypeOf(v) == t },
+				marshal: func(ctx context.Context, ec EC, sel ast.SelectionSet, v any) graphql.Marshaler {
+					p := reflect.New(t)
+					p.Elem().Set(reflect.ValueOf(v))
+					return o.Marshal(ctx, ec, sel, p.Interface())
+				},
+				name: t.String(),
+				zero: reflect.Zero(t).Interface(),
+			}
+		}
 	case ast.Interface, ast.Union:
 		if m := s.interfaces[def.Name]; m != nil {
 			return interfaceOut(name, t, m)
@@ -290,7 +302,7 @@ func (s *Schema[EC]) defaultIn(typ *ast.Type) *In[EC] {
 		if elem == nil {
 			return nil
 		}
-		list := s.listIn(typ, reflect.SliceOf(elem.goType), elem)
+		list := s.ListIn(typ, reflect.SliceOf(elem.goType), elem)
 		s.ins[key] = list
 		return list
 	}
@@ -554,7 +566,7 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 				return codec
 			}
 		}
-		return s.listIn(typ, t, s.derivedIn(typ.Elem, t.Elem()))
+		return s.ListIn(typ, t, s.derivedIn(typ.Elem, t.Elem()))
 	}
 	def := s.definition(typ.NamedType)
 	switch def.Kind {
@@ -578,6 +590,28 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 			return x.in
 		}
 	case ast.Scalar, ast.Enum:
+		base := t
+		if t.Kind() == reflect.Pointer {
+			base = t.Elem()
+		}
+		if reflect.PointerTo(base).Implements(reflect.TypeFor[graphql.ContextUnmarshaler]()) {
+			zero := reflect.Zero(t).Interface()
+			return &In[EC]{
+				goType: t, zero: zero, nilable: nilable(t),
+				accept: func(v any) bool { return reflect.TypeOf(v) == t },
+				unmarshal: func(ctx context.Context, _ EC, v any) (any, error) {
+					if nullable && v == nil && nilable(t) {
+						return zero, nil
+					}
+					ptr := reflect.New(base)
+					err := ptr.Interface().(graphql.ContextUnmarshaler).UnmarshalGQLContext(ctx, v)
+					if t == base {
+						ptr = ptr.Elem()
+					}
+					return ptr.Interface(), graphql.ErrorOnPath(ctx, err)
+				},
+			}
+		}
 		if t.Kind() == reflect.Pointer {
 			return gqlPtrIn[EC](nullable, t)
 		}
@@ -586,10 +620,10 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 	panic("tableimpl:no In to derive for " + t.String() + " as " + name)
 }
 
-// listIn returns the In of the slices of type t for the list type typ, whose elements
+// ListIn returns the In of the slices of type t for the list type typ, whose elements
 // are unmarshaled by their derived In. It unmarshals as unmarshalList does, through
 // reflect.
-func (s *Schema[EC]) listIn(typ *ast.Type, t reflect.Type, elem *In[EC]) *In[EC] {
+func (s *Schema[EC]) ListIn(typ *ast.Type, t reflect.Type, elem *In[EC]) *In[EC] {
 	nullable := !typ.NonNull
 	elemType := t.Elem()
 	zero := reflect.Zero(t).Interface()

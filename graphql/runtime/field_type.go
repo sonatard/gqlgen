@@ -22,8 +22,13 @@ func (b *builder) fieldType(
 	if name == "" {
 		return nil
 	}
-	slot, _ := b.modelField(parent, f, model)
-	t := model.Field(slot).Type
+	var t reflect.Type
+	if input {
+		slot, _ := b.modelField(parent, f, model)
+		t = model.Field(slot).Type
+	} else {
+		t = b.objectField(parent, f, model)
+	}
 	base := t
 	if t.Kind() == reflect.Pointer {
 		base = t.Elem()
@@ -70,6 +75,10 @@ func typeMatches(name string, typ *ast.Type, t reflect.Type) bool {
 // the marshaler from when the value marshals itself, or nil for the type
 // registered for the whole schema. A type in @goField only shapes the model.
 func (b *builder) result(f *ast.FieldDefinition, t reflect.Type) (any, bool) {
+	if b.values[f.Type.NamedType] != nil && f.Type.NonNull &&
+		t == reflect.TypeOf(b.objects[f.Type.NamedType]).Elem() {
+		return typeOf(t), true
+	}
 	if b.ownCodec(f.Type, t) {
 		return typeOf(t), true
 	}
@@ -152,6 +161,12 @@ func (b *builder) fieldOut(typ *ast.Type, t reflect.Type) *tableimpl.Out[*execut
 
 // fieldIn is fieldOut for an input field. A value holds null as its zero value.
 func (b *builder) fieldIn(typ *ast.Type, t reflect.Type) *tableimpl.In[*execution] {
+	if typ.Elem != nil && t.Kind() == reflect.Slice && t.Name() == "" {
+		if elem := b.fieldIn(typ.Elem, t.Elem()); elem != nil {
+			return b.e.tables.ListIn(typ, t, elem)
+		}
+		return nil
+	}
 	c := b.variant(typ.NamedType, t)
 	if c == nil {
 		c = b.codecs(typ.NamedType)

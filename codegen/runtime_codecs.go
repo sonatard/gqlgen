@@ -74,6 +74,16 @@ func (r *runtimeData) prepareCodecs() []error {
 		}
 		wire := t.Marshaler.Signature().Params().At(0).Type()
 		same := types.Identical(model, wire) || model.String() == wire.String()
+		if ptr, ok := wire.(*types.Pointer); ok && !t.IsContext && t.Unmarshaler != nil &&
+			sameRuntimeType(ptr.Elem(), model) &&
+			pointerDecoder(t, wire) &&
+			primary[name] == nil &&
+			!t.Definition.BuiltIn {
+			primary[name] = model
+			seen[key] = true
+			r.Scalars[name] = t
+			continue
+		}
 		if t.IsContext || t.Unmarshaler == nil || isRuntimePointer(wire) ||
 			!same && (!types.ConvertibleTo(model, wire) || !types.ConvertibleTo(wire, model)) {
 			problems = append(
@@ -120,7 +130,7 @@ func (r *runtimeData) prepareCodecs() []error {
 	for name, i := range r.Interfaces {
 		models[name] = i.Type
 	}
-	check := func(path string, t *config.TypeReference) {
+	check := func(path string, t *config.TypeReference, input bool) {
 		if t == nil || t.Definition == nil {
 			return
 		}
@@ -162,6 +172,9 @@ func (r *runtimeData) prepareCodecs() []error {
 			return
 		}
 		if t.IsContext {
+			if input && t.Marshaler == nil && t.GQL.Elem == nil && t.Definition.BuiltIn {
+				return
+			}
 			fail("context codecs are unsupported")
 			return
 		}
@@ -192,15 +205,16 @@ func (r *runtimeData) prepareCodecs() []error {
 				continue
 			}
 			path := o.Name + "." + f.Name
-			check(path, f.TypeReference)
+			check(path, f.TypeReference, o.Kind == ast.InputObject)
 			for _, arg := range f.Args {
-				check(path+"("+arg.Name+")", arg.TypeReference)
+				check(path+"("+arg.Name+")", arg.TypeReference, true)
 			}
 			if f.TypeReference != nil && f.TypeReference.Definition != nil &&
 				f.TypeReference.Definition.Kind == ast.Object &&
 				r.Schema != nil {
 				def := f.TypeReference.Definition
-				if def == r.Schema.Subscription || def == r.Schema.Mutation {
+				if (def == r.Schema.Subscription || def == r.Schema.Mutation) &&
+					(o.Root || f.Type.Elem != nil) {
 					problems = append(
 						problems,
 						fmt.Errorf(
@@ -228,7 +242,7 @@ func runtimeBuiltin(name, standard string, model types.Type) bool {
 		return true
 	}
 	if name == "Int" {
-		return model.String() == "int64"
+		return model.String() == "int64" || model.String() == "int32"
 	}
 	basic, ok := model.Underlying().(*types.Basic)
 	return name == "ID" && ok && (basic.Kind() == types.String || basic.Kind() == types.Int)
@@ -241,3 +255,13 @@ func runtimeDefaultFloat(t *config.TypeReference) bool {
 }
 
 func isRuntimePointer(t types.Type) bool { _, ok := types.Unalias(t).(*types.Pointer); return ok }
+
+func (*runtimeData) PointerCodec(t *config.TypeReference) bool {
+	return isRuntimePointer(t.Marshaler.Signature().Params().At(0).Type())
+}
+
+func pointerDecoder(t *config.TypeReference, wire types.Type) bool {
+	fn, ok := t.Unmarshaler.Pkg().Scope().Lookup(t.Unmarshaler.Name()).(*types.Func)
+	return ok && fn.Signature().Results().Len() == 2 &&
+		sameRuntimeType(fn.Signature().Results().At(0).Type(), wire)
+}

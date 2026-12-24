@@ -244,7 +244,22 @@ func batchResultParents[P any](parent *FieldContext) (BatchParents[P], bool) {
 // only a pointer can be matched to the value being marshaled, since a value type is
 // copied on its way there.
 func newBatchResultGroup[P any](results []P, err error) *BatchParentGroup {
-	if len(results) == 0 || reflect.TypeFor[P]().Kind() != reflect.Pointer {
+	if len(results) == 0 {
+		return nil
+	}
+	// Discovered batch resolvers box their homogeneous result slice as []any.
+	boxed := reflect.TypeFor[P]() == reflect.TypeFor[any]()
+	if boxed {
+		typ := reflect.TypeOf(results[0])
+		if typ == nil || typ.Kind() != reflect.Pointer {
+			return nil
+		}
+		for _, r := range results[1:] {
+			if reflect.TypeOf(r) != typ {
+				return nil
+			}
+		}
+	} else if reflect.TypeFor[P]().Kind() != reflect.Pointer {
 		return nil
 	}
 	var errs []error
@@ -263,7 +278,8 @@ func newBatchResultGroup[P any](results []P, err error) *BatchParentGroup {
 	kept := make([]P, 0, len(results))
 	indexMap := make(map[int]int, len(results))
 	for pos, r := range results {
-		if any(r) == any(zero) || (errs != nil && errs[pos] != nil) {
+		if (boxed && reflect.ValueOf(r).IsNil()) || (!boxed && any(r) == any(zero)) ||
+			(errs != nil && errs[pos] != nil) {
 			continue
 		}
 		indexMap[pos] = len(kept)

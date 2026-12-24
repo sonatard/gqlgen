@@ -65,3 +65,11 @@ func ValidMapInput() {
 		runtime.Input[map[string]any]("Data"),
 		runtime.Query("echo", func(context.Context, args) (string, error) { return "", nil }))
 }
+
+func DiscoveryBindings() []runtime.Binding {
+	return []runtime.Binding{
+		runtime.EventStream[int]("ticks"),
+		runtime.Getter("Item", "name", "GetName", "HasName"),
+		runtime.PointerScalar("Blob", marshal[*blob], unmarshal[*blob]),
+	}
+}

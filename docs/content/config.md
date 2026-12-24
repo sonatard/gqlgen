@@ -13,6 +13,12 @@ model fields and methods the runtime looks up by name. Static analyzers can
 see these uses, and removing or renaming a referenced member causes a compile
 error in the existing adapter.
 
+Runtime mode supports `autobind_getter_haser` for output methods,
+`subscription_context_field`, promoted output fields, and `graphql.Int32`
+as the primary model for `Int`. Object fields can select nested mutation
+and subscription roots. Map models support built-in scalar fields.
+Federation still requires functions or table mode.
+
 As an example, here is the default configuration file generated with `gqlgen init`:
 
 ```yml

@@ -174,15 +174,33 @@ func StoredField(parent, name string) Binding {
 
 // objectField finds the Go field that stores f, and tells the tables its name when they
 // cannot find it from the GraphQL name alone.
-func (b *builder) objectField(parent string, f *ast.FieldDefinition, model reflect.Type) int {
+func (b *builder) objectField(
+	parent string,
+	f *ast.FieldDefinition,
+	model reflect.Type,
+) reflect.Type {
+	if configured := b.fieldNames[parent+"."+f.Name]; configured != nil {
+		if sf, ok := model.FieldByName(
+			configured.name,
+		); ok && sf.IsExported() &&
+			len(sf.Index) > 1 {
+			configured.used = true
+			b.setGoName(parent, f.Name, sf.Name)
+			return sf.Type
+		}
+	}
 	slot, goName := b.modelField(parent, f, model)
 	if goName != "" {
-		if b.e.tables.GoNames == nil {
-			b.e.tables.GoNames = make(map[string]string)
-		}
-		b.e.tables.GoNames[parent+"."+f.Name] = goName
+		b.setGoName(parent, f.Name, goName)
 	}
-	return slot
+	return model.Field(slot).Type
+}
+
+func (b *builder) setGoName(parent, name, goName string) {
+	if b.e.tables.GoNames == nil {
+		b.e.tables.GoNames = make(map[string]string)
+	}
+	b.e.tables.GoNames[parent+"."+name] = goName
 }
 
 func (b *builder) linkObjects() {
@@ -237,12 +255,14 @@ func (b *builder) linkObjects() {
 				(overrides[bound].Resolve != nil || overrides[bound].ResolveBatch != nil) {
 				continue
 			}
-			got := t.Field(b.objectField(name, f, t)).Type
+			got := b.objectField(name, f, t)
 			field := tableimpl.Field[*execution]{Name: f.Name}
 			if bound >= 0 && overrides[bound].Out != nil {
 				continue
 			}
 			switch {
+			case got.Kind() == reflect.Struct && b.objects[f.Type.NamedType] != nil && reflect.TypeOf(b.objects[f.Type.NamedType]).Elem().Elem() == got && b.goType(f.Type, false) != got:
+				field.Type = typeOf(got)
 			case f.Type.Elem != nil && got.Implements(reflect.TypeFor[graphql.Marshaler]()):
 				field.Type = reflect.Zero(reflect.PointerTo(got)).Interface()
 			case got.Implements(reflect.TypeFor[graphql.Marshaler]()) && scalarTypes[f.Type.Name()] != nil:

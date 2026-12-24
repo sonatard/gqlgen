@@ -66,6 +66,9 @@ func (d *discovery) add(
 	result := t.Out(0)
 	if def == d.e.Schema().Subscription && d.auto.streams[f.Name] != nil {
 		result = result.Elem()
+		if event := d.auto.events[f.Name]; event != nil {
+			result = event
+		}
 	}
 	if !root && !method {
 		p := t.In(1)
@@ -96,7 +99,7 @@ func (d *discovery) add(
 		d.check(key, func() {
 			typ, ok := d.result(f, result)
 			var out *tableimpl.Out[*execution]
-			if !ok && d.variant(f.Type.NamedType, result) != nil {
+			if !ok && (method || d.variant(f.Type.NamedType, result) != nil) {
 				out = d.fieldOut(f.Type, result)
 			}
 			if !ok && out == nil {
@@ -120,18 +123,21 @@ func (d *discovery) add(
 				d.checkInputDirectives(a.Directives)
 				arg := d.e.tables.DefaultArg(a)
 				got := t.In(offset + i)
-				if d.variant(a.Type.NamedType, got) != nil {
-					arg = tableimpl.Arg[*execution]{Name: a.Name, In: d.fieldIn(a.Type, got)}
-				} else if got != d.goType(a.Type, true) {
-					if !method || a.DefaultValue == nil ||
-						got != withoutPointer(d.goType(a.Type, true)) {
+				want := d.goType(a.Type, true)
+				switch {
+				case got == want:
+					// Use the schema's default codec.
+				case method && a.DefaultValue != nil && got == withoutPointer(want),
+					reflect.PointerTo(withoutPointer(got)).Implements(reflect.TypeFor[graphql.ContextUnmarshaler]()):
+					arg = tableimpl.Arg[*execution]{Name: a.Name, Type: typeOf(got)}
+				default:
+					in := d.fieldIn(a.Type, got)
+					if in == nil {
 						panic(
-							"invalid argument " + a.Name + ": got " + got.String() + ", expected " + d.goType(a.Type, true).
-								String() +
-								"; use one Go type per scalar or adapt the resolver",
+							"invalid argument " + a.Name + ": got " + got.String() + ", expected " + want.String() + "; use one Go type per scalar or adapt the resolver",
 						)
 					}
-					arg = tableimpl.Arg[*execution]{Name: a.Name, Type: typeOf(got)}
+					arg = tableimpl.Arg[*execution]{Name: a.Name, In: in}
 				}
 				if got == reflect.TypeFor[[]byte]() {
 					arg.GoType = "[]byte"
@@ -168,6 +174,19 @@ func (d *discovery) add(
 				field.Resolve = func(ctx context.Context, _ *execution, _ any, _ int, _ map[string]any) (any, error) { return fast(ctx) }
 			case func(context.Context) (bool, error):
 				field.Resolve = func(ctx context.Context, _ *execution, _ any, _ int, _ map[string]any) (any, error) { return fast(ctx) }
+			}
+			if has := d.auto.getters[key].has; method && !f.Type.NonNull && has != "" {
+				check, ok := t.In(0).MethodByName(has)
+				if !ok {
+					panic("missing presence method " + has)
+				}
+				resolve := field.Resolve
+				field.Resolve = func(ctx context.Context, ec *execution, obj any, i int, args map[string]any) (any, error) {
+					if !check.Func.Call([]reflect.Value{reflect.ValueOf(obj)})[0].Bool() {
+						return nil, nil
+					}
+					return resolve(ctx, ec, obj, i, args)
+				}
 			}
 			if g.Batch {
 				d.batchField(&field, def.Name, t.In(1), call)

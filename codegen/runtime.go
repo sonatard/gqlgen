@@ -26,18 +26,18 @@ var runtimeTemplates embed.FS
 
 type runtimeData struct {
 	*Data
-	SourceNames             []string
-	Groups                  []string
-	Group                   string
-	Values                  Objects
-	ExecutionSDL            string
-	QueryRefs               []*Field
-	Skip                    []string
-	Scalars                 map[string]*config.TypeReference
-	Casts                   []runtimeCast
-	Enums                   map[string]*config.TypeReference
-	Hidden, Maps, MapInputs Objects
-	Fields, Names, Orders   []*Field
+	SourceNames                    []string
+	Groups                         []string
+	Group                          string
+	Values                         Objects
+	ExecutionSDL                   string
+	QueryRefs                      []*Field
+	Skip                           []string
+	Scalars                        map[string]*config.TypeReference
+	Casts                          []runtimeCast
+	Enums                          map[string]*config.TypeReference
+	Hidden, Maps, MapInputs        Objects
+	Fields, Names, Orders, Getters []*Field
 }
 
 // PrepareRuntime checks the bindings before resolvergen writes any files.
@@ -154,7 +154,7 @@ func PrepareRuntime(d *Data) (func(*IncrementalOptions) error, error) {
 			if f.IsResolver {
 				known[f.Type.Name()] = true
 			}
-			for _, err := range checkRuntimeField(c, f, batched) {
+			for _, err := range checkRuntimeField(f, batched) {
 				problems = append(
 					problems,
 					fmt.Errorf("exec.mode: runtime: %s.%s: %w", o.Name, f.Name, err),
@@ -181,7 +181,14 @@ func PrepareRuntime(d *Data) (func(*IncrementalOptions) error, error) {
 			if f.IsBatch() && d.QueryRoot != nil && f.Type.Name() == d.QueryRoot.Name {
 				r.QueryRefs = append(r.QueryRefs, f)
 			}
-			if f.HasHaser || f.UsesSubscriptionContext() ||
+			enabled := c.AutobindGetterHaser
+			if opt := c.Models[o.Name].Fields[f.Name].AutoBindGetterHaser; opt != nil {
+				enabled = *opt
+			}
+			if enabled && f.GoFieldType == GoFieldMethod && !f.IsResolver && !f.VOkFunc &&
+				(f.HasHaser || strings.HasPrefix(f.GoFieldName, "Get")) {
+				r.Getters = append(r.Getters, f)
+			} else if f.HasHaser ||
 				(f.VOkFunc && f.Type.String() != "String") {
 				problems = append(problems, fmt.Errorf(
 					"exec.mode: runtime cannot discover getter or event signature for %s.%s",
@@ -201,6 +208,10 @@ func PrepareRuntime(d *Data) (func(*IncrementalOptions) error, error) {
 				); len(
 					index,
 				) > 1 {
+					if o.Kind == ast.Object {
+						r.Names = append(r.Names, f)
+						continue
+					}
 					problems = append(problems, fmt.Errorf(
 						"exec.mode: runtime cannot read promoted field %s.%s (%s)",
 						o.Name,
@@ -269,11 +280,9 @@ func PrepareRuntime(d *Data) (func(*IncrementalOptions) error, error) {
 	return func(*IncrementalOptions) error { return r.render() }, nil
 }
 
-func checkRuntimeField(c *config.Config, f *Field, batched map[string]bool) []error {
+func checkRuntimeField(f *Field, batched map[string]bool) []error {
 	var problems []error
-	if opt := c.Models[f.Object.Name].Fields[f.Name]; opt.AutoBindGetterHaser != nil {
-		problems = append(problems, errors.New("autoBindGetterHaser is not supported"))
-	}
+
 	if f.Type.Elem != nil && batched[f.Type.Name()] {
 		elem := f.Type
 		for elem.Elem != nil {
@@ -286,8 +295,12 @@ func checkRuntimeField(c *config.Config, f *Field, batched map[string]bool) []er
 			)
 		}
 	}
-	if f.GoFieldType == GoFieldMap && f.Object.Kind == ast.Object && f.Type.String() != "String" {
-		problems = append(problems, errors.New("map objects only support nullable String fields"))
+	if f.GoFieldType == GoFieldMap && f.Object.Kind == ast.Object {
+		switch f.Type.NamedType {
+		case "String", "Boolean", "Int", "ID", "Float":
+		default:
+			problems = append(problems, fmt.Errorf("unsupported map field type %s", f.Type))
+		}
 	}
 	if t := f.TypeReference; t != nil {
 		if t.IsOmittable &&
@@ -438,6 +451,10 @@ func (r *runtimeData) splitBindings(at func(*ast.Position) *runtimeData) {
 	for _, f := range r.Names {
 		p := at(f.Position)
 		p.Names = append(p.Names, f)
+	}
+	for _, f := range r.Getters {
+		p := at(f.Position)
+		p.Getters = append(p.Getters, f)
 	}
 	for _, f := range r.Orders {
 		p := at(f.Position)

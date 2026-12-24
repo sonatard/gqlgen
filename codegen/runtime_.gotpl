@@ -20,7 +20,7 @@
 
 {{define "runtimeBindings"}}
  {{range .Skip}}runtime.SkipDirective({{quote .}}),
- {{end}}{{range .Scalars}}runtime.ScalarFunc({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}),
+ {{end}}{{range .Scalars}}runtime.{{if $.PointerCodec .}}PointerScalar{{else}}ScalarFunc{{end}}({{quote .Definition.Name}}, {{call .Marshaler}}, {{call .Unmarshaler}}),
  {{end}}{{range .Casts}}runtime.{{if .Alternate}}ScalarVariant{{else}}ScalarFunc{{end}}({{quote .Definition.Name}},
  {{- if .Wire}}
  func(v {{ref .Model}}) graphql.Marshaler { return {{call .Marshaler}}({{ref .Wire}}(v)) },
@@ -40,11 +40,12 @@
  {{end}}
  {{range .Fields}}
  {{$p := .Object.Name}}
- {{if .Stream}}runtime.Stream[{{ref .TypeReference.GO}}]({{quote .Name}}),{{end}}
+ {{if .Stream}}runtime.{{if .UsesSubscriptionContext}}EventStream{{else}}Stream{{end}}[{{ref .TypeReference.GO}}]({{quote .Name}}),{{end}}
  {{if .VOkFunc}}runtime.OptionalString({{quote $p}},{{quote .Name}},(*{{ref .Object.Type}}).{{.GoFieldName}}),{{end}}
  {{if and .IsResolver (eq .Object.Kind "INPUT_OBJECT")}}runtime.InputField({{quote $p}},{{quote .Name}},cfg.Resolvers.{{ucFirst $p}}().{{.GoFieldName}}),{{end}}
  {{end}}
- {{range .Names}}runtime.FieldName({{quote .Object.Name}},{{quote .Name}},{{quote .GoFieldName}}),
+ {{range .Getters}}runtime.Getter({{quote .Object.Name}},{{quote .Name}},{{quote .GoFieldName}},{{quote .HaserMethodName}}),
+ {{end}}{{range .Names}}runtime.FieldName({{quote .Object.Name}},{{quote .Name}},{{quote .GoFieldName}}),
  {{end}}{{range .Orders}}runtime.MethodOrder({{quote .Object.Name}},{{quote .Name}},{{range .Args}}{{quote .Name}},{{end}}),
  {{end}}
 {{end}}

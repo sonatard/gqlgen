@@ -98,13 +98,8 @@ func generate(
 		return errTableDisabled
 	}
 	if cfg.Exec.Mode == "runtime" {
-		switch {
-		case cfg.Federation.IsDefined():
+		if cfg.Federation.IsDefined() {
 			return errors.New("exec.mode: runtime cannot generate federation entity resolvers")
-		case cfg.AutobindGetterHaser:
-			return errors.New("exec.mode: runtime cannot discover autobind_getter_haser methods")
-		case cfg.SubscriptionContextField:
-			return errors.New("exec.mode: runtime cannot infer subscription_context_field events")
 		}
 	} else {
 		_ = syscall.Unlink(cfg.Exec.Filename)

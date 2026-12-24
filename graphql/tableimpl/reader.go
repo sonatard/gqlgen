@@ -118,10 +118,14 @@ func (r *structReader) resolver(ctx *context.Context, obj any) graphql.Resolver 
 }
 
 func (s *structSlots) exactReader(object, name, goName string) structReader {
-	for i := range s.typ.NumField() {
-		if sf := s.typ.Field(i); sf.IsExported() && sf.Name == goName {
-			return structReader{slot: i, read: linkReader(sf.Type)}
+	if sf, ok := s.typ.FieldByName(goName); ok && sf.IsExported() {
+		read := linkReader(sf.Type)
+		if len(sf.Index) == 1 {
+			return structReader{slot: sf.Index[0], read: read}
 		}
+		return structReader{slot: sf.Index[0], read: func(v reflect.Value) any {
+			return read(reflect.Indirect(v).FieldByIndex(sf.Index[1:]))
+		}}
 	}
 	panic(fmt.Sprintf("tableimpl:missing Go field for %s.%s in %s", object, name, s.typ))
 }

@@ -15,6 +15,8 @@ import (
 )
 
 type autoBindings struct {
+	getters    map[string]getter
+	events     map[string]reflect.Type
 	variants   map[string]map[reflect.Type]*scalarCodecs
 	streams    map[string]*tableimpl.Stream
 	orders     map[string][]string
@@ -30,6 +32,35 @@ func Stream[T any](field string) Binding {
 			a.streams = map[string]*tableimpl.Stream{}
 		}
 		a.streams[field] = tableimpl.StreamOf[T]()
+	}
+}
+
+// EventStream binds a discovered subscription returning graphql.Event[T].
+func EventStream[T any](field string) Binding {
+	return func(b *builder) {
+		a := b.autoBindings()
+		if a.events == nil {
+			a.events = map[string]reflect.Type{}
+		}
+		if a.streams == nil {
+			a.streams = map[string]*tableimpl.Stream{}
+		}
+		a.events[field] = reflect.TypeFor[T]()
+		a.streams[field] = tableimpl.EventStreamOf[T]()
+		b.eventContext = true
+	}
+}
+
+type getter struct{ method, has string }
+
+// Getter selects the generated getter and optional presence method.
+func Getter(parent, field, method, has string) Binding {
+	return func(b *builder) {
+		a := b.autoBindings()
+		if a.getters == nil {
+			a.getters = map[string]getter{}
+		}
+		a.getters[parent+"."+field] = getter{method, has}
 	}
 }
 
@@ -294,7 +325,9 @@ func (d *discovery) model(def *ast.Definition, t reflect.Type) {
 			}
 			g, _ := directives.ParseGoField(f.Directives.ForName("goField"))
 			if def.Kind == ast.Object {
-				if d.e.Schema().Types[f.Type.Name()] == d.e.Schema().Query {
+				schema := d.e.Schema()
+				if target := schema.Types[f.Type.NamedType]; target != nil &&
+					(target == schema.Query || target == schema.Mutation || target == schema.Subscription) {
 					queryReference[*struct{}](def.Name, f.Name, g.Batch)(d.builder)
 					return
 				}
@@ -310,6 +343,9 @@ func (d *discovery) model(def *ast.Definition, t reflect.Type) {
 				if g.Name != "" {
 					name = g.Name
 				}
+				if g, ok := d.auto.getters[key]; ok {
+					name = g.method
+				}
 				m := findMethod(reflect.PointerTo(t), name)
 				if m != nil && d.fieldNames[key] == nil {
 					for field := range t.Fields() {
@@ -321,8 +357,12 @@ func (d *discovery) model(def *ast.Definition, t reflect.Type) {
 					return
 				}
 			}
-			slot, _ := d.modelField(def.Name, f, t)
-			d.infer(f.Type, t.Field(slot).Type)
+			if def.Kind == ast.Object {
+				d.infer(f.Type, d.objectField(def.Name, f, t))
+			} else {
+				slot, _ := d.modelField(def.Name, f, t)
+				d.infer(f.Type, t.Field(slot).Type)
+			}
 			if len(f.Arguments) > 0 {
 				StoredField(def.Name, f.Name)(d.builder)
 			}

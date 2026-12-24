@@ -153,7 +153,7 @@ func describe(info *types.Info, arg ast.Expr) (registration, bool) {
 		"OmitPanicHandler",
 		"Stream",
 		"MethodOrder",
-		"ScalarVariant":
+		"ScalarVariant", "Getter", "EventStream", "PointerScalar":
 		return r, true
 	}
 	if len(call.Args) == 0 {
@@ -295,7 +295,7 @@ func check(pass *analysis.Pass, c *ast.CallExpr, s *gql.Schema) bool {
 		case "InvalidGroup":
 			pass.Reportf(r.at, "%s", r.name)
 		case "CallArgumentDirectivesWithNull", "WorkerLimit", "OmitPanicHandler",
-			"Stream", "MethodOrder", "ScalarVariant":
+			"Stream", "MethodOrder", "ScalarVariant", "Getter", "EventStream", "PointerScalar":
 			continue
 		case "StructTag":
 			if r.name == "" || mapping.tag != "" {
@@ -507,7 +507,8 @@ func replacesBuiltin(name string, t types.Type) bool {
 	case t == nil:
 		return false
 	case name == "Int":
-		return types.Identical(t, types.Typ[types.Int64])
+		return types.Identical(t, types.Typ[types.Int64]) ||
+			types.Identical(t, types.Typ[types.Int32])
 	case name == "ID":
 		basic, ok := t.Underlying().(*types.Basic)
 		return ok && basic.Kind() == types.String

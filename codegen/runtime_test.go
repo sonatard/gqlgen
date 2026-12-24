@@ -47,15 +47,14 @@ func TestRuntimeReportsAllUnsupportedFields(t *testing.T) {
 	for _, name := range []string{"z", "a"} {
 		obj.Fields = append(obj.Fields, &Field{
 			Object: obj, GoFieldType: GoFieldMap,
-			FieldDefinition: &ast.FieldDefinition{Name: name, Type: ast.NamedType("Int", nil)},
+			FieldDefinition: &ast.FieldDefinition{Name: name, Type: ast.NamedType("Child", nil)},
 		})
 	}
 	_, err := PrepareRuntime(&Data{Config: cfg, Schema: &ast.Schema{}, Objects: Objects{obj}})
 	require.EqualError(
 		t,
 		err,
-		"exec.mode: runtime: Example.a: autoBindGetterHaser is not supported\n"+
-			"exec.mode: runtime: Example.a: map objects only support nullable String fields\n"+
-			"exec.mode: runtime: Example.z: map objects only support nullable String fields",
+		"exec.mode: runtime: Example.a: unsupported map field type Child\n"+
+			"exec.mode: runtime: Example.z: unsupported map field type Child",
 	)
 }

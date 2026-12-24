@@ -83,7 +83,7 @@ func ParseGoField(d *ast.Directive) (GoField, bool) {
 			g.Batch = a.Value.Raw == "true"
 		case a.Name == "forceResolver" && a.Value.Kind == ast.BooleanValue:
 			g.ForceResolver = a.Value.Raw == "true"
-		case (a.Name == "omittable" || a.Name == "forceGenerate") && a.Value.Kind == ast.BooleanValue:
+		case (a.Name == "autoBindGetterHaser" || a.Name == "omittable" || a.Name == "forceGenerate") && a.Value.Kind == ast.BooleanValue:
 		default:
 			return GoField{}, false
 		}
