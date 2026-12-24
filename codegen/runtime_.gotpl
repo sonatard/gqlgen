@@ -41,11 +41,11 @@
 
 {{- /* The lines around the types of a file keep them apart from the other files of its slot. */}}
 {{define "resolverRootMethods"}}
-{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Types}}
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Declarations}}
  // Begin {{.RelativePath}}
- {{range .Types}}{{template "runtimeAbsent" .}}
- {{- if .HasResolvers}} {{ucFirst .Name}}() {{ucFirst .Name}}Resolver
- {{end}}
+ {{range .Declarations}}{{template "runtimeAbsent" .}}
+ {{- with .Object}}{{if .HasResolvers}} {{ucFirst .Name}}() {{ucFirst .Name}}Resolver
+ {{end}}{{end}}
  {{end}}
  // End {{.RelativePath}}
 {{end}}{{end}}{{end}}
@@ -59,32 +59,32 @@
 {{end}}
 
 {{define "complexityFields"}}
-{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Types}}
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Declarations}}
  // Begin {{.RelativePath}}
- {{range .Types}}{{if eq .Kind "INPUT_OBJECT"}}{{template "runtimeAbsent" .}}{{else}}
- {{ucFirst .Name}} struct {
+ {{range .Declarations}}{{template "runtimeAbsent" .}}
+ {{- with .Object}}{{if ne .Kind "INPUT_OBJECT"}} {{ucFirst .Name}} struct {
  {{- range $.ComplexitySlots .}}{{template "runtimeSlot" .}}{{range .Items}}
-  {{.GoFieldName}} {{.ComplexitySignature}}
+  {{if .Object}}{{.GoFieldName}} {{.ComplexitySignature}}{{else}}// {{.Name}}{{end}}
  {{end}}{{end}}
  }
- {{end}}
+ {{end}}{{end}}
  {{end}}
  // End {{.RelativePath}}
 {{end}}{{end}}{{end}}
 {{end}}
 
 {{define "resolverInterfaces"}}
-{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Types}}
+{{range .FileSlots}}{{template "runtimeSlot" .}}{{range .Items}}{{if .Declarations}}
 // Begin resolvers of {{.RelativePath}}
-{{range .Types}}
+{{range .Declarations}}
 {{template "runtimeAbsent" .}}
-{{- if .HasResolvers}}type {{if ne .Kind "INPUT_OBJECT"}}{{ucFirst .Name}}{{else}}{{.Name}}{{end}}Resolver interface {
+{{- with .Object}}{{if .HasResolvers}}type {{if ne .Kind "INPUT_OBJECT"}}{{ucFirst .Name}}{{else}}{{.Name}}{{end}}Resolver interface {
  {{range $.FieldSlots .}}{{template "runtimeSlot" .}}{{range .Items}}
  {{if and .IsBatch (ne .Object.Kind "INPUT_OBJECT")}}{{.GoFieldName}}{{.ShortBatchResolverDeclaration}}
  {{- else if .IsResolver}}{{.GoFieldName}}{{.ShortResolverDeclaration}}
  {{- else}}// {{.Name}}{{end}}{{end}}{{end}}
 }
-{{end}}
+{{end}}{{end}}
 {{end}}
 // End resolvers of {{.RelativePath}}
 {{end}}{{end}}{{end}}

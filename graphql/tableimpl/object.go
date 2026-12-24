@@ -450,7 +450,7 @@ func (s *Schema[EC]) linkObjectField(
 	}
 	if f.Out == nil {
 		s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))
-	} else if f.reader.read != nil {
+	} else if f.reader.read != nil && !s.ConvertFields {
 		// The schema may have changed since the code was generated, such as an embedded one.
 		got, want := slots.typ.Field(f.reader.slot).Type, reflect.TypeOf(f.Out.zero)
 		if want != nil && got != want {

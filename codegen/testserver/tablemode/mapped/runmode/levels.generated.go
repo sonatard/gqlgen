@@ -20,6 +20,20 @@ import (
 
 // Begin resolvers of ../levels.graphql
 
+// @goEnum
+
+// Access
+
+// Level
+
+// Result
+
+// Token
+
+// ShopifyID
+
+// Node
+
 // Record
 
 // End resolvers of ../levels.graphql

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 
 	"github.com/99designs/gqlgen/codegen/config"
 )
@@ -56,14 +57,13 @@ func runtimeSlotsOf[T any](items []T, name func(T) string) []runtimeSlot[T] {
 	return slots
 }
 
-// runtimeFile holds what the generated code has for one schema file. Its types and
-// declarations are in the order of the file.
+// runtimeFile holds what the generated code has for one schema file. Its declarations are
+// all that the file has, in its order: a list has a line also for those that it leaves out.
 type runtimeFile struct {
 	AugmentedSource
 	// ID is the name of the variable of the source, and Run its runtime.SchemaSource.Run.
 	ID           string
 	Run          int
-	Types        []*Object
 	Declarations []*runtimeDeclaration
 
 	source *ast.Source
@@ -76,8 +76,7 @@ type runtimeGroup struct {
 	path string
 }
 
-// runtimeDeclaration holds the bindings of a type or a directive, or of the fields that a
-// file adds to a type.
+// runtimeDeclaration holds a type, an extension of one or a directive, and its bindings.
 type runtimeDeclaration struct {
 	// Object is the type if it is an object or an input that the file declares.
 	Object                        *Object
@@ -141,25 +140,10 @@ func (r *runtimeData) layOut() error {
 		return bySource[src]
 	}
 
-	for _, o := range slices.Concat(r.Objects, r.Inputs) {
-		if !o.IsReserved() {
-			f := at(o.Position)
-			f.Types = append(f.Types, o)
-		}
-	}
-	for _, f := range r.Files {
-		slices.SortFunc(f.Types, func(a, b *Object) int {
-			return cmp.Or(
-				cmp.Compare(positionStart(a.Position), positionStart(b.Position)),
-				cmp.Compare(a.Name, b.Name),
-			)
-		})
-	}
-	r.addDeclarations(at)
-	return nil
+	return r.addDeclarations(at)
 }
 
-func (r *runtimeData) addDeclarations(at func(*ast.Position) *runtimeFile) {
+func (r *runtimeData) addDeclarations(at func(*ast.Position) *runtimeFile) error {
 	type key struct {
 		file *runtimeFile
 		name string
@@ -210,6 +194,26 @@ func (r *runtimeData) addDeclarations(at func(*ast.Position) *runtimeFile) {
 		declare(o.Name, o.Position).MapInput = o
 	}
 
+	// The fields of an extension are bound with it, next to what the file has around it.
+	extensions, err := runtimeExtensions(r.Config.Sources)
+	if err != nil {
+		return err
+	}
+	extensionOf := map[runtimePosition]*runtimeDeclaration{}
+	r.extensions = map[runtimePosition]string{}
+	for _, ext := range extensions {
+		d := &runtimeDeclaration{Name: "extend " + ext.Name, start: ext.Position.Start}
+		f := at(ext.Position)
+		f.Declarations = append(f.Declarations, d)
+		for i, field := range ext.Fields {
+			p := runtimePositionOf(field.Position)
+			extensionOf[p] = d
+			if i == 0 {
+				r.extensions[p] = d.Name
+			}
+		}
+	}
+
 	queryRefs, bound := runtimeSet(r.QueryRefs), runtimeSet(r.Fields)
 	getters, names, orders := runtimeSet(r.Getters), runtimeSet(r.Names), runtimeSet(r.Orders)
 	for _, o := range slices.Concat(r.Objects, r.Inputs) {
@@ -221,8 +225,10 @@ func (r *runtimeData) addDeclarations(at func(*ast.Position) *runtimeFile) {
 			if f.IsReserved() {
 				continue
 			}
-			// The file of the field, which may extend a type of another file.
-			d := declare(o.Name, f.Position)
+			d := extensionOf[runtimePositionOf(f.Position)]
+			if d == nil {
+				d = declare(o.Name, f.Position)
+			}
 			b := &runtimeFieldBindings{
 				Field:    f,
 				QueryRef: queryRefs[f],
@@ -251,6 +257,33 @@ func (r *runtimeData) addDeclarations(at func(*ast.Position) *runtimeFile) {
 			return cmp.Or(cmp.Compare(a.start, b.start), cmp.Compare(a.Name, b.Name))
 		})
 	}
+	return nil
+}
+
+// runtimePosition identifies a field of the sources.
+type runtimePosition struct {
+	src   *ast.Source
+	start int
+}
+
+func runtimePositionOf(p *ast.Position) runtimePosition {
+	if p == nil {
+		return runtimePosition{}
+	}
+	return runtimePosition{p.Src, p.Start}
+}
+
+// runtimeExtensions returns the extensions of types in the sources, which the schema has
+// merged into the types.
+func runtimeExtensions(sources []*ast.Source) (ast.DefinitionList, error) {
+	doc, err := parser.ParseSchemas(slices.DeleteFunc(
+		slices.Clone(sources),
+		func(src *ast.Source) bool { return src.BuiltIn },
+	)...)
+	if err != nil {
+		return nil, fmt.Errorf("exec.mode: runtime: parsing the schema: %w", err)
+	}
+	return doc.Extensions, nil
 }
 
 func runtimeSet(fields []*Field) map[*Field]bool {
@@ -306,9 +339,22 @@ func (r *runtimeData) DirectiveSlots() []runtimeSlot[*Directive] {
 }
 
 // FieldSlots returns fields of o. Many files usually add fields to an operation root, so
-// its fields are in slots by file; those of another type are in one slot without a name.
+// its fields are in slots by file; those of another type are in one slot without a name. A
+// field without an Object is not one, but the place where an extension starts.
 func (r *runtimeData) FieldSlots(o *Object) []runtimeSlot[*Field] {
-	fields := slices.DeleteFunc(slices.Clone(o.Fields), (*Field).IsReserved)
+	fields := make([]*Field, 0, len(o.Fields))
+	for _, f := range o.Fields {
+		if f.IsReserved() {
+			continue
+		}
+		if name := r.extensions[runtimePositionOf(f.Position)]; name != "" {
+			// Keep the last field of the type apart from the first of its extension.
+			fields = append(fields, &Field{
+				FieldDefinition: &ast.FieldDefinition{Name: name, Position: f.Position},
+			})
+		}
+		fields = append(fields, f)
+	}
 	if !o.Root {
 		return []runtimeSlot[*Field]{{Items: fields}}
 	}

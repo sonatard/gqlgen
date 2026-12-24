@@ -35,6 +35,37 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
 	// Query
 	Query() QueryResolver
 
@@ -43,16 +74,115 @@ type ResolverRoot interface {
 
 	// AccountFilter
 
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
 		Account func(childComplexity int, filter model.AccountFilter, dryRun bool) int
 
 		Accounts func(childComplexity int, count int) int
+
+		// slot 30
+		// slot 31
 	}
 
 	Account struct {
@@ -72,18 +202,114 @@ type ComplexityRoot struct {
 	}
 
 	// AccountFilter
-
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
 // Query
 type QueryResolver interface {
-	Account(ctx context.Context, filter model.AccountFilter, dryRun bool) (*model.Account, error)
-	Accounts(ctx context.Context, count int) ([]*model.Account, error)
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	// __type
 	// __schema
+	// slot 29
+	Account(ctx context.Context, filter model.AccountFilter, dryRun bool) (*model.Account, error)
+	Accounts(ctx context.Context, count int) ([]*model.Account, error)
+	// slot 30
+	// slot 31
 
 }
 
@@ -99,6 +325,12 @@ type AccountResolver interface {
 }
 
 // AccountFilter
+
+// end of schema.graphql
+
+// slot 30
+
+// slot 31
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -189,7 +421,40 @@ func newExecutionContext(
 	}
 }
 
+// slot 00
+// slot 01
+// slot 02
+// slot 03
+// slot 04
+// slot 05
+// slot 06
+// slot 07
+// slot 08
+// slot 09
+// slot 10
+// slot 11
+// slot 12
+// slot 13
+// slot 14
+// slot 15
+// slot 16
+// slot 17
+// slot 18
+// slot 19
+// slot 20
+// slot 21
+// slot 22
+// slot 23
+// slot 24
+// slot 25
+// slot 26
+// slot 27
+// slot 28
+// slot 29
 //go:embed "schema.graphql"
+// slot 30
+// slot 31
+
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -200,9 +465,41 @@ func sourceData(filename string) string {
 	return string(data)
 }
 
-var sources = []*ast.Source{
-	{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false},
-}
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false}},
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -227,15 +524,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -244,98 +540,397 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                                               *tableimpl.Schema[*executionContext]
-	unmarshalNString2ᚕstringᚄ, unmarshalOString2ᚕstringᚄ tableIn
+	schema *tableimpl.Schema[*executionContext]
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// @goField
+	// @publish
+	// Query
+	// Account
+	// AccountFilter
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
-	if tableimpl.FieldOrder(schemaToLink) != 13856758016257612457 {
-		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
-	}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	t.schema.WorkerLimit = 2
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-func (t *tables) initMarshalers0() {
-	t.unmarshalNString2ᚕstringᚄ = tableimpl.ListIn(false, t.schema.Scalars.String.InValue.Unmarshal)
-	t.unmarshalOString2ᚕstringᚄ = tableimpl.ListIn(true, t.schema.Scalars.String.InValue.Unmarshal)
+func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// @goField
+	// @publish
+	// Query
+	// Account
+	// AccountFilter
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// schema.graphql
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "account", Case: _Queryᚐaccount, IsResolver: true},
-				{Name: "accounts", Case: _Queryᚐaccounts, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				{Name: "account", Decl: "(filter: AccountFilter!, dry_run: Boolean!): Account!", Case: _Queryᚐaccount, IsResolver: true},
+				{Name: "accounts", Decl: "(count: Int!): [Account!]!", Case: _Queryᚐaccounts, IsResolver: true},
+				// slot 30
+				// slot 31
 			},
 		},
 
 		// Account
-		{Table: &_Account_table, Name: "Account", Zero: (**model.Account)(nil),
+		{Object: &_Account_table, Name: "Account", Zero: (**model.Account)(nil),
 			Resolve: _Account_resolve,
 			Fields: []tableField{
 				// id
-				{Name: "created_at", Case: _Accountᚐcreated_at},
-				{Name: "label", Case: _Accountᚐlabel},
-				{Name: "owner", Case: _Accountᚐowner},
-				{Name: "kind", Case: _Accountᚐkind},
-				{Name: "tags", Case: _Accountᚐtags},
-				{Name: "load", Case: _Accountᚐload, IsResolver: true},
+				{Name: "created_at", Decl: "String!", Case: _Accountᚐcreated_at},
+				{Name: "label", Decl: "String!", Case: _Accountᚐlabel},
+				{Name: "owner", Decl: "String", Case: _Accountᚐowner},
+				{Name: "kind", Decl: "String!", Case: _Accountᚐkind},
+				{Name: "tags", Decl: "[String!]!", Case: _Accountᚐtags},
+				{Name: "load", Decl: "Int!", Case: _Accountᚐload, IsResolver: true},
+			},
+			ComplexityRoot: "Account",
+			ComplexityNames: []tableimpl.ComplexityName{
+				// id
+				{Field: "created_at", Func: "CreatedAt"},
+				{Field: "label", Func: "Title"},
+				{Field: "owner", Func: "OwnerName"},
+				{Field: "kind", Func: "Category"},
+				{Field: "tags", Func: "Labels"},
+				// load
 			},
 		},
 
 		// AccountFilter
+		{Input: &_AccountFilter_table, Name: "AccountFilter", Zero: (*model.AccountFilter)(nil),
+			Set: _AccountFilter_set,
+		},
 
+		// end of schema.graphql
+		// slot 30
+		// slot 31
+		// end of the list
 	})
 
-	// Query
-	_Account_table.SetComplexity("Account", []tableimpl.ComplexityName{
-		{Field: "id", Func: "ID"},
-		{Field: "created_at", Func: "CreatedAt"},
-		{Field: "label", Func: "Title"},
-		{Field: "owner", Func: "OwnerName"},
-		{Field: "kind", Func: "Category"},
-		{Field: "tags", Func: "Labels"},
-		{Field: "load", Func: "Load"},
-	}, nil)
-
-	_AccountFilter_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "AccountFilter", Zero: (*model.AccountFilter)(nil), Sparse: true, Set: _AccountFilter_set}, nil)
-
 }
+
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
 
 var _Query_table tableObject
 
 const (
 	_ = iota
-	_Queryᚐaccount
-	_Queryᚐaccounts
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	_Queryᚐ__type
 	_Queryᚐ__schema
+	// slot 29
+	_Queryᚐaccount
+	_Queryᚐaccounts
+	// slot 30
+	// slot 31
 )
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
-	case _Queryᚐaccount:
-		return ec.Resolvers.Query().Account(ctx, fieldArgs["filter"].(model.AccountFilter), fieldArgs["dry_run"].(bool))
-	case _Queryᚐaccounts:
-		return ec.Resolvers.Query().Accounts(ctx, fieldArgs["count"].(int))
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	// slot 29
+	case _Queryᚐaccount:
+		return ec.Resolvers.Query().Account(ctx, fieldArgs["filter"].(model.AccountFilter), fieldArgs["dry_run"].(bool))
+	case _Queryᚐaccounts:
+		return ec.Resolvers.Query().Accounts(ctx, fieldArgs["count"].(int))
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Account_table tableObject
@@ -367,8 +962,9 @@ func _Account_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 		return obj.Labels, nil
 	case _Accountᚐload:
 		return ec.Resolvers.Account().Load(ctx, obj)
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func _(obj *model.Account) {
@@ -389,31 +985,31 @@ func _AccountFilter_set(inputValue any, fieldName string, v any) error {
 	case "account_id":
 		x, ok := v.(string)
 		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for AccountFilter.account_id", v)
+			return tableimpl.UnexpectedType(v, "AccountFilter.account_id")
 		}
 		p.AccountID = x
 	case "label":
 		x, ok := v.(string)
 		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for AccountFilter.label", v)
+			return tableimpl.UnexpectedType(v, "AccountFilter.label")
 		}
 		p.Title = x
 	case "owner":
 		x, ok := v.(*string)
 		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for AccountFilter.owner", v)
+			return tableimpl.UnexpectedType(v, "AccountFilter.owner")
 		}
 		p.OwnerName = x
 	case "kind":
 		x, ok := v.(string)
 		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for AccountFilter.kind", v)
+			return tableimpl.UnexpectedType(v, "AccountFilter.kind")
 		}
 		p.Category = x
 	case "tags":
 		x, ok := v.([]string)
 		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for AccountFilter.tags", v)
+			return tableimpl.UnexpectedType(v, "AccountFilter.tags")
 		}
 		p.Labels = x
 	default:
@@ -428,3 +1024,9 @@ func UnmarshalAccountFilter(ctx context.Context, raw any) (model.AccountFilter, 
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "AccountFilter", raw, &out)
 	return out, err
 }
+
+// end of schema.graphql
+
+// slot 30
+
+// slot 31

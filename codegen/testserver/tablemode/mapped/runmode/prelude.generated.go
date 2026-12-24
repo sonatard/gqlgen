@@ -16,6 +16,20 @@ import (
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model"
 )
 
+// Begin resolvers of prelude.graphql
+
+// Int
+
+// Float
+
+// String
+
+// Boolean
+
+// ID
+
+// End resolvers of prelude.graphql
+
 var _ context.Context
 var _ graphql.Marshaler
 

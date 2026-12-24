@@ -36,28 +36,201 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	// Query
-	Query() QueryResolver
-
-	// Product
-
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// _Entity
 	// Entity
 	Entity() EntityResolver
 
 	// _Service
 
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// Query
+	Query() QueryResolver
+
+	// Product
+
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
-	Query struct {
-		Count func(childComplexity int) int
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// _Entity
+	Entity struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		FindProductByID func(childComplexity int, id string) int
 
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
+	}
+
+	_Service struct {
+		SDL func(childComplexity int) int
+	}
+
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
 		__resolve_entities func(childComplexity int, representations []map[string]any) int
 
 		__resolve__service func(childComplexity int) int
+
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		Count func(childComplexity int) int
+
+		// slot 30
+		// slot 31
 	}
 
 	Product struct {
@@ -66,36 +239,190 @@ type ComplexityRoot struct {
 		Name func(childComplexity int) int
 	}
 
-	Entity struct {
-		FindProductByID func(childComplexity int, id string) int
-	}
-
-	_Service struct {
-		SDL func(childComplexity int) int
-	}
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// _Entity
+
+func _() {
+	var _ fedruntime.Entity
+	var _ fedruntime.Entity = (*model.Product)(nil)
+}
+
+// Entity
+type EntityResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	FindProductByID(ctx context.Context, id string) (*model.Product, error)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+
+}
+
+// _Service
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
 // Query
 type QueryResolver interface {
-	Count(ctx context.Context) (int, error)
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
 	// _entities
 	// _service
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	// __type
 	// __schema
+	// slot 29
+	Count(ctx context.Context) (int, error)
+	// slot 30
+	// slot 31
 
 }
 
 // Product
 
-// Entity
-type EntityResolver interface {
-	FindProductByID(ctx context.Context, id string) (*model.Product, error)
+// end of schema.graphql
+
+// slot 30
+
+// slot 31
+
+func unmarshalN_Any2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {
+	res, err := graphql.UnmarshalMap(v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-// _Service
+func marshalN_Any2map(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v map[string]any) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "_Any!")
+		return graphql.Null
+	}
+	_ = sel
+	res := graphql.MarshalMap(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "_Any!")
+	}
+	return res
+}
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -186,7 +513,40 @@ func newExecutionContext(
 	}
 }
 
+// slot 00
+// slot 01
+// slot 02
+// slot 03
+// slot 04
+// slot 05
+// slot 06
+// slot 07
+// slot 08
+// slot 09
+// slot 10
+// slot 11
+// slot 12
+// slot 13
+// slot 14
+// slot 15
+// slot 16
+// slot 17
+// slot 18
+// slot 19
+// slot 20
+// slot 21
+// slot 22
+// slot 23
+// slot 24
+// slot 25
+// slot 26
+// slot 27
+// slot 28
+// slot 29
 //go:embed "schema.graphql"
+// slot 30
+// slot 31
+
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -197,19 +557,16 @@ func sourceData(filename string) string {
 	return string(data)
 }
 
-var sources = []*ast.Source{
-	{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false},
-	{Name: "federation/directives.graphql", Input: `
-	directive @key(fields: _FieldSet!) repeatable on OBJECT | INTERFACE
-	directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
-	directive @provides(fields: _FieldSet!) on FIELD_DEFINITION
-	directive @extends on OBJECT | INTERFACE
-	directive @external on FIELD_DEFINITION
-	directive @computedRequires on FIELD_DEFINITION
-	scalar _Any
-	scalar _FieldSet
-`, BuiltIn: true},
-	{Name: "federation/entity.graphql", Input: `
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "federation/entity.graphql", Input: `
 # a union of all types that use the @key directive
 union _Entity = Product
 
@@ -226,8 +583,43 @@ extend type Query {
   _entities(representations: [_Any!]!): [_Entity]!
   _service: _Service!
 }
-`, BuiltIn: true},
-}
+`, BuiltIn: true}, Run: 1},
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "federation/directives.graphql", Input: `
+	directive @key(fields: _FieldSet!) repeatable on OBJECT | INTERFACE
+	directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
+	directive @provides(fields: _FieldSet!) on FIELD_DEFINITION
+	directive @extends on OBJECT | INTERFACE
+	directive @external on FIELD_DEFINITION
+	directive @computedRequires on FIELD_DEFINITION
+	scalar _Any
+	scalar _FieldSet
+`, BuiltIn: true}, Run: 1},
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false}},
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -252,15 +644,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -269,36 +660,150 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                     *tableimpl.Schema[*executionContext]
-	marshalN_Any2ᚕmapᚄ         tableOut
-	marshalN_FieldSet2string   tableimpl.OutFor[*executionContext, string]
-	unmarshalN_Any2ᚕmapᚄ       tableIn
+	schema *tableimpl.Schema[*executionContext]
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	marshalN_Any2ᚕmapᚄ tableOut
+
+	unmarshalN_Any2ᚕmapᚄ tableIn
+
+	// slot 05
+	marshalN_FieldSet2string tableimpl.OutFor[*executionContext, string]
+
 	unmarshalN_FieldSet2string tableimpl.InFor[*executionContext, string]
 
+	// slot 06
+	// slot 07
+	// _Entity
+	// Entity
+	// _Service
 	marshalN_Service2fedruntimeᚐService tableimpl.OutFor[*executionContext, fedruntime.Service]
+
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// Query
+	// Product
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
-	if tableimpl.FieldOrder(schemaToLink) != 12339563650296828675 {
-		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
-	}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-func (t *tables) initMarshalers0() {
-	t.marshalN_FieldSet2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("_FieldSet!", graphql.MarshalString))
-	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&__Service_table))
-	t.unmarshalN_FieldSet2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
+func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
 	t.marshalN_Any2ᚕmapᚄ = tableimpl.ListOut(marshalN_Any2map, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
 	t.unmarshalN_Any2ᚕmapᚄ = tableimpl.ListIn(false, unmarshalN_Any2map)
-	t.schema.RegisterType("_Entity", (*fedruntime.Entity)(nil))
+	t.schema.RegisterIn("[_Any!]!", t.unmarshalN_Any2ᚕmapᚄ)
+	// slot 05
+	t.marshalN_FieldSet2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("_FieldSet!", graphql.MarshalString))
+	t.unmarshalN_FieldSet2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
+	// slot 06
+	// slot 07
+	// _Entity
+	// Entity
+	// _Service
+	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&__Service_table))
+	t.schema.RegisterOut("_Service!", t.marshalN_Service2fedruntimeᚐService.Out)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	t.schema.RegisterOut("String", t.schema.Scalars.String.Nullable.Out)
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// Query
+	// Product
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 // unmarshalNID2string is the unmarshaler of the functions mode that the code of a plugin calls.
@@ -306,111 +811,241 @@ func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (str
 	return ec.tables.schema.Scalars.ID.InValue.Unmarshal(ctx, ec, v)
 }
 
-func _() {
-	_ = []fedruntime.Entity{(*model.Product)(nil)}
-}
-
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		// Query
-		{Table: &_Query_table, Name: "Query",
-			Resolve: _Query_resolve,
-			Fields: []tableField{
-				{Name: "count", Case: _Queryᚐcount, IsResolver: true},
-				{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}},
-				{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-			},
-		},
-
-		// Product
-		{Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil)},
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// _Entity
+		{Name: "_Entity", Zero: (*fedruntime.Entity)(nil)},
 
 		// Entity
-		{Table: &_Entity_table, Name: "Entity",
+		{Object: &_Entity_table, Name: "Entity",
 			Resolve: _Entity_resolve,
 			Fields: []tableField{
-				{Name: "findProductByID", Case: _EntityᚐfindProductByID, IsResolver: true},
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				{Name: "findProductByID", Decl: "(id: ID!): Product!", Case: _EntityᚐfindProductByID, IsResolver: true},
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				// slot 29
+				// slot 30
+				// slot 31
 			},
 		},
 
 		// _Service
-		{Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
-			Fields: []tableField{
-				{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
-			},
+		{Object: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
+			ComplexityRoot: "_Service",
+			Complexity:     __Service_complexity,
 		},
+
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// schema.graphql
+		// Query
+		{Object: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				{Name: "_entities", Decl: "(representations: [_Any!]!): [_Entity]!", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true},
+				{Name: "_service", Decl: "_Service!", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true},
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				{Name: "count", Decl: "Int!", Case: _Queryᚐcount, IsResolver: true},
+				// slot 30
+				// slot 31
+			},
+			ComplexityRoot: "Query",
+			Complexity:     _Query_complexity,
+		},
+
+		// Product
+		{Object: &_Product_table, Name: "Product", Zero: (**model.Product)(nil)},
+
+		// end of schema.graphql
+		// slot 30
+		// slot 31
+		// end of the list
 	})
 
-	_Query_table.SetComplexity("Query", nil, _Query_complexity)
-
-	// Product
-	// Entity
-	__Service_table.SetComplexity("_Service", nil, __Service_complexity)
-
 }
 
-var _Query_table tableObject
+// slot 00
 
-func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
-	r := &ec.ComplexityRoot.Query
-	switch fieldName {
-	case "_entities":
-		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
-			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
-		}
-	case "_service":
-		return tableimpl.Complexity(r.__resolve__service, childComplexity)
-	}
-	return 0, false
-}
+// slot 01
 
-const (
-	_ = iota
-	_Queryᚐcount
-	_Queryᚐ_entities
-	_Queryᚐ_service
-	_Queryᚐ__type
-	_Queryᚐ__schema
-)
+// slot 02
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _Queryᚐcount:
-		return ec.Resolvers.Query().Count(ctx)
-	case _Queryᚐ_entities:
-		return ec.__resolve_entities(ctx, fieldArgs["representations"].([]map[string]any)), nil
-	case _Queryᚐ_service:
-		return ec.__resolve__service(ctx)
-	case _Queryᚐ__type:
-		return ec.IntrospectType(fieldArgs["name"].(string))
-	case _Queryᚐ__schema:
-		return ec.IntrospectSchema()
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
+// slot 03
 
-var _Product_table tableObject
+// slot 04
 
-func _(obj *model.Product) {
-	var _ string = obj.ID
-	var _ string = obj.Name
-}
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// _Entity
 
 var _Entity_table tableObject
 
 const (
 	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
 	_EntityᚐfindProductByID
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 )
 
 func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
 	case _EntityᚐfindProductByID:
 		return ec.Resolvers.Entity().FindProductByID(ctx, fieldArgs["id"].(string))
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var __Service_table tableObject
@@ -420,6 +1055,7 @@ func __Service_complexity(ec *executionContext, fieldName string, childComplexit
 	switch fieldName {
 	case "sdl":
 		return tableimpl.Complexity(r.SDL, childComplexity)
+	default:
 	}
 	return 0, false
 }
@@ -428,20 +1064,202 @@ func _(obj *fedruntime.Service) {
 	var _ string = obj.SDL
 }
 
-func unmarshalN_Any2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {
-	res, err := graphql.UnmarshalMap(v)
-	return res, graphql.ErrorOnPath(ctx, err)
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
+var _Query_table tableObject
+
+func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+	r := &ec.ComplexityRoot.Query
+	switch fieldName {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	case "_entities":
+		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
+			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+		}
+	case "_service":
+		return tableimpl.Complexity(r.__resolve__service, childComplexity)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// __type
+	// __schema
+	// slot 29
+	// count
+	// slot 30
+	// slot 31
+	default:
+	}
+	return 0, false
 }
 
-func marshalN_Any2map(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v map[string]any) graphql.Marshaler {
-	if v == nil {
-		graphql.AddInvalidNullError(ctx, "_Any!")
-		return graphql.Null
+const (
+	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	_Queryᚐ_entities
+	_Queryᚐ_service
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	_Queryᚐ__type
+	_Queryᚐ__schema
+	// slot 29
+	_Queryᚐcount
+	// slot 30
+	// slot 31
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	case _Queryᚐ_entities:
+		return ec.__resolve_entities(ctx, fieldArgs["representations"].([]map[string]any)), nil
+	case _Queryᚐ_service:
+		return ec.__resolve__service(ctx)
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	case _Queryᚐ__type:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case _Queryᚐ__schema:
+		return ec.IntrospectSchema()
+	// slot 29
+	case _Queryᚐcount:
+		return ec.Resolvers.Query().Count(ctx)
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	_ = sel
-	res := graphql.MarshalMap(v)
-	if res == graphql.Null {
-		graphql.AddInvalidNullFromMarshaler(ctx, "_Any!")
-	}
-	return res
 }
+
+var _Product_table tableObject
+
+func _(obj *model.Product) {
+	var _ string = obj.ID
+	var _ string = obj.Name
+}
+
+// end of schema.graphql
+
+// slot 30
+
+// slot 31

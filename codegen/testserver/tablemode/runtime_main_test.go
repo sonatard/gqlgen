@@ -42,10 +42,18 @@ func mainRuntime() graphql.ExecutableSchema {
 		Human struct {
 			Height func(int, models.LengthUnit) int
 		}
-		Droid struct{ Friends func(int) int }
+		Droid  struct{ Friends func(int) int }
+		Priced struct {
+			LowCost, Plain   func(int) int
+			HighCost, Scaled func(int, int) int
+		}
 	}
 	complexity.Human.Height = resolvers.HeightComplexity
 	complexity.Droid.Friends = resolvers.FriendsComplexity
+	complexity.Priced.LowCost = resolvers.CostComplexity(100)
+	complexity.Priced.HighCost = resolvers.CostTimesComplexity(1000)
+	complexity.Priced.Plain = resolvers.CostComplexity(10000)
+	complexity.Priced.Scaled = resolvers.CostTimesComplexity(100000)
 	m, h, d, ship := resolvers.Mutation{}, resolvers.Human{}, resolvers.Droid{}, resolvers.Starship{}
 	q, s := resolvers.Query{}, resolvers.Subscription{}
 	return runtime.MustLinkSchema(
@@ -355,6 +363,32 @@ func mainRuntime() graphql.ExecutableSchema {
 				return q.Shapes(ctx, a.Input)
 			},
 		),
+		runtime.Query("priced", runtime.NoArgs(q.Priced)),
+		runtime.Object[models.Priced]("Priced"),
+		runtime.ModelMethod(
+			"Priced", "low_cost", false,
+			func(_ context.Context, p *models.Priced, _ struct{}) (int, error) {
+				return p.LowCost(), nil
+			},
+		),
+		runtime.ModelMethod(
+			"Priced", "high_cost", false,
+			func(_ context.Context, p *models.Priced, a struct{ Times int }) (int, error) {
+				return p.HighCost(a.Times), nil
+			},
+		),
+		runtime.ModelMethod(
+			"Priced", "plain", false,
+			func(_ context.Context, p *models.Priced, _ struct{}) (int, error) {
+				return p.Plain(), nil
+			},
+		),
+		runtime.ModelMethod(
+			"Priced", "scaled", false,
+			func(_ context.Context, p *models.Priced, a struct{ By int }) (int, error) {
+				return p.Scaled(a.By), nil
+			},
+		),
 		runtime.Query("fleet", runtime.NoArgs(q.Fleet)),
 		runtime.Query("fleets", runtime.NoArgs(q.Fleets)),
 		runtime.Subscription(
@@ -515,10 +549,18 @@ func autoMain() graphql.ExecutableSchema {
 		Human struct {
 			Height func(int, models.LengthUnit) int
 		}
-		Droid struct{ Friends func(int) int }
+		Droid  struct{ Friends func(int) int }
+		Priced struct {
+			LowCost, Plain   func(int) int
+			HighCost, Scaled func(int, int) int
+		}
 	}
 	complexity.Human.Height = resolvers.HeightComplexity
 	complexity.Droid.Friends = resolvers.FriendsComplexity
+	complexity.Priced.LowCost = resolvers.CostComplexity(100)
+	complexity.Priced.HighCost = resolvers.CostTimesComplexity(1000)
+	complexity.Priced.Plain = resolvers.CostComplexity(10000)
+	complexity.Priced.Scaled = resolvers.CostTimesComplexity(100000)
 	s, d, ship := resolvers.Subscription{}, resolvers.Droid{}, resolvers.Starship{}
 	return runtime.MustLinkSchema(
 		guardedSchema(

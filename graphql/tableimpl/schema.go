@@ -64,6 +64,9 @@ type Schema[EC Context] struct {
 	// ComposeLists derives the default codec of a list from the codec registered for its
 	// elements. The generator does not, so generated tables leave it unset.
 	ComposeLists bool
+	// ConvertFields is set when the Outs convert the values of struct fields of other types,
+	// which Link then does not check. Generated tables leave it unset.
+	ConvertFields bool
 	// OmitPanicHandler is set when the generated code was configured not to recover
 	// panics in resolvers.
 	OmitPanicHandler bool

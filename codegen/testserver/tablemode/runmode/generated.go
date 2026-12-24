@@ -55,9 +55,97 @@ type ResolverRoot interface {
 	// slot 11
 	// slot 12
 	// slot 13
+	// Begin prelude.graphql
+
+	// Int
+
+	// Float
+
+	// String
+
+	// Boolean
+
+	// ID
+
+	// End prelude.graphql
+
 	// slot 14
 	// slot 15
 	// Begin ../schema.graphql
+
+	// @goModel
+
+	// @goField
+
+	// @defer
+
+	// @upper
+
+	// @auth
+
+	// @length
+
+	// @nullify
+
+	// @validReview
+
+	// @trace
+
+	// @logQuery
+
+	// @logMutation
+
+	// @logSubscription
+
+	// @explode
+
+	// @trimArg
+
+	// @missing
+
+	// @tagged
+
+	// @argNote
+
+	// @note
+
+	// @order
+
+	// @nulled
+
+	// @probe
+
+	// @retype
+
+	// Time
+
+	// Money
+
+	// Map
+
+	// Code
+
+	// Label
+
+	// Fragile
+
+	// Noted
+
+	// Bytes
+
+	// Tag
+
+	// Role
+
+	// Episode
+
+	// Mood
+
+	// LengthUnit
+
+	// Node
+
+	// Character
 
 	// Human
 	Human() HumanResolver
@@ -68,6 +156,8 @@ type ResolverRoot interface {
 	// Starship
 	Starship() StarshipResolver
 
+	// SearchResult
+
 	// Review
 
 	// NullChain
@@ -77,6 +167,8 @@ type ResolverRoot interface {
 	// ReviewInput
 
 	// NestedInput
+
+	// Priced
 
 	// Bag
 
@@ -224,10 +316,99 @@ type ComplexityRoot struct {
 	// slot 11
 	// slot 12
 	// slot 13
+	// Begin prelude.graphql
+
+	// Int
+
+	// Float
+
+	// String
+
+	// Boolean
+
+	// ID
+
+	// End prelude.graphql
+
 	// slot 14
 	// slot 15
 	// Begin ../schema.graphql
 
+	// @goModel
+
+	// @goField
+
+	// @defer
+
+	// @upper
+
+	// @auth
+
+	// @length
+
+	// @nullify
+
+	// @validReview
+
+	// @trace
+
+	// @logQuery
+
+	// @logMutation
+
+	// @logSubscription
+
+	// @explode
+
+	// @trimArg
+
+	// @missing
+
+	// @tagged
+
+	// @argNote
+
+	// @note
+
+	// @order
+
+	// @nulled
+
+	// @probe
+
+	// @retype
+
+	// Time
+
+	// Money
+
+	// Map
+
+	// Code
+
+	// Label
+
+	// Fragile
+
+	// Noted
+
+	// Bytes
+
+	// Tag
+
+	// Role
+
+	// Episode
+
+	// Mood
+
+	// LengthUnit
+
+	// Node
+
+	// Character
+
+	// Human
 	Human struct {
 		ID func(childComplexity int) int
 
@@ -272,6 +453,7 @@ type ComplexityRoot struct {
 		MatrixB func(childComplexity int) int
 	}
 
+	// Droid
 	Droid struct {
 		ID func(childComplexity int) int
 
@@ -288,6 +470,7 @@ type ComplexityRoot struct {
 		LastSeen func(childComplexity int) int
 	}
 
+	// Starship
 	Starship struct {
 		ID func(childComplexity int) int
 
@@ -306,6 +489,9 @@ type ComplexityRoot struct {
 		Query func(childComplexity int) int
 	}
 
+	// SearchResult
+
+	// Review
 	Review struct {
 		Stars func(childComplexity int) int
 
@@ -320,6 +506,7 @@ type ComplexityRoot struct {
 		Code func(childComplexity int) int
 	}
 
+	// NullChain
 	NullChain struct {
 		Required func(childComplexity int) int
 
@@ -330,6 +517,7 @@ type ComplexityRoot struct {
 		RequiredChild func(childComplexity int) int
 	}
 
+	// Summary
 	Summary struct {
 		Label func(childComplexity int) int
 
@@ -344,10 +532,23 @@ type ComplexityRoot struct {
 
 	// NestedInput
 
+	// Priced
+	Priced struct {
+		LowCost func(childComplexity int) int
+
+		HighCost func(childComplexity int, times int) int
+
+		Plain func(childComplexity int) int
+
+		Scaled func(childComplexity int, by int) int
+	}
+
+	// Bag
 	Bag struct {
 		Name func(childComplexity int) int
 	}
 
+	// BagHolder
 	BagHolder struct {
 		Bag func(childComplexity int) int
 	}
@@ -370,6 +571,7 @@ type ComplexityRoot struct {
 
 	// OmittableInput
 
+	// Query
 	Query struct {
 		// slot 00
 		// slot 01
@@ -485,6 +687,8 @@ type ComplexityRoot struct {
 
 		Fleets func(childComplexity int) int
 
+		Priced func(childComplexity int) int
+
 		// slot 16
 		// slot 17
 		// slot 18
@@ -503,6 +707,7 @@ type ComplexityRoot struct {
 		// slot 31
 	}
 
+	// Tick
 	Tick struct {
 		N func(childComplexity int) int
 
@@ -511,6 +716,7 @@ type ComplexityRoot struct {
 		Fail func(childComplexity int) int
 	}
 
+	// Subscription
 	Subscription struct {
 		// slot 00
 		// slot 01
@@ -558,6 +764,7 @@ type ComplexityRoot struct {
 		// slot 31
 	}
 
+	// Mutation
 	Mutation struct {
 		// slot 00
 		// slot 01
@@ -778,6 +985,12 @@ input OmittableInput {
 	value: String @goField(omittable: true)
 	count: Int @goField(omittable: true)
 }
+type Priced {
+	low_cost: Int!
+	high_cost(times: Int!): Int!
+	plain: Int!
+	scaled(by: Int!): Int!
+}
 input ProbeInput @probe(asMap: "m", it: "i") {
 	v: String
 }
@@ -831,6 +1044,7 @@ type Query {
 	stubbed: String @upper
 	fleet: [Starship!]
 	fleets: [[Starship!]!]!
+	priced: Priced!
 }
 input ResolvedInput {
 	label: String!
@@ -930,9 +1144,97 @@ subscription: Subscription
 // slot 11
 // slot 12
 // slot 13
+// Begin resolvers of prelude.graphql
+
+// Int
+
+// Float
+
+// String
+
+// Boolean
+
+// ID
+
+// End resolvers of prelude.graphql
+
 // slot 14
 // slot 15
 // Begin resolvers of ../schema.graphql
+
+// @goModel
+
+// @goField
+
+// @defer
+
+// @upper
+
+// @auth
+
+// @length
+
+// @nullify
+
+// @validReview
+
+// @trace
+
+// @logQuery
+
+// @logMutation
+
+// @logSubscription
+
+// @explode
+
+// @trimArg
+
+// @missing
+
+// @tagged
+
+// @argNote
+
+// @note
+
+// @order
+
+// @nulled
+
+// @probe
+
+// @retype
+
+// Time
+
+// Money
+
+// Map
+
+// Code
+
+// Label
+
+// Fragile
+
+// Noted
+
+// Bytes
+
+// Tag
+
+// Role
+
+// Episode
+
+// Mood
+
+// LengthUnit
+
+// Node
+
+// Character
 
 // Human
 type HumanResolver interface {
@@ -985,6 +1287,8 @@ type StarshipResolver interface {
 	Query(ctx context.Context, objs []*models.Starship) ([]*models.Query, error)
 }
 
+// SearchResult
+
 // Review
 
 // NullChain
@@ -994,6 +1298,8 @@ type StarshipResolver interface {
 // ReviewInput
 
 // NestedInput
+
+// Priced
 
 // Bag
 
@@ -1090,6 +1396,7 @@ type QueryResolver interface {
 	Stubbed(ctx context.Context) (*string, error)
 	Fleet(ctx context.Context) ([]*models.Starship, error)
 	Fleets(ctx context.Context) ([][]*models.Starship, error)
+	Priced(ctx context.Context) (*models.Priced, error)
 	// slot 16
 	// slot 17
 	// slot 18
@@ -1539,6 +1846,23 @@ func _(o *models.NestedInput) {
 
 }
 
+// The runtime reads the fields of Priced by name.
+func _(o *models.Priced) {
+
+	// low_cost
+	_ = o.LowCost
+
+	// high_cost
+	_ = o.HighCost
+
+	// plain
+	_ = o.Plain
+
+	// scaled
+	_ = o.Scaled
+
+}
+
 // Bag
 
 // The runtime reads the fields of BagHolder by name.
@@ -1904,6 +2228,15 @@ input NestedInput {
 
 # Bag is bound to map[string]any and to the named map type models.Bag, which the field of
 # BagHolder has: the functions mode converts it to the first model.
+# Priced has a field whose Go name the runtime does not find by its name, next to others that
+# it does, all of which have a function of the ComplexityRoot.
+type Priced {
+  low_cost: Int!
+  high_cost(times: Int!): Int!
+  plain: Int!
+  scaled(by: Int!): Int!
+}
+
 type Bag
   @goModel(
     models: [
@@ -2041,6 +2374,7 @@ type Query {
   # fleets holds lists of starships, whose inner lists group the parents of the batch
   # resolvers.
   fleets: [[Starship!]!]!
+  priced: Priced!
 }
 
 type Tick {
@@ -2262,6 +2596,8 @@ func bindings_schema(cfg Config) []runtime.Binding {
 		// ReviewInput
 
 		// NestedInput
+
+		// Priced
 
 		// Bag
 		runtime.MapObject[models.Bag]("Bag"),

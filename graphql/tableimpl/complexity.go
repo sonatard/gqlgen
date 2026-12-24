@@ -128,7 +128,7 @@ func newNegSlice(n int) []int {
 
 // locateComplexityFields returns the complexityFields of the ComplexityRoot type typ,
 // finding the fields that SetComplexity names, and the others by their names, regardless of
-// case when no field has the exact name. It panics when typ
+// case and then of underscores when no field has the exact name. It panics when typ
 // does not have the fields that SetComplexity explicitly names, which means that the code
 // was generated wrong.
 func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
@@ -199,17 +199,18 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		}
 		named := make(map[string]int, len(o.complexityNames))
 		for _, name := range o.complexityNames {
-			if o.index[name.Field] == nil {
+			if o.lookupField(name.Field) == nil {
 				panic("tableimpl:type " + o.Name + " has no field " + name.Field)
 			}
 			named[name.Field] = index(ot, name.Func, rootName+"."+name.Func)
 		}
-		byName, byLower := map[string]int{}, map[string]int{}
+		byName, byLower, byLetters := map[string]int{}, map[string]int{}, map[string]int{}
 		for k := range ot.NumField() {
 			sf := ot.Field(k)
 			if sf.IsExported() && sf.Type.Kind() == reflect.Func {
 				byName[sf.Name] = k
 				byLower[strings.ToLower(sf.Name)] = k
+				byLetters[withoutCase(sf.Name)] = k
 			}
 		}
 		fields := newNegSlice(len(o.fields))
@@ -217,11 +218,17 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		for j := range o.fields {
 			f := &o.fields[j]
 			idx, ok := named[f.Name]
+			if goName := s.GoNames[o.Name+"."+f.Name]; !ok && goName != "" {
+				idx, ok = byName[goName]
+			}
 			if !ok {
 				idx, ok = byName[ucFirst(f.Name)]
 			}
 			if !ok {
 				idx, ok = byLower[strings.ToLower(f.Name)]
+			}
+			if !ok {
+				idx, ok = byLetters[withoutCase(f.Name)]
 			}
 			if !ok || repeatsArg(f.args) {
 				continue
@@ -241,6 +248,12 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		l.count += len(fields)
 	}
 	return l
+}
+
+// withoutCase returns what a name of the schema, such as low_cost, has in common with the name
+// that gqlgen gives it in Go, LowCost.
+func withoutCase(name string) string {
+	return strings.ToLower(strings.ReplaceAll(name, "_", ""))
 }
 
 // repeatsArg reports whether an argument comes twice, as one that a method takes in two

@@ -35,6 +35,37 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
 	// Query
 	Query() QueryResolver
 
@@ -47,28 +78,160 @@ type ResolverRoot interface {
 
 	// Subscription
 	Subscription() SubscriptionResolver
+
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
 		User func(childComplexity int, id string) int
 
 		Users func(childComplexity int, prefix *string, limit int) int
 
 		Count func(childComplexity int) int
+
+		// slot 30
+		// slot 31
 	}
 
 	Mutation struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
 		UpdateUser func(childComplexity int, id string, patch model.Patch) int
 
 		Clear func(childComplexity int) int
+
+		// slot 30
+		// slot 31
 	}
 
 	// Patch
-
 	User struct {
 		ID func(childComplexity int) int
 
@@ -76,27 +239,191 @@ type ComplexityRoot struct {
 	}
 
 	Subscription struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
 		Ticks func(childComplexity int, count int) int
+
+		// slot 30
+		// slot 31
 	}
+
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
 // Query
 type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// __type
+	// __schema
+	// slot 29
 	User(ctx context.Context, id string) (*model.User, error)
 	Users(ctx context.Context, prefix *string, limit int) ([]*model.User, error)
 	Count(ctx context.Context) (int, error)
-	// __type
-	// __schema
+	// slot 30
+	// slot 31
 
 }
 
 // Mutation
 type MutationResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
 	UpdateUser(ctx context.Context, id string, patch model.Patch) (*model.User, error)
 	Clear(ctx context.Context) (bool, error)
+	// slot 30
+	// slot 31
+
 }
 
 // Patch
@@ -105,8 +432,47 @@ type MutationResolver interface {
 
 // Subscription
 type SubscriptionResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
 	Ticks(ctx context.Context, count int) (<-chan int, error)
+	// slot 30
+	// slot 31
+
 }
+
+// end of schema.graphql
+
+// slot 30
+
+// slot 31
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -229,7 +595,40 @@ func newExecutionContext(
 	}
 }
 
+// slot 00
+// slot 01
+// slot 02
+// slot 03
+// slot 04
+// slot 05
+// slot 06
+// slot 07
+// slot 08
+// slot 09
+// slot 10
+// slot 11
+// slot 12
+// slot 13
+// slot 14
+// slot 15
+// slot 16
+// slot 17
+// slot 18
+// slot 19
+// slot 20
+// slot 21
+// slot 22
+// slot 23
+// slot 24
+// slot 25
+// slot 26
+// slot 27
+// slot 28
+// slot 29
 //go:embed "schema.graphql"
+// slot 30
+// slot 31
+
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -240,9 +639,41 @@ func sourceData(filename string) string {
 	return string(data)
 }
 
-var sources = []*ast.Source{
-	{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false},
-}
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false}},
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -267,15 +698,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -285,93 +715,434 @@ type (
 // the schema.
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// Query
+	// Mutation
+	// Patch
+	// User
+	// Subscription
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
-	if tableimpl.FieldOrder(schemaToLink) != 15558014070924746395 {
-		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
-	}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
+	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
+func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// Query
+	// Mutation
+	// Patch
+	// User
+	// Subscription
+	// end of schema.graphql
+	// slot 30
+	// slot 31
+}
+
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// schema.graphql
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "user", Case: _Queryᚐuser, IsResolver: true},
-				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
-				{Name: "count", Case: _Queryᚐcount, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				{Name: "user", Decl: "(id: ID!): User", Case: _Queryᚐuser, IsResolver: true},
+				{Name: "users", Decl: "(prefix: String, limit: Int!): [User!]!", Case: _Queryᚐusers, IsResolver: true},
+				{Name: "count", Decl: "Int!", Case: _Queryᚐcount, IsResolver: true},
+				// slot 30
+				// slot 31
 			},
 		},
+
+		// end of the list
 	})
 
 	t.initObjectMutation()
 
 }
 
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
 var _Query_table tableObject
 
 const (
 	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	_Queryᚐ__type
+	_Queryᚐ__schema
+	// slot 29
 	_Queryᚐuser
 	_Queryᚐusers
 	_Queryᚐcount
-	_Queryᚐ__type
-	_Queryᚐ__schema
+	// slot 30
+	// slot 31
 )
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	case _Queryᚐ__type:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case _Queryᚐ__schema:
+		return ec.IntrospectSchema()
+	// slot 29
 	case _Queryᚐuser:
 		return ec.Resolvers.Query().User(ctx, fieldArgs["id"].(string))
 	case _Queryᚐusers:
 		return ec.Resolvers.Query().Users(ctx, fieldArgs["prefix"].(*string), fieldArgs["limit"].(int))
 	case _Queryᚐcount:
 		return ec.Resolvers.Query().Count(ctx)
-	case _Queryᚐ__type:
-		return ec.IntrospectType(fieldArgs["name"].(string))
-	case _Queryᚐ__schema:
-		return ec.IntrospectSchema()
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func (t *tables) initObjectMutation() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Mutation
-		{Table: &_Mutation_table, Name: "Mutation",
+		{Object: &_Mutation_table, Name: "Mutation",
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
-				{Name: "updateUser", Case: _MutationᚐupdateUser, IsResolver: true},
-				{Name: "clear", Case: _Mutationᚐclear, IsResolver: true},
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				// slot 29
+				{Name: "updateUser", Decl: "(id: ID!, patch: Patch!): User!", Case: _MutationᚐupdateUser, IsResolver: true},
+				{Name: "clear", Decl: "Boolean!", Case: _Mutationᚐclear, IsResolver: true},
+				// slot 30
+				// slot 31
 			},
 		},
 
 		// Patch
+		{Input: &_Patch_table, Name: "Patch", Zero: (*model.Patch)(nil),
+			Set: _Patch_set,
+		},
 
 		// User
-		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
+		{Object: &_User_table, Name: "User", Zero: (**model.User)(nil)},
 
 		// Subscription
+		{Object: &_Subscription_table, Name: "Subscription", Dense: true,
+			Resolve: _Subscription_resolve,
+			Fields: []tableField{
+				{Name: "ticks", Decl: "(count: Int!): Int!", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", Default: true}}, Stream: tableimpl.StreamOf[int]()},
+			},
+		},
 
-	})
-
-	// Mutation
-	_Patch_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "Patch", Zero: (*model.Patch)(nil), Sparse: true, Set: _Patch_set}, nil)
-
-	// User
-	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
-		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[int]()},
+		// end of schema.graphql
+		// slot 30
+		// slot 31
+		// end of the list
 	})
 
 }
@@ -380,18 +1151,83 @@ var _Mutation_table tableObject
 
 const (
 	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
 	_MutationᚐupdateUser
 	_Mutationᚐclear
+	// slot 30
+	// slot 31
 )
 
 func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
 	case _MutationᚐupdateUser:
 		return ec.Resolvers.Mutation().UpdateUser(ctx, fieldArgs["id"].(string), fieldArgs["patch"].(model.Patch))
 	case _Mutationᚐclear:
 		return ec.Resolvers.Mutation().Clear(ctx)
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Patch_table tableInput
@@ -402,7 +1238,7 @@ func _Patch_set(inputValue any, fieldName string, v any) error {
 	case "name":
 		x, ok := v.(*string)
 		if !ok && v != nil {
-			return fmt.Errorf("unexpected type %T for Patch.name", v)
+			return tableimpl.UnexpectedType(v, "Patch.name")
 		}
 		p.Name = graphql.OmittableOf(x)
 	default:
@@ -436,9 +1272,16 @@ func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fie
 	switch fieldCase {
 	case _Subscriptionᚐticks:
 		return ec.Resolvers.Subscription().Ticks(ctx, fieldArgs["count"].(int))
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
+
+// end of schema.graphql
+
+// slot 30
+
+// slot 31
 
 func _Subscription(ctx context.Context, ec *executionContext, sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {
 	return _Subscription_table.Subscribe(ctx, ec, sel)

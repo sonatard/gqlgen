@@ -35,6 +35,37 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
 	// Query
 	Query() QueryResolver
 
@@ -42,16 +73,115 @@ type ResolverRoot interface {
 
 	// Options
 
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
-	Max      func(ctx context.Context, obj any, next graphql.Resolver, size int) (res any, err error)
-	Trim     func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
 	Validate func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Trim func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Max func(ctx context.Context, obj any, next graphql.Resolver, size int) (res any, err error)
+
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
 		Matrix func(childComplexity int, rows [][]*int) int
 
 		Grid func(childComplexity int, rows [][]*model.Filter) int
@@ -63,33 +193,137 @@ type ComplexityRoot struct {
 		Labels func(childComplexity int, filters []*model.Filter) int
 
 		Echo func(childComplexity int, options model.Options) int
+
+		// slot 30
+		// slot 31
 	}
 
 	// Filter
-
 	// Options
-
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
 // Query
 type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// __type
+	// __schema
+	// slot 29
 	Matrix(ctx context.Context, rows [][]*int) ([][]*int, error)
 	Grid(ctx context.Context, rows [][]*model.Filter) ([][]string, error)
 	Values(ctx context.Context, items []*string, prefix string) ([]*string, error)
 	Total(ctx context.Context, numbers []int) (int, error)
 	Labels(ctx context.Context, filters []*model.Filter) ([]string, error)
 	Echo(ctx context.Context, options model.Options) ([]string, error)
-	// __type
-	// __schema
+	// slot 30
+	// slot 31
 
 }
 
 // Filter
 
 // Options
+
+// end of schema.graphql
+
+// slot 30
+
+// slot 31
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -180,7 +414,40 @@ func newExecutionContext(
 	}
 }
 
+// slot 00
+// slot 01
+// slot 02
+// slot 03
+// slot 04
+// slot 05
+// slot 06
+// slot 07
+// slot 08
+// slot 09
+// slot 10
+// slot 11
+// slot 12
+// slot 13
+// slot 14
+// slot 15
+// slot 16
+// slot 17
+// slot 18
+// slot 19
+// slot 20
+// slot 21
+// slot 22
+// slot 23
+// slot 24
+// slot 25
+// slot 26
+// slot 27
+// slot 28
+// slot 29
 //go:embed "schema.graphql"
+// slot 30
+// slot 31
+
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -191,9 +458,41 @@ func sourceData(filename string) string {
 	return string(data)
 }
 
-var sources = []*ast.Source{
-	{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false},
-}
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false}},
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -218,15 +517,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -235,30 +533,86 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                                         *tableimpl.Schema[*executionContext]
-	directiveMax, directiveTrim, directiveValidate tableimpl.DirectiveDef[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
 
-	marshalOInt2ᚕᚖint   tableimpl.OutFor[*executionContext, []*int]
+	// slot 00
+	// slot 01
+	marshalOInt2ᚕᚖint tableimpl.OutFor[*executionContext, []*int]
+
 	unmarshalOInt2ᚕᚖint tableimpl.InFor[*executionContext, []*int]
 
-	marshalNString2ᚕstringᚄ   tableimpl.OutFor[*executionContext, []string]
+	marshalOInt2ᚕᚕᚖint tableOut
+
+	unmarshalOInt2ᚕᚕᚖint tableIn
+
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	marshalNString2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
+
 	unmarshalNString2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	marshalNString2ᚕᚕstringᚄ tableOut
+
+	unmarshalNString2ᚕᚕstringᚄ tableIn
+
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// @validate
+	directiveValidate tableimpl.DirectiveDef[*executionContext]
+
+	// @trim
+	directiveTrim tableimpl.DirectiveDef[*executionContext]
+
+	// @max
+	directiveMax tableimpl.DirectiveDef[*executionContext]
+
+	// Query
+	// Filter
+	unmarshalNFilter2ᚖmodelᚐFilter tableIn
 
 	unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ tableimpl.InFor[*executionContext, []*model.Filter]
 
-	unmarshalNInt2ᚕintᚄ, unmarshalOInt2ᚕᚕᚖint, unmarshalOString2ᚕᚖstring, unmarshalNString2ᚕᚕstringᚄ, unmarshalNFilter2ᚖmodelᚐFilter, unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ tableIn
+	unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ tableIn
 
-	marshalOInt2ᚕᚕᚖint, marshalNString2ᚕᚕstringᚄ tableOut
+	// Options
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
-	if tableimpl.FieldOrder(schemaToLink) != 2721750562174683956 {
-		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
-	}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
 	t.directiveMax.Init(t.schema, "max", []tableArg{{Name: "size", In: t.schema.Scalars.Int.InValue.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Max(ctx, directiveObj, n, directiveArgs[0].(int))
 	}, func(ec *executionContext) bool { return ec.Directives.Max != nil })
@@ -268,80 +622,338 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveValidate.Init(t.schema, "validate", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Validate(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Validate != nil })
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-func (t *tables) initMarshalers0() {
-	t.unmarshalNFilter2ᚖmodelᚐFilter = tableimpl.InputPtrIn(t.schema, false, &_Filter_table)
-	t.marshalNString2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.schema.Scalars.String.NonNull.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
+func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
 	t.marshalOInt2ᚕᚖint = tableimpl.OutOf(tableimpl.MarshalList(t.schema.Scalars.Int.NullablePtr.Marshal, tableimpl.ListOptions{Nullable: true, Leaf: true}))
-	t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ = tableimpl.InOf(tableimpl.UnmarshalListOf[*model.Filter](false, t.unmarshalNFilter2ᚖmodelᚐFilter))
-	t.unmarshalNInt2ᚕintᚄ = tableimpl.ListIn(false, t.schema.Scalars.Int.InValue.Unmarshal)
-	t.unmarshalNString2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.schema.Scalars.String.InValue.Unmarshal))
 	t.unmarshalOInt2ᚕᚖint = tableimpl.InOf(tableimpl.UnmarshalList(true, t.schema.Scalars.Int.InPtr.Unmarshal))
-	t.unmarshalOString2ᚕᚖstring = tableimpl.ListIn(true, t.schema.Scalars.String.InPtr.Unmarshal)
-	t.marshalNString2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNString2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
 	t.marshalOInt2ᚕᚕᚖint = tableimpl.ListOut(t.marshalOInt2ᚕᚖint.Marshal, tableimpl.ListOptions{Nullable: true, Leaf: true})
-	t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ = tableimpl.ListIn(false, t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ.Unmarshal)
-	t.unmarshalNString2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNString2ᚕstringᚄ.Unmarshal)
 	t.unmarshalOInt2ᚕᚕᚖint = tableimpl.ListIn(true, t.unmarshalOInt2ᚕᚖint.Unmarshal)
+	t.schema.RegisterOut("[[Int]]", t.marshalOInt2ᚕᚕᚖint)
+	t.schema.RegisterIn("[[Int]]", t.unmarshalOInt2ᚕᚕᚖint)
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	t.marshalNString2ᚕstringᚄ = tableimpl.OutOf(tableimpl.MarshalList(t.schema.Scalars.String.NonNull.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true}))
+	t.unmarshalNString2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.schema.Scalars.String.InValue.Unmarshal))
+	t.marshalNString2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNString2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
+	t.unmarshalNString2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNString2ᚕstringᚄ.Unmarshal)
+	t.schema.RegisterOut("[[String!]!]!", t.marshalNString2ᚕᚕstringᚄ)
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// @validate
+	// @trim
+	// @max
+	// Query
+	// Filter
+	t.unmarshalNFilter2ᚖmodelᚐFilter = tableimpl.InputPtrIn(t.schema, false, &_Filter_table)
+	t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ = tableimpl.InOf(tableimpl.UnmarshalListOf[*model.Filter](false, t.unmarshalNFilter2ᚖmodelᚐFilter))
+	t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ = tableimpl.ListIn(false, t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ.Unmarshal)
 	t.schema.RegisterIn("[Filter!]!", t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ.In)
+	t.schema.RegisterIn("[[Filter!]!]!", t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ)
+	// Options
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// schema.graphql
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "matrix", Case: _Queryᚐmatrix, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
-				{Name: "grid", Case: _Queryᚐgrid, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
-				{Name: "values", Case: _Queryᚐvalues, IsResolver: true},
-				{Name: "total", Case: _Queryᚐtotal, IsResolver: true},
-				{Name: "labels", Case: _Queryᚐlabels, IsResolver: true},
-				{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				{Name: "matrix", Decl: "(rows: [[Int]]): [[Int]]", Case: _Queryᚐmatrix, IsResolver: true},
+				{Name: "grid", Decl: "(rows: [[Filter!]!]!): [[String!]!]!", Case: _Queryᚐgrid, IsResolver: true},
+				{Name: "values", Decl: "(items: [String], prefix: String!): [String]", Case: _Queryᚐvalues, IsResolver: true},
+				{Name: "total", Decl: "(numbers: [Int!]!): Int!", Case: _Queryᚐtotal, IsResolver: true},
+				{Name: "labels", Decl: "(filters: [Filter!]!): [String!]!", Case: _Queryᚐlabels, IsResolver: true},
+				{Name: "echo", Decl: "(options: Options!): [String!]!", Case: _Queryᚐecho, IsResolver: true},
+				// slot 30
+				// slot 31
 			},
 		},
 
 		// Filter
+		{Input: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
 
 		// Options
+		{Input: &_Options_table, Name: "Options", Zero: (*model.Options)(nil)},
 
-	})
-
-	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		// Query
-
-		// Filter
-		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
-
-		// Options
-		{Table: &_Options_table, Name: "Options", Zero: (*model.Options)(nil)},
+		// end of schema.graphql
+		// slot 30
+		// slot 31
+		// end of the list
 	})
 
 }
+
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
 
 var _Query_table tableObject
 
 const (
 	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	_Queryᚐ__type
+	_Queryᚐ__schema
+	// slot 29
 	_Queryᚐmatrix
 	_Queryᚐgrid
 	_Queryᚐvalues
 	_Queryᚐtotal
 	_Queryᚐlabels
 	_Queryᚐecho
-	_Queryᚐ__type
-	_Queryᚐ__schema
+	// slot 30
+	// slot 31
 )
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	case _Queryᚐ__type:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case _Queryᚐ__schema:
+		return ec.IntrospectSchema()
+	// slot 29
 	case _Queryᚐmatrix:
 		return ec.Resolvers.Query().Matrix(ctx, fieldArgs["rows"].([][]*int))
 	case _Queryᚐgrid:
@@ -354,15 +966,19 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.Resolvers.Query().Labels(ctx, fieldArgs["filters"].([]*model.Filter))
 	case _Queryᚐecho:
 		return ec.Resolvers.Query().Echo(ctx, fieldArgs["options"].(model.Options))
-	case _Queryᚐ__type:
-		return ec.IntrospectType(fieldArgs["name"].(string))
-	case _Queryᚐ__schema:
-		return ec.IntrospectSchema()
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Filter_table tableInput
+
+func _(inputValue *model.Filter) {
+	inputValue.Prefix = string("")
+	inputValue.Limit = int(0)
+}
 
 // UnmarshalFilter unmarshals raw into Filter. ctx must come from a gqlgen request.
 func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
@@ -371,12 +987,12 @@ func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
 	return out, err
 }
 
-func _(inputValue *model.Filter) {
-	inputValue.Prefix = string("")
-	inputValue.Limit = int(0)
-}
-
 var _Options_table tableInput
+
+func _(inputValue *model.Options) {
+	inputValue.Tags = ([]string)(nil)
+	inputValue.Filters = ([]*model.Filter)(nil)
+}
 
 // UnmarshalOptions unmarshals raw into Options. ctx must come from a gqlgen request.
 func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
@@ -385,7 +1001,8 @@ func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
 	return out, err
 }
 
-func _(inputValue *model.Options) {
-	inputValue.Tags = ([]string)(nil)
-	inputValue.Filters = ([]*model.Filter)(nil)
-}
+// end of schema.graphql
+
+// slot 30
+
+// slot 31

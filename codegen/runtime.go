@@ -30,6 +30,9 @@ type runtimeData struct {
 	Files []*runtimeFile
 	// Split reports whether the generated file has only the code of schema files of its name.
 	Split bool
+	// extensions holds the names of the places of the extensions whose first field is at the
+	// key.
+	extensions map[runtimePosition]string
 	// Groups holds the functions with the bindings of the generated files, and Group that
 	// of this one.
 	Groups                         []runtimeGroup
@@ -374,9 +377,10 @@ func (r *runtimeData) render() error {
 		if parts[name] == nil {
 			parts[name] = &runtimeData{
 				// FieldSlots reads the names of the files.
-				Data:  &Data{Config: c, AugmentedSources: r.AugmentedSources},
-				Split: true,
-				Group: fmt.Sprintf("bindings_%x", name),
+				Data:       &Data{Config: c, AugmentedSources: r.AugmentedSources},
+				Split:      true,
+				extensions: r.extensions,
+				Group:      fmt.Sprintf("bindings_%x", name),
 			}
 			r.Groups = append(r.Groups, runtimeGroup{parts[name].Group, f.RelativePath})
 		}

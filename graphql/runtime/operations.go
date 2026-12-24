@@ -54,6 +54,7 @@ func linkSchema(s *ast.Schema, bindings []Binding) graphql.ExecutableSchema {
 	}
 	e := &executable{tables: tableimpl.NewSchema[*execution](s)}
 	e.tables.ComposeLists = true
+	e.tables.ConvertFields = true
 	e.state.SchemaData = s
 	b := builder{
 		bindingCount: len(bindings),

@@ -35,20 +35,125 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// Code
+	// Node
 	// Book
 
 	// Author
 
+	// Result
 	// Query
 	Query() QueryResolver
+
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
 	Decorate func(ctx context.Context, obj any, next graphql.Resolver, prefix string, enabled bool) (res any, err error)
-	Require  func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	Require func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// Code
+	// Node
 	Book struct {
 		ID func(childComplexity int) int
 
@@ -63,31 +168,192 @@ type ComplexityRoot struct {
 		Name func(childComplexity int) int
 	}
 
+	// Result
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
 		Node func(childComplexity int, id string) int
 
 		Search func(childComplexity int) int
 
 		Echo func(childComplexity int, code *model.Code) int
+
+		// slot 30
+		// slot 31
 	}
+
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
+// Code
+// The type marshals or unmarshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(model.Code)
+	_ = func(ec *executionContext, ctx context.Context, v any) {
+		_ = graphql.ErrorOnPath(ctx, new(model.Code).UnmarshalGQL(v))
+	}
+}
+
+// Node
+
+func _() {
+	var _ model.Node
+}
+
 // Book
 
 // Author
 
+// Result
+
+func _() {
+	var _ model.Result
+	var _ model.Result = (*model.Book)(nil)
+	var _ model.Result = (*model.Author)(nil)
+}
+
 // Query
 type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// __type
+	// __schema
+	// slot 29
 	Node(ctx context.Context, id string) (model.Node, error)
 	Search(ctx context.Context) ([]model.Result, error)
 	Echo(ctx context.Context, code *model.Code) (*model.Code, error)
-	// __type
-	// __schema
+	// slot 30
+	// slot 31
 
 }
+
+// end of schema.graphql
+
+// slot 30
+
+// slot 31
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -178,7 +444,40 @@ func newExecutionContext(
 	}
 }
 
+// slot 00
+// slot 01
+// slot 02
+// slot 03
+// slot 04
+// slot 05
+// slot 06
+// slot 07
+// slot 08
+// slot 09
+// slot 10
+// slot 11
+// slot 12
+// slot 13
+// slot 14
+// slot 15
+// slot 16
+// slot 17
+// slot 18
+// slot 19
+// slot 20
+// slot 21
+// slot 22
+// slot 23
+// slot 24
+// slot 25
+// slot 26
+// slot 27
+// slot 28
+// slot 29
 //go:embed "schema.graphql"
+// slot 30
+// slot 31
+
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -189,9 +488,41 @@ func sourceData(filename string) string {
 	return string(data)
 }
 
-var sources = []*ast.Source{
-	{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false},
-}
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "schema.graphql", Input: sourceData("schema.graphql"), BuiltIn: false}},
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -216,15 +547,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -233,65 +563,315 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                              *tableimpl.Schema[*executionContext]
-	directiveRequire, directiveDecorate tableimpl.DirectiveDef[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// @decorate
+	directiveDecorate tableimpl.DirectiveDef[*executionContext]
+
+	// @require
+	directiveRequire tableimpl.DirectiveDef[*executionContext]
+
+	// Code
+	// Node
+	// Book
+	// Author
+	// Result
+	// Query
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
-	if tableimpl.FieldOrder(schemaToLink) != 13909950156278212941 {
-		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
-	}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
 	t.directiveDecorate.Init(t.schema, "decorate", []tableArg{{Name: "prefix", In: t.schema.Scalars.String.InValue.In}, {Name: "enabled", In: t.schema.Scalars.Boolean.InValue.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Decorate(ctx, directiveObj, n, directiveArgs[0].(string), directiveArgs[1].(bool))
 	}, func(ec *executionContext) bool { return ec.Directives.Decorate != nil })
 	t.directiveRequire.Init(t.schema, "require", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Require(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.Require != nil })
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-func (t *tables) initMarshalers0() {
-	t.schema.RegisterTypes([]tableimpl.TypeSpec{
-		{Name: "Code", Zero: (*model.Code)(nil)},
-		{Name: "Node", Zero: (*model.Node)(nil)},
-		{Name: "Result", Zero: (*model.Result)(nil)},
-	})
-}
-
-func _() {
-	_ = []model.Node{(*model.Book)(nil), (*model.Author)(nil)}
-	_ = []model.Result{(*model.Book)(nil), (*model.Author)(nil)}
+func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// schema.graphql
+	// @decorate
+	// @require
+	// Code
+	// Node
+	// Book
+	// Author
+	// Result
+	// Query
+	// end of schema.graphql
+	// slot 30
+	// slot 31
 }
 
 func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// schema.graphql
+		// Code
+		{Name: "Code", Zero: (*model.Code)(nil)},
+
+		// Node
+		{Name: "Node", Zero: (*model.Node)(nil)},
+
 		// Book
-		{Table: &_Book_table, Name: "Book", Zero: (**model.Book)(nil)},
+		{Object: &_Book_table, Name: "Book", Zero: (**model.Book)(nil)},
 
 		// Author
-		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
+		{Object: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
+
+		// Result
+		{Name: "Result", Zero: (*model.Result)(nil)},
 
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "node", Case: _Queryᚐnode, IsResolver: true},
-				{Name: "search", Case: _Queryᚐsearch, IsResolver: true},
-				{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				{Name: "node", Decl: "(id: ID!): Node", Case: _Queryᚐnode, IsResolver: true},
+				{Name: "search", Decl: "[Result!]!", Case: _Queryᚐsearch, IsResolver: true},
+				{Name: "echo", Decl: "(code: Code): Code", Case: _Queryᚐecho, IsResolver: true},
+				// slot 30
+				// slot 31
 			},
 		},
+
+		// end of schema.graphql
+		// slot 30
+		// slot 31
+		// end of the list
 	})
 
 }
+
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// schema.graphql
+
+// Code
+
+// Node
 
 var _Book_table tableObject
 
@@ -301,6 +881,10 @@ func _(obj *model.Book) {
 	var _ model.Code = obj.Code
 }
 
+func _() {
+	var _ model.Node = (*model.Book)(nil)
+}
+
 var _Author_table tableObject
 
 func _(obj *model.Author) {
@@ -308,43 +892,106 @@ func _(obj *model.Author) {
 	var _ string = obj.Name
 }
 
+func _() {
+	var _ model.Node = (*model.Author)(nil)
+}
+
+// Result
+
 var _Query_table tableObject
 
 const (
 	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	_Queryᚐ__type
+	_Queryᚐ__schema
+	// slot 29
 	_Queryᚐnode
 	_Queryᚐsearch
 	_Queryᚐecho
-	_Queryᚐ__type
-	_Queryᚐ__schema
+	// slot 30
+	// slot 31
 )
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	case _Queryᚐ__type:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case _Queryᚐ__schema:
+		return ec.IntrospectSchema()
+	// slot 29
 	case _Queryᚐnode:
 		return ec.Resolvers.Query().Node(ctx, fieldArgs["id"].(string))
 	case _Queryᚐsearch:
 		return ec.Resolvers.Query().Search(ctx)
 	case _Queryᚐecho:
 		return ec.Resolvers.Query().Echo(ctx, fieldArgs["code"].(*model.Code))
-	case _Queryᚐ__type:
-		return ec.IntrospectType(fieldArgs["name"].(string))
-	case _Queryᚐ__schema:
-		return ec.IntrospectSchema()
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
-// The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns
-// them, which the package checks when it compiles.
-func _() {
-	var _ graphql.Marshaler = *new(*model.Code)
-	var _ graphql.Marshaler = *new(model.Code)
-}
+// end of schema.graphql
 
-// The Go types that unmarshal themselves have the methods that the functions mode calls,
-// which the package checks when it compiles, with the names that the unmarshalers of the
-// functions mode have.
-func _(ec *executionContext, ctx context.Context, v any) {
-	_ = graphql.ErrorOnPath(ctx, new(model.Code).UnmarshalGQL(v))
-}
+// slot 30
+
+// slot 31

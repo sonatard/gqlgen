@@ -190,12 +190,12 @@ type Input[EC Context] struct {
 // into inputField.
 type InputField[EC Context] struct {
 	Name string
-	// Decl is the type of the field in the schema when the code was generated, for a field
-	// with a SetWith. See Field.Decl.
-	Decl string
 	// GoName is the struct field that stores the value when Set is nil and the field
 	// does not match Name.
 	GoName string
+	// Decl is the type of the field in the schema when the code was generated, for a field
+	// with a SetWith. See Field.Decl.
+	Decl string
 	// In unmarshals the field.
 	In *In[EC]
 	// Type is set instead of In when Link derives the In from the type of the field and

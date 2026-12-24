@@ -91,6 +91,20 @@ type ResolverRoot interface {
 	// slot 11
 	// slot 12
 	// slot 13
+	// Begin prelude.graphql
+
+	// Int
+
+	// Float
+
+	// String
+
+	// Boolean
+
+	// ID
+
+	// End prelude.graphql
+
 	// Begin ../query.graphql
 
 	// Choice
@@ -119,6 +133,20 @@ type ResolverRoot interface {
 	// slot 30
 	// slot 31
 	// Begin ../levels.graphql
+
+	// @goEnum
+
+	// Access
+
+	// Level
+
+	// Result
+
+	// Token
+
+	// ShopifyID
+
+	// Node
 
 	// Record
 
@@ -179,10 +207,25 @@ type ComplexityRoot struct {
 	// slot 11
 	// slot 12
 	// slot 13
+	// Begin prelude.graphql
+
+	// Int
+
+	// Float
+
+	// String
+
+	// Boolean
+
+	// ID
+
+	// End prelude.graphql
+
 	// Begin ../query.graphql
 
 	// Choice
 
+	// Query
 	Query struct {
 		// slot 00
 		// slot 01
@@ -256,6 +299,21 @@ type ComplexityRoot struct {
 	// slot 31
 	// Begin ../levels.graphql
 
+	// @goEnum
+
+	// Access
+
+	// Level
+
+	// Result
+
+	// Token
+
+	// ShopifyID
+
+	// Node
+
+	// Record
 	Record struct {
 		Count func(childComplexity int) int
 
