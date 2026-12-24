@@ -1716,7 +1716,8 @@ func (d *Data) TableFields() []TableField {
 }
 
 // tableFieldGroups returns the fields of the tables struct, one per line, in groups:
-// those of the directives, the combinators, and the tableimpl.Out and tableimpl.In of the generated functions.
+// those of the directives, the combinators, and the tableimpl.Out and tableimpl.In of the
+// generated functions.
 func (d *Data) tableFieldGroups() [][]TableField {
 	const ec = "*executionContext"
 	var groups [][]TableField

@@ -9,10 +9,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/99designs/gqlgen/codegen/config"
+	"github.com/99designs/gqlgen/plugin"
 )
 
 const mergeDirectives = `directive @goField(
@@ -265,7 +269,9 @@ func withoutFieldComments(code string) string {
 var fieldComment = regexp.MustCompile(`(?m)^\t+// \w+\n`)
 
 // generateSchema generates the executor of schema in the follow-schema layout, and returns
-// the generated files by name.
+// the generated files by name. The generated code embeds the schema, as it does when the
+// schema files are in the directory of the package, so that Git does not merge the schema
+// itself with it.
 func generateSchema(t *testing.T, schema string) map[string]string {
 	t.Helper()
 	wd, err := os.Getwd()
@@ -285,7 +291,23 @@ exec:
   dir: graph
   package: graph
 `), 0o600))
-	return generate(t, configPath)
+	const name = "schema.graphql"
+	generated, err := generateWith(t, configPath, func(cfg *config.Config, _ *[]plugin.Plugin) {
+		for _, src := range cfg.Sources {
+			if filepath.Base(src.Name) == name {
+				// The names of the sources are relative to the directory where gqlgen runs.
+				src.Name = filepath.Join(filepath.Base(cfg.Exec.DirName), name)
+				require.NoError(t, os.WriteFile(src.Name, []byte(src.Input), 0o600))
+			}
+		}
+	})
+	require.NoError(t, err)
+	files := readGenerated(t, generated)
+	delete(files, name)
+	if !strings.Contains(files["root_.generated.go"], "//go:embed "+strconv.Quote(name)) {
+		require.Fail(t, "the generated code does not embed the schema")
+	}
+	return files
 }
 
 // mergeGenerated generates the executors of base, a and b, and merges the changes of a and

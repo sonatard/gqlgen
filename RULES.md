@@ -201,7 +201,8 @@ In `internal/tablecodegen`:
   line instead, such as `_ = iota`.
 - **Keep a line for what a list leaves out**, with the `tableAbsent` template.
 - **Follow the order of the schema**, not that of the names.
-- **Give the entry of a type fixed first and last lines**, whatever the type has.
+- **Surround the entry of a type with fixed lines**, such as a line with its name and an empty
+  line, whatever the type has.
 
 When the test fails, change the generated code. Add to its known conflicts only what both
 branches cannot avoid, with the reason.
