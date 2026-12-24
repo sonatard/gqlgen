@@ -47,6 +47,10 @@ jobs:
         set -euo pipefail
         go mod download
         gotestsum --jsonfile go_test.json --junitfile report.xml --format-icons=hivis --format=pkgname-and-test-fails -- -race ./... -trimpath
+    # They leave out -race, which only slows them down.
+    - name: Merge tests of the generated models
+      if: (success() || failure()) && runner.os == 'Linux'
+      run: go test -run '^(TestMerge|TestGoNames)' ./plugin/modelgen/
     - name: Example tests
       shell: bash
       if: success() || failure() # always run even if the previous step fails

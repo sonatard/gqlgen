@@ -17,6 +17,17 @@ These tests are **really** slow, because they need to run the whole codegen step
 
 Take a look at `codegen/testserver/input_test.go` for an example.
 
+### Testing that generated models merge
+
+`TestMergeEveryPairOfChanges` merges the models generated for every two changes to a small schema,
+as Git does for two branches. `TestMergeRandomBranches` merges the models of three branches with
+random changes, for several configurations, and `TestMergeModels` those of two branches for cases
+that conflicted before. The race detector only slows them down, so they do not run with `-race`:
+
+```bash
+go test -run TestMerge ./plugin/modelgen/
+```
+
 ### Testing introspection
 
 Introspection is tested by diffing the output of `graphql get-schema` against an expected output.

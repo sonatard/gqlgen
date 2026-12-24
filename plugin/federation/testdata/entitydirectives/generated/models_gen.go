@@ -2,28 +2,52 @@
 
 package generated
 
-type Basic struct {
-	ID    string `json:"id"`
-	Value string `json:"value"`
-}
+// Imports of the generated code
 
-func (Basic) IsEntity() {}
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of testdata/entitydirectives/schema.graphql
 
 type Person struct {
-	ID    string `json:"id"`
+	ID string `json:"id"`
+
 	Email string `json:"email"`
+
 	Phone string `json:"phone"`
 }
 
 func (Person) IsEntity() {}
 
+// End methods of Person
+
 type Product struct {
-	Sku   string  `json:"sku"`
-	Name  string  `json:"name"`
+	Sku string `json:"sku"`
+
+	Name string `json:"name"`
+
 	Price float64 `json:"price"`
 }
 
 func (Product) IsEntity() {}
 
+// End methods of Product
+
+type Basic struct {
+	ID string `json:"id"`
+
+	Value string `json:"value"`
+}
+
+func (Basic) IsEntity() {}
+
+// End methods of Basic
+
 type Query struct {
 }
+
+// End types of testdata/entitydirectives/schema.graphql

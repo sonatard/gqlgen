@@ -2,66 +2,108 @@
 
 package childfielddedup
 
-type Article struct {
-	ID       string  `json:"id"`
-	Headline string  `json:"headline"`
-	Author   *Author `json:"author"`
-	Assignee *User   `json:"assignee,omitempty"`
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schema.graphql
+
+type User struct {
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
+	Email string `json:"email"`
+
+	Phone *string `json:"phone,omitempty"`
+
+	Avatar *string `json:"avatar,omitempty"`
+
+	Role string `json:"role"`
+
+	Status string `json:"status"`
+
+	Language *string `json:"language,omitempty"`
+
+	Timezone *string `json:"timezone,omitempty"`
+
+	CreatedAt *string `json:"createdAt,omitempty"`
 }
 
 type Author struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
 	Email string `json:"email"`
 }
 
 type Book struct {
-	ID       string  `json:"id"`
-	Title    string  `json:"title"`
-	Author   *Author `json:"author"`
-	Reviewer *User   `json:"reviewer,omitempty"`
-	Editor   *User   `json:"editor,omitempty"`
+	ID string `json:"id"`
+
+	Title string `json:"title"`
+
+	Author *Author `json:"author"`
+
+	Reviewer *User `json:"reviewer,omitempty"`
+
+	Editor *User `json:"editor,omitempty"`
+}
+
+type Article struct {
+	ID string `json:"id"`
+
+	Headline string `json:"headline"`
+
+	Author *Author `json:"author"`
+
+	Assignee *User `json:"assignee,omitempty"`
+}
+
+type Review struct {
+	ID string `json:"id"`
+
+	Body string `json:"body"`
+
+	Author *Author `json:"author"`
+
+	Moderator *User `json:"moderator,omitempty"`
 }
 
 type Comment struct {
-	ID        string `json:"id"`
-	Text      string `json:"text"`
-	Commenter *User  `json:"commenter"`
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	Commenter *User `json:"commenter"`
+}
+
+type Task struct {
+	ID string `json:"id"`
+
+	Title string `json:"title"`
+
+	Assignee *User `json:"assignee"`
+
+	Reporter *User `json:"reporter,omitempty"`
 }
 
 type Invoice struct {
-	ID         string `json:"id"`
-	Total      string `json:"total"`
-	CreatedBy  *User  `json:"createdBy"`
-	ApprovedBy *User  `json:"approvedBy,omitempty"`
+	ID string `json:"id"`
+
+	Total string `json:"total"`
+
+	CreatedBy *User `json:"createdBy"`
+
+	ApprovedBy *User `json:"approvedBy,omitempty"`
 }
 
 type Query struct {
 }
 
-type Review struct {
-	ID        string  `json:"id"`
-	Body      string  `json:"body"`
-	Author    *Author `json:"author"`
-	Moderator *User   `json:"moderator,omitempty"`
-}
-
-type Task struct {
-	ID       string `json:"id"`
-	Title    string `json:"title"`
-	Assignee *User  `json:"assignee"`
-	Reporter *User  `json:"reporter,omitempty"`
-}
-
-type User struct {
-	ID        string  `json:"id"`
-	Name      string  `json:"name"`
-	Email     string  `json:"email"`
-	Phone     *string `json:"phone,omitempty"`
-	Avatar    *string `json:"avatar,omitempty"`
-	Role      string  `json:"role"`
-	Status    string  `json:"status"`
-	Language  *string `json:"language,omitempty"`
-	Timezone  *string `json:"timezone,omitempty"`
-	CreatedAt *string `json:"createdAt,omitempty"`
-}
+// End types of schema.graphql

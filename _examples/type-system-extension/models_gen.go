@@ -2,6 +2,7 @@
 
 package type_system_extension
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -9,42 +10,53 @@ import (
 	"strconv"
 )
 
-type Data interface {
-	IsData()
-}
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schemas/schema.graphql
 
 type Node interface {
 	IsNode()
 	GetID() string
 }
 
-type MyMutation struct {
+type Todo struct {
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	State State `json:"state"`
+
+	Verified bool `json:"verified"`
 }
+
+func (Todo) IsNode() {}
+
+func (this Todo) GetID() string { return this.ID }
+
+// End methods of Todo
 
 type MyQuery struct {
 }
 
-type Todo struct {
-	ID       string `json:"id"`
-	Text     string `json:"text"`
-	State    State  `json:"state"`
-	Verified bool   `json:"verified"`
+type Data interface {
+	IsData()
 }
-
-func (Todo) IsNode()            {}
-func (this Todo) GetID() string { return this.ID }
 
 func (Todo) IsData() {}
 
-type TodoInput struct {
-	Text string `json:"text"`
-}
+// End members of Data
 
 type State string
 
 const (
 	StateNotYet State = "NOT_YET"
-	StateDone   State = "DONE"
+
+	StateDone State = "DONE"
 )
 
 var AllState = []State{
@@ -54,10 +66,12 @@ var AllState = []State{
 
 func (e State) IsValid() bool {
 	switch e {
-	case StateNotYet, StateDone:
-		return true
+	case StateNotYet:
+	case StateDone:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e State) String() string {
@@ -94,3 +108,16 @@ func (e State) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+// End types of schemas/schema.graphql
+
+// Begin types of schemas/schema-extension.graphql
+
+type MyMutation struct {
+}
+
+type TodoInput struct {
+	Text string `json:"text"`
+}
+
+// End types of schemas/schema-extension.graphql

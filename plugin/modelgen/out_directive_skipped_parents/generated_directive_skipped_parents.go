@@ -2,11 +2,36 @@
 
 package out_directive_skipped_parents
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of testdata/interface_embedding/schema_directive_skipped_parents.graphql
+
 type A interface {
 	IsA()
 	GetID() string
 	GetFieldA() string
 }
+
+type BaseA struct {
+	ID string `json:"id"`
+
+	FieldA string `json:"fieldA"`
+}
+
+func (BaseA) IsA() {}
+
+func (this BaseA) GetID() string { return this.ID }
+
+func (this BaseA) GetFieldA() string { return this.FieldA }
+
+// End methods of BaseA
 
 type B interface {
 	IsA()
@@ -26,43 +51,73 @@ type C interface {
 	GetFieldC() string
 }
 
-type BaseA struct {
-	ID     string `json:"id"`
-	FieldA string `json:"fieldA"`
-}
-
-func (BaseA) IsA()                   {}
-func (this BaseA) GetID() string     { return this.ID }
-func (this BaseA) GetFieldA() string { return this.FieldA }
-
 type BaseC struct {
 	BaseA
+
 	FieldC string `json:"fieldC"`
+
 	FieldB string `json:"fieldB"`
 }
 
-func (BaseC) IsC()                   {}
-func (this BaseC) GetID() string     { return this.ID }
+func (BaseC) IsC() {}
+
+func (this BaseC) GetID() string { return this.ID }
+
 func (this BaseC) GetFieldA() string { return this.FieldA }
+
 func (this BaseC) GetFieldB() string { return this.FieldB }
+
 func (this BaseC) GetFieldC() string { return this.FieldC }
 
 func (BaseC) IsA() {}
 
+// id is not declared here
+
+// fieldA is not declared here
+
+// End methods of BaseC
+
 type ConcreteC struct {
 	BaseC
+
+	// id is not declared here
+
+	// fieldA is not declared here
+
+	// fieldB is not declared here
+
+	// fieldC is not declared here
+
 	ConcreteField string `json:"concreteField"`
 }
 
-func (ConcreteC) IsC()                   {}
-func (this ConcreteC) GetID() string     { return this.ID }
+func (ConcreteC) IsC() {}
+
+func (this ConcreteC) GetID() string { return this.ID }
+
 func (this ConcreteC) GetFieldA() string { return this.FieldA }
+
 func (this ConcreteC) GetFieldB() string { return this.FieldB }
+
 func (this ConcreteC) GetFieldC() string { return this.FieldC }
 
 func (ConcreteC) IsB() {}
 
+// id is not declared here
+
+// fieldA is not declared here
+
+// fieldB is not declared here
+
 func (ConcreteC) IsA() {}
+
+// id is not declared here
+
+// fieldA is not declared here
+
+// End methods of ConcreteC
+
+// End types of testdata/interface_embedding/schema_directive_skipped_parents.graphql
 
 type Query struct {
 }

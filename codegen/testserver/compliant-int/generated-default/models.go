@@ -2,15 +2,25 @@
 
 package generated
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schema.graphql
+
+// Int64 is not declared here
+
 type Input struct {
 	N *int `json:"n,omitempty"`
 }
 
 type Input64 struct {
 	N *int `json:"n,omitempty"`
-}
-
-type Query struct {
 }
 
 type Result struct {
@@ -20,3 +30,8 @@ type Result struct {
 type Result64 struct {
 	N int `json:"n"`
 }
+
+type Query struct {
+}
+
+// End types of schema.graphql

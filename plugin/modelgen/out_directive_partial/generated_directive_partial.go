@@ -2,6 +2,32 @@
 
 package out_directive_partial
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of testdata/interface_embedding/schema_directive_partial.graphql
+
+type Node interface {
+	IsNode()
+	GetID() string
+}
+
+type BaseNode struct {
+	ID string `json:"id"`
+}
+
+func (BaseNode) IsNode() {}
+
+func (this BaseNode) GetID() string { return this.ID }
+
+// End methods of BaseNode
+
 type Element interface {
 	IsNode()
 	IsElement()
@@ -18,58 +44,93 @@ type Metal interface {
 	GetAtomicNumber() int
 }
 
-type Node interface {
-	IsNode()
-	GetID() string
-}
-
 type BaseMetal struct {
 	BaseNode
-	AtomicNumber int    `json:"atomicNumber"`
-	Name         string `json:"name"`
+
+	AtomicNumber int `json:"atomicNumber"`
+
+	Name string `json:"name"`
 }
 
-func (BaseMetal) IsMetal()                  {}
-func (this BaseMetal) GetID() string        { return this.ID }
-func (this BaseMetal) GetName() string      { return this.Name }
+func (BaseMetal) IsMetal() {}
+
+func (this BaseMetal) GetID() string { return this.ID }
+
+func (this BaseMetal) GetName() string { return this.Name }
+
 func (this BaseMetal) GetAtomicNumber() int { return this.AtomicNumber }
 
 func (BaseMetal) IsNode() {}
 
-type BaseNode struct {
-	ID string `json:"id"`
-}
+// id is not declared here
 
-func (BaseNode) IsNode()            {}
-func (this BaseNode) GetID() string { return this.ID }
+// End methods of BaseMetal
 
 type Gold struct {
 	BaseMetal
+
+	// id is not declared here
+
+	// name is not declared here
+
+	// atomicNumber is not declared here
+
 	Karat int `json:"karat"`
 }
 
-func (Gold) IsMetal()                  {}
-func (this Gold) GetID() string        { return this.ID }
-func (this Gold) GetName() string      { return this.Name }
+func (Gold) IsMetal() {}
+
+func (this Gold) GetID() string { return this.ID }
+
+func (this Gold) GetName() string { return this.Name }
+
 func (this Gold) GetAtomicNumber() int { return this.AtomicNumber }
 
 func (Gold) IsElement() {}
 
+// id is not declared here
+
+// name is not declared here
+
 func (Gold) IsNode() {}
 
-type Query struct {
-}
+// id is not declared here
+
+// End methods of Gold
 
 type Silver struct {
 	BaseMetal
+
+	// id is not declared here
+
+	// name is not declared here
+
+	// atomicNumber is not declared here
+
 	Purity float64 `json:"purity"`
 }
 
-func (Silver) IsMetal()                  {}
-func (this Silver) GetID() string        { return this.ID }
-func (this Silver) GetName() string      { return this.Name }
+func (Silver) IsMetal() {}
+
+func (this Silver) GetID() string { return this.ID }
+
+func (this Silver) GetName() string { return this.Name }
+
 func (this Silver) GetAtomicNumber() int { return this.AtomicNumber }
 
 func (Silver) IsElement() {}
 
+// id is not declared here
+
+// name is not declared here
+
 func (Silver) IsNode() {}
+
+// id is not declared here
+
+// End methods of Silver
+
+// End types of testdata/interface_embedding/schema_directive_partial.graphql
+
+type Query struct {
+}

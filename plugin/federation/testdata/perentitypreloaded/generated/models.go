@@ -2,71 +2,115 @@
 
 package generated
 
-type Comet struct {
-	Name   string `json:"name"`
-	Orbit  *Orbit `json:"orbit,omitempty"`
-	Period *int   `json:"period,omitempty"`
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of testdata/perentitypreloaded/schema.graphql
+
+type Planet struct {
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Size int `json:"size"`
 }
 
-func (Comet) IsEntity() {}
+func (Planet) IsEntity() {}
 
-type CometRepresentation struct {
-	Name  *string              `json:"name,omitempty"`
-	Orbit *OrbitRepresentation `json:"orbit,omitempty"`
-	// The @key fields this representation matched, as gqlgen prints them.
-	MatchedKey string `json:"-"`
-}
-
-type Fleet struct {
-	Name    string  `json:"name"`
-	Ships   []*Ship `json:"ships"`
-	Tonnage int     `json:"tonnage"`
-}
-
-func (Fleet) IsEntity() {}
-
-type FleetRepresentation struct {
-	Name  *string               `json:"name,omitempty"`
-	Ships []*ShipRepresentation `json:"ships,omitempty"`
-	// The @key fields this representation matched, as gqlgen prints them.
-	MatchedKey string `json:"-"`
-}
+// End methods of Planet
 
 type MultiPlanet struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Size     int    `json:"size"`
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Size int `json:"size"`
 }
 
 func (MultiPlanet) IsEntity() {}
 
-type MultiPlanetRepresentation struct {
-	Name     *string `json:"name,omitempty"`
-	Diameter *int    `json:"diameter,omitempty"`
-	// The @key fields this representation matched, as gqlgen prints them.
-	MatchedKey string `json:"-"`
+// End methods of MultiPlanet
+
+type Comet struct {
+	Name string `json:"name"`
+
+	Orbit *Orbit `json:"orbit,omitempty"`
+
+	Period *int `json:"period,omitempty"`
 }
+
+func (Comet) IsEntity() {}
+
+// End methods of Comet
 
 type Orbit struct {
 	Period *int `json:"period,omitempty"`
+
 	Radius *int `json:"radius,omitempty"`
+}
+
+type Fleet struct {
+	Name string `json:"name"`
+
+	Ships []*Ship `json:"ships"`
+
+	Tonnage int `json:"tonnage"`
+}
+
+func (Fleet) IsEntity() {}
+
+// End methods of Fleet
+
+type Ship struct {
+	Tonnage int `json:"tonnage"`
+}
+
+// End types of testdata/perentitypreloaded/schema.graphql
+
+// Begin types of federation/entity.graphql
+
+type CometRepresentation struct {
+	Name *string `json:"name,omitempty"`
+
+	Orbit *OrbitRepresentation `json:"orbit,omitempty"`
+	// The @key fields this representation matched, as gqlgen prints them.
+	MatchedKey string `json:"-"`
 }
 
 type OrbitRepresentation struct {
 	Period *int `json:"period,omitempty"`
 }
 
-type Planet struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Size     int    `json:"size"`
+type FleetRepresentation struct {
+	Name *string `json:"name,omitempty"`
+
+	Ships []*ShipRepresentation `json:"ships,omitempty"`
+	// The @key fields this representation matched, as gqlgen prints them.
+	MatchedKey string `json:"-"`
 }
 
-func (Planet) IsEntity() {}
+type ShipRepresentation struct {
+	Tonnage *int `json:"tonnage,omitempty"`
+}
+
+type MultiPlanetRepresentation struct {
+	Name *string `json:"name,omitempty"`
+
+	Diameter *int `json:"diameter,omitempty"`
+	// The @key fields this representation matched, as gqlgen prints them.
+	MatchedKey string `json:"-"`
+}
 
 type PlanetRepresentation struct {
-	Name     *string `json:"name,omitempty"`
-	Diameter *int    `json:"diameter,omitempty"`
+	Name *string `json:"name,omitempty"`
+
+	Diameter *int `json:"diameter,omitempty"`
 	// The @key fields this representation matched, as gqlgen prints them.
 	MatchedKey string `json:"-"`
 }
@@ -74,10 +118,4 @@ type PlanetRepresentation struct {
 type Query struct {
 }
 
-type Ship struct {
-	Tonnage int `json:"tonnage"`
-}
-
-type ShipRepresentation struct {
-	Tonnage *int `json:"tonnage,omitempty"`
-}
+// End types of federation/entity.graphql

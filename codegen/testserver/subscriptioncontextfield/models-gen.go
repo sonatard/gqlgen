@@ -2,61 +2,102 @@
 
 package subscriptioncontextfield
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of test.graphql
+
+// Date is not declared here
+
+// Role is not declared here
+
 type Entity interface {
 	IsEntity()
 	GetID() string
 	GetCreatedAt() *string
 }
 
-type Admin struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Permissions []string `json:"permissions"`
-	CreatedAt   *string  `json:"createdAt,omitempty"`
+type CreateUserInput struct {
+	Name string `json:"name"`
+
+	Email string `json:"email"`
+
+	Age *int `json:"age,omitempty"`
+
+	Role *RoleModel `json:"role,omitempty"`
 }
 
-func (Admin) IsEntity()                  {}
-func (this Admin) GetID() string         { return this.ID }
+type UserFilter struct {
+	Name *string `json:"name,omitempty"`
+
+	Email *string `json:"email,omitempty"`
+
+	Age *int `json:"age,omitempty"`
+
+	Roles []RoleModel `json:"roles,omitempty"`
+
+	IsActive *bool `json:"isActive,omitempty"`
+}
+
+type User struct {
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
+	Email string `json:"email"`
+
+	Age *int `json:"age,omitempty"`
+
+	Role RoleModel `json:"role"`
+
+	CreatedAt *string `json:"createdAt,omitempty"`
+}
+
+func (User) IsEntity() {}
+
+func (this User) GetID() string { return this.ID }
+
+func (this User) GetCreatedAt() *string { return this.CreatedAt }
+
+// End methods of User
+
+type Admin struct {
+	ID string `json:"id"`
+
+	Name string `json:"name"`
+
+	Permissions []string `json:"permissions"`
+
+	CreatedAt *string `json:"createdAt,omitempty"`
+}
+
+func (Admin) IsEntity() {}
+
+func (this Admin) GetID() string { return this.ID }
+
 func (this Admin) GetCreatedAt() *string { return this.CreatedAt }
 
-type CreateUserInput struct {
-	Name  string     `json:"name"`
-	Email string     `json:"email"`
-	Age   *int       `json:"age,omitempty"`
-	Role  *RoleModel `json:"role,omitempty"`
-}
-
-type Mutation struct {
-}
+// End methods of Admin
 
 type MutationResponse struct {
-	Success bool    `json:"success"`
+	Success bool `json:"success"`
+
 	Message *string `json:"message,omitempty"`
 }
 
 type Query struct {
 }
 
+type Mutation struct {
+}
+
 type Subscription struct {
 }
 
-type User struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	Age       *int      `json:"age,omitempty"`
-	Role      RoleModel `json:"role"`
-	CreatedAt *string   `json:"createdAt,omitempty"`
-}
-
-func (User) IsEntity()                  {}
-func (this User) GetID() string         { return this.ID }
-func (this User) GetCreatedAt() *string { return this.CreatedAt }
-
-type UserFilter struct {
-	Name     *string     `json:"name,omitempty"`
-	Email    *string     `json:"email,omitempty"`
-	Age      *int        `json:"age,omitempty"`
-	Roles    []RoleModel `json:"roles,omitempty"`
-	IsActive *bool       `json:"isActive,omitempty"`
-}
+// End types of test.graphql

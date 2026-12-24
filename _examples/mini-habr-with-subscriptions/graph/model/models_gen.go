@@ -2,66 +2,106 @@
 
 package model
 
+// Imports of the generated code
+
+// Imports of the standard library
 import (
 	"time"
+)
 
+// Imports of other packages
+import (
 	"github.com/google/uuid"
 )
 
-type Comment struct {
-	ID         int64              `json:"id"`
-	AuthorID   uuid.UUID          `json:"authorID"`
-	PostID     int64              `json:"postID"`
-	ParentID   *int64             `json:"parentID,omitempty"`
-	Text       string             `json:"text"`
-	CreateDate time.Time          `json:"createDate"`
-	Replies    *CommentConnection `json:"replies,omitempty"`
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of graph/schema.graphqls
+
+// Time is not declared here
+
+// UUID is not declared here
+
+// Int64 is not declared here
+
+type Post struct {
+	ID int64 `json:"id"`
+
+	AuthorID uuid.UUID `json:"authorID"`
+
+	Title string `json:"title"`
+
+	Text string `json:"text"`
+
+	CommentsEnabled bool `json:"commentsEnabled"`
+
+	Comments *CommentConnection `json:"comments,omitempty"`
+
+	CreateDate time.Time `json:"createDate"`
 }
 
 type CommentConnection struct {
-	Edges    []*CommentEdge `json:"edges"`
-	PageInfo *PageInfo      `json:"pageInfo"`
+	Edges []*CommentEdge `json:"edges"`
+
+	PageInfo *PageInfo `json:"pageInfo"`
 }
 
 type CommentEdge struct {
-	Node   *Comment `json:"node"`
-	Cursor string   `json:"cursor"`
-}
+	Node *Comment `json:"node"`
 
-type Mutation struct {
-}
-
-type NewComment struct {
-	AuthorID uuid.UUID `json:"authorID"`
-	PostID   int64     `json:"postID"`
-	ParentID *int64    `json:"parentID,omitempty"`
-	Text     string    `json:"text"`
-}
-
-type NewPost struct {
-	AuthorID        uuid.UUID `json:"authorID"`
-	Title           string    `json:"title"`
-	Text            string    `json:"text"`
-	CommentsEnabled bool      `json:"commentsEnabled"`
+	Cursor string `json:"cursor"`
 }
 
 type PageInfo struct {
-	EndCursor   *string `json:"endCursor,omitempty"`
-	HasNextPage bool    `json:"hasNextPage"`
+	EndCursor *string `json:"endCursor,omitempty"`
+
+	HasNextPage bool `json:"hasNextPage"`
 }
 
-type Post struct {
-	ID              int64              `json:"id"`
-	AuthorID        uuid.UUID          `json:"authorID"`
-	Title           string             `json:"title"`
-	Text            string             `json:"text"`
-	CommentsEnabled bool               `json:"commentsEnabled"`
-	Comments        *CommentConnection `json:"comments,omitempty"`
-	CreateDate      time.Time          `json:"createDate"`
+type Comment struct {
+	ID int64 `json:"id"`
+
+	AuthorID uuid.UUID `json:"authorID"`
+
+	PostID int64 `json:"postID"`
+
+	ParentID *int64 `json:"parentID,omitempty"`
+
+	Text string `json:"text"`
+
+	CreateDate time.Time `json:"createDate"`
+
+	Replies *CommentConnection `json:"replies,omitempty"`
 }
 
 type Query struct {
 }
 
+type NewPost struct {
+	AuthorID uuid.UUID `json:"authorID"`
+
+	Title string `json:"title"`
+
+	Text string `json:"text"`
+
+	CommentsEnabled bool `json:"commentsEnabled"`
+}
+
+type NewComment struct {
+	AuthorID uuid.UUID `json:"authorID"`
+
+	PostID int64 `json:"postID"`
+
+	ParentID *int64 `json:"parentID,omitempty"`
+
+	Text string `json:"text"`
+}
+
+type Mutation struct {
+}
+
 type Subscription struct {
 }
+
+// End types of graph/schema.graphqls

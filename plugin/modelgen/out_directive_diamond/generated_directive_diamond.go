@@ -2,6 +2,47 @@
 
 package out_directive_diamond
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of testdata/interface_embedding/schema_directive_diamond.graphql
+
+type HasID interface {
+	IsHasID()
+	GetID() string
+}
+
+type BaseHasID struct {
+	ID string `json:"id"`
+}
+
+func (BaseHasID) IsHasID() {}
+
+func (this BaseHasID) GetID() string { return this.ID }
+
+// End methods of BaseHasID
+
+type HasIdentifier interface {
+	IsHasIdentifier()
+	GetIdentifier() string
+}
+
+type BaseHasIdentifier struct {
+	Identifier string `json:"identifier"`
+}
+
+func (BaseHasIdentifier) IsHasIdentifier() {}
+
+func (this BaseHasIdentifier) GetIdentifier() string { return this.Identifier }
+
+// End methods of BaseHasIdentifier
+
 type Conflicting interface {
 	IsHasID()
 	IsHasIdentifier()
@@ -11,15 +52,31 @@ type Conflicting interface {
 	GetName() string
 }
 
-type HasID interface {
-	IsHasID()
-	GetID() string
+type BaseConflicting struct {
+	BaseHasID
+
+	BaseHasIdentifier
+
+	Name string `json:"name"`
 }
 
-type HasIdentifier interface {
-	IsHasIdentifier()
-	GetIdentifier() string
-}
+func (BaseConflicting) IsConflicting() {}
+
+func (this BaseConflicting) GetID() string { return this.ID }
+
+func (this BaseConflicting) GetIdentifier() string { return this.Identifier }
+
+func (this BaseConflicting) GetName() string { return this.Name }
+
+func (BaseConflicting) IsHasID() {}
+
+// id is not declared here
+
+func (BaseConflicting) IsHasIdentifier() {}
+
+// identifier is not declared here
+
+// End methods of BaseConflicting
 
 type HasName interface {
 	IsHasName()
@@ -39,70 +96,77 @@ type NoConflict interface {
 	GetTitle() string
 }
 
-type BaseConflicting struct {
-	BaseHasID
-	BaseHasIdentifier
-	Name string `json:"name"`
-}
-
-func (BaseConflicting) IsConflicting()             {}
-func (this BaseConflicting) GetID() string         { return this.ID }
-func (this BaseConflicting) GetIdentifier() string { return this.Identifier }
-func (this BaseConflicting) GetName() string       { return this.Name }
-
-func (BaseConflicting) IsHasID() {}
-
-func (BaseConflicting) IsHasIdentifier() {}
-
-type BaseHasID struct {
-	ID string `json:"id"`
-}
-
-func (BaseHasID) IsHasID()           {}
-func (this BaseHasID) GetID() string { return this.ID }
-
-type BaseHasIdentifier struct {
-	Identifier string `json:"identifier"`
-}
-
-func (BaseHasIdentifier) IsHasIdentifier()           {}
-func (this BaseHasIdentifier) GetIdentifier() string { return this.Identifier }
-
 type BaseNoConflict struct {
-	Name  string `json:"name"`
+	Name string `json:"name"`
+
 	Title string `json:"title"`
 }
 
-func (BaseNoConflict) IsNoConflict()         {}
-func (this BaseNoConflict) GetName() string  { return this.Name }
+func (BaseNoConflict) IsNoConflict() {}
+
+func (this BaseNoConflict) GetName() string { return this.Name }
+
 func (this BaseNoConflict) GetTitle() string { return this.Title }
+
+// End methods of BaseNoConflict
 
 type ConcreteConflicting struct {
 	BaseConflicting
+
+	// id is not declared here
+
+	// identifier is not declared here
+
+	// name is not declared here
+
 	Extra string `json:"extra"`
 }
 
-func (ConcreteConflicting) IsConflicting()             {}
-func (this ConcreteConflicting) GetID() string         { return this.ID }
+func (ConcreteConflicting) IsConflicting() {}
+
+func (this ConcreteConflicting) GetID() string { return this.ID }
+
 func (this ConcreteConflicting) GetIdentifier() string { return this.Identifier }
-func (this ConcreteConflicting) GetName() string       { return this.Name }
+
+func (this ConcreteConflicting) GetName() string { return this.Name }
 
 func (ConcreteConflicting) IsHasID() {}
 
+// id is not declared here
+
 func (ConcreteConflicting) IsHasIdentifier() {}
+
+// identifier is not declared here
+
+// End methods of ConcreteConflicting
 
 type ConcreteNoConflict struct {
 	BaseNoConflict
+
+	// name is not declared here
+
+	// title is not declared here
+
 	Extra string `json:"extra"`
 }
 
-func (ConcreteNoConflict) IsNoConflict()         {}
-func (this ConcreteNoConflict) GetName() string  { return this.Name }
+func (ConcreteNoConflict) IsNoConflict() {}
+
+func (this ConcreteNoConflict) GetName() string { return this.Name }
+
 func (this ConcreteNoConflict) GetTitle() string { return this.Title }
 
 func (ConcreteNoConflict) IsHasName() {}
 
+// name is not declared here
+
 func (ConcreteNoConflict) IsHasTitle() {}
+
+// title is not declared here
+
+// End methods of ConcreteNoConflict
+
+// End types of testdata/interface_embedding/schema_directive_diamond.graphql
 
 type Query struct {
 }
