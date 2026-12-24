@@ -28,6 +28,7 @@ func (t *tables) initFile_inputs() {
 		// end of the list
 	})
 
+	// Fields of the types of other files.
 }
 
 var _AInput_table tableInput
@@ -42,3 +43,5 @@ func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "AInput", raw, &out)
 	return out, err
 }
+
+// The fields that the file adds to the types of other files.

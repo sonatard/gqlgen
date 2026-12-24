@@ -16,9 +16,41 @@ import (
 
 // Query
 type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
 	Animals(ctx context.Context) ([]model.Animal, error)
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	// __type
 	// __schema
+	// slot 29
+	// slot 30
+	// slot 31
 
 }
 
@@ -49,6 +81,43 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 			panic(tableimpl.UnexpectedImplementor(obj, "Animal"))
 		}
 	}
+}
+
+func marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchfsᚋmodelᚐAnimalᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []model.Animal) graphql.Marshaler {
+	{
+		var batchItemsDog []*model.Dog
+		batchIdxMapDog := map[int]int{}
+		var batchItemsCat []*model.Cat
+		batchIdxMapCat := map[int]int{}
+		for i, item := range v {
+			switch concrete := item.(type) {
+			case model.Dog:
+				batchIdxMapDog[i] = len(batchItemsDog)
+				batchItemsDog = append(batchItemsDog, &concrete)
+			case *model.Dog:
+				batchIdxMapDog[i] = len(batchItemsDog)
+				batchItemsDog = append(batchItemsDog, concrete)
+			case model.Cat:
+				batchIdxMapCat[i] = len(batchItemsCat)
+				batchItemsCat = append(batchItemsCat, &concrete)
+			case *model.Cat:
+				batchIdxMapCat[i] = len(batchItemsCat)
+				batchItemsCat = append(batchItemsCat, concrete)
+			}
+		}
+		if len(batchItemsDog) > 0 {
+			ctx = graphql.WithBatchParents(ctx, "Dog", batchItemsDog, batchIdxMapDog)
+		}
+		if len(batchItemsCat) > 0 {
+			ctx = graphql.WithBatchParents(ctx, "Cat", batchItemsCat, batchIdxMapCat)
+		}
+	}
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.tables.marshalNAnimal2modelᚐAnimal.Marshal(ctx, ec, sel, v[i])
+	})
+	return graphql.NullIfAnyNull(ret)
 }
 
 // Dog
@@ -112,6 +181,7 @@ func (t *tables) initFile_a_animal() {
 		// end of the list
 	})
 
+	// Fields of the types of other files.
 }
 
 var _Query_table tableObject
@@ -145,39 +215,4 @@ func _(obj *model.Dog) {
 	// batchProp
 }
 
-func marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchfsᚋmodelᚐAnimalᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []model.Animal) graphql.Marshaler {
-	{
-		var batchItemsDog []*model.Dog
-		batchIdxMapDog := map[int]int{}
-		var batchItemsCat []*model.Cat
-		batchIdxMapCat := map[int]int{}
-		for i, item := range v {
-			switch concrete := item.(type) {
-			case model.Dog:
-				batchIdxMapDog[i] = len(batchItemsDog)
-				batchItemsDog = append(batchItemsDog, &concrete)
-			case *model.Dog:
-				batchIdxMapDog[i] = len(batchItemsDog)
-				batchItemsDog = append(batchItemsDog, concrete)
-			case model.Cat:
-				batchIdxMapCat[i] = len(batchItemsCat)
-				batchItemsCat = append(batchItemsCat, &concrete)
-			case *model.Cat:
-				batchIdxMapCat[i] = len(batchItemsCat)
-				batchItemsCat = append(batchItemsCat, concrete)
-			}
-		}
-		if len(batchItemsDog) > 0 {
-			ctx = graphql.WithBatchParents(ctx, "Dog", batchItemsDog, batchIdxMapDog)
-		}
-		if len(batchItemsCat) > 0 {
-			ctx = graphql.WithBatchParents(ctx, "Cat", batchItemsCat, batchIdxMapCat)
-		}
-	}
-	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
-		fc := graphql.GetFieldContext(ctx)
-		fc.Result = &v[i]
-		return ec.tables.marshalNAnimal2modelᚐAnimal.Marshal(ctx, ec, sel, v[i])
-	})
-	return graphql.NullIfAnyNull(ret)
-}
+// The fields that the file adds to the types of other files.

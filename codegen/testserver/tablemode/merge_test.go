@@ -412,44 +412,66 @@ func withoutFieldComments(code string) string {
 
 var fieldComment = regexp.MustCompile(`(?m)^\t+// (extend )?[\w.-]+\n`)
 
-// generateSchema generates the executor of schema in the follow-schema layout, and returns
-// the generated files by name. The generated code embeds the schema, as it does when the
-// schema files are in the directory of the package, so that Git does not merge the schema
-// itself with it.
+// generateSchema is generateSchemaFiles for one schema file in the follow-schema layout.
 func generateSchema(t *testing.T, schema string) map[string]string {
+	t.Helper()
+	return generateSchemaFiles(
+		t,
+		config.ExecLayoutFollowSchema,
+		map[string]string{"schema.graphql": schema},
+	)
+}
+
+// generateSchemaFiles generates the executor of the schema files in the layout, and returns the
+// generated files by name. The generated code embeds the schema, as it does when the schema
+// files are in the directory of the package, so that Git does not merge the schema itself with
+// it.
+func generateSchemaFiles(
+	t *testing.T,
+	layout config.ExecLayout,
+	schema map[string]string,
+) map[string]string {
 	t.Helper()
 	wd, err := os.Getwd()
 	require.NoError(t, err)
+	// generateWith changes the directory until the test ends, and a test generates several
+	// schemas.
 	defer t.Chdir(wd)
-	// The configuration is inside the module, so that the generated package has an import
-	// path.
-	//nolint:usetesting // see above
-	dir, err := os.MkdirTemp(wd, "_merge-")
+	//nolint:usetesting // Go loads the generated package from the module.
+	dir, err := os.MkdirTemp(wd, "_schema-")
 	require.NoError(t, err)
 	defer func() { require.NoError(t, os.RemoveAll(dir)) }()
 	configPath := filepath.Join(dir, "gqlgen.yml")
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "schema.graphql"), []byte(schema), 0o600))
-	require.NoError(t, os.WriteFile(configPath, []byte(`schema: [schema.graphql]
+	for name, content := range schema {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600))
+	}
+	require.NoError(t, os.WriteFile(configPath, []byte(`schema: ["*.graphql"]
 exec:
-  layout: follow-schema
+  layout: `+string(layout)+`
   dir: graph
+  filename: graph/generated.go
   package: graph
 `), 0o600))
-	const name = "schema.graphql"
 	generated, err := generateWith(t, configPath, func(cfg *config.Config, _ *[]plugin.Plugin) {
 		for _, src := range cfg.Sources {
-			if filepath.Base(src.Name) == name {
+			name := filepath.Base(src.Name)
+			if _, ok := schema[name]; ok {
 				// The names of the sources are relative to the directory where gqlgen runs.
-				src.Name = filepath.Join(filepath.Base(cfg.Exec.DirName), name)
+				src.Name = filepath.Join(filepath.Base(filepath.Dir(cfg.Model.Filename)), name)
 				require.NoError(t, os.WriteFile(src.Name, []byte(src.Input), 0o600))
 			}
 		}
 	})
 	require.NoError(t, err)
 	files := readGenerated(t, generated)
-	delete(files, name)
-	if !strings.Contains(files["root_.generated.go"], "//go:embed "+strconv.Quote(name)) {
-		require.Fail(t, "the generated code does not embed the schema")
+	root := "root_.generated.go"
+	if layout == config.ExecLayoutSingleFile {
+		root = "generated.go"
+	}
+	for name := range schema {
+		require.Contains(t, files[root], "//go:embed "+strconv.Quote(name),
+			"the generated code embeds the schema")
+		delete(files, name)
 	}
 	return files
 }

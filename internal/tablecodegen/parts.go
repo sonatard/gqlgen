@@ -87,13 +87,20 @@ func fileIdentifier(file string) string {
 // no part of tableParts does.
 func (d *Data) TableOwnPart(o *codegen.Object) *TablePart {
 	p := &TablePart{Object: o, Fields: o.Fields, Func: d.TableFunc(o)}
-	if d.tableSplit(o) {
+	switch {
+	case d.tableSplit(o):
 		file := filename(o.Position, d.Config)
 		p.Fields = slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
 			return d.tableFieldFile(o, f) != file
 		})
+		p.Fields = d.withExtensions(p.Fields)
+	case d.TableObjectSparse(o):
+		// The file has the fields of all schema files. Only a sparse table may have them in
+		// another order than the schema.
+		p.Fields = d.withPlaces(o, p.Fields)
+	default:
+		p.Fields = d.withExtensions(p.Fields)
 	}
-	p.Fields = d.withExtensions(p.Fields)
 	return p
 }
 

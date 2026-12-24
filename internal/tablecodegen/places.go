@@ -3,7 +3,7 @@ package tablecodegen
 import (
 	"fmt"
 	"maps"
-	"path/filepath"
+	"math"
 	"slices"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -14,21 +14,31 @@ import (
 
 // The lists of the generated code have a line for everything that the schema has a line for,
 // in the same order, also for what they leave out: a type of another kind, the start of an
-// extend type, or that of a schema file. Git merges two changes only if a line that neither changes is between them, so
-// that the code generated for two changes merges where the changes of the schema do.
+// extend type, or those of a schema file. Git merges two changes only if a line that neither
+// changes is between them, so that the code generated for two changes merges where the changes
+// of the schema do.
 
 // tablePlaces is where the schema declares the types and their extensions.
 type tablePlaces struct {
 	// types are the types that the sources declare, whether or not the generated code uses
 	// them, and the places of their extensions and of the files, in the order of the schema.
 	types []*codegen.Object
+	// all are types, the places of the directives that the sources declare, and those of the
+	// types and directives that no source declares, such as String.
+	all []*codegen.Object
+	// undeclared holds the last of those.
+	undeclared map[*codegen.Object]bool
 	// extensions holds the names of the types whose extensions start with the field at the
 	// key.
 	extensions map[tablePosition]string
 }
 
-// tableFileStart is the position of the place of a file, before its first type.
-const tableFileStart = -1
+// The positions of the places before the first type of a file and after its last one. Both keep
+// the types of the file apart from those of the files next to it.
+const (
+	tableFileStart = -1
+	tableFileEnd   = math.MaxInt
+)
 
 // tablePosition identifies a field of the sources.
 type tablePosition struct {
@@ -38,7 +48,10 @@ type tablePosition struct {
 
 // tablePlaces returns the places of the schema. The objects and inputs in them are those of d.
 func (d *Data) tablePlaces() (tablePlaces, error) {
-	places := tablePlaces{extensions: map[tablePosition]string{}}
+	places := tablePlaces{
+		undeclared: map[*codegen.Object]bool{},
+		extensions: map[tablePosition]string{},
+	}
 	seen := map[string]bool{}
 	for _, o := range slices.Concat(d.Objects, d.Inputs) {
 		seen[o.Name] = true
@@ -60,6 +73,7 @@ func (d *Data) tablePlaces() (tablePlaces, error) {
 		}
 	}
 	if d.Config == nil || d.Config.Schema == nil {
+		places.all = places.types
 		return places, nil
 	}
 	sources := slices.DeleteFunc(slices.Clone(d.Config.Sources), func(src *ast.Source) bool {
@@ -77,23 +91,83 @@ func (d *Data) tablePlaces() (tablePlaces, error) {
 		return places, fmt.Errorf("table mode: parsing the schema: %w", err)
 	}
 	for _, src := range sources {
-		places.types = append(places.types, &codegen.Object{Definition: &ast.Definition{
-			Name:     filepath.Base(src.Name),
-			Position: &ast.Position{Src: src, Start: tableFileStart},
-		}})
+		start := &ast.Position{Src: src, Start: tableFileStart}
+		path := d.sourcePath(start)
+		places.types = append(
+			places.types,
+			tablePlace(path, start),
+			tablePlace("end of "+path, &ast.Position{Src: src, Start: tableFileEnd}),
+		)
 	}
 	for _, ext := range doc.Extensions {
-		places.types = append(places.types, &codegen.Object{Definition: &ast.Definition{
-			Name:     tableExtension(ext.Name),
-			Position: ext.Position,
-		}})
+		places.types = append(places.types, tablePlace(tableExtension(ext.Name), ext.Position))
 		if len(ext.Fields) > 0 {
 			p := ext.Fields[0].Position
 			places.extensions[tablePosition{p.Src, p.Start}] = ext.Name
 		}
 	}
-	slices.SortStableFunc(places.types, d.schemaOrder())
+	d.addMarshalerPlaces(&places, sources)
 	return places, nil
+}
+
+// addMarshalerPlaces sets places.all and puts the places in their order: that of the schema in
+// a file, with the files in slots. See tableSlotsOf.
+func (d *Data) addMarshalerPlaces(places *tablePlaces, sources []*ast.Source) {
+	paths := map[*codegen.Object]string{}
+	declared := map[string]bool{}
+	for _, o := range places.types {
+		paths[o] = d.sourcePath(o.Position)
+		declared[o.Name] = true
+	}
+	places.all = slices.Clone(places.types)
+	for _, name := range slices.Sorted(maps.Keys(d.Config.Schema.Directives)) {
+		def := d.Config.Schema.Directives[name]
+		if def.Position != nil && slices.Contains(sources, def.Position.Src) {
+			o := tablePlace(tableDirectivePlace(name), def.Position)
+			paths[o] = d.sourcePath(def.Position)
+			places.all = append(places.all, o)
+			declared[o.Name] = true
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(d.marshaledNames())) {
+		if !declared[name] {
+			o := tablePlace(name, nil)
+			paths[o] = name
+			places.undeclared[o] = true
+			places.all = append(places.all, o)
+		}
+	}
+	slices.SortStableFunc(places.all, d.schemaOrder())
+
+	slots := tableSlotsOf(places.all, func(o *codegen.Object) string { return paths[o] })
+	places.all, places.types = nil, nil
+	for _, slot := range slots {
+		items := append([]*codegen.Object{tablePlace(slot.Name, nil)}, slot.Items...)
+		places.all = append(places.all, items...)
+		places.types = append(places.types, slices.DeleteFunc(
+			items,
+			func(o *codegen.Object) bool { return tableIsDirective(o) || places.undeclared[o] },
+		)...)
+	}
+}
+
+// marshaledNames returns the names of the places of all that the tables may have marshalers of,
+// and of their directives. The sources may not declare some, such as String or a directive that
+// a plugin adds.
+func (d *Data) marshaledNames() map[string]bool {
+	names := map[string]bool{}
+	for _, t := range d.ReferencedTypes {
+		names[t.Definition.Name] = true
+	}
+	for _, dir := range d.TableDirectiveDefs() {
+		names[tableDirectivePlace(dir.Name)] = true
+	}
+	return names
+}
+
+// tablePlace returns the place called name, which is not that of a type.
+func tablePlace(name string, p *ast.Position) *codegen.Object {
+	return &codegen.Object{Definition: &ast.Definition{Name: name, Position: p}}
 }
 
 // tableExtension is the name of the place of an extension of the type called name, which is
@@ -104,9 +178,10 @@ func tableExtension(name string) string { return "extend " + name }
 // an extension or of a file.
 func (d *Data) TableIsPlace(o *codegen.Object) bool { return o.Kind == "" }
 
-// tableIsFile reports whether o is the place of a file.
+// tableIsFile reports whether o is the place of a slot, or that where a file starts or ends.
 func tableIsFile(o *codegen.Object) bool {
-	return o.Position != nil && o.Position.Start == tableFileStart
+	return o.Kind == "" && (o.Position == nil ||
+		o.Position.Start == tableFileStart || o.Position.Start == tableFileEnd)
 }
 
 // TableHasFields reports whether o is an object or an input, whose fields may have resolvers.
@@ -114,7 +189,8 @@ func (d *Data) TableHasFields(o *codegen.Object) bool {
 	return o.Kind == ast.Object || o.Kind == ast.InputObject
 }
 
-// TableTypes returns the types of the schema and the places of tablePlaces, in its order.
+// TableTypes returns the types of the schema and the places of tablePlaces, with the files in
+// slots and in the order of each file.
 func (d *Data) TableTypes() []*codegen.Object {
 	return d.info.places.types
 }
@@ -133,13 +209,32 @@ func (d *Data) TableDeclarations() []*codegen.Object {
 // TableWithExtensions returns o with a field for each place in its fields where an extension
 // starts, which the lists of the fields leave out as they do others. See tableIsPlace.
 func (d *Data) TableWithExtensions(o *codegen.Object) *codegen.Object {
-	fields := d.withExtensions(o.Fields)
+	fields := d.withPlaces(o, o.Fields)
 	if len(fields) == len(o.Fields) {
 		return o
 	}
 	c := *o
 	c.Fields = fields
 	return &c
+}
+
+// withPlaces returns fields, those of o, with the places where extensions start. Many files
+// usually add fields to an operation root, so its fields are in slots by file.
+func (d *Data) withPlaces(o *codegen.Object, fields []*codegen.Field) []*codegen.Field {
+	if !o.Root {
+		return d.withExtensions(fields)
+	}
+	var res []*codegen.Field
+	for _, slot := range tableSlotsOf(fields, func(f *codegen.Field) string {
+		return d.sourcePath(f.Position)
+	}) {
+		res = append(res, &codegen.Field{
+			FieldDefinition: &ast.FieldDefinition{Name: slot.Name},
+			Object:          o,
+		})
+		res = append(res, d.withExtensions(slot.Items)...)
+	}
+	return res
 }
 
 func (d *Data) withExtensions(fields []*codegen.Field) []*codegen.Field {
@@ -158,5 +253,5 @@ func (d *Data) withExtensions(fields []*codegen.Field) []*codegen.Field {
 	return res
 }
 
-// tableIsPlace reports whether f is not a field but a place that withExtensions added.
+// tableIsPlace reports whether f is not a field but a place that withPlaces added.
 func tableIsPlace(f *codegen.Field) bool { return f.Type == nil }

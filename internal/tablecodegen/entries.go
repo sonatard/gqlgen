@@ -359,10 +359,10 @@ func tableComplexityNames(o *codegen.Object) []*codegen.Field {
 
 // TableComplexityFields returns the first field of o of each name that the ComplexityRoot has,
 // as codegen.Object.UniqueFields does, in the order of the schema, with the places of
-// withExtensions.
+// withPlaces.
 func (d *Data) TableComplexityFields(o *codegen.Object) []*codegen.Field {
 	seen := map[string]bool{}
-	return slices.DeleteFunc(d.withExtensions(o.Fields), func(f *codegen.Field) bool {
+	return slices.DeleteFunc(d.withPlaces(o, o.Fields), func(f *codegen.Field) bool {
 		if tableIsPlace(f) {
 			return false
 		}
@@ -391,7 +391,7 @@ func (d *Data) TableSetComplexity(o *codegen.Object) string {
 	fmt.Fprintf(&b, "ComplexityRoot: %q,", templates.UcFirst(o.Name))
 	if fields := tableComplexityNames(o); len(fields) > 0 {
 		b.WriteString("\nComplexityNames: []tableimpl.ComplexityName{\n")
-		for _, f := range d.withExtensions(o.Fields) {
+		for _, f := range d.withPlaces(o, o.Fields) {
 			if !slices.Contains(fields, f) {
 				b.WriteString("// " + f.Name + "\n")
 				continue

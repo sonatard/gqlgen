@@ -68,8 +68,13 @@ when Git reported no conflict.
 
 A generated list that leaves out some fields or types, such as the cases of the resolvers of a
 type, has a comment with the name of each of them, such as `// id`. The lists of types also
-have one for the start of an extension and of a schema file, such as `// extend Query`. These
-lines keep changes before and after it apart, so that Git can merge them.
+have one for the start of an extension, such as `// extend Query`, and for the start and the end
+of a schema file. These lines keep changes before and after it apart, so that Git can merge them.
+
+The lists for several schema files, such as `ResolverRoot`, are not in the order of the names of
+the files. Each has 32 lines such as `// slot 07`, and a hash of the path of a file decides
+between which of them it goes. Two branches that each add a schema file then rarely add to the
+same place: at most about one pair of new files in 32 does.
 
 ## How the tables are linked
 
@@ -118,6 +123,7 @@ longer. The results depend on the schema and query.
 
 - The resolver interfaces, `ResolverRoot`, `DirectiveRoot`, `ComplexityRoot`, `Config` and
   `NewExecutableSchema` stay the same, so resolvers and directive implementations do not change.
+  The fields and methods are in another order.
 - The generated package no longer has the per-field functions such as `ec._Query_hero` and
   `ec.field_Query_hero_args`, the child field contexts such as `ec.childFields_Human`, nor the
   per-object marshalers such as `ec._Human`. The subscription type keeps its function, such as `_Subscription`, and

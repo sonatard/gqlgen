@@ -32,28 +32,128 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	// schema.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	// Tagged
 	// MarkInput
 
 	// Query
 	Query() QueryResolver
 
-	// end of the list
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
-	OnField  func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	OnInput  func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	TrimArg func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
 	OnObject func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	TrimArg  func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	OnInput func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	OnField func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
-	// schema.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	// Tagged
 	// MarkInput
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
 		PluginMisplaced func(childComplexity int) int
 
 		PluginObjectOnField func(childComplexity int) int
@@ -63,13 +163,80 @@ type ComplexityRoot struct {
 		PluginTyped func(childComplexity int) int
 
 		PluginInput func(childComplexity int, in *MarkInput) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
+
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
-// schema.graphql
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
 
 // Tagged
 
@@ -77,15 +244,81 @@ type ComplexityRoot struct {
 
 // Query
 type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	PluginMisplaced(ctx context.Context) (*string, error)
 	PluginObjectOnField(ctx context.Context) (*string, error)
 	PluginInputObjectOnField(ctx context.Context) (*string, error)
 	PluginTyped(ctx context.Context) (*string, error)
 	PluginInput(ctx context.Context, in *MarkInput) (*string, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	// __type
 	// __schema
+	// slot 29
+	// slot 30
+	// slot 31
 
 }
+
+// end of ../schema.graphql
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// slot 30
+
+// slot 31
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -176,8 +409,24 @@ func newExecutionContext(
 	}
 }
 
-var sources = []*ast.Source{
-	{Name: "../schema.graphql", Input: `# This schema is generated once per exec mode with the plugin of gen, which puts
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../schema.graphql", Input: `# This schema is generated once per exec mode with the plugin of gen, which puts
 # directives where their definitions do not allow them: @trimArg, declared on arguments
 # only, on pluginMisplaced, @onObject and @onInput on the fields pluginObjectOnField and
 # pluginInputObjectOnField, @onField on the scalar Tagged, and @onObject on the input
@@ -200,8 +449,24 @@ type Query {
   pluginTyped: Tagged
   pluginInput(in: MarkInput): String
 }
-`, BuiltIn: false},
-}
+`, BuiltIn: false}},
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -270,17 +535,59 @@ type (
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
 
-	directiveOnField tableimpl.DirectiveDef[*executionContext]
-
-	directiveOnInput tableimpl.DirectiveDef[*executionContext]
-
-	directiveOnObject tableimpl.DirectiveDef[*executionContext]
-
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @trimArg
 	directiveTrimArg tableimpl.DirectiveDef[*executionContext]
 
+	// @onObject
+	directiveOnObject tableimpl.DirectiveDef[*executionContext]
+
+	// @onInput
+	directiveOnInput tableimpl.DirectiveDef[*executionContext]
+
+	// @onField
+	directiveOnField tableimpl.DirectiveDef[*executionContext]
+
+	// Tagged
 	marshalOTagged2ᚖstring tableimpl.OutFor[*executionContext, *string]
 
 	unmarshalOTagged2ᚖstring tableimpl.InFor[*executionContext, *string]
+
+	// MarkInput
+	// Query
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -289,6 +596,9 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// first, each after the marshalers it uses.
 	t.initMarshalers()
 	t.initMarshalers_7c93a040()
+	// slot 00
+	// slot 01
+	// slot 02
 	t.directiveOnField.Init(t.schema, "onField", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.OnField(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.OnField != nil })
@@ -301,24 +611,110 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.directiveTrimArg.Init(t.schema, "trimArg", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.TrimArg(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.TrimArg != nil })
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
 func (t *tables) initMarshalers() {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// @trimArg
+	// @onObject
+	// @onInput
+	// @onField
+	// Tagged
 	t.marshalOTagged2ᚖstring = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("Tagged", graphql.MarshalString))
 	t.unmarshalOTagged2ᚖstring = tableimpl.InOf(tableimpl.UnmarshalFuncPtr[*executionContext](true, graphql.UnmarshalString))
 }
 
 func (t *tables) initMarshalers_7c93a040() {
 	t.schema.RegisterOut("Tagged", t.marshalOTagged2ᚖstring.Out)
+	// MarkInput
+	// Query
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func (t *tables) initTables() {
 	tableimpl.InitTables(t.schema, []tableEntry{
-		// schema.graphql
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
+		// ../schema.graphql
 		// Tagged
 
 		// MarkInput
@@ -328,22 +724,103 @@ func (t *tables) initTables() {
 		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
 				{Name: "pluginMisplaced", Decl: "String", Case: _QueryᚐpluginMisplaced, IsResolver: true},
 				{Name: "pluginObjectOnField", Decl: "String", Case: _QueryᚐpluginObjectOnField, IsResolver: true},
 				{Name: "pluginInputObjectOnField", Decl: "String", Case: _QueryᚐpluginInputObjectOnField, IsResolver: true},
 				{Name: "pluginTyped", Decl: "Tagged", Case: _QueryᚐpluginTyped, IsResolver: true},
 				{Name: "pluginInput", Decl: "(in: MarkInput): String", Case: _QueryᚐpluginInput, IsResolver: true},
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
 				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				// slot 30
+				// slot 31
 			},
 		},
 
+		// end of ../schema.graphql
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 		// end of the list
 	})
 
 }
 
-// schema.graphql
+// slot 00
+
+// slot 01
+
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
 
 // Tagged
 
@@ -364,17 +841,65 @@ var _Query_table tableObject
 
 const (
 	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	_QueryᚐpluginMisplaced
 	_QueryᚐpluginObjectOnField
 	_QueryᚐpluginInputObjectOnField
 	_QueryᚐpluginTyped
 	_QueryᚐpluginInput
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	_Queryᚐ__type
 	_Queryᚐ__schema
+	// slot 29
+	// slot 30
+	// slot 31
 )
 
 func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	case _QueryᚐpluginMisplaced:
 		return ec.Resolvers.Query().PluginMisplaced(ctx)
 	case _QueryᚐpluginObjectOnField:
@@ -385,11 +910,61 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.Resolvers.Query().PluginTyped(ctx)
 	case _QueryᚐpluginInput:
 		return ec.Resolvers.Query().PluginInput(ctx, fieldArgs["in"].(*MarkInput))
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	case _Queryᚐ__type:
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	// slot 29
+	// slot 30
+	// slot 31
 	default:
 		return nil, tableimpl.NoCase(fieldCase)
 	}
 }
+
+// end of ../schema.graphql
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// slot 30
+
+// slot 31

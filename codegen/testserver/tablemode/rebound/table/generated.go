@@ -34,41 +34,188 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	// schema.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	// Query
 	Query() QueryResolver
 
-	// end of the list
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type DirectiveRoot struct {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 type ComplexityRoot struct {
-	// schema.graphql
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// ../schema.graphql
 	Query struct {
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
+		// slot 14
+		// slot 15
 		Name func(childComplexity int) int
 
 		Old func(childComplexity int) int
 
 		Flag func(childComplexity int, on *bool) int
+
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 	}
+
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
-// schema.graphql
+// slot 00
 
-// Query
-type QueryResolver interface {
-	Name(ctx context.Context) (*string, error)
-	Old(ctx context.Context) (*string, error)
-	Flag(ctx context.Context, on *bool) (*bool, error)
-	// __type
-	// __schema
+// slot 01
 
-}
+// slot 02
+
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
 
 // __Schema
 
@@ -81,6 +228,88 @@ type QueryResolver interface {
 // __EnumValue
 
 // __Directive
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
+
+// Query
+type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	Name(ctx context.Context) (*string, error)
+	Old(ctx context.Context) (*string, error)
+	Flag(ctx context.Context, on *bool) (*bool, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// __type
+	// __schema
+	// slot 29
+	// slot 30
+	// slot 31
+
+}
+
+// end of ../schema.graphql
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// slot 30
+
+// slot 31
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -171,8 +400,24 @@ func newExecutionContext(
 	}
 }
 
-var sources = []*ast.Source{
-	{Name: "../schema.graphql", Input: `# This schema binds String and Boolean to marshalers of its own, which both exec modes pass
+var sources = tableimpl.SortSources(
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	tableimpl.SchemaSource{Source: &ast.Source{Name: "../schema.graphql", Input: `# This schema binds String and Boolean to marshalers of its own, which both exec modes pass
 # the values and arguments of introspection through, once per exec mode, as the schema of
 # the tablemode test server.
 type Query {
@@ -180,8 +425,24 @@ type Query {
   old: String @deprecated(reason: "use name")
   flag(on: Boolean): Boolean
 }
-`, BuiltIn: false},
-}
+`, BuiltIn: false}},
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
+)
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
 // OpCtx returns the context of the operation being executed, through which the
@@ -224,61 +485,103 @@ type (
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
 
-	marshalNBoolean2bool tableimpl.OutFor[*executionContext, bool]
+	// slot 00
+	marshalN__TypeKind2string tableimpl.OutFor[*executionContext, string]
 
-	marshalNString2string tableimpl.OutFor[*executionContext, string]
+	unmarshalN__TypeKind2string tableimpl.InFor[*executionContext, string]
 
-	marshalN__Directive2introspectionᚐDirective tableimpl.OutFor[*executionContext, introspection.Directive]
-
-	marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ tableOut
-
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
 	marshalN__DirectiveLocation2string tableimpl.OutFor[*executionContext, string]
+
+	unmarshalN__DirectiveLocation2string tableimpl.InFor[*executionContext, string]
 
 	marshalN__DirectiveLocation2ᚕstringᚄ tableOut
 
-	marshalN__EnumValue2introspectionᚐEnumValue tableimpl.OutFor[*executionContext, introspection.EnumValue]
+	unmarshalN__DirectiveLocation2ᚕstringᚄ tableIn
 
-	marshalN__Field2introspectionᚐField tableimpl.OutFor[*executionContext, introspection.Field]
-
-	marshalN__InputValue2introspectionᚐInputValue tableimpl.OutFor[*executionContext, introspection.InputValue]
-
-	marshalN__InputValue2ᚕintrospectionᚐInputValueᚄ tableOut
-
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// __Schema
+	// __Type
 	marshalN__Type2introspectionᚐType tableimpl.OutFor[*executionContext, introspection.Type]
 
 	marshalN__Type2ᚕintrospectionᚐTypeᚄ tableOut
 
-	marshalN__TypeKind2string tableimpl.OutFor[*executionContext, string]
+	marshalO__Type2ᚕintrospectionᚐTypeᚄ tableOut
+
+	// __Field
+	marshalN__Field2introspectionᚐField tableimpl.OutFor[*executionContext, introspection.Field]
+
+	marshalO__Field2ᚕintrospectionᚐFieldᚄ tableOut
+
+	// __InputValue
+	marshalN__InputValue2introspectionᚐInputValue tableimpl.OutFor[*executionContext, introspection.InputValue]
+
+	marshalN__InputValue2ᚕintrospectionᚐInputValueᚄ tableOut
+
+	marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ tableOut
+
+	// __EnumValue
+	marshalN__EnumValue2introspectionᚐEnumValue tableimpl.OutFor[*executionContext, introspection.EnumValue]
+
+	marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ tableOut
+
+	// __Directive
+	marshalN__Directive2introspectionᚐDirective tableimpl.OutFor[*executionContext, introspection.Directive]
+
+	marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ tableOut
+
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// Query
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	marshalNBoolean2bool tableimpl.OutFor[*executionContext, bool]
 
 	marshalOBoolean2bool tableimpl.OutFor[*executionContext, bool]
 
 	marshalOBoolean2ᚖbool tableimpl.OutFor[*executionContext, *bool]
 
-	marshalOString2ᚖstring tableimpl.OutFor[*executionContext, *string]
-
-	marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ tableOut
-
-	marshalO__Field2ᚕintrospectionᚐFieldᚄ tableOut
-
-	marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ tableOut
-
-	marshalO__Type2ᚕintrospectionᚐTypeᚄ tableOut
-
 	unmarshalNBoolean2bool tableimpl.InFor[*executionContext, bool]
-
-	unmarshalNString2string tableimpl.InFor[*executionContext, string]
-
-	unmarshalN__DirectiveLocation2string tableimpl.InFor[*executionContext, string]
-
-	unmarshalN__DirectiveLocation2ᚕstringᚄ tableIn
-
-	unmarshalN__TypeKind2string tableimpl.InFor[*executionContext, string]
 
 	unmarshalOBoolean2bool tableimpl.InFor[*executionContext, bool]
 
 	unmarshalOBoolean2ᚖbool tableimpl.InFor[*executionContext, *bool]
 
+	// slot 21
+	// slot 22
+	marshalNString2string tableimpl.OutFor[*executionContext, string]
+
+	marshalOString2ᚖstring tableimpl.OutFor[*executionContext, *string]
+
+	unmarshalNString2string tableimpl.InFor[*executionContext, string]
+
 	unmarshalOString2ᚖstring tableimpl.InFor[*executionContext, *string]
+
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
@@ -286,73 +589,147 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
 	t.initMarshalers()
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	t.initTables()
+	// slot 29
+	// slot 30
+	// slot 31
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
 func (t *tables) initMarshalers() {
-	t.marshalNBoolean2bool = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Boolean!", scalars.MarshalBoolean))
-	t.marshalNString2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("String!", scalars.MarshalString))
-	t.marshalN__Directive2introspectionᚐDirective = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Directive](&___Directive_table))
-	t.marshalN__DirectiveLocation2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("__DirectiveLocation!", graphql.MarshalString))
-	t.marshalN__EnumValue2introspectionᚐEnumValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.EnumValue](&___EnumValue_table))
-	t.marshalN__Field2introspectionᚐField = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Field](&___Field_table))
-	t.marshalN__InputValue2introspectionᚐInputValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.InputValue](&___InputValue_table))
-	t.marshalN__Type2introspectionᚐType = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Type](&___Type_table))
+	// slot 00
 	t.marshalN__TypeKind2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("__TypeKind!", graphql.MarshalString))
-	t.marshalOBoolean2bool = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Boolean", scalars.MarshalBoolean))
-	t.marshalOBoolean2ᚖbool = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("Boolean", scalars.MarshalBoolean))
-	t.marshalOString2ᚖstring = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("String", scalars.MarshalString))
-	t.unmarshalNBoolean2bool = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](scalars.UnmarshalBoolean))
-	t.unmarshalNString2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](scalars.UnmarshalString))
-	t.unmarshalN__DirectiveLocation2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
 	t.unmarshalN__TypeKind2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
-	t.unmarshalOBoolean2bool = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](scalars.UnmarshalBoolean))
-	t.unmarshalOBoolean2ᚖbool = tableimpl.InOf(tableimpl.UnmarshalFuncPtr[*executionContext](true, scalars.UnmarshalBoolean))
-	t.unmarshalOString2ᚖstring = tableimpl.InOf(tableimpl.UnmarshalFuncPtr[*executionContext](true, scalars.UnmarshalString))
-	t.marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ = tableimpl.ListOut(t.marshalN__Directive2introspectionᚐDirective.Marshal, tableimpl.ListOptions{ElemNonNull: true})
+	t.schema.RegisterOut("__TypeKind!", t.marshalN__TypeKind2string.Out)
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	t.marshalN__DirectiveLocation2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("__DirectiveLocation!", graphql.MarshalString))
+	t.unmarshalN__DirectiveLocation2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](graphql.UnmarshalString))
 	t.marshalN__DirectiveLocation2ᚕstringᚄ = tableimpl.ListOut(t.marshalN__DirectiveLocation2string.Marshal, tableimpl.ListOptions{ElemNonNull: true})
-	t.marshalN__InputValue2ᚕintrospectionᚐInputValueᚄ = tableimpl.ListOut(t.marshalN__InputValue2introspectionᚐInputValue.Marshal, tableimpl.ListOptions{ElemNonNull: true})
-	t.marshalN__Type2ᚕintrospectionᚐTypeᚄ = tableimpl.ListOut(t.marshalN__Type2introspectionᚐType.Marshal, tableimpl.ListOptions{ElemNonNull: true})
-	t.marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ = tableimpl.ListOut(t.marshalN__EnumValue2introspectionᚐEnumValue.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
-	t.marshalO__Field2ᚕintrospectionᚐFieldᚄ = tableimpl.ListOut(t.marshalN__Field2introspectionᚐField.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
-	t.marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ = tableimpl.ListOut(t.marshalN__InputValue2introspectionᚐInputValue.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
-	t.marshalO__Type2ᚕintrospectionᚐTypeᚄ = tableimpl.ListOut(t.marshalN__Type2introspectionᚐType.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
 	t.unmarshalN__DirectiveLocation2ᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalN__DirectiveLocation2string.Unmarshal)
-	t.schema.RegisterOut("Boolean", t.marshalOBoolean2bool.Out)
-	t.schema.RegisterOut("Boolean!", t.marshalNBoolean2bool.Out)
-	t.schema.RegisterOut("String", t.marshalOString2ᚖstring.Out)
-	t.schema.RegisterOut("String!", t.marshalNString2string.Out)
-	t.schema.RegisterOut("[__Directive!]!", t.marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ)
 	t.schema.RegisterOut("[__DirectiveLocation!]!", t.marshalN__DirectiveLocation2ᚕstringᚄ)
-	t.schema.RegisterOut("[__EnumValue!]", t.marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ)
-	t.schema.RegisterOut("[__Field!]", t.marshalO__Field2ᚕintrospectionᚐFieldᚄ)
-	t.schema.RegisterOut("[__InputValue!]", t.marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ)
-	t.schema.RegisterOut("[__InputValue!]!", t.marshalN__InputValue2ᚕintrospectionᚐInputValueᚄ)
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// __Schema
+	// __Type
+	t.marshalN__Type2introspectionᚐType = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Type](&___Type_table))
+	t.marshalN__Type2ᚕintrospectionᚐTypeᚄ = tableimpl.ListOut(t.marshalN__Type2introspectionᚐType.Marshal, tableimpl.ListOptions{ElemNonNull: true})
+	t.marshalO__Type2ᚕintrospectionᚐTypeᚄ = tableimpl.ListOut(t.marshalN__Type2introspectionᚐType.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
 	t.schema.RegisterOut("[__Type!]", t.marshalO__Type2ᚕintrospectionᚐTypeᚄ)
 	t.schema.RegisterOut("[__Type!]!", t.marshalN__Type2ᚕintrospectionᚐTypeᚄ)
-	t.schema.RegisterOut("__TypeKind!", t.marshalN__TypeKind2string.Out)
+	// __Field
+	t.marshalN__Field2introspectionᚐField = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Field](&___Field_table))
+	t.marshalO__Field2ᚕintrospectionᚐFieldᚄ = tableimpl.ListOut(t.marshalN__Field2introspectionᚐField.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
+	t.schema.RegisterOut("[__Field!]", t.marshalO__Field2ᚕintrospectionᚐFieldᚄ)
+	// __InputValue
+	t.marshalN__InputValue2introspectionᚐInputValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.InputValue](&___InputValue_table))
+	t.marshalN__InputValue2ᚕintrospectionᚐInputValueᚄ = tableimpl.ListOut(t.marshalN__InputValue2introspectionᚐInputValue.Marshal, tableimpl.ListOptions{ElemNonNull: true})
+	t.marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ = tableimpl.ListOut(t.marshalN__InputValue2introspectionᚐInputValue.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
+	t.schema.RegisterOut("[__InputValue!]", t.marshalO__InputValue2ᚕintrospectionᚐInputValueᚄ)
+	t.schema.RegisterOut("[__InputValue!]!", t.marshalN__InputValue2ᚕintrospectionᚐInputValueᚄ)
+	// __EnumValue
+	t.marshalN__EnumValue2introspectionᚐEnumValue = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.EnumValue](&___EnumValue_table))
+	t.marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ = tableimpl.ListOut(t.marshalN__EnumValue2introspectionᚐEnumValue.Marshal, tableimpl.ListOptions{Nullable: true, ElemNonNull: true})
+	t.schema.RegisterOut("[__EnumValue!]", t.marshalO__EnumValue2ᚕintrospectionᚐEnumValueᚄ)
+	// __Directive
+	t.marshalN__Directive2introspectionᚐDirective = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, introspection.Directive](&___Directive_table))
+	t.marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ = tableimpl.ListOut(t.marshalN__Directive2introspectionᚐDirective.Marshal, tableimpl.ListOptions{ElemNonNull: true})
+	t.schema.RegisterOut("[__Directive!]!", t.marshalN__Directive2ᚕintrospectionᚐDirectiveᚄ)
+	// slot 14
+	// slot 15
+	// ../schema.graphql
+	// Query
+	// end of ../schema.graphql
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	t.marshalNBoolean2bool = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Boolean!", scalars.MarshalBoolean))
+	t.marshalOBoolean2bool = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Boolean", scalars.MarshalBoolean))
+	t.marshalOBoolean2ᚖbool = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("Boolean", scalars.MarshalBoolean))
+	t.unmarshalNBoolean2bool = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](scalars.UnmarshalBoolean))
+	t.unmarshalOBoolean2bool = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](scalars.UnmarshalBoolean))
+	t.unmarshalOBoolean2ᚖbool = tableimpl.InOf(tableimpl.UnmarshalFuncPtr[*executionContext](true, scalars.UnmarshalBoolean))
+	t.schema.RegisterOut("Boolean", t.marshalOBoolean2bool.Out)
+	t.schema.RegisterOut("Boolean!", t.marshalNBoolean2bool.Out)
 	t.schema.RegisterIn("Boolean", t.unmarshalOBoolean2bool.In)
+	// slot 21
+	// slot 22
+	t.marshalNString2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("String!", scalars.MarshalString))
+	t.marshalOString2ᚖstring = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("String", scalars.MarshalString))
+	t.unmarshalNString2string = tableimpl.InOf(tableimpl.UnmarshalFunc[*executionContext](scalars.UnmarshalString))
+	t.unmarshalOString2ᚖstring = tableimpl.InOf(tableimpl.UnmarshalFuncPtr[*executionContext](true, scalars.UnmarshalString))
+	t.schema.RegisterOut("String", t.marshalOString2ᚖstring.Out)
+	t.schema.RegisterOut("String!", t.marshalNString2string.Out)
 	t.schema.RegisterIn("String!", t.unmarshalNString2string.In)
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	// slot 29
+	// slot 30
+	// slot 31
 }
 
 func (t *tables) initTables() {
 	tableimpl.InitTables(t.schema, []tableEntry{
-		// schema.graphql
-		// Query
-		{Object: &_Query_table, Name: "Query",
-			Resolve: _Query_resolve,
-			Fields: []tableField{
-				{Name: "name", Decl: "String", Case: _Queryᚐname, IsResolver: true},
-				{Name: "old", Decl: "String", Case: _Queryᚐold, IsResolver: true},
-				{Name: "flag", Decl: "(on: Boolean): Boolean", Case: _Queryᚐflag, IsResolver: true, Args: []tableArg{{Name: "on", In: t.unmarshalOBoolean2ᚖbool.In}}, Out: t.marshalOBoolean2ᚖbool.Out},
-				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
-			},
-		},
-
+		// slot 00
+		// slot 01
+		// slot 02
+		// slot 03
+		// slot 04
+		// slot 05
+		// slot 06
+		// slot 07
+		// slot 08
+		// slot 09
+		// slot 10
+		// slot 11
+		// slot 12
+		// slot 13
 		// __Schema
 		{Object: &___Schema_table, Name: "__Schema", Zero: (**introspection.Schema)(nil),
 			Resolve: ___Schema_resolve,
@@ -433,40 +810,102 @@ func (t *tables) initTables() {
 			},
 		},
 
+		// slot 14
+		// slot 15
+		// ../schema.graphql
+		// Query
+		{Object: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				// slot 00
+				// slot 01
+				// slot 02
+				// slot 03
+				// slot 04
+				// slot 05
+				// slot 06
+				// slot 07
+				// slot 08
+				// slot 09
+				// slot 10
+				// slot 11
+				// slot 12
+				// slot 13
+				// slot 14
+				// slot 15
+				{Name: "name", Decl: "String", Case: _Queryᚐname, IsResolver: true},
+				{Name: "old", Decl: "String", Case: _Queryᚐold, IsResolver: true},
+				{Name: "flag", Decl: "(on: Boolean): Boolean", Case: _Queryᚐflag, IsResolver: true, Args: []tableArg{{Name: "on", In: t.unmarshalOBoolean2ᚖbool.In}}, Out: t.marshalOBoolean2ᚖbool.Out},
+				// slot 16
+				// slot 17
+				// slot 18
+				// slot 19
+				// slot 20
+				// slot 21
+				// slot 22
+				// slot 23
+				// slot 24
+				// slot 25
+				// slot 26
+				// slot 27
+				// slot 28
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+				// slot 29
+				// slot 30
+				// slot 31
+			},
+		},
+
+		// end of ../schema.graphql
+		// slot 16
+		// slot 17
+		// slot 18
+		// slot 19
+		// slot 20
+		// slot 21
+		// slot 22
+		// slot 23
+		// slot 24
+		// slot 25
+		// slot 26
+		// slot 27
+		// slot 28
+		// slot 29
+		// slot 30
+		// slot 31
 		// end of the list
 	})
 
 }
 
-// schema.graphql
+// slot 00
 
-var _Query_table tableObject
+// slot 01
 
-const (
-	_ = iota
-	_Queryᚐname
-	_Queryᚐold
-	_Queryᚐflag
-	_Queryᚐ__type
-	_Queryᚐ__schema
-)
+// slot 02
 
-func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _Queryᚐname:
-		return ec.Resolvers.Query().Name(ctx)
-	case _Queryᚐold:
-		return ec.Resolvers.Query().Old(ctx)
-	case _Queryᚐflag:
-		return ec.Resolvers.Query().Flag(ctx, fieldArgs["on"].(*bool))
-	case _Queryᚐ__type:
-		return ec.IntrospectType(fieldArgs["name"].(string))
-	case _Queryᚐ__schema:
-		return ec.IntrospectSchema()
-	default:
-		return nil, tableimpl.NoCase(fieldCase)
-	}
-}
+// slot 03
+
+// slot 04
+
+// slot 05
+
+// slot 06
+
+// slot 07
+
+// slot 08
+
+// slot 09
+
+// slot 10
+
+// slot 11
+
+// slot 12
+
+// slot 13
 
 var ___Schema_table tableObject
 
@@ -712,3 +1151,135 @@ func _(obj *introspection.Directive) {
 	var _ []string = obj.Locations
 	// args
 }
+
+// slot 14
+
+// slot 15
+
+// ../schema.graphql
+
+var _Query_table tableObject
+
+const (
+	_ = iota
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	_Queryᚐname
+	_Queryᚐold
+	_Queryᚐflag
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	_Queryᚐ__type
+	_Queryᚐ__schema
+	// slot 29
+	// slot 30
+	// slot 31
+)
+
+func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
+	case _Queryᚐname:
+		return ec.Resolvers.Query().Name(ctx)
+	case _Queryᚐold:
+		return ec.Resolvers.Query().Old(ctx)
+	case _Queryᚐflag:
+		return ec.Resolvers.Query().Flag(ctx, fieldArgs["on"].(*bool))
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
+	case _Queryᚐ__type:
+		return ec.IntrospectType(fieldArgs["name"].(string))
+	case _Queryᚐ__schema:
+		return ec.IntrospectSchema()
+	// slot 29
+	// slot 30
+	// slot 31
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
+	}
+}
+
+// end of ../schema.graphql
+
+// slot 16
+
+// slot 17
+
+// slot 18
+
+// slot 19
+
+// slot 20
+
+// slot 21
+
+// slot 22
+
+// slot 23
+
+// slot 24
+
+// slot 25
+
+// slot 26
+
+// slot 27
+
+// slot 28
+
+// slot 29
+
+// slot 30
+
+// slot 31

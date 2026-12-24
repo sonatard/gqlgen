@@ -17,10 +17,42 @@ import (
 
 // Query
 type QueryResolver interface {
+	// slot 00
+	// slot 01
+	// slot 02
+	// slot 03
+	// slot 04
+	// slot 05
+	// slot 06
+	// slot 07
+	// slot 08
+	// slot 09
+	// slot 10
+	// slot 11
+	// slot 12
+	// slot 13
+	// slot 14
+	// slot 15
 	Holder(ctx context.Context) (*holder.Holder, error)
 	A(ctx context.Context, in *model.Input) (*string, error)
+	// slot 16
+	// slot 17
+	// slot 18
+	// slot 19
+	// slot 20
+	// slot 21
+	// slot 22
+	// slot 23
+	// slot 24
+	// slot 25
+	// slot 26
+	// slot 27
+	// slot 28
 	// __type
 	// __schema
+	// slot 29
+	// slot 30
+	// slot 31
 
 }
 
@@ -44,6 +76,7 @@ func (t *tables) initFile_schema() {
 		// end of the list
 	})
 
+	// Fields of the types of other files.
 }
 
 var _Query_table tableObject
@@ -70,3 +103,5 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return nil, tableimpl.NoCase(fieldCase)
 	}
 }
+
+// The fields that the file adds to the types of other files.

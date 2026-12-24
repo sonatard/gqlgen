@@ -21,7 +21,9 @@ const _ = tableimpl.SupportPackageIsVersion1
 	// end of the list
 {{- end }}
 
-{{- /* The lists of the resolvers have a line for every type, which stays when the type gets its
+{{- /* The lists for several schema files have the files in slots: see tableSlotsOf.
+
+   The lists of the resolvers have a line for every type, which stays when the type gets its
    first resolver, and an empty line after it, so that this change merges with a new type
    before or after it. */}}
 {{- define "resolverRootMethods" }}
@@ -36,7 +38,17 @@ const _ = tableimpl.SupportPackageIsVersion1
 {{ end }}
 {{- end }}
 {{- end }}
-{{- template "tableListEnd" }}
+{{- end }}
+
+{{- /* The order of the directives is not that of the functions mode, which has that of their
+   names: see TableDirectiveSlots. */}}
+{{- define "directiveRootFields" }}
+{{- range .TableDirectiveSlots }}
+{{- template "tableAbsent" . }}
+{{- range .Items }}
+	{{ .Declaration }}
+{{ end }}
+{{- end }}
 {{- end }}
 
 {{- define "resolverInterfaces" }}
@@ -53,7 +65,9 @@ const _ = tableimpl.SupportPackageIsVersion1
 {{- template "tableInterface" (dict "Data" $data "Interface" .) }}
 {{- end }}
 {{- template "typeChecks" (dict "Data" $data "Name" $object.Name) }}
+{{- template "typeFunctions" ($data.TableWithReferences $object) }}
 {{ end }}
+{{- template "typeFunctions" .TableWithOtherReferences }}
 {{- end }}
 
 {{- /* The types and fields are in the order of the schema, where the functions mode has the
@@ -186,9 +200,13 @@ type (
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
 	{{- /* An empty line keeps gofmt from aligning a field with the next. */}}
-	{{- range $f := .TableFields }}
-
+{{ range $m := .TableMarshalers }}
+	{{- if $m.Name }}
+	{{- template "tableAbsent" $m }}
+	{{- end }}
+	{{- range $f := $m.Fields }}
 	{{ $f.Name }} {{ $f.Type }}
+{{ end }}
 	{{- end }}
 }
 
@@ -210,13 +228,18 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	{{- range $chunk := $chunks }}
 	t.{{ $chunk.Func }}()
 	{{- end }}
-	{{- range $directive := .TableDirectiveDefs }}
+	{{- range .TableInitCalls }}
+	{{- template "tableAbsent" . }}
+	{{- range $call := .Items }}
+	{{- with $directive := $call.Directive }}
 	t.{{ $.TableDirectiveVar $directive }}.Init(t.schema, {{ $directive.Name | quote }}, {{ $.TableDirectiveArgs $directive }}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return {{ $directive.CallPath }}({{ $.TableCallArgs $directive }})
 	}, {{ $.TableImplemented $directive }})
 	{{- end }}
-	{{- range $func := .TableInitFuncs }}
-	t.{{ $func }}()
+	{{- with $call.Func }}
+	t.{{ . }}()
+	{{- end }}
+	{{- end }}
 	{{- end }}
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
@@ -225,7 +248,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 {{- range $chunk := $chunks }}
 
 func (t *tables) {{ $chunk.Func }}() {
-	{{- range $chunk.Statements }}
+	{{- range $chunk.Lines }}
 	{{ . }}
 	{{- end }}
 }

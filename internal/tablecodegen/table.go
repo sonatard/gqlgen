@@ -1700,67 +1700,6 @@ type TableField struct {
 	Type string
 }
 
-// TableFields returns the fields of the tables struct: the directives, the combinators, and
-// the tableimpl.Out and tableimpl.In of the generated functions, each in the order of their
-// names.
-func (d *Data) TableFields() []TableField {
-	var res []TableField
-	for _, g := range d.tableFieldGroups() {
-		slices.SortFunc(g, func(a, b TableField) int { return strings.Compare(a.Name, b.Name) })
-		res = append(res, g...)
-	}
-	return res
-}
-
-// tableFieldGroups returns the fields of the tables struct, one per line, in groups:
-// those of the directives, the combinators, and the tableimpl.Out and tableimpl.In of the
-// generated functions.
-func (d *Data) tableFieldGroups() [][]TableField {
-	const ec = "*executionContext"
-	var groups [][]TableField
-	var group []TableField
-	for _, dir := range d.TableDirectiveDefs() {
-		group = append(group, TableField{
-			Name: d.TableDirectiveVar(dir),
-			Type: "tableimpl.DirectiveDef[" + ec + "]",
-		})
-	}
-	groups = append(groups, group)
-	group = nil
-	for _, c := range d.tableCombinators() {
-		var typ string
-		switch {
-		case c.Erased && c.Marshal:
-			typ = "tableOut"
-		case c.Erased:
-			typ = "tableIn"
-		case c.Marshal:
-			typ = "tableimpl.OutFor[" + ec + ", " + tableType(c.Type.GO) + "]"
-		default:
-			typ = "tableimpl.InFor[" + ec + ", " + tableType(c.Type.GO) + "]"
-		}
-		group = append(group, TableField{Name: c.Name, Type: typ})
-	}
-	groups = append(groups, group)
-	group = nil
-	for _, t := range d.tableOutTypes() {
-		group = append(group, TableField{
-			Name: d.tableOutVar(t),
-			Type: "tableimpl.OutFor[" + ec + ", " + tableType(t.GO) + "]",
-		})
-	}
-	groups = append(groups, group)
-	group = nil
-	for _, t := range d.tableInTypes() {
-		group = append(group, TableField{
-			Name: d.tableInVar(t),
-			Type: "tableimpl.InFor[" + ec + ", " + tableType(t.GO) + "]",
-		})
-	}
-	groups = append(groups, group)
-	return groups
-}
-
 // tableInitChunk is how many marshalers, tableimpl.Out and tableimpl.In one generated function of
 // the tables sets on average. Large schemas have thousands of them, and the compiler takes much
 // longer for one function that sets them all than for several that each set some.
@@ -1768,46 +1707,33 @@ const tableInitChunk = 200
 
 // TableInitChunk is a generated function that runs some of the statements of TableInitChunks.
 type TableInitChunk struct {
-	Func       string
-	Statements []string
+	Func string
+	// Lines are the statements, and the comments that mark the places of TableMarshalers.
+	Lines []string
 }
 
 // TableInitChunks returns the statements that set the marshalers, unmarshalers,
 // tableimpl.Out and tableimpl.In of the tables, and register schema-level defaults, in the
 // order in which they must run, split into several functions. A statement alone decides
-// whether it starts a function, as in groupTables, so that a new one moves no other.
+// whether it starts a function, as in groupTables, so that a new one moves no other. The first
+// function is there even when no type needs a statement, for two branches that each add the
+// first to merge.
 func (d *Data) TableInitChunks() []TableInitChunk {
-	var stmts []string
-	info := d.info
-	for _, c := range d.tableCombinators() {
-		stmts = append(stmts, "t."+c.Name+" = "+c.Expr)
-	}
-	for _, t := range d.tableOutTypes() {
-		stmts = append(stmts, "t."+d.tableOutVar(t)+" = tableimpl.OutOf("+t.MarshalFunc()+")")
-	}
-	for _, t := range d.tableInTypes() {
-		stmts = append(stmts, "t."+d.tableInVar(t)+" = tableimpl.InOf("+t.UnmarshalFunc()+")")
-	}
-	for _, t := range info.registerOuts {
-		stmts = append(stmts, fmt.Sprintf(
-			"t.schema.RegisterOut(%q, %s)", t.GQL.String(), d.tableOutExpr(t),
-		))
-	}
-	for _, t := range info.registerIns {
-		stmts = append(stmts, fmt.Sprintf(
-			"t.schema.RegisterIn(%q, %s)", t.GQL.String(), d.tableInExpr(t),
-		))
-	}
-	var res []TableInitChunk
-	for _, stmt := range stmts {
-		sum := crc32.ChecksumIEEE([]byte(stmt))
-		if len(res) == 0 {
-			res = append(res, TableInitChunk{Func: "initMarshalers"})
-		} else if sum%tableInitChunk == 0 {
-			res = append(res, TableInitChunk{Func: fmt.Sprintf("initMarshalers_%08x", sum)})
-		}
+	res := []TableInitChunk{{Func: "initMarshalers"}}
+	add := func(line string) {
 		last := &res[len(res)-1]
-		last.Statements = append(last.Statements, stmt)
+		last.Lines = append(last.Lines, line)
+	}
+	for _, m := range d.TableMarshalers() {
+		if m.Name != "" {
+			add("// " + m.Name)
+		}
+		for _, stmt := range m.statements {
+			if sum := crc32.ChecksumIEEE([]byte(stmt)); sum%tableInitChunk == 0 {
+				res = append(res, TableInitChunk{Func: fmt.Sprintf("initMarshalers_%08x", sum)})
+			}
+			add(stmt)
+		}
 	}
 	return res
 }
@@ -1870,15 +1796,6 @@ func (d *Data) TableInterfaceFunc(o *codegen.Object) string {
 		}
 	}
 	return ""
-}
-
-// TableInitFuncs returns the names of the functions that build the tables of each file.
-func (d *Data) TableInitFuncs() []string {
-	var res []string
-	for _, file := range slices.Sorted(maps.Keys(d.info.groupsByFile)) {
-		res = append(res, d.info.groupsByFile[file][0].Func)
-	}
-	return res
 }
 
 // tableInitGroups returns the groups of tables of the whole schema by the file that builds
@@ -2170,6 +2087,10 @@ type tableInfo struct {
 	// partsByFile holds the parts of the objects that several files declare. See TablePart.
 	partsByFile map[string][]*TablePart
 	places      tablePlaces
+	// implementations holds what TableImplementationChecks checks.
+	implementations map[string][]tableImplementation
+	// sourcePaths holds the paths of the schema files. See sourcePath.
+	sourcePaths map[*ast.Source]string
 	tableDefaults
 	// registered holds the Go types of the types without a table that InitTables registers.
 	registered map[string]types.Type
@@ -2216,6 +2137,8 @@ func newTableInfo(data *Data) (*tableInfo, error) {
 	info.tableVars = d.tableVars()
 	info.tableDefaults = d.tableDefaults()
 	info.registered = d.registeredTypes()
+	info.sourcePaths = d.sourcePaths()
+	info.implementations = d.implementations()
 	var err error
 	if info.places, err = d.tablePlaces(); err != nil {
 		return nil, err
@@ -2879,17 +2802,68 @@ func (d *Data) TableGeneratesInterface(iface *codegen.Interface) bool {
 
 // TableInterfaceChecks returns the statements that check, when the package compiles, that the
 // Go types of the implementors of iface implement it, one per type. They are for the
-// interfaces that the runtime dispatches, which have no generated type switch.
+// interfaces that the runtime dispatches, which have no generated type switch. The first
+// refers to iface whatever implements it. The objects that say in the schema that they
+// implement it have the checks of TableImplementationChecks.
 func (d *Data) TableInterfaceChecks(iface *codegen.Interface) []string {
-	ifaceType := tableType(iface.Type)
-	if len(iface.Implementors) == 0 {
-		return []string{"var _ " + ifaceType}
-	}
-	checks := make([]string, len(iface.Implementors))
-	for i, impl := range iface.Implementors {
-		checks[i] = "var _ " + ifaceType + " = " + tableTypedZero(impl.Type)
+	checks := []string{"var _ " + tableType(iface.Type)}
+	for _, impl := range iface.Implementors {
+		if !d.checksImplementation(iface, impl) {
+			checks = append(checks, tableImplementationCheck(iface, impl))
+		}
 	}
 	return checks
+}
+
+// TableImplementationChecks returns the statements of TableInterfaceChecks for the interfaces
+// that the object o says in the schema that it implements. They are next to the rest of the
+// code of o, for the changes of two branches that add an implementation each to merge.
+func (d *Data) TableImplementationChecks(o *codegen.Object) []string {
+	var checks []string
+	for _, i := range d.info.implementations[o.Name] {
+		checks = append(checks, tableImplementationCheck(i.iface, i.implementor))
+	}
+	return checks
+}
+
+// tableImplementation is a Go type of an object that implements an interface.
+type tableImplementation struct {
+	iface       *codegen.Interface
+	implementor codegen.InterfaceImplementor
+}
+
+// implementations returns what TableImplementationChecks checks, by the names of the objects.
+func (d *Data) implementations() map[string][]tableImplementation {
+	res := map[string][]tableImplementation{}
+	for _, name := range slices.Sorted(maps.Keys(d.Interfaces)) {
+		iface := d.Interfaces[name]
+		if d.TableGeneratesInterface(iface) {
+			continue
+		}
+		for _, impl := range iface.Implementors {
+			if d.checksImplementation(iface, impl) {
+				res[impl.Name] = append(res[impl.Name], tableImplementation{iface, impl})
+			}
+		}
+	}
+	return res
+}
+
+// checksImplementation reports whether the code of impl checks that it implements iface. That
+// of a union does so for its members, which do not name it.
+func (d *Data) checksImplementation(
+	iface *codegen.Interface,
+	impl codegen.InterfaceImplementor,
+) bool {
+	return iface.Kind == ast.Interface && impl.Kind == ast.Object &&
+		d.info.tableVars[impl.Name] != ""
+}
+
+func tableImplementationCheck(
+	iface *codegen.Interface,
+	impl codegen.InterfaceImplementor,
+) string {
+	return "var _ " + tableType(iface.Type) + " = " + tableTypedZero(impl.Type)
 }
 
 // TableInterface returns the interface or union called name of the file, or nil.
