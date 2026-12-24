@@ -93,8 +93,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	Products(ctx context.Context, first int) (*model.ProductConnection, error)
@@ -355,11 +355,15 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "products", Case: _Queryᚐproducts, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "products", Case: _Queryᚐproducts, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 	})
 
 	t.initObjectMoney()
@@ -389,41 +393,58 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 func (t *tables) initObjectMoney() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil), Fields: []tableField{
-			// amount
-			{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
-		}},
+		{ // Money
+			Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil),
+			Fields: []tableField{
+				// amount
+				{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
+			},
+		},
 
-		{Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil)},
+		{ // PageInfo
+			Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil),
+		},
 
-		{Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
+		{ // ProductConnection
+			Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil),
+		},
 
-		{Table: &_Product_table, Name: "Product", Resolve: _Product_resolve, Zero: (**model.Product)(nil), Fields: []tableField{
-			// id
-			// code
-			// createdAt
-			// updatedAt
-			{Name: "title", Case: _Productᚐtitle, IsResolver: true},
-			{Name: "description", Case: _Productᚐdescription, IsResolver: true},
-			// status
-			{Name: "vendor", Case: _Productᚐvendor, IsResolver: true},
-			{Name: "tags", Case: _Productᚐtags, IsResolver: true},
-			{Name: "totalVariants", Case: _ProductᚐtotalVariants, IsResolver: true},
-			{Name: "variants", Case: _Productᚐvariants, IsResolver: true},
-		}},
+		{ // Product
+			Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
+			Resolve: _Product_resolve,
+			Fields: []tableField{
+				// id
+				// code
+				// createdAt
+				// updatedAt
+				{Name: "title", Case: _Productᚐtitle, IsResolver: true},
+				{Name: "description", Case: _Productᚐdescription, IsResolver: true},
+				// status
+				{Name: "vendor", Case: _Productᚐvendor, IsResolver: true},
+				{Name: "tags", Case: _Productᚐtags, IsResolver: true},
+				{Name: "totalVariants", Case: _ProductᚐtotalVariants, IsResolver: true},
+				{Name: "variants", Case: _Productᚐvariants, IsResolver: true},
+			},
+		},
 
-		{Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
+		{ // VariantConnection
+			Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil),
+		},
 
-		{Table: &_Variant_table, Name: "Variant", Resolve: _Variant_resolve, Zero: (**model.Variant)(nil), Fields: []tableField{
-			// id
-			// sku
-			// index
-			{Name: "title", Case: _Variantᚐtitle, IsResolver: true},
-			{Name: "barcode", Case: _Variantᚐbarcode, IsResolver: true},
-			{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
-			{Name: "stock", Case: _Variantᚐstock, IsResolver: true},
-			// status
-		}},
+		{ // Variant
+			Table: &_Variant_table, Name: "Variant", Zero: (**model.Variant)(nil),
+			Resolve: _Variant_resolve,
+			Fields: []tableField{
+				// id
+				// sku
+				// index
+				{Name: "title", Case: _Variantᚐtitle, IsResolver: true},
+				{Name: "barcode", Case: _Variantᚐbarcode, IsResolver: true},
+				{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
+				{Name: "stock", Case: _Variantᚐstock, IsResolver: true},
+				// status
+			},
+		},
 	})
 
 }
@@ -453,21 +474,6 @@ func _() {
 }
 
 var _Product_table tableObject
-
-func _() {
-	var obj *model.Product
-	var _ string = obj.ID
-	var _ string = obj.Code
-	var _ string = obj.CreatedAt
-	var _ string = obj.UpdatedAt
-	// title
-	// description
-	var _ model.Status = obj.Status
-	// vendor
-	// tags
-	// totalVariants
-	// variants
-}
 
 const (
 	_ = iota
@@ -508,6 +514,21 @@ func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
+func _() {
+	var obj *model.Product
+	var _ string = obj.ID
+	var _ string = obj.Code
+	var _ string = obj.CreatedAt
+	var _ string = obj.UpdatedAt
+	// title
+	// description
+	var _ model.Status = obj.Status
+	// vendor
+	// tags
+	// totalVariants
+	// variants
+}
+
 var _VariantConnection_table tableObject
 
 func _() {
@@ -517,18 +538,6 @@ func _() {
 }
 
 var _Variant_table tableObject
-
-func _() {
-	var obj *model.Variant
-	var _ string = obj.ID
-	var _ string = obj.SKU
-	var _ int = obj.Index
-	// title
-	// barcode
-	var _ model.Money = obj.Price
-	// stock
-	var _ model.Status = obj.Status
-}
 
 const (
 	_ = iota
@@ -558,6 +567,18 @@ func _Variant_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 		// status
 	}
 	return nil, tableimpl.NoCase(fieldCase)
+}
+
+func _() {
+	var obj *model.Variant
+	var _ string = obj.ID
+	var _ string = obj.SKU
+	var _ int = obj.Index
+	// title
+	// barcode
+	var _ model.Money = obj.Price
+	// stock
+	var _ model.Status = obj.Status
 }
 
 // The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns

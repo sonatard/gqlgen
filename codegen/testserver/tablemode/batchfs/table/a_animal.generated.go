@@ -12,8 +12,8 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	Animals(ctx context.Context) ([]model.Animal, error)
@@ -79,18 +79,25 @@ func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 
 func (t *tables) initFile_a_animal() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "animals", Case: _Queryᚐanimals, IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "animals", Case: _Queryᚐanimals, IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil), Fields: []tableField{
-			// id
-			{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
-			}},
-		}},
+		{ // Dog
+			Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil),
+			Fields: []tableField{
+				// id
+				{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
+				}},
+			},
+		},
 	})
 
 }

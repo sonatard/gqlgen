@@ -1,17 +1,11 @@
-{{- range $input := .Inputs }}
-	{{- if not .HasUnmarshal }}
-	{{- if not $.Config.OmitTypedInputUnmarshalers }}
-	{{- template "typedInputUnmarshaler" . }}
-	{{- end }}
-	{{- end }}
-{{ end }}
-
 {{- /* tableSparseInput writes the entry of an input of InitSparseInputs. */}}
 {{- define "tableSparseInput" }}
 {{- $data := .Data }}
 {{- $input := .Input }}
-		{Table: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $input.Type | ref }})(nil)
-		{{- with $fields := $data.TableInputOverrides $input }}, Fields: []tableInputField{
+		{ // {{ $input.Name }}
+			Table: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $input.Type | ref }})(nil),
+		{{- with $fields := $data.TableInputOverrides $input }}
+			Fields: []tableInputField{
 	{{- range $field := $fields }}
 		{{- /* The runtime reads the default and directives of the field from the schema. */}}
 		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
@@ -23,7 +17,9 @@
 			}
 		{{- end }}},
 	{{- end }}
-		}{{ end }}},
+			},
+		{{- end }}
+		},
 {{- end }}
 
 {{- /* tableInput writes the statement of an input that InitSparseInputs does not register. */}}

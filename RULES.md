@@ -188,6 +188,24 @@ unit-tested and that every reader has to execute in their head.
   duplicated generated logic → a `graphql` runtime helper.* Keep the template a thin seam
   between the two.
 
+### Generated code must merge
+
+Users commit generated code, and several branches often change one schema in parallel. In
+table mode, when Git merges two changes to a schema, it must also merge the code generated for
+them. `TestMergeEveryPairOfChanges` checks this for every pair of small changes to a schema.
+In `internal/tablecodegen`:
+
+- **Refer to fields and types by name.** A number, an index or a count changes the code of
+  others when one is added.
+- **Do not treat the first or the last element of a list differently.** Give the list a fixed
+  line instead, such as `_ = iota`.
+- **Keep a line for what a list leaves out**, with the `tableAbsent` template.
+- **Follow the order of the schema**, not that of the names.
+- **Give the entry of a type fixed first and last lines**, whatever the type has.
+
+When the test fails, change the generated code. Add to its known conflicts only what both
+branches cannot avoid, with the reason.
+
 ______________________________________________________________________
 
 ## 4. Error Handling
@@ -416,6 +434,7 @@ ______________________________________________________________________
       `var`s, `init()` side effects, or singletons.
 - [ ] The diff contains only the intended change — no unrelated reformatting or renames.
 - [ ] No generated file was hand-edited; the fix lives in templates/generator/config.
+- [ ] A change to the generated code of table mode passes `TestMergeEveryPairOfChanges`.
 - [ ] Breaking changes (resolver signatures, config schema, CLI flags, exported runtime API)
       have a proposal issue and target the `next` branch, per CONTRIBUTING.md.
 - [ ] Exported additions have doc comments; non-obvious decisions have a *why* comment.

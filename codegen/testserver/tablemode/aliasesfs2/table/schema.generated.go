@@ -11,8 +11,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	A(ctx context.Context, in *model.Input) (*string, error)
@@ -22,28 +22,24 @@ type QueryResolver interface {
 
 }
 
-// UnmarshalBInput unmarshals raw into the BInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
-	var out model1.Input
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "BInput", raw, &out)
-	return out, err
-}
-
 func (t *tables) initFile_schema() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "a", Case: _Queryᚐa, IsResolver: true},
-			{Name: "b", Case: _Queryᚐb, IsResolver: true, Args: []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "a", Case: _Queryᚐa, IsResolver: true},
+				{Name: "b", Case: _Queryᚐb, IsResolver: true, Args: []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
+
+		// BInput
+
 	})
 
+	// Query
 	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
 
 }
@@ -74,10 +70,19 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _BInput_table tableInput
 
-func _() {
-	{
-		var inputValue *model1.Input
-		inputValue.Y = (*int)(nil)
-	}
+// UnmarshalBInput unmarshals raw into the BInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
+	var out model1.Input
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "BInput", raw, &out)
+	return out, err
+}
 
+func _() {
+	var inputValue *model1.Input
+	inputValue.Y = (*int)(nil)
 }

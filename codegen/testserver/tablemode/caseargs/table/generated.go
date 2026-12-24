@@ -42,8 +42,8 @@ type DirectiveRoot struct {
 type ComplexityRoot struct {
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	CaseArgs(ctx context.Context) (*models.CaseArgs, error)
@@ -209,15 +209,23 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "caseArgs", Case: _QueryᚐcaseArgs, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "caseArgs", Case: _QueryᚐcaseArgs, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_CaseArgs_table, Name: "CaseArgs", Resolve: _CaseArgs_resolve, Zero: (**models.CaseArgs)(nil), Fields: []tableField{
-			{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
-		}},
+		{ // CaseArgs
+			Table: &_CaseArgs_table, Name: "CaseArgs", Zero: (**models.CaseArgs)(nil),
+			Resolve: _CaseArgs_resolve,
+			Fields: []tableField{
+				{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
+			},
+		},
 	})
 
 }

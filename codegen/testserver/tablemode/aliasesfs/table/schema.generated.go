@@ -10,8 +10,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	Holder(ctx context.Context) (*holder.Holder, error)
@@ -23,12 +23,16 @@ type QueryResolver interface {
 
 func (t *tables) initFile_schema() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "holder", Case: _Queryᚐholder, IsResolver: true},
-			{Name: "a", Case: _Queryᚐa, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "holder", Case: _Queryᚐholder, IsResolver: true},
+				{Name: "a", Case: _Queryᚐa, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 	})
 
 }

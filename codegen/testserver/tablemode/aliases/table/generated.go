@@ -48,8 +48,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	A(ctx context.Context, in *model.Input) (*string, error)
@@ -225,6 +225,43 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
+func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		// AInput
+
+		// BInput
+
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "a", Case: _Queryᚐa, IsResolver: true},
+				{Name: "b", Case: _Queryᚐb, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
+	})
+
+	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		{ // AInput
+			Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil),
+		},
+
+		// BInput
+
+		// Query
+
+	})
+
+	// AInput
+	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
+
+	// Query
+}
+
+var _AInput_table tableInput
+
 // UnmarshalAInput unmarshals raw into the AInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
 // object that was not passed as a field argument.
@@ -236,6 +273,13 @@ func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "AInput", raw, &out)
 	return out, err
 }
+
+func _() {
+	var inputValue *model.Input
+	inputValue.X = (*int)(nil)
+}
+
+var _BInput_table tableInput
 
 // UnmarshalBInput unmarshals raw into the BInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
@@ -249,27 +293,10 @@ func UnmarshalBInput(ctx context.Context, raw any) (model1.Input, error) {
 	return out, err
 }
 
-func (t *tables) initTables() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "a", Case: _Queryᚐa, IsResolver: true},
-			{Name: "b", Case: _Queryᚐb, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
-	})
-
-	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
-	})
-
-	_BInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "BInput", GoType: "model1.Input", Zero: (*model1.Input)(nil), Sparse: true}, nil)
-
+func _() {
+	var inputValue *model1.Input
+	inputValue.Y = (*int)(nil)
 }
-
-var _AInput_table tableInput
-
-var _BInput_table tableInput
 
 var _Query_table tableObject
 
@@ -293,17 +320,4 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectSchema()
 	}
 	return nil, tableimpl.NoCase(fieldCase)
-}
-
-func _() {
-	{
-		var inputValue *model.Input
-		inputValue.X = (*int)(nil)
-	}
-
-	{
-		var inputValue *model1.Input
-		inputValue.Y = (*int)(nil)
-	}
-
 }

@@ -66,9 +66,9 @@ code of a field then stays in the file of the schema file that declares it. Bran
 fields or types at the same place still conflict. After merging, regenerate the code, even
 when Git reported no conflict.
 
-A generated list that leaves out some fields of a type, such as the cases of its resolvers,
-has a comment with the name of each of them, such as `// id`. These lines keep changes before
-and after the field apart, so that Git can merge them.
+A generated list that leaves out some fields or types, such as the cases of the resolvers of a
+type, has a comment with the name of each of them, such as `// id`. These lines keep changes
+before and after it apart, so that Git can merge them.
 
 ## How the tables are linked
 

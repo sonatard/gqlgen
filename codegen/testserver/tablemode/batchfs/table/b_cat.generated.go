@@ -10,8 +10,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type CatResolver interface {
 	// id
@@ -44,12 +44,15 @@ func (ec *executionContext) resolveBatch_Cat_batchProp(ctx context.Context, fiel
 
 func (t *tables) initFile_b_cat() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Cat_table, Name: "Cat", Zero: (**model.Cat)(nil), Fields: []tableField{
-			// id
-			{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Cat_batchProp(ctx, collectedField, o.(*model.Cat))
-			}},
-		}},
+		{ // Cat
+			Table: &_Cat_table, Name: "Cat", Zero: (**model.Cat)(nil),
+			Fields: []tableField{
+				// id
+				{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Cat_batchProp(ctx, collectedField, o.(*model.Cat))
+				}},
+			},
+		},
 	})
 
 }

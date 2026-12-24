@@ -56,8 +56,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	Ok(ctx context.Context) (*string, error)
@@ -260,13 +260,19 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "ok", Case: _Queryᚐok, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "ok", Case: _Queryᚐok, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil)},
+		{ // Holder
+			Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil),
+		},
 	})
 
 	t.initObjectMutation()
@@ -303,11 +309,15 @@ func _() {
 
 func (t *tables) initObjectMutation() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
-			{Name: "panics", Case: _Mutationᚐpanics, IsResolver: true},
-			{Name: "parses", Case: _Mutationᚐparses, IsResolver: true},
-			{Name: "holder", Case: _Mutationᚐholder, IsResolver: true},
-		}},
+		{ // Mutation
+			Table: &_Mutation_table, Name: "Mutation",
+			Resolve: _Mutation_resolve,
+			Fields: []tableField{
+				{Name: "panics", Case: _Mutationᚐpanics, IsResolver: true},
+				{Name: "parses", Case: _Mutationᚐparses, IsResolver: true},
+				{Name: "holder", Case: _Mutationᚐholder, IsResolver: true},
+			},
+		},
 	})
 
 }

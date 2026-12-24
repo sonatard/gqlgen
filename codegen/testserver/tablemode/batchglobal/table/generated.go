@@ -63,8 +63,8 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field, such as "// id", stands for a field that the
-// list around it leaves out. It lets Git merge changes before and after that field.
+// A comment with only the name of a field or a type, such as "// id", stands for one that
+// the list around it leaves out. It lets Git merge changes before and after it.
 
 type QueryResolver interface {
 	Users(ctx context.Context) ([]*model.User, error)
@@ -313,29 +313,41 @@ func (ec *executionContext) resolveBatch_Post_author(ctx context.Context, field 
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "users", Case: _Queryᚐusers, IsResolver: true, Out: t.outMarshalNUser2ᚕᚖmodelᚐUserᚄ.Out},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "users", Case: _Queryᚐusers, IsResolver: true, Out: t.outMarshalNUser2ᚕᚖmodelᚐUserᚄ.Out},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil), Fields: []tableField{
-			// id
-			// name
-			{Name: "posts", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_User_posts(ctx, collectedField, o.(*model.User))
-			}, Out: t.outMarshalNPost2ᚕᚖmodelᚐPostᚄ.Out},
-		}},
+		{ // User
+			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
+			Fields: []tableField{
+				// id
+				// name
+				{Name: "posts", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_User_posts(ctx, collectedField, o.(*model.User))
+				}, Out: t.outMarshalNPost2ᚕᚖmodelᚐPostᚄ.Out},
+			},
+		},
 
-		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil), Fields: []tableField{
-			// id
-			// title
-			{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
-				return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
-			}},
-		}},
+		{ // Post
+			Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil),
+			Fields: []tableField{
+				// id
+				// title
+				{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+					return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
+				}},
+			},
+		},
 
-		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
+		{ // Author
+			Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil),
+		},
 	})
 
 }

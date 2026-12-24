@@ -3,6 +3,7 @@
 package tablemode_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -241,9 +242,9 @@ func withoutFieldComments(code string) string {
 
 var fieldComment = regexp.MustCompile(`(?m)^\t+// \w+\n`)
 
-// generateSchema generates the executor of schema in the follow-schema layout, and returns
-// the generated files by name.
-func generateSchema(t *testing.T, schema string) map[string]string {
+// generateSchema generates the executor of schema in the follow-schema layout with the given
+// lines added to its configuration, and returns the generated files by name.
+func generateSchema(t *testing.T, schema string, options ...string) map[string]string {
 	t.Helper()
 	wd, err := os.Getwd()
 	require.NoError(t, err)
@@ -261,7 +262,7 @@ exec:
   layout: follow-schema
   dir: graph
   package: graph
-`), 0o600))
+`+strings.Join(options, "\n")), 0o600))
 	return generate(t, configPath)
 }
 
@@ -276,20 +277,29 @@ func mergeGenerated(t *testing.T, base, a, b string) map[string]string {
 	}
 	res := map[string]string{}
 	for name := range versions[1] {
-		args := []string{"merge-file", "-p"}
+		var paths [3]string
 		for i, files := range versions {
-			path := filepath.Join(dir, []string{"a", "base", "b"}[i])
-			require.NoError(t, os.WriteFile(path, []byte(files[name]), 0o600))
-			args = append(args, path)
+			paths[i] = filepath.Join(dir, []string{"a", "base", "b"}[i])
+			require.NoError(t, os.WriteFile(paths[i], []byte(files[name]), 0o600))
 		}
-		out, err := exec.CommandContext(t.Context(), "git", args...).Output()
-		var exit *exec.ExitError
-		if errors.As(err, &exit) && exit.ExitCode() > 0 && exit.ExitCode() < 128 {
+		out, clean, err := mergeFiles(t.Context(), paths[0], paths[1], paths[2])
+		require.NoError(t, err)
+		if !clean {
 			t.Logf("%s has conflicts:\n%s", name, out)
 			continue
 		}
-		require.NoError(t, err)
-		res[name] = string(out)
+		res[name] = out
 	}
 	return res
+}
+
+// mergeFiles merges the changes from the file base to the files a and b as git does, and
+// reports whether they merge without conflicts.
+func mergeFiles(ctx context.Context, a, base, b string) (merged string, clean bool, err error) {
+	out, err := exec.CommandContext(ctx, "git", "merge-file", "-p", a, base, b).Output()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() > 0 && exit.ExitCode() < 128 {
+		return string(out), false, nil
+	}
+	return string(out), err == nil, err
 }
