@@ -35,6 +35,11 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Book
+
+	// Author
+
+	// Query
 	Query() QueryResolver
 }
 
@@ -44,28 +49,44 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	Book struct {
+		ID func(childComplexity int) int
+
+		Title func(childComplexity int) int
+
+		Code func(childComplexity int) int
+	}
+
 	Author struct {
-		ID   func(childComplexity int) int
+		ID func(childComplexity int) int
+
 		Name func(childComplexity int) int
 	}
 
-	Book struct {
-		Code  func(childComplexity int) int
-		ID    func(childComplexity int) int
-		Title func(childComplexity int) int
-	}
-
 	Query struct {
-		Echo   func(childComplexity int, code *model.Code) int
-		Node   func(childComplexity int, id string) int
+		Node func(childComplexity int, id string) int
+
 		Search func(childComplexity int) int
+
+		Echo func(childComplexity int, code *model.Code) int
 	}
 }
 
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Book
+
+// Author
+
+// Query
 type QueryResolver interface {
 	Node(ctx context.Context, id string) (model.Node, error)
 	Search(ctx context.Context) ([]model.Result, error)
 	Echo(ctx context.Context, code *model.Code) (*model.Code, error)
+	// __type
+	// __schema
+
 }
 
 type executableSchema struct {
@@ -251,27 +272,27 @@ func _() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
+		{ // Book
+			Table: &_Book_table, Name: "Book", Zero: (**model.Book)(nil),
+		},
 
-		{Table: &_Book_table, Name: "Book", Zero: (**model.Book)(nil)},
+		{ // Author
+			Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil),
+		},
 
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "node", Case: _Queryᚐnode, IsResolver: true},
-			{Name: "search", Case: _Queryᚐsearch, IsResolver: true},
-			{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "node", Case: _Queryᚐnode, IsResolver: true},
+				{Name: "search", Case: _Queryᚐsearch, IsResolver: true},
+				{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 	})
 
-}
-
-var _Author_table tableObject
-
-func _() {
-	var obj *model.Author
-	var _ string = obj.ID
-	var _ string = obj.Name
 }
 
 var _Book_table tableObject
@@ -283,10 +304,19 @@ func _() {
 	var _ model.Code = obj.Code
 }
 
+var _Author_table tableObject
+
+func _() {
+	var obj *model.Author
+	var _ string = obj.ID
+	var _ string = obj.Name
+}
+
 var _Query_table tableObject
 
 const (
-	_Queryᚐnode = iota + 1
+	_ = iota
+	_Queryᚐnode
 	_Queryᚐsearch
 	_Queryᚐecho
 	_Queryᚐ__type

@@ -35,37 +35,70 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Account() AccountResolver
+	// Query
 	Query() QueryResolver
+
+	// Account
+	Account() AccountResolver
+
+	// AccountFilter
+
 }
 
 type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Account struct {
-		Category  func(childComplexity int) int
-		CreatedAt func(childComplexity int) int
-		ID        func(childComplexity int) int
-		Labels    func(childComplexity int) int
-		Load      func(childComplexity int) int
-		OwnerName func(childComplexity int) int
-		Title     func(childComplexity int) int
-	}
-
 	Query struct {
-		Account  func(childComplexity int, filter model.AccountFilter, dryRun bool) int
+		Account func(childComplexity int, filter model.AccountFilter, dryRun bool) int
+
 		Accounts func(childComplexity int, count int) int
 	}
+
+	Account struct {
+		ID func(childComplexity int) int
+
+		CreatedAt func(childComplexity int) int
+
+		Title func(childComplexity int) int
+
+		OwnerName func(childComplexity int) int
+
+		Category func(childComplexity int) int
+
+		Labels func(childComplexity int) int
+
+		Load func(childComplexity int) int
+	}
+
+	// AccountFilter
+
 }
 
-type AccountResolver interface {
-	Load(ctx context.Context, obj *model.Account) (int, error)
-}
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Query
 type QueryResolver interface {
 	Account(ctx context.Context, filter model.AccountFilter, dryRun bool) (*model.Account, error)
 	Accounts(ctx context.Context, count int) ([]*model.Account, error)
+	// __type
+	// __schema
+
 }
+
+// Account
+type AccountResolver interface {
+	// id
+	// created_at
+	// label
+	// owner
+	// kind
+	// tags
+	Load(ctx context.Context, obj *model.Account) (int, error)
+}
+
+// AccountFilter
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -235,37 +268,38 @@ func (t *tables) initMarshalers0() {
 	t.unmarshalOString2ᚕstringᚄ = tableimpl.ListIn(true, t.schema.Scalars.String.InValue.Unmarshal)
 }
 
-// UnmarshalAccountFilter unmarshals raw into the AccountFilter input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalAccountFilter(ctx context.Context, raw any) (model.AccountFilter, error) {
-	var out model.AccountFilter
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "AccountFilter", raw, &out)
-	return out, err
-}
-
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Account_table, Name: "Account", Resolve: _Account_resolve, Zero: (**model.Account)(nil), Fields: []tableField{
-			{Name: "created_at", Case: _Accountᚐcreated_at},
-			{Name: "label", Case: _Accountᚐlabel},
-			{Name: "owner", Case: _Accountᚐowner},
-			{Name: "kind", Case: _Accountᚐkind},
-			{Name: "tags", Case: _Accountᚐtags},
-			{Name: "load", Case: _Accountᚐload, IsResolver: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "account", Case: _Queryᚐaccount, IsResolver: true},
+				{Name: "accounts", Case: _Queryᚐaccounts, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "account", Case: _Queryᚐaccount, IsResolver: true},
-			{Name: "accounts", Case: _Queryᚐaccounts, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Account
+			Table: &_Account_table, Name: "Account", Zero: (**model.Account)(nil),
+			Resolve: _Account_resolve,
+			Fields: []tableField{
+				// id
+				{Name: "created_at", Case: _Accountᚐcreated_at},
+				{Name: "label", Case: _Accountᚐlabel},
+				{Name: "owner", Case: _Accountᚐowner},
+				{Name: "kind", Case: _Accountᚐkind},
+				{Name: "tags", Case: _Accountᚐtags},
+				{Name: "load", Case: _Accountᚐload, IsResolver: true},
+			},
+		},
+
+		// AccountFilter
+
 	})
 
+	// Query
 	_Account_table.SetComplexity("Account", []tableimpl.ComplexityName{
 		{Field: "id", Func: "ID"},
 		{Field: "created_at", Func: "CreatedAt"},
@@ -280,45 +314,11 @@ func (t *tables) initTables() {
 
 }
 
-var _Account_table tableObject
-
-func _() {
-	var obj *model.Account
-	var _ string = obj.ID
-}
-
-const (
-	_Accountᚐcreated_at = iota + 1
-	_Accountᚐlabel
-	_Accountᚐowner
-	_Accountᚐkind
-	_Accountᚐtags
-	_Accountᚐload
-)
-
-func _Account_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	obj := o.(*model.Account)
-	switch fieldCase {
-	case _Accountᚐcreated_at:
-		return obj.CreatedAt, nil
-	case _Accountᚐlabel:
-		return obj.Title, nil
-	case _Accountᚐowner:
-		return obj.OwnerName, nil
-	case _Accountᚐkind:
-		return obj.Category, nil
-	case _Accountᚐtags:
-		return obj.Labels, nil
-	case _Accountᚐload:
-		return ec.Resolvers.Account().Load(ctx, obj)
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
 var _Query_table tableObject
 
 const (
-	_Queryᚐaccount = iota + 1
+	_ = iota
+	_Queryᚐaccount
 	_Queryᚐaccounts
 	_Queryᚐ__type
 	_Queryᚐ__schema
@@ -336,6 +336,50 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectSchema()
 	}
 	return nil, tableimpl.NoCase(fieldCase)
+}
+
+var _Account_table tableObject
+
+const (
+	_ = iota
+	// id
+	_Accountᚐcreated_at
+	_Accountᚐlabel
+	_Accountᚐowner
+	_Accountᚐkind
+	_Accountᚐtags
+	_Accountᚐload
+)
+
+func _Account_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	obj := o.(*model.Account)
+	switch fieldCase {
+	// id
+	case _Accountᚐcreated_at:
+		return obj.CreatedAt, nil
+	case _Accountᚐlabel:
+		return obj.Title, nil
+	case _Accountᚐowner:
+		return obj.OwnerName, nil
+	case _Accountᚐkind:
+		return obj.Category, nil
+	case _Accountᚐtags:
+		return obj.Labels, nil
+	case _Accountᚐload:
+		return ec.Resolvers.Account().Load(ctx, obj)
+	}
+	return nil, tableimpl.NoCase(fieldCase)
+}
+
+func _() {
+	var obj *model.Account
+	var _ string = obj.ID
+	// created_at
+	// label
+	// owner
+	// kind
+	// tags
+	// load
 }
 
 var _AccountFilter_table tableInput
@@ -377,4 +421,16 @@ func _AccountFilter_set(inputValue any, fieldName string, v any) error {
 		return tableimpl.NoField(fieldName)
 	}
 	return nil
+}
+
+// UnmarshalAccountFilter unmarshals raw into the AccountFilter input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalAccountFilter(ctx context.Context, raw any) (model.AccountFilter, error) {
+	var out model.AccountFilter
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "AccountFilter", raw, &out)
+	return out, err
 }

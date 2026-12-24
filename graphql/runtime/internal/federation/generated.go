@@ -36,27 +36,38 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Entity() EntityResolver
+	// Query
 	Query() QueryResolver
+
+	// Product
+
+	// Entity
+	Entity() EntityResolver
+
+	// _Service
+
 }
 
 type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Entity struct {
-		FindProductByID func(childComplexity int, id string) int
+	Query struct {
+		Count func(childComplexity int) int
+
+		__resolve_entities func(childComplexity int, representations []map[string]any) int
+
+		__resolve__service func(childComplexity int) int
 	}
 
 	Product struct {
-		ID   func(childComplexity int) int
+		ID func(childComplexity int) int
+
 		Name func(childComplexity int) int
 	}
 
-	Query struct {
-		Count              func(childComplexity int) int
-		__resolve__service func(childComplexity int) int
-		__resolve_entities func(childComplexity int, representations []map[string]any) int
+	Entity struct {
+		FindProductByID func(childComplexity int, id string) int
 	}
 
 	_Service struct {
@@ -64,12 +75,27 @@ type ComplexityRoot struct {
 	}
 }
 
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Query
+type QueryResolver interface {
+	Count(ctx context.Context) (int, error)
+	// _entities
+	// _service
+	// __type
+	// __schema
+
+}
+
+// Product
+
+// Entity
 type EntityResolver interface {
 	FindProductByID(ctx context.Context, id string) (*model.Product, error)
 }
-type QueryResolver interface {
-	Count(ctx context.Context) (int, error)
-}
+
+// _Service
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -286,57 +312,64 @@ func _() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Entity_table, Name: "Entity", Resolve: _Entity_resolve, Fields: []tableField{
-			{Name: "findProductByID", Case: _EntityᚐfindProductByID, IsResolver: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "count", Case: _Queryᚐcount, IsResolver: true},
+				{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}},
+				{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil)},
+		{ // Product
+			Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
+		},
 
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "count", Case: _Queryᚐcount, IsResolver: true},
-			{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}},
-			{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Entity
+			Table: &_Entity_table, Name: "Entity",
+			Resolve: _Entity_resolve,
+			Fields: []tableField{
+				{Name: "findProductByID", Case: _EntityᚐfindProductByID, IsResolver: true},
+			},
+		},
 
-		{Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil), Fields: []tableField{
-			{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
-		}},
+		{ // _Service
+			Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
+			Fields: []tableField{
+				{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
+			},
+		},
 	})
 
 	_Query_table.SetComplexity("Query", nil, _Query_complexity)
 
+	// Product
+	// Entity
 	__Service_table.SetComplexity("_Service", nil, __Service_complexity)
 
 }
 
-var _Entity_table tableObject
-
-const (
-	_EntityᚐfindProductByID = iota + 1
-)
-
-func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _EntityᚐfindProductByID:
-		return ec.Resolvers.Entity().FindProductByID(ctx, fieldArgs["id"].(string))
-	}
-	return nil, tableimpl.NoCase(fieldCase)
-}
-
-var _Product_table tableObject
-
-func _() {
-	var obj *model.Product
-	var _ string = obj.ID
-	var _ string = obj.Name
-}
-
 var _Query_table tableObject
 
+func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+	r := &ec.ComplexityRoot.Query
+	switch fieldName {
+	case "_entities":
+		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
+			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+		}
+	case "_service":
+		return tableimpl.Complexity(r.__resolve__service, childComplexity)
+	}
+	return 0, false
+}
+
 const (
-	_Queryᚐcount = iota + 1
+	_ = iota
+	_Queryᚐcount
 	_Queryᚐ_entities
 	_Queryᚐ_service
 	_Queryᚐ__type
@@ -359,25 +392,30 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _Query_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
-	r := &ec.ComplexityRoot.Query
-	switch fieldName {
-	case "_entities":
-		if args, ok := rawArgs.ParseIf(r.__resolve_entities != nil); ok {
-			return r.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
-		}
-	case "_service":
-		return tableimpl.Complexity(r.__resolve__service, childComplexity)
+var _Product_table tableObject
+
+func _() {
+	var obj *model.Product
+	var _ string = obj.ID
+	var _ string = obj.Name
+}
+
+var _Entity_table tableObject
+
+const (
+	_ = iota
+	_EntityᚐfindProductByID
+)
+
+func _Entity_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _EntityᚐfindProductByID:
+		return ec.Resolvers.Entity().FindProductByID(ctx, fieldArgs["id"].(string))
 	}
-	return 0, false
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var __Service_table tableObject
-
-func _() {
-	var obj *fedruntime.Service
-	var _ string = obj.SDL
-}
 
 func __Service_complexity(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
 	r := &ec.ComplexityRoot._Service
@@ -386,6 +424,11 @@ func __Service_complexity(ec *executionContext, fieldName string, childComplexit
 		return tableimpl.Complexity(r.SDL, childComplexity)
 	}
 	return 0, false
+}
+
+func _() {
+	var obj *fedruntime.Service
+	var _ string = obj.SDL
 }
 
 func unmarshalN_Any2map(ctx context.Context, ec *executionContext, v any) (map[string]any, error) {

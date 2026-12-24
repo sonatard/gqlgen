@@ -35,36 +35,65 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// Filter
+
+	// User
 	User() UserResolver
+
+	// Profile
+
 }
 
 type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Profile struct {
-		City func(childComplexity int) int
-	}
-
 	Query struct {
 		Users func(childComplexity int, filter model.Filter) int
 	}
 
+	// Filter
+
 	User struct {
-		ID      func(childComplexity int) int
-		Label   func(childComplexity int, prefix string) int
-		Name    func(childComplexity int) int
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
+
 		Profile func(childComplexity int) int
+
+		Label func(childComplexity int, prefix string) int
+	}
+
+	Profile struct {
+		City func(childComplexity int) int
 	}
 }
 
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Query
 type QueryResolver interface {
 	Users(ctx context.Context, filter model.Filter) ([]*model.User, error)
+	// __type
+	// __schema
+
 }
+
+// Filter
+
+// User
 type UserResolver interface {
+	// id
+	// name
+	// profile
 	Label(ctx context.Context, obj *model.User, prefix string) (string, error)
 }
+
+// Profile
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -226,50 +255,56 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-// UnmarshalFilter unmarshals raw into the Filter input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
-	var out model.Filter
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "Filter", raw, &out)
-	return out, err
-}
-
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Profile_table, Name: "Profile", Zero: (**model.Profile)(nil)},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "users", Case: _Queryᚐusers, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		// Filter
 
-		{Table: &_User_table, Name: "User", Resolve: _User_resolve, Zero: (**model.User)(nil), Fields: []tableField{
-			{Name: "label", Case: _Userᚐlabel, IsResolver: true},
-		}},
+		{ // User
+			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
+			Resolve: _User_resolve,
+			Fields: []tableField{
+				// id
+				// name
+				// profile
+				{Name: "label", Case: _Userᚐlabel, IsResolver: true},
+			},
+		},
+
+		{ // Profile
+			Table: &_Profile_table, Name: "Profile", Zero: (**model.Profile)(nil),
+		},
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
+		// Query
+
+		{ // Filter
+			Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil),
+		},
+
+		// User
+
+		// Profile
+
 	})
 
-}
-
-var _Profile_table tableObject
-
-func _() {
-	var obj *model.Profile
-	var _ string = obj.City
 }
 
 var _Query_table tableObject
 
 const (
-	_Queryᚐusers = iota + 1
+	_ = iota
+	_Queryᚐusers
 	_Queryᚐ__type
 	_Queryᚐ__schema
 )
@@ -286,35 +321,59 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _User_table tableObject
+var _Filter_table tableInput
 
-func _() {
-	var obj *model.User
-	var _ string = obj.ID
-	var _ string = obj.Name
-	var _ *model.Profile = obj.Profile
+// UnmarshalFilter unmarshals raw into the Filter input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
+	var out model.Filter
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "Filter", raw, &out)
+	return out, err
 }
 
+func _() {
+	var inputValue *model.Filter
+	inputValue.Prefix = string("")
+	inputValue.Limit = int(0)
+}
+
+var _User_table tableObject
+
 const (
-	_Userᚐlabel = iota + 1
+	_ = iota
+	// id
+	// name
+	// profile
+	_Userᚐlabel
 )
 
 func _User_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.User)
 	switch fieldCase {
+	// id
+	// name
+	// profile
 	case _Userᚐlabel:
 		return ec.Resolvers.User().Label(ctx, obj, fieldArgs["prefix"].(string))
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _Filter_table tableInput
+func _() {
+	var obj *model.User
+	var _ string = obj.ID
+	var _ string = obj.Name
+	var _ *model.Profile = obj.Profile
+	// label
+}
+
+var _Profile_table tableObject
 
 func _() {
-	{
-		var inputValue *model.Filter
-		inputValue.Prefix = string("")
-		inputValue.Limit = int(0)
-	}
-
+	var obj *model.Profile
+	var _ string = obj.City
 }

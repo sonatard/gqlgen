@@ -35,8 +35,17 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
-	Mutation() MutationResolver
+	// Query
 	Query() QueryResolver
+
+	// Mutation
+	Mutation() MutationResolver
+
+	// Patch
+
+	// User
+
+	// Subscription
 	Subscription() SubscriptionResolver
 }
 
@@ -44,36 +53,57 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Mutation struct {
-		Clear      func(childComplexity int) int
-		UpdateUser func(childComplexity int, id string, patch model.Patch) int
+	Query struct {
+		User func(childComplexity int, id string) int
+
+		Users func(childComplexity int, prefix *string, limit int) int
+
+		Count func(childComplexity int) int
 	}
 
-	Query struct {
-		Count func(childComplexity int) int
-		User  func(childComplexity int, id string) int
-		Users func(childComplexity int, prefix *string, limit int) int
+	Mutation struct {
+		UpdateUser func(childComplexity int, id string, patch model.Patch) int
+
+		Clear func(childComplexity int) int
+	}
+
+	// Patch
+
+	User struct {
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
 	}
 
 	Subscription struct {
 		Ticks func(childComplexity int, count int) int
 	}
-
-	User struct {
-		ID   func(childComplexity int) int
-		Name func(childComplexity int) int
-	}
 }
 
-type MutationResolver interface {
-	UpdateUser(ctx context.Context, id string, patch model.Patch) (*model.User, error)
-	Clear(ctx context.Context) (bool, error)
-}
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Query
 type QueryResolver interface {
 	User(ctx context.Context, id string) (*model.User, error)
 	Users(ctx context.Context, prefix *string, limit int) ([]*model.User, error)
 	Count(ctx context.Context) (int, error)
+	// __type
+	// __schema
+
 }
+
+// Mutation
+type MutationResolver interface {
+	UpdateUser(ctx context.Context, id string, patch model.Patch) (*model.User, error)
+	Clear(ctx context.Context) (bool, error)
+}
+
+// Patch
+
+// User
+
+// Subscription
 type SubscriptionResolver interface {
 	Ticks(ctx context.Context, count int) (<-chan int, error)
 }
@@ -270,70 +300,30 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-// UnmarshalPatch unmarshals raw into the Patch input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalPatch(ctx context.Context, raw any) (model.Patch, error) {
-	var out model.Patch
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "Patch", raw, &out)
-	return out, err
-}
-
 func (t *tables) initTables() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "user", Case: _Queryᚐuser, IsResolver: true},
+				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
+				{Name: "count", Case: _Queryᚐcount, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
+	})
+
 	t.initObjectMutation()
 
-}
-
-func (t *tables) initObjectMutation() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Mutation_table, Name: "Mutation", Resolve: _Mutation_resolve, Fields: []tableField{
-			{Name: "updateUser", Case: _MutationᚐupdateUser, IsResolver: true},
-			{Name: "clear", Case: _Mutationᚐclear, IsResolver: true},
-		}},
-
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "user", Case: _Queryᚐuser, IsResolver: true},
-			{Name: "users", Case: _Queryᚐusers, IsResolver: true},
-			{Name: "count", Case: _Queryᚐcount, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
-
-		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
-	})
-
-	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
-		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[int]()},
-	})
-
-	_Patch_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "Patch", Zero: (*model.Patch)(nil), Sparse: true, Set: _Patch_set}, nil)
-
-}
-
-var _Mutation_table tableObject
-
-const (
-	_MutationᚐupdateUser = iota + 1
-	_Mutationᚐclear
-)
-
-func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _MutationᚐupdateUser:
-		return ec.Resolvers.Mutation().UpdateUser(ctx, fieldArgs["id"].(string), fieldArgs["patch"].(model.Patch))
-	case _Mutationᚐclear:
-		return ec.Resolvers.Mutation().Clear(ctx)
-	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Query_table tableObject
 
 const (
-	_Queryᚐuser = iota + 1
+	_ = iota
+	_Queryᚐuser
 	_Queryᚐusers
 	_Queryᚐcount
 	_Queryᚐ__type
@@ -356,26 +346,53 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-var _Subscription_table tableObject
+func (t *tables) initObjectMutation() {
+	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		{ // Mutation
+			Table: &_Mutation_table, Name: "Mutation",
+			Resolve: _Mutation_resolve,
+			Fields: []tableField{
+				{Name: "updateUser", Case: _MutationᚐupdateUser, IsResolver: true},
+				{Name: "clear", Case: _Mutationᚐclear, IsResolver: true},
+			},
+		},
 
-const (
-	_Subscriptionᚐticks = iota + 1
-)
+		// Patch
 
-func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
-	switch fieldCase {
-	case _Subscriptionᚐticks:
-		return ec.Resolvers.Subscription().Ticks(ctx, fieldArgs["count"].(int))
-	}
-	return nil, tableimpl.NoCase(fieldCase)
+		{ // User
+			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
+		},
+
+		// Subscription
+
+	})
+
+	// Mutation
+	_Patch_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "Patch", Zero: (*model.Patch)(nil), Sparse: true, Set: _Patch_set}, nil)
+
+	// User
+	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
+		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[int]()},
+	})
+
 }
 
-var _User_table tableObject
+var _Mutation_table tableObject
 
-func _() {
-	var obj *model.User
-	var _ string = obj.ID
-	var _ string = obj.Name
+const (
+	_ = iota
+	_MutationᚐupdateUser
+	_Mutationᚐclear
+)
+
+func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _MutationᚐupdateUser:
+		return ec.Resolvers.Mutation().UpdateUser(ctx, fieldArgs["id"].(string), fieldArgs["patch"].(model.Patch))
+	case _Mutationᚐclear:
+		return ec.Resolvers.Mutation().Clear(ctx)
+	}
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Patch_table tableInput
@@ -393,6 +410,41 @@ func _Patch_set(inputValue any, fieldName string, v any) error {
 		return tableimpl.NoField(fieldName)
 	}
 	return nil
+}
+
+// UnmarshalPatch unmarshals raw into the Patch input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalPatch(ctx context.Context, raw any) (model.Patch, error) {
+	var out model.Patch
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "Patch", raw, &out)
+	return out, err
+}
+
+var _User_table tableObject
+
+func _() {
+	var obj *model.User
+	var _ string = obj.ID
+	var _ string = obj.Name
+}
+
+var _Subscription_table tableObject
+
+const (
+	_ = iota
+	_Subscriptionᚐticks
+)
+
+func _Subscription_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
+	switch fieldCase {
+	case _Subscriptionᚐticks:
+		return ec.Resolvers.Subscription().Ticks(ctx, fieldArgs["count"].(int))
+	}
+	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func _Subscription(ctx context.Context, ec *executionContext, sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {

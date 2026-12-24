@@ -35,7 +35,11 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// User
+
 }
 
 type DirectiveRoot struct {
@@ -47,14 +51,24 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		ID   func(childComplexity int) int
+		ID func(childComplexity int) int
+
 		Name func(childComplexity int) int
 	}
 }
 
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Query
 type QueryResolver interface {
 	Users(ctx context.Context) ([]*model.User, error)
+	// __type
+	// __schema
+
 }
+
+// User
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -218,13 +232,19 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "users", Case: _Queryᚐusers, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
-		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
+		{ // User
+			Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
+		},
 	})
 
 }
@@ -232,7 +252,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐusers = iota + 1
+	_ = iota
+	_Queryᚐusers
 	_Queryᚐ__type
 	_Queryᚐ__schema
 )

@@ -35,7 +35,13 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// Filter
+
+	// Options
+
 }
 
 type DirectiveRoot struct {
@@ -46,15 +52,29 @@ type DirectiveRoot struct {
 
 type ComplexityRoot struct {
 	Query struct {
-		Echo   func(childComplexity int, options model.Options) int
-		Grid   func(childComplexity int, rows [][]*model.Filter) int
-		Labels func(childComplexity int, filters []*model.Filter) int
 		Matrix func(childComplexity int, rows [][]*int) int
-		Total  func(childComplexity int, numbers []int) int
+
+		Grid func(childComplexity int, rows [][]*model.Filter) int
+
 		Values func(childComplexity int, items []*string, prefix string) int
+
+		Total func(childComplexity int, numbers []int) int
+
+		Labels func(childComplexity int, filters []*model.Filter) int
+
+		Echo func(childComplexity int, options model.Options) int
 	}
+
+	// Filter
+
+	// Options
+
 }
 
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Query
 type QueryResolver interface {
 	Matrix(ctx context.Context, rows [][]*int) ([][]*int, error)
 	Grid(ctx context.Context, rows [][]*model.Filter) ([][]string, error)
@@ -62,7 +82,14 @@ type QueryResolver interface {
 	Total(ctx context.Context, numbers []int) (int, error)
 	Labels(ctx context.Context, filters []*model.Filter) ([]string, error)
 	Echo(ctx context.Context, options model.Options) ([]string, error)
+	// __type
+	// __schema
+
 }
+
+// Filter
+
+// Options
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
@@ -264,48 +291,39 @@ func (t *tables) initMarshalers0() {
 	t.schema.RegisterIn("[Filter!]!", t.unmarshalNFilter2ᚕᚖmodelᚐFilterᚄ.In)
 }
 
-// UnmarshalFilter unmarshals raw into the Filter input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
-	var out model.Filter
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "Filter", raw, &out)
-	return out, err
-}
-
-// UnmarshalOptions unmarshals raw into the Options input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
-	var out model.Options
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "Options", raw, &out)
-	return out, err
-}
-
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{Table: &_Query_table, Name: "Query", Resolve: _Query_resolve, Fields: []tableField{
-			{Name: "matrix", Case: _Queryᚐmatrix, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
-			{Name: "grid", Case: _Queryᚐgrid, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
-			{Name: "values", Case: _Queryᚐvalues, IsResolver: true},
-			{Name: "total", Case: _Queryᚐtotal, IsResolver: true},
-			{Name: "labels", Case: _Queryᚐlabels, IsResolver: true},
-			{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
-			{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-			{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
-		}},
+		{ // Query
+			Table: &_Query_table, Name: "Query",
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "matrix", Case: _Queryᚐmatrix, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalOInt2ᚕᚕᚖint}}, Out: t.marshalOInt2ᚕᚕᚖint},
+				{Name: "grid", Case: _Queryᚐgrid, IsResolver: true, Args: []tableArg{{Name: "rows", In: t.unmarshalNFilter2ᚕᚕᚖmodelᚐFilterᚄ}}, Out: t.marshalNString2ᚕᚕstringᚄ},
+				{Name: "values", Case: _Queryᚐvalues, IsResolver: true},
+				{Name: "total", Case: _Queryᚐtotal, IsResolver: true},
+				{Name: "labels", Case: _Queryᚐlabels, IsResolver: true},
+				{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
+				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
+
+		// Filter
+
+		// Options
+
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil)},
+		// Query
 
-		{Table: &_Options_table, Name: "Options", Zero: (*model.Options)(nil)},
+		{ // Filter
+			Table: &_Filter_table, Name: "Filter", Zero: (*model.Filter)(nil),
+		},
+
+		{ // Options
+			Table: &_Options_table, Name: "Options", Zero: (*model.Options)(nil),
+		},
 	})
 
 }
@@ -313,7 +331,8 @@ func (t *tables) initTables() {
 var _Query_table tableObject
 
 const (
-	_Queryᚐmatrix = iota + 1
+	_ = iota
+	_Queryᚐmatrix
 	_Queryᚐgrid
 	_Queryᚐvalues
 	_Queryᚐtotal
@@ -347,19 +366,40 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 var _Filter_table tableInput
 
-var _Options_table tableInput
+// UnmarshalFilter unmarshals raw into the Filter input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalFilter(ctx context.Context, raw any) (model.Filter, error) {
+	var out model.Filter
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "Filter", raw, &out)
+	return out, err
+}
 
 func _() {
-	{
-		var inputValue *model.Filter
-		inputValue.Prefix = string("")
-		inputValue.Limit = int(0)
-	}
+	var inputValue *model.Filter
+	inputValue.Prefix = string("")
+	inputValue.Limit = int(0)
+}
 
-	{
-		var inputValue *model.Options
-		inputValue.Tags = ([]string)(nil)
-		inputValue.Filters = ([]*model.Filter)(nil)
-	}
+var _Options_table tableInput
 
+// UnmarshalOptions unmarshals raw into the Options input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalOptions(ctx context.Context, raw any) (model.Options, error) {
+	var out model.Options
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "Options", raw, &out)
+	return out, err
+}
+
+func _() {
+	var inputValue *model.Options
+	inputValue.Tags = ([]string)(nil)
+	inputValue.Filters = ([]*model.Filter)(nil)
 }
