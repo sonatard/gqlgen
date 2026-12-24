@@ -12,6 +12,9 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 // UnmarshalAInput unmarshals raw into the AInput input type, using the
 // unmarshaler bound to ctx's request. Call it from a resolver to decode an input
 // object that was not passed as a field argument.

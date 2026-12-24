@@ -11,9 +11,15 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	A(ctx context.Context, in *model.Input) (*string, error)
 	B(ctx context.Context, in *model1.Input) (*string, error)
+	// __type
+	// __schema
+
 }
 
 // UnmarshalBInput unmarshals raw into the BInput input type, using the

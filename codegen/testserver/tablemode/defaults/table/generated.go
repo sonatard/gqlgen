@@ -48,8 +48,14 @@ type ComplexityRoot struct {
 	}
 }
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	Echo(ctx context.Context, input models.DefaultsInput, asMap map[string]any) (string, error)
+	// __type
+	// __schema
+
 }
 
 type executableSchema struct {

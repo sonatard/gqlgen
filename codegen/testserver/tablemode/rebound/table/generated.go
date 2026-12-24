@@ -48,10 +48,16 @@ type ComplexityRoot struct {
 	}
 }
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	Name(ctx context.Context) (*string, error)
 	Old(ctx context.Context) (*string, error)
 	Flag(ctx context.Context, on *bool) (*bool, error)
+	// __type
+	// __schema
+
 }
 
 type executableSchema struct {
@@ -304,26 +310,34 @@ func (t *tables) initTables() {
 		}},
 
 		{Table: &___Field_table, Name: "__Field", Resolve: ___Field_resolve, Zero: (**introspection.Field)(nil), Fields: []tableField{
+			// name
 			{Name: "description", Case: ___Fieldᚐdescription, IsMethod: true},
 			{Name: "args", Case: ___Fieldᚐargs, IsMethod: true},
+			// type
 			{Name: "isDeprecated", Case: ___FieldᚐisDeprecated, IsMethod: true},
 			{Name: "deprecationReason", Case: ___FieldᚐdeprecationReason, IsMethod: true},
 		}},
 
 		{Table: &___InputValue_table, Name: "__InputValue", Resolve: ___InputValue_resolve, Zero: (**introspection.InputValue)(nil), Fields: []tableField{
+			// name
 			{Name: "description", Case: ___InputValueᚐdescription, IsMethod: true},
+			// type
+			// defaultValue
 			{Name: "isDeprecated", Case: ___InputValueᚐisDeprecated, IsMethod: true},
 			{Name: "deprecationReason", Case: ___InputValueᚐdeprecationReason, IsMethod: true},
 		}},
 
 		{Table: &___EnumValue_table, Name: "__EnumValue", Resolve: ___EnumValue_resolve, Zero: (**introspection.EnumValue)(nil), Fields: []tableField{
+			// name
 			{Name: "description", Case: ___EnumValueᚐdescription, IsMethod: true},
 			{Name: "isDeprecated", Case: ___EnumValueᚐisDeprecated, IsMethod: true},
 			{Name: "deprecationReason", Case: ___EnumValueᚐdeprecationReason, IsMethod: true},
 		}},
 
 		{Table: &___Directive_table, Name: "__Directive", Resolve: ___Directive_resolve, Zero: (**introspection.Directive)(nil), Fields: []tableField{
+			// name
 			{Name: "description", Case: ___Directiveᚐdescription, IsMethod: true},
+			// isRepeatable
 			{Name: "locations", Out: t.marshalN__DirectiveLocation2ᚕstringᚄ},
 			{Name: "args", Case: ___Directiveᚐargs, IsMethod: true},
 		}},
@@ -440,13 +454,19 @@ var ___Field_table tableObject
 func _() {
 	var obj *introspection.Field
 	var _ string = obj.Name
+	// description
+	// args
 	var _ *introspection.Type = obj.Type
+	// isDeprecated
+	// deprecationReason
 }
 
 const (
 	_ = iota
+	// name
 	___Fieldᚐdescription
 	___Fieldᚐargs
+	// type
 	___FieldᚐisDeprecated
 	___FieldᚐdeprecationReason
 )
@@ -454,10 +474,12 @@ const (
 func ___Field_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.Field)
 	switch fieldCase {
+	// name
 	case ___Fieldᚐdescription:
 		return obj.Description(), nil
 	case ___Fieldᚐargs:
 		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
+	// type
 	case ___FieldᚐisDeprecated:
 		return obj.IsDeprecated(), nil
 	case ___FieldᚐdeprecationReason:
@@ -471,13 +493,19 @@ var ___InputValue_table tableObject
 func _() {
 	var obj *introspection.InputValue
 	var _ string = obj.Name
+	// description
 	var _ *introspection.Type = obj.Type
 	var _ *string = obj.DefaultValue
+	// isDeprecated
+	// deprecationReason
 }
 
 const (
 	_ = iota
+	// name
 	___InputValueᚐdescription
+	// type
+	// defaultValue
 	___InputValueᚐisDeprecated
 	___InputValueᚐdeprecationReason
 )
@@ -485,8 +513,11 @@ const (
 func ___InputValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.InputValue)
 	switch fieldCase {
+	// name
 	case ___InputValueᚐdescription:
 		return obj.Description(), nil
+	// type
+	// defaultValue
 	case ___InputValueᚐisDeprecated:
 		return obj.IsDeprecated(), nil
 	case ___InputValueᚐdeprecationReason:
@@ -500,10 +531,14 @@ var ___EnumValue_table tableObject
 func _() {
 	var obj *introspection.EnumValue
 	var _ string = obj.Name
+	// description
+	// isDeprecated
+	// deprecationReason
 }
 
 const (
 	_ = iota
+	// name
 	___EnumValueᚐdescription
 	___EnumValueᚐisDeprecated
 	___EnumValueᚐdeprecationReason
@@ -512,6 +547,7 @@ const (
 func ___EnumValue_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.EnumValue)
 	switch fieldCase {
+	// name
 	case ___EnumValueᚐdescription:
 		return obj.Description(), nil
 	case ___EnumValueᚐisDeprecated:
@@ -527,21 +563,29 @@ var ___Directive_table tableObject
 func _() {
 	var obj *introspection.Directive
 	var _ string = obj.Name
+	// description
 	var _ bool = obj.IsRepeatable
 	var _ []string = obj.Locations
+	// args
 }
 
 const (
 	_ = iota
+	// name
 	___Directiveᚐdescription
+	// isRepeatable
+	// locations
 	___Directiveᚐargs
 )
 
 func ___Directive_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*introspection.Directive)
 	switch fieldCase {
+	// name
 	case ___Directiveᚐdescription:
 		return obj.Description(), nil
+	// isRepeatable
+	// locations
 	case ___Directiveᚐargs:
 		return obj.VisibleArgs(fieldArgs["includeDeprecated"].(bool)), nil
 	}

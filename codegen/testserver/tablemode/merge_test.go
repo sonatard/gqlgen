@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -112,6 +113,32 @@ func TestMergedGeneration(t *testing.T) {
 			b: mergeEdit{"  p1: String\n", "  p1: String\n  r2: String" + resolver + "\n"},
 		},
 		{
+			// Only plain fields are between the new resolvers.
+			name:  "new resolvers around a plain field",
+			clean: true,
+			schema: `type T {
+  r1: String @goField(forceResolver: true)
+  p1: String
+  r2: String @goField(forceResolver: true)
+}
+`,
+			a: mergeEdit{"  p1: String\n", "  a: String" + resolver + "\n  p1: String\n"},
+			b: mergeEdit{"  p1: String\n", "  p1: String\n  b: String" + resolver + "\n"},
+		},
+		{
+			// Only a resolver is between the new plain fields.
+			name:  "new fields around a resolver",
+			clean: true,
+			schema: `type T {
+  p1: String
+  r1: String @goField(forceResolver: true)
+  p2: String
+}
+`,
+			a: mergeEdit{"  r1: String", "  a: String\n  r1: String"},
+			b: mergeEdit{"  p2: String\n", "  b: String\n  p2: String\n"},
+		},
+		{
 			// A resolver in one type changes the code of no other type.
 			name:  "new resolver between types",
 			clean: true,
@@ -198,12 +225,21 @@ input M {
 			}
 			for name, want := range generateSchema(t, merged) {
 				if got, ok := files[name]; ok {
-					require.Equal(t, want, got, name)
+					// A list that one branch adds lacks the comment of a field that the
+					// other adds, which only the next generation writes.
+					require.Equal(t, withoutFieldComments(want), withoutFieldComments(got), name)
 				}
 			}
 		})
 	}
 }
+
+// withoutFieldComments removes the lines that a list has for the fields it leaves out.
+func withoutFieldComments(code string) string {
+	return fieldComment.ReplaceAllString(code, "")
+}
+
+var fieldComment = regexp.MustCompile(`(?m)^\t+// \w+\n`)
 
 // generateSchema generates the executor of schema in the follow-schema layout, and returns
 // the generated files by name.

@@ -26,6 +26,8 @@
 				{{- $field.GoFieldName}}{{ $field.ShortBatchResolverDeclaration }}
 			{{- else if $field.IsResolver }}
 				{{- $field.GoFieldName}}{{ $field.ShortResolverDeclaration }}
+			{{- else }}
+				{{- block "fieldWithoutResolver" $field }}{{ end }}
 			{{- end }}
 		{{ end }}
 		}
@@ -38,6 +40,8 @@
 		{{ range $field := $object.Fields -}}
 			{{- if $field.IsResolver }}
 				{{- $field.GoFieldName}}{{ $field.ShortResolverDeclaration }}
+			{{- else }}
+				{{- template "fieldWithoutResolver" $field }}
 			{{- end }}
 		{{ end }}
 		}

@@ -63,13 +63,23 @@ type ComplexityRoot struct {
 	}
 }
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	Users(ctx context.Context) ([]*model.User, error)
+	// __type
+	// __schema
+
 }
 type UserResolver interface {
+	// id
+	// name
 	Posts(ctx context.Context, objs []*model.User) ([][]*model.Post, error)
 }
 type PostResolver interface {
+	// id
+	// title
 	Author(ctx context.Context, objs []*model.Post) ([]*model.Author, error)
 }
 
@@ -310,12 +320,16 @@ func (t *tables) initTables() {
 		}},
 
 		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil), Fields: []tableField{
+			// id
+			// name
 			{Name: "posts", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 				return ec.resolveBatch_User_posts(ctx, collectedField, o.(*model.User))
 			}, Out: t.outMarshalNPost2ᚕᚖmodelᚐPostᚄ.Out},
 		}},
 
 		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil), Fields: []tableField{
+			// id
+			// title
 			{Name: "author", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 				return ec.resolveBatch_Post_author(ctx, collectedField, o.(*model.Post))
 			}},
@@ -353,6 +367,7 @@ func _() {
 	var obj *model.User
 	var _ string = obj.ID
 	var _ string = obj.Name
+	// posts
 }
 
 var _Post_table tableObject
@@ -361,6 +376,7 @@ func _() {
 	var obj *model.Post
 	var _ string = obj.ID
 	var _ string = obj.Title
+	// author
 }
 
 var _Author_table tableObject
