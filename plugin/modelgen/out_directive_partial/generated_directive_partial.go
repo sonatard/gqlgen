@@ -2,6 +2,9 @@
 
 package out_directive_partial
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_directive_partial.graphql
 
 type Node interface {
@@ -16,6 +19,8 @@ type BaseNode struct {
 func (BaseNode) IsNode() {}
 
 func (this BaseNode) GetID() string { return this.ID }
+
+// End methods of BaseNode
 
 type Element interface {
 	IsNode()
@@ -51,6 +56,8 @@ func (this BaseMetal) GetAtomicNumber() int { return this.AtomicNumber }
 
 func (BaseMetal) IsNode() {}
 
+// End methods of BaseMetal
+
 type Gold struct {
 	BaseMetal
 
@@ -69,6 +76,8 @@ func (Gold) IsElement() {}
 
 func (Gold) IsNode() {}
 
+// End methods of Gold
+
 type Silver struct {
 	BaseMetal
 
@@ -86,6 +95,8 @@ func (this Silver) GetAtomicNumber() int { return this.AtomicNumber }
 func (Silver) IsElement() {}
 
 func (Silver) IsNode() {}
+
+// End methods of Silver
 
 // End types of testdata/interface_embedding/schema_directive_partial.graphql
 

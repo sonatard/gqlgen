@@ -2,6 +2,9 @@
 
 package usefunctionsyntaxforexecutioncontext
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of test.graphql
 
 type Entity interface {
@@ -52,6 +55,8 @@ func (this User) GetID() string { return this.ID }
 
 func (this User) GetCreatedAt() *string { return this.CreatedAt }
 
+// End methods of User
+
 type Admin struct {
 	ID string `json:"id"`
 
@@ -67,6 +72,8 @@ func (Admin) IsEntity() {}
 func (this Admin) GetID() string { return this.ID }
 
 func (this Admin) GetCreatedAt() *string { return this.CreatedAt }
+
+// End methods of Admin
 
 type MutationResponse struct {
 	Success bool `json:"success"`

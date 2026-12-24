@@ -12,6 +12,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of defaults.graphql
 
 type Mutation struct {
@@ -250,17 +253,19 @@ type ContentUser struct {
 	Foo *string `json:"foo,omitempty"`
 }
 
-func (ContentUser) IsContentChild() {}
-
 type ContentPost struct {
 	Foo *string `json:"foo,omitempty"`
 }
 
-func (ContentPost) IsContentChild() {}
-
 type ContentChild interface {
 	IsContentChild()
 }
+
+func (ContentUser) IsContentChild() {}
+
+func (ContentPost) IsContentChild() {}
+
+// End members of ContentChild
 
 // End types of validtypes.graphql
 
@@ -324,6 +329,8 @@ func (this DeferModel) GetValues() []string {
 	}
 	return interfaceSlice
 }
+
+// End methods of DeferModel
 
 type DeferModelInterface interface {
 	IsDeferModelInterface()
@@ -527,6 +534,8 @@ func (this Dog) GetSpecies() string { return this.Species }
 
 func (this Dog) GetSize() *Size { return this.Size }
 
+// End methods of Dog
+
 type Cat struct {
 	Species string `json:"species"`
 
@@ -540,6 +549,8 @@ func (Cat) IsAnimal() {}
 func (this Cat) GetSpecies() string { return this.Species }
 
 func (this Cat) GetSize() *Size { return this.Size }
+
+// End methods of Cat
 
 type Coordinates struct {
 	X float64 `json:"x"`
@@ -570,6 +581,8 @@ func (this Horse) GetSize() *Size { return this.Size }
 
 func (Horse) IsAnimal() {}
 
+// End methods of Horse
+
 // End types of interfaces.graphql
 
 // Begin types of useptr.graphql
@@ -578,16 +591,18 @@ type A struct {
 	ID string `json:"id"`
 }
 
-func (A) IsTestUnion() {}
-
 type B struct {
 	ID string `json:"id"`
 }
 
-func (B) IsTestUnion() {}
-
 type TestUnion interface {
 	IsTestUnion()
 }
+
+func (A) IsTestUnion() {}
+
+func (B) IsTestUnion() {}
+
+// End members of TestUnion
 
 // End types of useptr.graphql

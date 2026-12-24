@@ -2,6 +2,9 @@
 
 package model
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of graph/schema.graphqls
 
 type EmailHost struct {
@@ -10,11 +13,15 @@ type EmailHost struct {
 
 func (EmailHost) IsEntity() {}
 
+// End methods of EmailHost
+
 type Manufacturer struct {
 	ID string `json:"id"`
 }
 
 func (Manufacturer) IsEntity() {}
+
+// End methods of Manufacturer
 
 // End types of graph/schema.graphqls
 

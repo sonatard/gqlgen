@@ -9,6 +9,9 @@ import (
 	"strconv"
 )
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of graph/schema.graphqls
 
 type Content interface {
@@ -33,9 +36,9 @@ func (this Video) GetID() string { return this.ID }
 
 func (this Video) GetTitle() string { return this.Title }
 
-func (Video) IsSearchResult() {}
-
 func (Video) IsEntity() {}
+
+// End methods of Video
 
 type Article struct {
 	ID string `json:"id"`
@@ -51,13 +54,19 @@ func (this Article) GetID() string { return this.ID }
 
 func (this Article) GetTitle() string { return this.Title }
 
-func (Article) IsSearchResult() {}
-
 func (Article) IsEntity() {}
+
+// End methods of Article
 
 type SearchResult interface {
 	IsSearchResult()
 }
+
+func (Video) IsSearchResult() {}
+
+func (Article) IsSearchResult() {}
+
+// End members of SearchResult
 
 type ContentKind string
 

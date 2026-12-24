@@ -2,6 +2,9 @@
 
 package model
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of federation/entity.graphql
 
 type BerthRepresentation struct {
@@ -71,6 +74,8 @@ type Port struct {
 
 func (Port) IsEntity() {}
 
+// End methods of Port
+
 type Ship struct {
 	LegacyID string `json:"_id"`
 
@@ -82,6 +87,8 @@ type Ship struct {
 }
 
 func (Ship) IsEntity() {}
+
+// End methods of Ship
 
 type Owner struct {
 	ID string `json:"id"`
@@ -97,6 +104,8 @@ type Berth struct {
 
 func (Berth) IsEntity() {}
 
+// End methods of Berth
+
 type Holder interface {
 	IsHolder()
 	GetID() string
@@ -111,6 +120,8 @@ type Captain struct {
 func (Captain) IsHolder() {}
 
 func (this Captain) GetID() string { return this.ID }
+
+// End methods of Captain
 
 type Node interface {
 	IsEntity()
@@ -129,6 +140,8 @@ func (Dock) IsNode() {}
 func (this Dock) GetID() string { return this.ID }
 
 func (Dock) IsEntity() {}
+
+// End methods of Dock
 
 type Query struct {
 }

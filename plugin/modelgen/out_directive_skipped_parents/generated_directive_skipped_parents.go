@@ -2,6 +2,9 @@
 
 package out_directive_skipped_parents
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_directive_skipped_parents.graphql
 
 type A interface {
@@ -21,6 +24,8 @@ func (BaseA) IsA() {}
 func (this BaseA) GetID() string { return this.ID }
 
 func (this BaseA) GetFieldA() string { return this.FieldA }
+
+// End methods of BaseA
 
 type B interface {
 	IsA()
@@ -60,6 +65,8 @@ func (this BaseC) GetFieldC() string { return this.FieldC }
 
 func (BaseC) IsA() {}
 
+// End methods of BaseC
+
 type ConcreteC struct {
 	BaseC
 
@@ -79,6 +86,8 @@ func (this ConcreteC) GetFieldC() string { return this.FieldC }
 func (ConcreteC) IsB() {}
 
 func (ConcreteC) IsA() {}
+
+// End methods of ConcreteC
 
 // End types of testdata/interface_embedding/schema_directive_skipped_parents.graphql
 

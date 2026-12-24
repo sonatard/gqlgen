@@ -2,6 +2,9 @@
 
 package out_covariant_types
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_covariant_types.graphql
 
 type Identifiable interface {
@@ -17,6 +20,8 @@ func (BaseIdentifiable) IsIdentifiable() {}
 
 func (this BaseIdentifiable) GetID() string { return this.ID }
 
+// End methods of BaseIdentifiable
+
 type Typeable interface {
 	IsTypeable()
 	GetType() string
@@ -29,6 +34,8 @@ type BaseTypeable struct {
 func (BaseTypeable) IsTypeable() {}
 
 func (this BaseTypeable) GetType() string { return this.Type }
+
+// End methods of BaseTypeable
 
 type NodeData interface {
 	IsNodeData()
@@ -56,6 +63,8 @@ func (this BaseNodeData) GetChildrenIds() []string {
 	}
 	return interfaceSlice
 }
+
+// End methods of BaseNodeData
 
 type Node interface {
 	IsIdentifiable()
@@ -86,6 +95,8 @@ func (BaseNode) IsIdentifiable() {}
 
 func (BaseNode) IsTypeable() {}
 
+// End methods of BaseNode
+
 type ProductNodeData struct {
 	BaseNodeData
 
@@ -106,6 +117,8 @@ func (this ProductNodeData) GetChildrenIds() []string {
 	}
 	return interfaceSlice
 }
+
+// End methods of ProductNodeData
 
 type ProductNode struct {
 	ID string `json:"id"`
@@ -129,6 +142,8 @@ func (ProductNode) IsIdentifiable() {}
 
 func (ProductNode) IsTypeable() {}
 
+// End methods of ProductNode
+
 type Tags interface {
 	IsTags()
 	GetData() []string
@@ -151,6 +166,8 @@ func (this BaseTags) GetData() []string {
 	return interfaceSlice
 }
 
+// End methods of BaseTags
+
 type ProductTags struct {
 	BaseTags
 
@@ -169,6 +186,8 @@ func (this ProductTags) GetData() []string {
 	}
 	return interfaceSlice
 }
+
+// End methods of ProductTags
 
 type ExtendedProductNode struct {
 	ID string `json:"id"`
@@ -191,6 +210,8 @@ func (this ExtendedProductNode) GetData() NodeData { return *this.Data }
 func (ExtendedProductNode) IsIdentifiable() {}
 
 func (ExtendedProductNode) IsTypeable() {}
+
+// End methods of ExtendedProductNode
 
 // End types of testdata/interface_embedding/schema_covariant_types.graphql
 

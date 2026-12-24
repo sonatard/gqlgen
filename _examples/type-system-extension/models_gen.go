@@ -9,6 +9,9 @@ import (
 	"strconv"
 )
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of schemas/schema.graphql
 
 type Node interface {
@@ -30,7 +33,7 @@ func (Todo) IsNode() {}
 
 func (this Todo) GetID() string { return this.ID }
 
-func (Todo) IsData() {}
+// End methods of Todo
 
 type MyQuery struct {
 }
@@ -38,6 +41,10 @@ type MyQuery struct {
 type Data interface {
 	IsData()
 }
+
+func (Todo) IsData() {}
+
+// End members of Data
 
 type State string
 

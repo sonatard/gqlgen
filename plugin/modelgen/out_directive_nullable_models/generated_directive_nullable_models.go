@@ -2,6 +2,9 @@
 
 package out_directive_nullable_models
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_directive_nullable.graphql
 
 type Node interface {
@@ -16,6 +19,8 @@ type BaseNode struct {
 func (BaseNode) IsNode() {}
 
 func (this BaseNode) GetID() string { return this.ID }
+
+// End methods of BaseNode
 
 type Resource interface {
 	IsNode()
@@ -43,6 +48,8 @@ func (this BaseResource) GetSize() *float64 { return this.Size }
 
 func (BaseResource) IsNode() {}
 
+// End methods of BaseResource
+
 type Document struct {
 	BaseResource
 
@@ -58,6 +65,8 @@ func (this Document) GetName() *string { return this.Name }
 func (this Document) GetSize() *float64 { return this.Size }
 
 func (Document) IsNode() {}
+
+// End methods of Document
 
 // End types of testdata/interface_embedding/schema_directive_nullable.graphql
 

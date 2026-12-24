@@ -2,6 +2,9 @@
 
 package model
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of federation/entity.graphql
 
 type ProductByIDsInput struct {
@@ -30,6 +33,8 @@ type Product struct {
 }
 
 func (Product) IsEntity() {}
+
+// End methods of Product
 
 type Info struct {
 	Label string `json:"label"`

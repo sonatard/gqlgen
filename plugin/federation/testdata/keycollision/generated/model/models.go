@@ -2,6 +2,9 @@
 
 package model
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/keycollision/keycollision.graphqls
 
 type Inner struct {
@@ -16,6 +19,8 @@ type Collision struct {
 
 func (Collision) IsEntity() {}
 
+// End methods of Collision
+
 type Port struct {
 	LegacyID string `json:"_id"`
 
@@ -26,6 +31,8 @@ type Port struct {
 
 func (Port) IsEntity() {}
 
+// End methods of Port
+
 type Ship struct {
 	LegacyID string `json:"_id"`
 
@@ -35,6 +42,8 @@ type Ship struct {
 }
 
 func (Ship) IsEntity() {}
+
+// End methods of Ship
 
 // End types of testdata/keycollision/keycollision.graphqls
 

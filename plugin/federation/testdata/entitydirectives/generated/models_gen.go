@@ -2,6 +2,9 @@
 
 package generated
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/entitydirectives/schema.graphql
 
 type Person struct {
@@ -14,6 +17,8 @@ type Person struct {
 
 func (Person) IsEntity() {}
 
+// End methods of Person
+
 type Product struct {
 	Sku string `json:"sku"`
 
@@ -24,6 +29,8 @@ type Product struct {
 
 func (Product) IsEntity() {}
 
+// End methods of Product
+
 type Basic struct {
 	ID string `json:"id"`
 
@@ -31,6 +38,8 @@ type Basic struct {
 }
 
 func (Basic) IsEntity() {}
+
+// End methods of Basic
 
 type Query struct {
 }

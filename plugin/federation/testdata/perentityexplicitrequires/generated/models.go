@@ -2,6 +2,9 @@
 
 package generated
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of federation/entity.graphql
 
 type MultiPlanetRepresentation struct {
@@ -35,6 +38,8 @@ type Planet struct {
 
 func (Planet) IsEntity() {}
 
+// End methods of Planet
+
 type MultiPlanet struct {
 	Name string `json:"name"`
 
@@ -44,5 +49,7 @@ type MultiPlanet struct {
 }
 
 func (MultiPlanet) IsEntity() {}
+
+// End methods of MultiPlanet
 
 // End types of testdata/perentityexplicitrequires/schema.graphql

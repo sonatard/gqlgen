@@ -2,6 +2,9 @@
 
 package out_directive_embedding_models
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_directive_basic.graphql
 
 type Node interface {
@@ -16,6 +19,8 @@ type BaseNode struct {
 func (BaseNode) IsNode() {}
 
 func (this BaseNode) GetID() string { return this.ID }
+
+// End methods of BaseNode
 
 type Element interface {
 	IsNode()
@@ -38,6 +43,8 @@ func (this BaseElement) GetName() string { return this.Name }
 
 func (BaseElement) IsNode() {}
 
+// End methods of BaseElement
+
 type Magnesium struct {
 	BaseElement
 
@@ -51,6 +58,8 @@ func (this Magnesium) GetID() string { return this.ID }
 func (this Magnesium) GetName() string { return this.Name }
 
 func (Magnesium) IsNode() {}
+
+// End methods of Magnesium
 
 type Potassium struct {
 	BaseElement
@@ -66,6 +75,8 @@ func (this Potassium) GetName() string { return this.Name }
 
 func (Potassium) IsNode() {}
 
+// End methods of Potassium
+
 type Carbon struct {
 	BaseElement
 
@@ -79,6 +90,8 @@ func (this Carbon) GetID() string { return this.ID }
 func (this Carbon) GetName() string { return this.Name }
 
 func (Carbon) IsNode() {}
+
+// End methods of Carbon
 
 // End types of testdata/interface_embedding/schema_directive_basic.graphql
 

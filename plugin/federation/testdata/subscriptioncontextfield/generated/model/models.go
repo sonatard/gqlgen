@@ -2,6 +2,9 @@
 
 package model
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/subscriptioncontextfield/schema.graphql
 
 type Hello struct {
@@ -11,6 +14,8 @@ type Hello struct {
 }
 
 func (Hello) IsEntity() {}
+
+// End methods of Hello
 
 type World struct {
 	Foo string `json:"foo"`
@@ -22,6 +27,8 @@ type World struct {
 
 func (World) IsEntity() {}
 
+// End methods of World
+
 type WorldWithMultipleKeys struct {
 	Foo string `json:"foo"`
 
@@ -32,17 +39,23 @@ type WorldWithMultipleKeys struct {
 
 func (WorldWithMultipleKeys) IsEntity() {}
 
+// End methods of WorldWithMultipleKeys
+
 type WorldName struct {
 	Name string `json:"name"`
 }
 
 func (WorldName) IsEntity() {}
 
+// End methods of WorldName
+
 type HelloWithErrors struct {
 	Name string `json:"name"`
 }
 
 func (HelloWithErrors) IsEntity() {}
+
+// End methods of HelloWithErrors
 
 type PlanetRequires struct {
 	Name string `json:"name"`
@@ -53,6 +66,8 @@ type PlanetRequires struct {
 }
 
 func (PlanetRequires) IsEntity() {}
+
+// End methods of PlanetRequires
 
 type PlanetMultipleRequires struct {
 	Name string `json:"name"`
@@ -66,6 +81,8 @@ type PlanetMultipleRequires struct {
 
 func (PlanetMultipleRequires) IsEntity() {}
 
+// End methods of PlanetMultipleRequires
+
 type PlanetRequiresNested struct {
 	Name string `json:"name"`
 
@@ -75,6 +92,8 @@ type PlanetRequiresNested struct {
 }
 
 func (PlanetRequiresNested) IsEntity() {}
+
+// End methods of PlanetRequiresNested
 
 type MultiPlanetRequiresNested struct {
 	Name string `json:"name"`
@@ -86,17 +105,23 @@ type MultiPlanetRequiresNested struct {
 
 func (MultiPlanetRequiresNested) IsEntity() {}
 
+// End methods of MultiPlanetRequiresNested
+
 type MultiHello struct {
 	Name string `json:"name"`
 }
 
 func (MultiHello) IsEntity() {}
 
+// End methods of MultiHello
+
 type MultiHelloWithError struct {
 	Name string `json:"name"`
 }
 
 func (MultiHelloWithError) IsEntity() {}
+
+// End methods of MultiHelloWithError
 
 type HelloMultiSingleKeys struct {
 	Key1 string `json:"key1"`
@@ -105,6 +130,8 @@ type HelloMultiSingleKeys struct {
 }
 
 func (HelloMultiSingleKeys) IsEntity() {}
+
+// End methods of HelloMultiSingleKeys
 
 type MultiHelloRequires struct {
 	Name string `json:"name"`
@@ -115,6 +142,8 @@ type MultiHelloRequires struct {
 }
 
 func (MultiHelloRequires) IsEntity() {}
+
+// End methods of MultiHelloRequires
 
 type MultiHelloMultipleRequires struct {
 	Name string `json:"name"`
@@ -127,6 +156,8 @@ type MultiHelloMultipleRequires struct {
 }
 
 func (MultiHelloMultipleRequires) IsEntity() {}
+
+// End methods of MultiHelloMultipleRequires
 
 // End types of testdata/subscriptioncontextfield/schema.graphql
 

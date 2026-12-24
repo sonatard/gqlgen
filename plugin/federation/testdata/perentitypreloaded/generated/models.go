@@ -2,6 +2,9 @@
 
 package generated
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/perentitypreloaded/schema.graphql
 
 type Planet struct {
@@ -14,6 +17,8 @@ type Planet struct {
 
 func (Planet) IsEntity() {}
 
+// End methods of Planet
+
 type MultiPlanet struct {
 	Name string `json:"name"`
 
@@ -24,6 +29,8 @@ type MultiPlanet struct {
 
 func (MultiPlanet) IsEntity() {}
 
+// End methods of MultiPlanet
+
 type Comet struct {
 	Name string `json:"name"`
 
@@ -33,6 +40,8 @@ type Comet struct {
 }
 
 func (Comet) IsEntity() {}
+
+// End methods of Comet
 
 type Orbit struct {
 	Period *int `json:"period,omitempty"`
@@ -49,6 +58,8 @@ type Fleet struct {
 }
 
 func (Fleet) IsEntity() {}
+
+// End methods of Fleet
 
 type Ship struct {
 	Tonnage int `json:"tonnage"`

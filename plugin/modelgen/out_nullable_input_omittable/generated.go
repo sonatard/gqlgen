@@ -11,6 +11,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/schema.graphql
 
 type Query struct {
@@ -40,9 +43,9 @@ func (this MissingTypeNotNull) GetName() *string { return &this.Name }
 
 func (MissingTypeNotNull) IsExistingInterface() {}
 
-func (MissingTypeNotNull) IsMissingUnion() {}
-
 func (MissingTypeNotNull) IsExistingUnion() {}
+
+// End methods of MissingTypeNotNull
 
 type MissingTypeNullable struct {
 	Name *string `json:"name,omitempty" database:"MissingTypeNullablename"`
@@ -62,9 +65,9 @@ func (this MissingTypeNullable) GetName() *string { return this.Name }
 
 func (MissingTypeNullable) IsExistingInterface() {}
 
-func (MissingTypeNullable) IsMissingUnion() {}
-
 func (MissingTypeNullable) IsExistingUnion() {}
+
+// End methods of MissingTypeNullable
 
 type MissingInput struct {
 	Name graphql.Omittable[*string] `json:"name,omitempty" database:"MissingInputname"`
@@ -147,6 +150,12 @@ type MissingUnion interface {
 	IsMissingUnion()
 }
 
+func (MissingTypeNotNull) IsMissingUnion() {}
+
+func (MissingTypeNullable) IsMissingUnion() {}
+
+// End members of MissingUnion
+
 type FieldMutationHook struct {
 	Name *string `json:"name,omitempty" anotherTag:"tag" database:"FieldMutationHookname"`
 
@@ -161,8 +170,6 @@ type FieldMutationHook struct {
 type TypeWithDescription struct {
 	Name *string `json:"name,omitempty" database:"TypeWithDescriptionname"`
 }
-
-func (TypeWithDescription) IsUnionWithDescription() {}
 
 // EnumWithDescription is an enum with a description
 type EnumWithDescription string
@@ -234,6 +241,10 @@ type UnionWithDescription interface {
 	IsUnionWithDescription()
 }
 
+func (TypeWithDescription) IsUnionWithDescription() {}
+
+// End members of UnionWithDescription
+
 type FooBarer interface {
 	IsFooBarer()
 	GetName() string
@@ -246,6 +257,8 @@ type FooBarr struct {
 func (FooBarr) IsFooBarer() {}
 
 func (this FooBarr) GetName() string { return this.Name }
+
+// End methods of FooBarr
 
 type A interface {
 	IsA()
@@ -298,6 +311,8 @@ func (this CDImplemented) GetB() int { return this.B }
 func (this CDImplemented) GetD() *string { return this.D }
 
 func (CDImplemented) IsB() {}
+
+// End methods of CDImplemented
 
 type CyclicalA struct {
 	FieldOne *CyclicalB `json:"field_one,omitempty" database:"CyclicalAfield_one"`
@@ -385,6 +400,8 @@ func (this ImplArrayOfA) GetTrickyFieldPointer() []A {
 	return interfaceSlice
 }
 
+// End methods of ImplArrayOfA
+
 type X interface {
 	IsX()
 	GetId() string
@@ -399,6 +416,8 @@ type Xer struct {
 func (Xer) IsX() {}
 
 func (this Xer) GetId() string { return this.Id }
+
+// End methods of Xer
 
 type ExtraFieldsTest struct {
 	SchemaField string `json:"SchemaField" database:"ExtraFieldsTestSchemaField"`

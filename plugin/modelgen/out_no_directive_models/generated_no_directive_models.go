@@ -2,6 +2,9 @@
 
 package out_no_directive_models
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_no_directive.graphql
 
 type Node interface {
@@ -32,6 +35,8 @@ func (this Magnesium) GetName() string { return this.Name }
 
 func (Magnesium) IsNode() {}
 
+// End methods of Magnesium
+
 type Potassium struct {
 	ID string `json:"id"`
 
@@ -48,6 +53,8 @@ func (this Potassium) GetName() string { return this.Name }
 
 func (Potassium) IsNode() {}
 
+// End methods of Potassium
+
 type Carbon struct {
 	ID string `json:"id"`
 
@@ -63,6 +70,8 @@ func (this Carbon) GetID() string { return this.ID }
 func (this Carbon) GetName() string { return this.Name }
 
 func (Carbon) IsNode() {}
+
+// End methods of Carbon
 
 // End types of testdata/interface_embedding/schema_no_directive.graphql
 

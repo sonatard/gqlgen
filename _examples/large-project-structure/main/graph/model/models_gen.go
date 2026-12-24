@@ -2,6 +2,9 @@
 
 package model
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of graph/schema.graphqls
 
 type Todo struct {
@@ -53,6 +56,8 @@ func (CustomZeekIntel) IsZeekIntel() {}
 func (this CustomZeekIntel) GetID() string { return this.ID }
 
 func (this CustomZeekIntel) GetName() string { return this.Name }
+
+// End methods of CustomZeekIntel
 
 type CustomInput struct {
 	Limit *int32 `json:"limit,omitempty"`

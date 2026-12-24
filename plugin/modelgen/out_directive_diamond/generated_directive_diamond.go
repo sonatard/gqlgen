@@ -2,6 +2,9 @@
 
 package out_directive_diamond
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_directive_diamond.graphql
 
 type HasID interface {
@@ -17,6 +20,8 @@ func (BaseHasID) IsHasID() {}
 
 func (this BaseHasID) GetID() string { return this.ID }
 
+// End methods of BaseHasID
+
 type HasIdentifier interface {
 	IsHasIdentifier()
 	GetIdentifier() string
@@ -29,6 +34,8 @@ type BaseHasIdentifier struct {
 func (BaseHasIdentifier) IsHasIdentifier() {}
 
 func (this BaseHasIdentifier) GetIdentifier() string { return this.Identifier }
+
+// End methods of BaseHasIdentifier
 
 type Conflicting interface {
 	IsHasID()
@@ -58,6 +65,8 @@ func (this BaseConflicting) GetName() string { return this.Name }
 func (BaseConflicting) IsHasID() {}
 
 func (BaseConflicting) IsHasIdentifier() {}
+
+// End methods of BaseConflicting
 
 type HasName interface {
 	IsHasName()
@@ -89,6 +98,8 @@ func (this BaseNoConflict) GetName() string { return this.Name }
 
 func (this BaseNoConflict) GetTitle() string { return this.Title }
 
+// End methods of BaseNoConflict
+
 type ConcreteConflicting struct {
 	BaseConflicting
 
@@ -107,6 +118,8 @@ func (ConcreteConflicting) IsHasID() {}
 
 func (ConcreteConflicting) IsHasIdentifier() {}
 
+// End methods of ConcreteConflicting
+
 type ConcreteNoConflict struct {
 	BaseNoConflict
 
@@ -122,6 +135,8 @@ func (this ConcreteNoConflict) GetTitle() string { return this.Title }
 func (ConcreteNoConflict) IsHasName() {}
 
 func (ConcreteNoConflict) IsHasTitle() {}
+
+// End methods of ConcreteNoConflict
 
 // End types of testdata/interface_embedding/schema_directive_diamond.graphql
 

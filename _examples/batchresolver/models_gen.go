@@ -2,6 +2,9 @@
 
 package batchresolver
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of schema.graphql
 
 type Query struct {
@@ -31,6 +34,8 @@ func (this Dog) GetID() string { return this.ID }
 
 func (this Dog) GetBatchProp() string { return this.BatchProp }
 
+// End methods of Dog
+
 type Cat struct {
 	ID string `json:"id"`
 
@@ -43,6 +48,8 @@ func (this Cat) GetID() string { return this.ID }
 
 func (this Cat) GetBatchProp() string { return this.BatchProp }
 
+// End methods of Cat
+
 type Pig struct {
 	ID string `json:"id"`
 
@@ -54,6 +61,8 @@ func (Pig) IsAnimal() {}
 func (this Pig) GetID() string { return this.ID }
 
 func (this Pig) GetBatchProp() string { return this.BatchProp }
+
+// End methods of Pig
 
 type DomesticCat struct {
 	ID string `json:"id"`
@@ -76,6 +85,8 @@ func (DomesticCat) IsPet() {}
 func (this DomesticCat) GetName() string { return this.Name }
 
 func (this DomesticCat) GetBatchName() string { return this.BatchName }
+
+// End methods of DomesticCat
 
 type User struct {
 	NullableBatch *Profile `json:"nullableBatch,omitempty"`

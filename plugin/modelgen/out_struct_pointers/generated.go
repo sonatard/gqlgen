@@ -11,6 +11,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/schema.graphql
 
 type Query struct {
@@ -38,9 +41,9 @@ func (MissingTypeNotNull) IsMissingInterface() {}
 
 func (MissingTypeNotNull) IsExistingInterface() {}
 
-func (MissingTypeNotNull) IsMissingUnion() {}
-
 func (MissingTypeNotNull) IsExistingUnion() {}
+
+// End methods of MissingTypeNotNull
 
 type MissingTypeNullable struct {
 	Name *string `json:"name,omitempty" database:"MissingTypeNullablename"`
@@ -58,9 +61,9 @@ func (MissingTypeNullable) IsMissingInterface() {}
 
 func (MissingTypeNullable) IsExistingInterface() {}
 
-func (MissingTypeNullable) IsMissingUnion() {}
-
 func (MissingTypeNullable) IsExistingUnion() {}
+
+// End methods of MissingTypeNullable
 
 type MissingInput struct {
 	Name *string `json:"name,omitempty" database:"MissingInputname"`
@@ -142,6 +145,12 @@ type MissingUnion interface {
 	IsMissingUnion()
 }
 
+func (MissingTypeNotNull) IsMissingUnion() {}
+
+func (MissingTypeNullable) IsMissingUnion() {}
+
+// End members of MissingUnion
+
 type FieldMutationHook struct {
 	Name *string `json:"name,omitempty" anotherTag:"tag" database:"FieldMutationHookname"`
 
@@ -156,8 +165,6 @@ type FieldMutationHook struct {
 type TypeWithDescription struct {
 	Name *string `json:"name,omitempty" database:"TypeWithDescriptionname"`
 }
-
-func (TypeWithDescription) IsUnionWithDescription() {}
 
 // EnumWithDescription is an enum with a description
 type EnumWithDescription string
@@ -228,6 +235,10 @@ type UnionWithDescription interface {
 	IsUnionWithDescription()
 }
 
+func (TypeWithDescription) IsUnionWithDescription() {}
+
+// End members of UnionWithDescription
+
 type FooBarer interface {
 	IsFooBarer()
 }
@@ -237,6 +248,8 @@ type FooBarr struct {
 }
 
 func (FooBarr) IsFooBarer() {}
+
+// End methods of FooBarr
 
 type A interface {
 	IsA()
@@ -274,6 +287,8 @@ func (CDImplemented) IsA() {}
 func (CDImplemented) IsD() {}
 
 func (CDImplemented) IsB() {}
+
+// End methods of CDImplemented
 
 type CyclicalA struct {
 	FieldOne *CyclicalB `json:"field_one,omitempty" database:"CyclicalAfield_one"`
@@ -337,6 +352,8 @@ type ImplArrayOfA struct {
 
 func (ImplArrayOfA) IsArrayOfA() {}
 
+// End methods of ImplArrayOfA
+
 type X interface {
 	IsX()
 }
@@ -348,6 +365,8 @@ type Xer struct {
 }
 
 func (Xer) IsX() {}
+
+// End methods of Xer
 
 type ExtraFieldsTest struct {
 	SchemaField string `json:"SchemaField" database:"ExtraFieldsTestSchemaField"`

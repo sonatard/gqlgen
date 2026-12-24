@@ -11,6 +11,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of skip_runtime.graphql
 
 type GenerationOnlyInput struct {
@@ -187,11 +190,13 @@ type ChildProbeObject struct {
 	Nested *string `json:"nested,omitempty"`
 }
 
-func (ChildProbeObject) IsProbeUnion() {}
-
 type ProbeUnion interface {
 	IsProbeUnion()
 }
+
+func (ChildProbeObject) IsProbeUnion() {}
+
+// End members of ProbeUnion
 
 type ProbeEnum string
 
@@ -291,6 +296,8 @@ type MarkedLeaf struct {
 func (MarkedLeaf) IsMarkedNode() {}
 
 func (this MarkedLeaf) GetID() string { return this.ID }
+
+// End methods of MarkedLeaf
 
 // End types of mark_non_null.graphql
 

@@ -6,6 +6,9 @@ import (
 	"github.com/99designs/gqlgen/plugin/modelgen/out_directive_embedding_models"
 )
 
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 // Begin types of testdata/interface_embedding/schema_directive_binding.graphql
 
 type Molecule struct {
@@ -16,6 +19,8 @@ type Molecule struct {
 
 func (Molecule) IsNode() {}
 
+// End methods of Molecule
+
 type Oxygen struct {
 	out_directive_embedding_models.BaseElement
 
@@ -25,5 +30,7 @@ type Oxygen struct {
 func (Oxygen) IsElement() {}
 
 func (Oxygen) IsNode() {}
+
+// End methods of Oxygen
 
 // End types of testdata/interface_embedding/schema_directive_binding.graphql
