@@ -34,6 +34,13 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Holder
+
+	// AInput
+
+	// BInput
+
+	// Query
 	Query() QueryResolver
 }
 
@@ -46,9 +53,14 @@ type ComplexityRoot struct {
 		B func(childComplexity int, in *model.Input) int
 	}
 
+	// AInput
+
+	// BInput
+
 	Query struct {
-		A      func(childComplexity int, in *model1.Input) int
 		Holder func(childComplexity int) int
+
+		A func(childComplexity int, in *model1.Input) int
 	}
 }
 

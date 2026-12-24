@@ -242,9 +242,9 @@ func withoutFieldComments(code string) string {
 
 var fieldComment = regexp.MustCompile(`(?m)^\t+// \w+\n`)
 
-// generateSchema generates the executor of schema in the follow-schema layout with the given
-// lines added to its configuration, and returns the generated files by name.
-func generateSchema(t *testing.T, schema string, options ...string) map[string]string {
+// generateSchema generates the executor of schema in the follow-schema layout, and returns
+// the generated files by name.
+func generateSchema(t *testing.T, schema string) map[string]string {
 	t.Helper()
 	wd, err := os.Getwd()
 	require.NoError(t, err)
@@ -262,7 +262,7 @@ exec:
   layout: follow-schema
   dir: graph
   package: graph
-`+strings.Join(options, "\n")), 0o600))
+`), 0o600))
 	return generate(t, configPath)
 }
 

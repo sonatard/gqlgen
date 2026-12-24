@@ -32,6 +32,9 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// MarkInput
+
+	// Query
 	Query() QueryResolver
 }
 
@@ -43,18 +46,27 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// MarkInput
+
 	Query struct {
-		PluginInput              func(childComplexity int, in *MarkInput) int
+		PluginMisplaced func(childComplexity int) int
+
+		PluginObjectOnField func(childComplexity int) int
+
 		PluginInputObjectOnField func(childComplexity int) int
-		PluginMisplaced          func(childComplexity int) int
-		PluginObjectOnField      func(childComplexity int) int
-		PluginTyped              func(childComplexity int) int
+
+		PluginTyped func(childComplexity int) int
+
+		PluginInput func(childComplexity int, in *MarkInput) int
 	}
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// MarkInput
+
+// Query
 type QueryResolver interface {
 	PluginMisplaced(ctx context.Context) (*string, error)
 	PluginObjectOnField(ctx context.Context) (*string, error)

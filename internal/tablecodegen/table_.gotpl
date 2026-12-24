@@ -9,6 +9,58 @@
 const _ = tableimpl.SupportPackageIsVersion1
 {{- end }}
 
+{{- /* tableAbsent writes a line for a field or a type that a list leaves out, which keeps
+   apart what two branches add to the list before and after it, so that it merges. */}}
+{{- define "tableAbsent" }}
+	// {{ .Name }}
+{{- end }}
+
+{{- /* The lists of the resolvers have a line for every type, which stays when the type gets its
+   first resolver, and an empty line after it, so that this change merges with a new type
+   before or after it. */}}
+{{- define "resolverRootMethods" }}
+{{- range $object := .TableTypes }}
+{{- if not $object.IsReserved }}
+{{- template "tableAbsent" $object }}
+{{- if $object.HasResolvers }}
+	{{ ucFirst $object.Name }}() {{ ucFirst $object.Name }}Resolver
+{{- end }}
+{{ end }}
+{{- end }}
+{{- end }}
+
+{{- define "resolverInterfaces" }}
+{{- range $object := .TableTypes }}
+{{- if not $object.IsReserved }}
+{{ template "tableAbsent" $object }}
+{{- if not $object.HasResolvers }}
+{{- else if eq $object.Kind "INPUT_OBJECT" }}
+{{- template "inputResolver" $object }}
+{{- else }}
+{{- template "objectResolver" $object }}
+{{- end }}
+{{ end }}
+{{- end }}
+{{- end }}
+
+{{- /* The types and fields are in the order of the schema, where the functions mode has the
+   order of their names, and an empty line keeps gofmt from aligning a field with the next,
+   so that the changes of two branches to different fields merge. */}}
+{{- define "complexityFields" }}
+{{- $data := . }}
+{{- range $object := $data.TableTypes }}
+{{- if eq $object.Kind "INPUT_OBJECT" }}
+{{- template "tableAbsent" $object }}
+{{ else if not $object.IsReserved }}
+	{{ ucFirst $object.Name }} struct {
+	{{- range $field := $data.TableComplexityFields $object }}
+		{{ $field.GoFieldName }} {{ $field.ComplexitySignature }}
+{{ end }}
+	}
+{{ end }}
+{{- end }}
+{{- end }}
+
 {{- /* The tables are linked against the schema they were generated from: a schema in the
    Config only validates requests and answers introspection, as in the functions mode. */}}
 {{- define "newExecutableSchema" }}
@@ -207,8 +259,8 @@ func {{ $u.Name }}(ctx context.Context, ec *executionContext, v any) ({{ $u.Type
 {{ reserveImport "github.com/99designs/gqlgen/graphql/tableimpl" }}
 {{- if .Objects }}
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 {{ end }}
 {{- end }}
 

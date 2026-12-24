@@ -33,8 +33,13 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// Dog
 	Dog() DogResolver
+
+	// Cat
 	Cat() CatResolver
 }
 
@@ -47,13 +52,15 @@ type ComplexityRoot struct {
 	}
 
 	Dog struct {
+		ID func(childComplexity int) int
+
 		BatchProp func(childComplexity int) int
-		ID        func(childComplexity int) int
 	}
 
 	Cat struct {
+		ID func(childComplexity int) int
+
 		BatchProp func(childComplexity int) int
-		ID        func(childComplexity int) int
 	}
 }
 

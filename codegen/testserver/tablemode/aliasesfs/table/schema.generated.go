@@ -10,9 +10,10 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Query
 type QueryResolver interface {
 	Holder(ctx context.Context) (*holder.Holder, error)
 	A(ctx context.Context, in *model.Input) (*string, error)

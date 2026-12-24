@@ -33,8 +33,16 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// User
+
+	// Post
 	Post() PostResolver
+
+	// Author
+
 }
 
 type DirectiveRoot struct {
@@ -46,13 +54,15 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		ID    func(childComplexity int) int
+		ID func(childComplexity int) int
+
 		Posts func(childComplexity int) int
 	}
 
 	Post struct {
+		ID func(childComplexity int) int
+
 		Author func(childComplexity int) int
-		ID     func(childComplexity int) int
 	}
 
 	Author struct {
@@ -60,19 +70,26 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Query
 type QueryResolver interface {
 	Users(ctx context.Context) ([]model.User, error)
 	// __type
 	// __schema
 
 }
+
+// User
+
+// Post
 type PostResolver interface {
 	// id
 	Author(ctx context.Context, objs []*model.Post) ([]*model.Author, error)
 }
+
+// Author
 
 type executableSchema struct {
 	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]

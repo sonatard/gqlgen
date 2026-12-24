@@ -10,6 +10,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
+// AInput
+
 func (t *tables) initFile_inputs() {
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
 		{ // AInput

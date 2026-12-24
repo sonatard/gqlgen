@@ -36,13 +36,58 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Human
 	Human() HumanResolver
+
+	// Droid
 	Droid() DroidResolver
+
+	// Starship
 	Starship() StarshipResolver
-	Query() QueryResolver
-	Subscription() SubscriptionResolver
-	Mutation() MutationResolver
+
+	// Review
+
+	// NullChain
+
+	// Summary
+
+	// ReviewInput
+
+	// NestedInput
+
+	// Bag
+
+	// BagHolder
+
+	// MapInput
+
+	// ResolvedInput
 	ResolvedInput() ResolvedInputResolver
+
+	// TagInput
+
+	// MissingInput
+
+	// ProbeInput
+
+	// NoteInput
+
+	// RetypeInput
+
+	// ShapesInput
+
+	// OmittableInput
+
+	// Query
+	Query() QueryResolver
+
+	// Tick
+
+	// Subscription
+	Subscription() SubscriptionResolver
+
+	// Mutation
+	Mutation() MutationResolver
 }
 
 type DirectiveRoot struct {
@@ -69,72 +114,120 @@ type DirectiveRoot struct {
 
 type ComplexityRoot struct {
 	Human struct {
-		AppearsIn  func(childComplexity int) int
-		Code       func(childComplexity int) int
-		Counts     func(childComplexity int) int
-		Friends    func(childComplexity int) int
-		Greet      func(childComplexity int, b models.Money, a models.Money) int
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
+
+		Friends func(childComplexity int) int
+
+		AppearsIn func(childComplexity int) int
+
+		Height func(childComplexity int, unit models.LengthUnit) int
+
+		Mass func(childComplexity int) int
+
+		MassIn func(childComplexity int, unit *models.LengthUnit) int
+
+		Starships func(childComplexity int) int
+
+		Secret func(childComplexity int) int
+
+		Nickname func(childComplexity int) int
+
+		Tags func(childComplexity int) int
+
+		Wallet func(childComplexity int) int
+
+		Code func(childComplexity int) int
+
+		Greet func(childComplexity int, b models.Money, a models.Money) int
+
+		Words func(childComplexity int) int
+
 		GreetOrder func(childComplexity int, b string, a string) int
-		Height     func(childComplexity int, unit models.LengthUnit) int
-		ID         func(childComplexity int) int
-		Mass       func(childComplexity int) int
-		MassIn     func(childComplexity int, unit *models.LengthUnit) int
-		MatrixA    func(childComplexity int) int
-		MatrixB    func(childComplexity int) int
-		Name       func(childComplexity int) int
-		Nickname   func(childComplexity int) int
-		Secret     func(childComplexity int) int
-		Starships  func(childComplexity int) int
-		TagList    func(childComplexity int) int
-		Tags       func(childComplexity int) int
-		Wallet     func(childComplexity int) int
-		Words      func(childComplexity int) int
-		WordsPtr   func(childComplexity int) int
+
+		TagList func(childComplexity int) int
+
+		Counts func(childComplexity int) int
+
+		WordsPtr func(childComplexity int) int
+
+		MatrixA func(childComplexity int) int
+
+		MatrixB func(childComplexity int) int
 	}
 
 	Droid struct {
-		AppearsIn       func(childComplexity int) int
-		Friends         func(childComplexity int) int
-		ID              func(childComplexity int) int
-		LastSeen        func(childComplexity int) int
-		Name            func(childComplexity int) int
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
+
+		Friends func(childComplexity int) int
+
+		AppearsIn func(childComplexity int) int
+
 		PrimaryFunction func(childComplexity int) int
-		Serial          func(childComplexity int) int
+
+		Serial func(childComplexity int) int
+
+		LastSeen func(childComplexity int) int
 	}
 
 	Starship struct {
-		Crew     func(childComplexity int) int
-		History  func(childComplexity int) int
-		ID       func(childComplexity int) int
-		Length   func(childComplexity int, unit models.LengthUnit) int
+		ID func(childComplexity int) int
+
+		Name func(childComplexity int) int
+
+		Length func(childComplexity int, unit models.LengthUnit) int
+
+		History func(childComplexity int) int
+
+		Crew func(childComplexity int) int
+
+		Rating func(childComplexity int, scale *int) int
+
 		Miscount func(childComplexity int) int
-		Name     func(childComplexity int) int
-		Query    func(childComplexity int) int
-		Rating   func(childComplexity int, scale *int) int
+
+		Query func(childComplexity int) int
 	}
 
 	Review struct {
-		Code       func(childComplexity int) int
+		Stars func(childComplexity int) int
+
 		Commentary func(childComplexity int) int
-		Episode    func(childComplexity int) int
-		Stars      func(childComplexity int) int
-		Tags       func(childComplexity int) int
-		Time       func(childComplexity int) int
+
+		Time func(childComplexity int) int
+
+		Tags func(childComplexity int) int
+
+		Episode func(childComplexity int) int
+
+		Code func(childComplexity int) int
 	}
 
 	NullChain struct {
-		Child         func(childComplexity int) int
-		Optional      func(childComplexity int) int
-		Required      func(childComplexity int) int
+		Required func(childComplexity int) int
+
+		Optional func(childComplexity int) int
+
+		Child func(childComplexity int) int
+
 		RequiredChild func(childComplexity int) int
 	}
 
 	Summary struct {
-		Count func(childComplexity int) int
-		Extra func(childComplexity int) int
 		Label func(childComplexity int) int
+
+		Count func(childComplexity int) int
+
+		Extra func(childComplexity int) int
+
 		Query func(childComplexity int) int
 	}
+
+	// ReviewInput
+
+	// NestedInput
 
 	Bag struct {
 		Name func(childComplexity int) int
@@ -144,82 +237,157 @@ type ComplexityRoot struct {
 		Bag func(childComplexity int) int
 	}
 
+	// MapInput
+
+	// ResolvedInput
+
+	// TagInput
+
+	// MissingInput
+
+	// ProbeInput
+
+	// NoteInput
+
+	// RetypeInput
+
+	// ShapesInput
+
+	// OmittableInput
+
 	Query struct {
-		BagHolder       func(childComplexity int) int
-		DecodeInputs    func(childComplexity int, raw map[string]any) int
-		Droid           func(childComplexity int, id string) int
-		EchoMap         func(childComplexity int, input map[string]any) int
-		EchoNullified   func(childComplexity int, value *string) int
-		EchoOmittable   func(childComplexity int, input models.OmittableInput) int
-		EchoResolved    func(childComplexity int, input models.ResolvedInput) int
-		EchoReview      func(childComplexity int, input models.ReviewInput) int
-		EchoReviews     func(childComplexity int, inputs []*models.ReviewInput) int
-		Exploding       func(childComplexity int) int
-		Failing         func(childComplexity int) int
+		Hero func(childComplexity int, episode *models.Episode) int
+
+		Human func(childComplexity int, id string) int
+
+		Droid func(childComplexity int, id string) int
+
+		Node func(childComplexity int, id string) int
+
+		Search func(childComplexity int, text string) int
+
+		Starship func(childComplexity int, id string) int
+
+		Reviews func(childComplexity int, episode models.Episode, since *time.Time) int
+
+		EchoReview func(childComplexity int, input models.ReviewInput) int
+
+		EchoReviews func(childComplexity int, inputs []*models.ReviewInput) int
+
+		EchoMap func(childComplexity int, input map[string]any) int
+
+		EchoResolved func(childComplexity int, input models.ResolvedInput) int
+
+		EchoOmittable func(childComplexity int, input models.OmittableInput) int
+
+		EchoNullified func(childComplexity int, value *string) int
+
+		Money func(childComplexity int, amount models.Money) int
+
+		Roles func(childComplexity int) int
+
+		WithDefaults func(childComplexity int, a *int, b *string, c []models.Episode, d *models.NestedInput) int
+
+		NullChain func(childComplexity int) int
+
+		Failing func(childComplexity int) int
+
 		FailingOptional func(childComplexity int) int
-		Fleet           func(childComplexity int) int
-		Fleets          func(childComplexity int) int
-		Fragile         func(childComplexity int, value string) int
+
+		Panicking func(childComplexity int) int
+
+		Summary func(childComplexity int) int
+
+		SecretNumber func(childComplexity int) int
+
+		Tag func(childComplexity int, input models.TagInput, eps *float64) int
+
+		Fragile func(childComplexity int, value string) int
+
 		FragileRequired func(childComplexity int, value string) int
-		Fragiles        func(childComplexity int, values []string) int
-		Hero            func(childComplexity int, episode *models.Episode) int
-		Human           func(childComplexity int, id string) int
-		MissingArg      func(childComplexity int, x *string) int
-		MissingField    func(childComplexity int) int
-		MissingInput    func(childComplexity int, input *models.MissingInput) int
-		Money           func(childComplexity int, amount models.Money) int
-		Node            func(childComplexity int, id string) int
-		Noted           func(childComplexity int, x *string, input *models.NoteInput) int
-		NullChain       func(childComplexity int) int
-		NulledNonNull   func(childComplexity int) int
-		NulledRatio     func(childComplexity int) int
-		Panicking       func(childComplexity int) int
-		PluginGuarded   func(childComplexity int) int
-		PluginRequired  func(childComplexity int) int
-		PluginTrimmed   func(childComplexity int, text string) int
-		Probed          func(childComplexity int, x *string, input *models.ProbeInput) int
-		Retyped         func(childComplexity int, blob []byte) int
-		RetypedField    func(childComplexity int) int
-		RetypedInput    func(childComplexity int, input models.RetypeInput) int
-		Reviews         func(childComplexity int, episode models.Episode, since *time.Time) int
-		Roles           func(childComplexity int) int
-		Search          func(childComplexity int, text string) int
-		SecretNumber    func(childComplexity int) int
-		Shapes          func(childComplexity int, input models.ShapesInput) int
-		Special         func(childComplexity int, kind string) int
+
+		Fragiles func(childComplexity int, values []string) int
+
+		Special func(childComplexity int, kind string) int
+
 		SpecialRequired func(childComplexity int, kind string) int
-		Starship        func(childComplexity int, id string) int
-		Stubbed         func(childComplexity int) int
-		Summary         func(childComplexity int) int
-		Tag             func(childComplexity int, input models.TagInput, eps *float64) int
-		Trimmed         func(childComplexity int, text string) int
-		WithDefaults    func(childComplexity int, a *int, b *string, c []models.Episode, d *models.NestedInput) int
+
+		Exploding func(childComplexity int) int
+
+		DecodeInputs func(childComplexity int, raw map[string]any) int
+
+		Trimmed func(childComplexity int, text string) int
+
+		NulledRatio func(childComplexity int) int
+
+		NulledNonNull func(childComplexity int) int
+
+		BagHolder func(childComplexity int) int
+
+		Probed func(childComplexity int, x *string, input *models.ProbeInput) int
+
+		MissingField func(childComplexity int) int
+
+		MissingArg func(childComplexity int, x *string) int
+
+		MissingInput func(childComplexity int, input *models.MissingInput) int
+
+		PluginGuarded func(childComplexity int) int
+
+		PluginTrimmed func(childComplexity int, text string) int
+
+		PluginRequired func(childComplexity int) int
+
+		Noted func(childComplexity int, x *string, input *models.NoteInput) int
+
+		Retyped func(childComplexity int, blob []byte) int
+
+		RetypedInput func(childComplexity int, input models.RetypeInput) int
+
+		RetypedField func(childComplexity int) int
+
+		Shapes func(childComplexity int, input models.ShapesInput) int
+
+		Stubbed func(childComplexity int) int
+
+		Fleet func(childComplexity int) int
+
+		Fleets func(childComplexity int) int
 	}
 
 	Tick struct {
-		Fail  func(childComplexity int) int
+		N func(childComplexity int) int
+
 		Label func(childComplexity int) int
-		N     func(childComplexity int) int
+
+		Fail func(childComplexity int) int
 	}
 
 	Subscription struct {
-		FailingStream   func(childComplexity int) int
+		Ticks func(childComplexity int, count int, failAt *int, nullAt *int) int
+
+		RequiredTicks func(childComplexity int, count int, nullAt *int) int
+
+		TickBatches func(childComplexity int, count int) int
+
+		FailingStream func(childComplexity int) int
+
 		PanickingStream func(childComplexity int) int
-		RequiredTicks   func(childComplexity int, count int, nullAt *int) int
-		SecretTicks     func(childComplexity int) int
-		TickBatches     func(childComplexity int, count int) int
-		Ticks           func(childComplexity int, count int, failAt *int, nullAt *int) int
+
+		SecretTicks func(childComplexity int) int
 	}
 
 	Mutation struct {
 		CreateReview func(childComplexity int, episode models.Episode, review models.ReviewInput) int
-		SetRole      func(childComplexity int, role models.Role) int
+
+		SetRole func(childComplexity int, role models.Role) int
 	}
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Human
 type HumanResolver interface {
 	// id
 	// name
@@ -244,6 +412,8 @@ type HumanResolver interface {
 	// matrixB
 
 }
+
+// Droid
 type DroidResolver interface {
 	// id
 	// name
@@ -253,6 +423,8 @@ type DroidResolver interface {
 	// serial
 	LastSeen(ctx context.Context, objs []*models.Droid) ([]*string, error)
 }
+
+// Starship
 type StarshipResolver interface {
 	// id
 	// name
@@ -263,6 +435,44 @@ type StarshipResolver interface {
 	Miscount(ctx context.Context, objs []*models.Starship) ([]*int, error)
 	Query(ctx context.Context, objs []*models.Starship) ([]*models.Query, error)
 }
+
+// Review
+
+// NullChain
+
+// Summary
+
+// ReviewInput
+
+// NestedInput
+
+// Bag
+
+// BagHolder
+
+// MapInput
+
+// ResolvedInput
+type ResolvedInputResolver interface {
+	// label
+	Shout(ctx context.Context, obj *models.ResolvedInput, data *string) error
+}
+
+// TagInput
+
+// MissingInput
+
+// ProbeInput
+
+// NoteInput
+
+// RetypeInput
+
+// ShapesInput
+
+// OmittableInput
+
+// Query
 type QueryResolver interface {
 	Hero(ctx context.Context, episode *models.Episode) (models.Character, error)
 	Human(ctx context.Context, id string) (*models.Human, error)
@@ -317,6 +527,10 @@ type QueryResolver interface {
 	// __schema
 
 }
+
+// Tick
+
+// Subscription
 type SubscriptionResolver interface {
 	Ticks(ctx context.Context, count int, failAt *int, nullAt *int) (<-chan *models.Tick, error)
 	RequiredTicks(ctx context.Context, count int, nullAt *int) (<-chan *models.Tick, error)
@@ -325,14 +539,11 @@ type SubscriptionResolver interface {
 	PanickingStream(ctx context.Context) (<-chan *int, error)
 	SecretTicks(ctx context.Context) (<-chan *int, error)
 }
+
+// Mutation
 type MutationResolver interface {
 	CreateReview(ctx context.Context, episode models.Episode, review models.ReviewInput) (*models.Review, error)
 	SetRole(ctx context.Context, role models.Role) (models.Role, error)
-}
-
-type ResolvedInputResolver interface {
-	// label
-	Shout(ctx context.Context, obj *models.ResolvedInput, data *string) error
 }
 
 type executableSchema struct {

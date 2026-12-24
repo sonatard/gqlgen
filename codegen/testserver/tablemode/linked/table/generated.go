@@ -33,7 +33,12 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// Query
 	Query() QueryResolver
+
+	// Subscription
+
+	// Mutation
 	Mutation() MutationResolver
 }
 
@@ -43,14 +48,17 @@ type DirectiveRoot struct {
 
 type ComplexityRoot struct {
 	Query struct {
-		Name           func(childComplexity int) int
-		Plan           func(childComplexity int, id string) int
 		PluginRequired func(childComplexity int) int
+
+		Plan func(childComplexity int, id string) int
+
+		Name func(childComplexity int) int
 	}
 
 	Subscription struct {
-		Fail func(childComplexity int) int
 		Name func(childComplexity int) int
+
+		Fail func(childComplexity int) int
 	}
 
 	Mutation struct {
@@ -58,9 +66,10 @@ type ComplexityRoot struct {
 	}
 }
 
-// A comment with only the name of a field or a type, such as "// id", stands for one that
-// the list around it leaves out. It lets Git merge changes before and after it.
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Query
 type QueryResolver interface {
 	PluginRequired(ctx context.Context) (string, error)
 	Plan(ctx context.Context, id string) (*model.Subscription, error)
@@ -69,6 +78,10 @@ type QueryResolver interface {
 	// __schema
 
 }
+
+// Subscription
+
+// Mutation
 type MutationResolver interface {
 	Ping(ctx context.Context) (*int, error)
 }

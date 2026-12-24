@@ -362,6 +362,17 @@ func tableAutoComplexityNames(o *codegen.Object) bool {
 	return true
 }
 
+// TableComplexityFields returns the first field of o of each name that the ComplexityRoot has,
+// as codegen.Object.UniqueFields does, in the order of the schema.
+func (d *Data) TableComplexityFields(o *codegen.Object) []*codegen.Field {
+	seen := map[string]bool{}
+	return slices.DeleteFunc(slices.Clone(o.Fields), func(f *codegen.Field) bool {
+		duplicate := seen[f.GoFieldName]
+		seen[f.GoFieldName] = true
+		return duplicate || f.IsReserved()
+	})
+}
+
 // TableNeedSetComplexity reports whether generated code must emit a SetComplexity call
 // for o. Objects without argument complexity whose fields match ComplexityRoot by
 // case-insensitive name need no SetComplexity call.
