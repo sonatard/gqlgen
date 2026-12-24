@@ -199,10 +199,14 @@ In `internal/tablecodegen`:
   others when one is added.
 - **Do not treat the first or the last element of a list differently.** Give the list a fixed
   line instead, such as `_ = iota`.
-- **Keep a line for what a list leaves out**, with the `tableAbsent` template.
+- **Keep a line for what a list leaves out**, with the `tableAbsent` template. A list of types
+  has a line for everything that the schema declares, such as an enum, the start of an
+  `extend type` and that of a schema file: see `tablePlaces`.
 - **Follow the order of the schema**, not that of the names.
 - **Surround the entry of a type with fixed lines**, such as a line with its name and an empty
-  line, whatever the type has.
+  line, whatever the type has. End the code of a type with a declaration that it always has.
+- **Do not add code or an import with the first use of a type.** Git merges a change that
+  removes the only use with one that adds another, and the code is gone.
 
 When the test fails, change the generated code. Add to its known conflicts only what both
 branches cannot avoid, with the reason.

@@ -18,7 +18,8 @@ import (
 )
 
 // mergePairsSchema has the lists that the generated code of a type is made of: of resolvers,
-// of plain fields, of both, and of the fields of inputs.
+// of plain fields, of both, and of the fields of inputs. The types without fields to resolve
+// and the extension are between types that have them.
 const mergePairsSchema = `type Query {
   t: T
   u: U
@@ -40,6 +41,16 @@ type U {
 }
 type V {
   p1: String
+}
+enum E {
+  A
+}
+union S = U
+interface P {
+  p1: String
+}
+extend type V {
+  e: E
 }
 input N {
   i1: String
@@ -68,7 +79,6 @@ type schemaChange struct {
 // or back.
 func schemaChanges() []schemaChange {
 	const resolver = " @goField(forceResolver: true)"
-	isInput := func(line string) bool { return strings.HasPrefix(line, "input ") }
 	lines := strings.Split(strings.TrimSuffix(mergePairsSchema, "\n"), "\n")
 	var res []schemaChange
 	var kind, typ string
@@ -84,16 +94,21 @@ func schemaChanges() []schemaChange {
 				first:  first,
 			})
 		}
-		if words := strings.Fields(line); line == "" || strings.HasSuffix(line, "{") {
+		words := strings.Fields(line)
+		if line == "" || strings.HasSuffix(line, "{") || strings.HasPrefix(line, "union ") {
+			extension := line != "" && words[0] == "extend"
+			if extension {
+				words = words[1:]
+			}
 			if line != "" {
 				kind, typ = words[0], words[1]
 			}
 			change("new type", "", 0, fmt.Sprintf("type Extra%d {", i), "  id: String", "}")
-			var first string
-			if !slices.ContainsFunc(lines[:i], isInput) {
-				first = "inputs"
+			change("new input", "", 0, fmt.Sprintf("input Extra%d {", i), "  id: String", "}")
+			if extension || line != "" && kind != "type" && kind != "input" {
+				// The lines before the other types have every new type.
+				continue
 			}
-			change("new input", first, 0, fmt.Sprintf("input Extra%d {", i), "  id: String", "}")
 			change("new enum", "", 0,
 				fmt.Sprintf("enum Enum%d {", i), "  A", "}",
 				fmt.Sprintf("type HasEnum%d {", i), fmt.Sprintf("  enum: Enum%d", i), "}")
@@ -104,6 +119,9 @@ func schemaChanges() []schemaChange {
 			change("new union", "", 0,
 				fmt.Sprintf("union Union%d = U", i),
 				fmt.Sprintf("type HasUnion%d {", i), fmt.Sprintf("  union: Union%d", i), "}")
+			continue
+		}
+		if kind != "type" && kind != "input" {
 			continue
 		}
 		var firstResolver string
@@ -133,8 +151,7 @@ func schemaChanges() []schemaChange {
 // schema for some of them.
 //
 // It leaves out the known conflicts, which are not to grow:
-//   - Two first elements of a list, which both add the list: the resolvers of a type, or
-//     the inputs of a function that builds tables.
+//   - Two first elements of a list, which both add the list: the resolvers of a type.
 //   - The models of modelgen, which are in the order of their names.
 //   - A new type whose name starts a function of the tables, which one name in 32 does (see
 //     groupTables): it moves the types after it to that function. No name here does.

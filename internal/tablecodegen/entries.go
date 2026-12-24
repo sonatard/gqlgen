@@ -1,7 +1,6 @@
 package tablecodegen
 
 import (
-	"cmp"
 	"fmt"
 	"go/token"
 	"go/types"
@@ -164,9 +163,9 @@ func (d *Data) TableCaseBody(f *codegen.Field) string {
 func (d *Data) TableSetStmt(f *codegen.Field) string {
 	goType := tableType(f.TypeReference.GO)
 	check := fmt.Sprintf(
-		"x, ok := v.(%s)\nif !ok && v != nil { return fmt.Errorf(%q, v) }\n",
+		"x, ok := v.(%s)\nif !ok && v != nil { return tableimpl.UnexpectedType(v, %q) }\n",
 		goType,
-		"unexpected type %T for "+f.Object.Name+"."+f.Name,
+		f.Object.Name+"."+f.Name,
 	)
 	switch {
 	case f.Object.IsMap():
@@ -220,6 +219,9 @@ func (d *Data) tableStruct(o *codegen.Object) *types.Struct {
 // embedded and ambiguous fields. What Link reads does not depend on the other fields of
 // the type, so that a change to one field leaves the code of the others as it is.
 func (d *Data) TableLinkField(f *codegen.Field) bool {
+	if tableIsPlace(f) {
+		return false
+	}
 	st := d.tableStruct(f.Object)
 	if st == nil || !f.IsVariable() || f.TypeReference.IsRoot ||
 		!strings.EqualFold(f.Name, f.GoFieldName) || d.tableGetExpr(f) == "" {
@@ -325,7 +327,7 @@ func tableRuntimeComplexity(o *codegen.Object, f *codegen.Field) bool {
 // object o has a case for its field f: one that is not an introspection field and whose
 // function the runtime does not read itself.
 func (d *Data) TableGeneratedComplexity(o *codegen.Object, f *codegen.Field) bool {
-	return !f.IsReserved() && !tableRuntimeComplexity(o, f)
+	return !tableIsPlace(f) && !f.IsReserved() && !tableRuntimeComplexity(o, f)
 }
 
 // TableHasArgsComplexity reports whether table mode generates a tableimpl.ComplexityOf for
@@ -356,10 +358,14 @@ func tableComplexityNames(o *codegen.Object) []*codegen.Field {
 }
 
 // TableComplexityFields returns the first field of o of each name that the ComplexityRoot has,
-// as codegen.Object.UniqueFields does, in the order of the schema.
+// as codegen.Object.UniqueFields does, in the order of the schema, with the places of
+// withExtensions.
 func (d *Data) TableComplexityFields(o *codegen.Object) []*codegen.Field {
 	seen := map[string]bool{}
-	return slices.DeleteFunc(slices.Clone(o.Fields), func(f *codegen.Field) bool {
+	return slices.DeleteFunc(d.withExtensions(o.Fields), func(f *codegen.Field) bool {
+		if tableIsPlace(f) {
+			return false
+		}
 		duplicate := seen[f.GoFieldName]
 		seen[f.GoFieldName] = true
 		return duplicate || f.IsReserved()
@@ -376,48 +382,28 @@ func (d *Data) TableNeedSetComplexity(o *codegen.Object) bool {
 	return d.TableHasArgsComplexity(o) || len(tableComplexityNames(o)) > 0
 }
 
-// TableSetComplexity returns the arguments of the tableimpl.Object.SetComplexity of the
-// object o: the name of the field of the ComplexityRoot that holds the functions of its
-// fields, those of tableComplexityNames with the names of their fields, and its
-// tableimpl.ComplexityOf, or nil.
+// TableSetComplexity returns the fields of the tableimpl.Table of the object o that set how the
+// complexity of its fields is computed: the name of the field of the ComplexityRoot that holds
+// the functions of its fields, those of tableComplexityNames with the names of their fields,
+// and its tableimpl.ComplexityOf, if any.
 func (d *Data) TableSetComplexity(o *codegen.Object) string {
-	names, c := d.tableComplexity(o)
-	return fmt.Sprintf(
-		"%q, %s, %s",
-		templates.UcFirst(o.Name),
-		cmp.Or(names, "nil"),
-		cmp.Or(c, "nil"),
-	)
-}
-
-// TableSparseComplexity returns the arguments of TableSetComplexity as the fields of a
-// tableimpl.SparseObject.
-func (d *Data) TableSparseComplexity(o *codegen.Object) string {
-	res := fmt.Sprintf("ComplexityRoot: %q,", templates.UcFirst(o.Name))
-	names, c := d.tableComplexity(o)
-	if names != "" {
-		res += "\nComplexityNames: " + names + ","
-	}
-	if c != "" {
-		res += "\nComplexity: " + c + ","
-	}
-	return res
-}
-
-// tableComplexity returns the names and the tableimpl.ComplexityOf of TableSetComplexity,
-// each "" when o has none.
-func (d *Data) tableComplexity(o *codegen.Object) (names, complexity string) {
+	var b strings.Builder
+	fmt.Fprintf(&b, "ComplexityRoot: %q,", templates.UcFirst(o.Name))
 	if fields := tableComplexityNames(o); len(fields) > 0 {
-		var b strings.Builder
-		for _, f := range fields {
+		b.WriteString("\nComplexityNames: []tableimpl.ComplexityName{\n")
+		for _, f := range d.withExtensions(o.Fields) {
+			if !slices.Contains(fields, f) {
+				b.WriteString("// " + f.Name + "\n")
+				continue
+			}
 			fmt.Fprintf(&b, "{Field: %q, Func: %q},\n", f.Name, f.GoFieldName)
 		}
-		names = "[]tableimpl.ComplexityName{\n" + b.String() + "}"
+		b.WriteString("},")
 	}
 	if d.TableHasArgsComplexity(o) {
-		complexity = d.TableComplexityFunc(o)
+		b.WriteString("\nComplexity: " + d.TableComplexityFunc(o) + ",")
 	}
-	return names, complexity
+	return b.String()
 }
 
 // TableInputOmitGoType reports whether reflect.Type.String() for in.Type produces goType,
@@ -428,16 +414,6 @@ func (d *Data) TableInputOmitGoType(in *codegen.Object, goType string) bool {
 		return false
 	}
 	return goType == named.Obj().Pkg().Name()+"."+named.Obj().Name()
-}
-
-// TableInputUseInitSparse reports whether in can be initialized via Input.InitSparse
-// instead of passing a full tableimpl.Input struct literal by value.
-func (d *Data) TableInputUseInitSparse(in *codegen.Object, goType string) bool {
-	return d.TableInputSparse(in) &&
-		!in.PointersInUnmarshalInput &&
-		!in.IsMap() &&
-		!d.TableInputNeedsSet(in) &&
-		d.TableInputOmitGoType(in, goType)
 }
 
 // TableReadsObject reports whether a case of the tableimpl.Resolve of p reads the object:
@@ -506,22 +482,25 @@ func (d *Data) TableInputNeedsSet(o *codegen.Object) bool {
 	return false
 }
 
-// TableInputTypeChecks returns the assignments that check the Go names and types of the
-// fields of the input o when it has no generated _<Name>_set function, one per field. They
-// are for a func _, which the compiler checks without generating code for it.
-func (d *Data) TableInputTypeChecks(o *codegen.Object) []string {
-	if !d.TableSetsFields(o) || d.TableInputNeedsSet(o) {
-		return nil
+// TableChecksInput reports whether the generated code checks the Go names and types of the
+// fields of the input o, which it does unless a generated _<Name>_set function sets them. The
+// checks are in a func _, which the compiler checks without generating code for it. It stays
+// when the last field that it checks goes, as that of an object does.
+func (d *Data) TableChecksInput(o *codegen.Object) bool {
+	if o.IsMap() || o.Type == nil || d.TableInputNeedsSet(o) {
+		return false
 	}
-	var checks []string
-	for _, f := range o.Fields {
-		if !f.IsResolver {
-			checks = append(checks, fmt.Sprintf(
-				"inputValue.%s = %s", f.GoFieldName, tableTypedZero(f.TypeReference.GO),
-			))
-		}
+	_, ok := o.Type.Underlying().(*types.Struct)
+	return ok
+}
+
+// TableInputTypeCheck returns the assignment that checks the field f of an input, or "" when
+// its resolver sets it.
+func (d *Data) TableInputTypeCheck(f *codegen.Field) string {
+	if f.IsResolver || tableIsPlace(f) {
+		return ""
 	}
-	return checks
+	return fmt.Sprintf("inputValue.%s = %s", f.GoFieldName, tableTypedZero(f.TypeReference.GO))
 }
 
 // tableTypedZero returns a strictly-typed zero-value Go expression of type t (never an

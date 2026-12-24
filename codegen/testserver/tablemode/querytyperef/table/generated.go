@@ -32,6 +32,7 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+	// schema.graphql
 	// Mutation
 	Mutation() MutationResolver
 
@@ -44,6 +45,7 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	// schema.graphql
 	Mutation struct {
 		Ping func(childComplexity int) int
 
@@ -56,6 +58,8 @@ type ComplexityRoot struct {
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// schema.graphql
 
 // Mutation
 type MutationResolver interface {
@@ -231,15 +235,14 @@ var builtTables = sync.OnceValue(func() *tables {
 
 // The entries of the tables, for the generated files that build them.
 type (
-	tableField        = tableimpl.Field[*executionContext]
-	tableArg          = tableimpl.Arg[*executionContext]
-	tableInputField   = tableimpl.InputField[*executionContext]
-	tableSparseObject = tableimpl.SparseObject[*executionContext]
-	tableSparseInput  = tableimpl.SparseInput[*executionContext]
-	tableObject       = tableimpl.Object[*executionContext]
-	tableInput        = tableimpl.Input[*executionContext]
-	tableOut          = *tableimpl.Out[*executionContext]
-	tableIn           = *tableimpl.In[*executionContext]
+	tableField      = tableimpl.Field[*executionContext]
+	tableArg        = tableimpl.Arg[*executionContext]
+	tableInputField = tableimpl.InputField[*executionContext]
+	tableEntry      = tableimpl.Table[*executionContext]
+	tableObject     = tableimpl.Object[*executionContext]
+	tableInput      = tableimpl.Input[*executionContext]
+	tableOut        = *tableimpl.Out[*executionContext]
+	tableIn         = *tableimpl.In[*executionContext]
 )
 
 // tables holds the schema and the directives of the tables that the graphql/tableimpl
@@ -274,26 +277,29 @@ func (t *tables) initTables() {
 
 }
 
+// schema.graphql
+
 func (t *tables) initObjectMutation() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Mutation
-		{Table: &_Mutation_table, Name: "Mutation",
+		{Object: &_Mutation_table, Name: "Mutation",
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
-				{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
-				{Name: "q", Case: _Mutationᚐq, IsResolver: true},
+				{Name: "ping", Decl: "Int", Case: _Mutationᚐping, IsResolver: true},
+				{Name: "q", Decl: "Query", Case: _Mutationᚐq, IsResolver: true},
 			},
 		},
 
 		// Query
+		{Object: &_Query_table, Name: "Query", Dense: true,
+			Resolve: _Query_resolve,
+			Fields: []tableField{
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", Default: true}}},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
+			},
+		},
 
 		// end of the list
-	})
-
-	// Mutation
-	_Query_table.Init(t.schema, "Query", _Query_resolve, []tableField{
-		{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", Default: true}}},
-		{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 	})
 
 }
@@ -312,8 +318,9 @@ func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCa
 		return ec.Resolvers.Mutation().Ping(ctx)
 	case _Mutationᚐq:
 		return &Query{}, nil
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 var _Query_table tableObject
@@ -330,8 +337,9 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 
 func marshalOQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋquerytyperefᚋtableᚐQuery(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v *Query) graphql.Marshaler {

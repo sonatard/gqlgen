@@ -7,7 +7,9 @@ import (
 
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/aliases/a/model"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/aliasesfs/holder"
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/tableimpl"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
@@ -22,16 +24,20 @@ type QueryResolver interface {
 
 }
 
+// The file imports these packages whether or not its types need them, so that its imports
+// merge.
+func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
+
 func (t *tables) initFile_schema() {
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	tableimpl.InitTables(t.schema, []tableEntry{
 		// Query
-		{Table: &_Query_table, Name: "Query",
+		{Object: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "holder", Case: _Queryᚐholder, IsResolver: true},
-				{Name: "a", Case: _Queryᚐa, IsResolver: true},
-				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
-				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
+				{Name: "holder", Decl: "Holder!", Case: _Queryᚐholder, IsResolver: true},
+				{Name: "a", Decl: "(in: AInput): String", Case: _Queryᚐa, IsResolver: true},
+				{Name: "__type", Decl: "(name: String!): __Type", Case: _Queryᚐ__type, IsMethod: true},
+				{Name: "__schema", Decl: "__Schema!", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
@@ -60,6 +66,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 		return ec.IntrospectType(fieldArgs["name"].(string))
 	case _Queryᚐ__schema:
 		return ec.IntrospectSchema()
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }

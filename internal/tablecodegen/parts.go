@@ -7,6 +7,7 @@ import (
 
 	"github.com/99designs/gqlgen/codegen"
 	"github.com/99designs/gqlgen/codegen/config"
+	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
 // TablePart holds the fields of an object that one schema file declares: the file that
@@ -15,6 +16,7 @@ import (
 // resolves them, so that a field added to one file leaves the code of the others as it is.
 type TablePart struct {
 	Object *codegen.Object
+	// Fields are the fields of the part, with the places of withExtensions.
 	Fields []*codegen.Field
 	// Func is the name of the generated tableimpl.Resolve of the part.
 	Func string
@@ -63,6 +65,9 @@ func (d *Data) tableParts() map[string][]*TablePart {
 			}
 			p.Fields = append(p.Fields, f)
 		}
+		for _, p := range byFile {
+			p.Fields = d.withExtensions(p.Fields)
+		}
 	}
 	return res
 }
@@ -88,6 +93,7 @@ func (d *Data) TableOwnPart(o *codegen.Object) *TablePart {
 			return d.tableFieldFile(o, f) != file
 		})
 	}
+	p.Fields = d.withExtensions(p.Fields)
 	return p
 }
 
@@ -98,11 +104,10 @@ func (d *Data) TableSwitchFields(p *TablePart) []*codegen.Field {
 	})
 }
 
-// TableLinkFields returns the fields of p that the runtime reads. See TableLinkField.
-func (d *Data) TableLinkFields(p *TablePart) []*codegen.Field {
-	return slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
-		return !d.TableLinkField(f)
-	})
+// TableChecksFields reports whether the generated code checks the fields of p that the runtime
+// reads: whether it could read any. The check stays when the last such field goes.
+func (d *Data) TableChecksFields(p *TablePart) bool {
+	return d.tableStruct(p.Object) != nil
 }
 
 // TablePartResolver returns the name of the tableimpl.Resolve of p, or nil when it has none.
@@ -124,15 +129,49 @@ func (d *Data) TablePartEntries(p *TablePart) []*codegen.Field {
 
 // TableHasEntry reports whether TablePartEntries returns f.
 func (d *Data) TableHasEntry(f *codegen.Field) bool {
+	if tableIsPlace(f) {
+		return false
+	}
 	return !d.TableLinkField(f) || d.tableNeedsEntry(f)
+}
+
+// TableDecl returns the tableimpl.Field.Decl of f, or "" when the runtime checks the field
+// against the schema without it: the Go type of a field that it reads from a struct.
+func (d *Data) TableDecl(f *codegen.Field) string {
+	if !d.tableUsesDecl(f) {
+		return ""
+	}
+	return tableimpl.Decl(f.FieldDefinition)
+}
+
+// tableUsesDecl reports whether generated code has the types that the schema declares for f:
+// that of what it resolves, or those of the arguments, which its complexity takes too.
+func (d *Data) tableUsesDecl(f *codegen.Field) bool {
+	return d.TableCase(f) != "" || f.IsResolver || len(f.Arguments) > 0
+}
+
+// TableInputDecl returns the tableimpl.InputField.Decl of the field f of an input, or "" when
+// its input sets it.
+func (d *Data) TableInputDecl(f *codegen.Field) string {
+	if !f.IsResolver {
+		return ""
+	}
+	return tableimpl.Decl(f.FieldDefinition)
 }
 
 // TableCase returns the name of the constant that the generated tableimpl.Resolve of the
 // object of f knows f by, or "" when no Resolve resolves f. No name of a GraphQL type or
 // field has the letter between them, so no other field has the same constant.
 func (d *Data) TableCase(f *codegen.Field) string {
-	if d.TableBatch(f) || d.TableLinkField(f) {
+	if tableIsPlace(f) || d.TableBatch(f) || d.TableLinkField(f) {
 		return ""
 	}
 	return "_" + f.Object.Name + "ᚐ" + f.Name
+}
+
+// TableFixesImports reports whether the generated file uses each package that the code of a type
+// may need, so that a merge neither conflicts on an import nor loses one. The root file and the
+// single-file layout use them anyway.
+func (d *Data) TableFixesImports() bool {
+	return d.file != "" && len(d.TableInitGroups()) > 0
 }

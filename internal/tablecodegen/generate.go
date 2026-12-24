@@ -149,6 +149,7 @@ func addBuild(filename string, p *ast.Position, data *Data, builds *map[string]*
 		shared: data.shared,
 		info:   info,
 		groups: info.groupsByFile[filename],
+		file:   filename,
 	}
 }
 
@@ -338,7 +339,9 @@ func GenerateCode(d *Data) error {
 	if tableRuntimeIntrospection(root.Objects) {
 		root.tableDropIntrospection()
 	}
-	root.info = newTableInfo(root)
+	if root.info, err = newTableInfo(root); err != nil {
+		return err
+	}
 	root.groups = root.info.groupsByFile[""]
 	return generateCode(root)
 }

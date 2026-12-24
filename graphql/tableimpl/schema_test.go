@@ -430,6 +430,108 @@ tableimpl:type Query has no field a
 tableimpl:type Query has no field z`, s.Link)
 }
 
+// Link panics when the schema changed since the code was generated in a way that the types which
+// the generated code asserts do not fit.
+func TestLinkChangedSchema(t *testing.T) {
+	type embedded struct{ Note *string }
+	type pair struct {
+		*embedded
+		X int
+	}
+	set := func(it any, field string, v any) error {
+		p := it.(*pair)
+		switch field {
+		case "x":
+			x, ok := v.(int)
+			if !ok && v != nil {
+				return UnexpectedType(v, "Pair.x")
+			}
+			p.X = x
+		case "note":
+			// It panics without the embedded struct.
+			p.Note = v.(*string)
+		default:
+			return NoField(field)
+		}
+		return nil
+	}
+	link := func(query, input string) func() {
+		return func() {
+			s := NewSchema[*testEC](gqlparser.MustLoadSchema(&ast.Source{
+				Input: "type Query { " + query + " }\ninput Pair { " + input + " }",
+			}))
+			InitTables(s, []Table[*testEC]{
+				{
+					Object: new(Object[*testEC]), Name: "Query", Dense: true,
+					Fields: []Field[*testEC]{{
+						Name: "f", Decl: "(a: Int, b: [ID!]): String!", Out: &Out[*testEC]{},
+						IsResolver: true,
+						Args:       []Arg[*testEC]{{Name: "a"}, {Name: "b"}},
+					}},
+				},
+				{
+					Input: new(
+						Input[*testEC],
+					),
+					Name:  "Pair",
+					Zero:  (*pair)(nil),
+					Dense: true,
+					Set:   set,
+					InputFields: []InputField[*testEC]{
+						{Name: "x", In: inInt.In},
+						{Name: "note", In: inString.In},
+						{
+							Name:    "r",
+							Decl:    "Int",
+							In:      inInt.In,
+							SetWith: func(context.Context, *testEC, any, any) error { panic("not called") },
+						},
+					},
+				},
+			})
+			s.Link()
+		}
+	}
+	const query, input = "f(a: Int = 1, b: [ID!]): String!", "x: Int, note: String, r: Int"
+	require.NotPanics(t, link(query, input))
+	// The runtime reads the defaults from the schema.
+	require.NotPanics(t, link("f(a: Int, b: [ID!] = []): String!", input))
+	for _, tc := range []struct{ query, input, want string }{
+		{
+			"f(a: Int!, b: [ID!]): String!", input,
+			`tableimpl:the schema declares Query.f as "(a: Int!, b: [ID!]): String!", ` +
+				`but the code was generated for "(a: Int, b: [ID!]): String!"`,
+		},
+		{
+			"f(a: Int, b: [ID!]): Int!", input,
+			`tableimpl:the schema declares Query.f as "(a: Int, b: [ID!]): Int!", ` +
+				`but the code was generated for "(a: Int, b: [ID!]): String!"`,
+		},
+		{
+			query, "x: Int, note: String, r: Int!",
+			`tableimpl:the schema declares Pair.r as "Int!", but the code was generated for "Int"`,
+		},
+	} {
+		require.PanicsWithError(t, tc.want, link(tc.query, tc.input))
+	}
+
+	in := &Input[*testEC]{Name: "Pair", Type: reflect.TypeFor[pair](), Set: set}
+	require.NotPanics(t, func() { in.checkSet("x", inInt.In) })
+	require.NotPanics(t, func() { in.checkSet("note", inString.In) })
+	require.PanicsWithValue(t, "tableimpl:input Pair: unexpected type *string for Pair.x",
+		func() { in.checkSet("x", inString.In) })
+	require.PanicsWithValue(t, "tableimpl:input Pair: "+NoField("y").Error(),
+		func() { in.checkSet("y", inInt.In) })
+	m := &Input[*testEC]{
+		Name: "Map", Type: reflect.TypeFor[map[string]any](), IsMap: true,
+		Set: func(it any, field string, v any) error {
+			(*it.(*map[string]any))[field] = v
+			return nil
+		},
+	}
+	require.NotPanics(t, func() { m.checkSet("x", inInt.In) })
+}
+
 func TestInputFieldValidation(t *testing.T) {
 	type fields struct{ ID, Id, X int }
 	link := func(name string, typ *In[*testEC]) {

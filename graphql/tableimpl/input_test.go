@@ -385,8 +385,8 @@ input B {
 	var query Object[*testEC]
 	query.InitSparse(s, "Query", nil, nil, nil)
 	var ins [2]Input[*testEC]
-	ins[0].InitSparse(s, "A", (*aModel)(nil), nil)
-	ins[1].InitSparse(s, "B", (*bModel)(nil), nil)
+	ins[0].Init(s, Input[*testEC]{Name: "A", Zero: (*aModel)(nil), Sparse: true}, nil)
+	ins[1].Init(s, Input[*testEC]{Name: "B", Zero: (*bModel)(nil), Sparse: true}, nil)
 	s.Link()
 
 	ctx := context.Background()
@@ -428,7 +428,7 @@ func TestDirectInt64Input(t *testing.T) {
 	var query Object[*testEC]
 	query.InitSparse(s, "Query", nil, nil, nil)
 	var in Input[*testEC]
-	in.InitSparse(s, "ErpInput", (*erpInput)(nil), nil)
+	in.Init(s, Input[*testEC]{Name: "ErpInput", Zero: (*erpInput)(nil), Sparse: true}, nil)
 	s.Link()
 
 	require.NotNil(t, in.fields[0].setDirect)

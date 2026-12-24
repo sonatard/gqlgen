@@ -1,22 +1,31 @@
-{{- /* tableSparseInput writes the entry of an input of InitSparseInputs. */}}
-{{- define "tableSparseInput" }}
+{{- /* tableInputEntry writes the entry of an input of InitTables. */}}
+{{- define "tableInputEntry" }}
 {{- $data := .Data }}
 {{- $input := .Input }}
-{{- template "tableAbsent" $input }}
-		{Table: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $input.Type | ref }})(nil),
-		{{- with $fields := $data.TableInputOverrides $input }}
-			Fields: []tableInputField{
+{{- $T := $input.Type | ref }}
+{{- $sparse := $data.TableInputSparse $input }}
+		{Input: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $T }})(nil),
+		{{- if not ($data.TableInputOmitGoType $input $T) }} GoType: {{ $T | quote }},{{ end }}
+		{{- if $input.PointersInUnmarshalInput }} Pointer: true,{{ end }}
+		{{- if $input.IsMap }} IsMap: true,{{ end }}
+		{{- if not $sparse }} Dense: true,{{ end }}
+		{{- if $data.TableInputNeedsSet $input }}
+			Set: {{ $data.TableFunc $input }},
+		{{- end }}
+		{{- if or (not $sparse) ($data.TableInputOverrides $input) }}
+			InputFields: []tableInputField{
+	{{- $input = $data.TableWithExtensions $input }}
 	{{- range $field := $input.Fields }}
-		{{- if not ($data.TableInputHasEntry $field) }}
+		{{- if not ($data.TableInputHasEntry $field $sparse) }}
 		{{- template "tableAbsent" $field }}
 		{{- continue }}
 		{{- end }}
 		{{- /* The runtime reads the default and directives of the field from the schema. */}}
-		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
+		{Name: {{ $field.Name | quote }}{{- with $data.TableInputDecl $field }}, Decl: {{ . | quote }}{{ end }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
 		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
 		{{- if $field.IsResolver }}, SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
 				fieldValue, ok := v.({{ $field.TypeReference.GO | ref }})
-				if !ok && v != nil { return fmt.Errorf("unexpected type %T for {{ $input.Name }}.{{ $field.Name }}", v) }
+				if !ok && v != nil { return tableimpl.UnexpectedType(v, "{{ $input.Name }}.{{ $field.Name }}") }
 				return ec.Resolvers.{{ $data.TableInputInvocation $field }}
 			}
 		{{- end }}},
@@ -24,42 +33,6 @@
 			},
 		{{- end }}
 		},
-{{- end }}
-
-{{- /* tableInput writes the statement of an input that InitSparseInputs does not register. */}}
-{{- define "tableInput" }}
-{{- $data := .Data }}
-{{- $input := .Input }}
-{{- $T := $input.Type | ref }}
-{{- $sparse := $data.TableInputSparse $input }}
-{{- $fields := $input.Fields }}
-{{- if $sparse }}{{- $fields = $data.TableInputOverrides $input }}{{- end }}
-{{- if $data.TableInputUseInitSparse $input $T }}
-{{- else if $fields }}
-	{{ $data.TableVar $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
-	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
-	{{- if $input.IsMap }}, IsMap: true{{ end }}
-	{{- if $sparse }}, Sparse: true{{ end }}
-	{{- if $data.TableInputNeedsSet $input }}, Set: {{ $data.TableFunc $input }}{{ end }}}, []tableInputField{
-	{{- range $field := $fields }}
-		{{- /* The runtime reads the default and directives of the field from the schema. */}}
-		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
-		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
-		{{- if $field.IsResolver }}, SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
-				fieldValue, ok := v.({{ $field.TypeReference.GO | ref }})
-				if !ok && v != nil { return fmt.Errorf("unexpected type %T for {{ $input.Name }}.{{ $field.Name }}", v) }
-				return ec.Resolvers.{{ $data.TableInputInvocation $field }}
-			}
-		{{- end }}},
-	{{- end }}
-	})
-{{ else }}
-	{{ $data.TableVar $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
-	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
-	{{- if $input.IsMap }}, IsMap: true{{ end }}
-	{{- if $sparse }}, Sparse: true{{ end }}
-	{{- if $data.TableInputNeedsSet $input }}, Set: {{ $data.TableFunc $input }}{{ end }}}, nil)
-{{ end }}
 {{- end }}
 
 {{- /* tableInputSet writes the Set of an input, which stores its fields by their
@@ -78,8 +51,10 @@ func {{ $data.TableFunc $input }}(inputValue any, fieldName string, v any) error
 	p := inputValue.(*{{ $T }})
 	{{- end }}
 	switch fieldName {
-	{{- range $field := $input.Fields }}
-	{{- if not $field.IsResolver }}
+	{{- range $field := ($data.TableWithExtensions $input).Fields }}
+	{{- if or $field.IsResolver (not $field.TypeReference) }}
+	{{- template "tableAbsent" $field }}
+	{{- else }}
 	case {{ $field.Name | quote }}:
 		{{ $data.TableSetStmt $field }}
 	{{- end }}

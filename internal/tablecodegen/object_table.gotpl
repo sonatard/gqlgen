@@ -12,44 +12,33 @@
    from that of the next, so that the changes of two branches to two types merge. */}}
 {{- define "tableGroups" }}
 {{- $data := . }}
+{{- if $data.TableFixesImports }}
+
+// The file imports these packages whether or not its types need them, so that its imports
+// merge.
+func _(context.Context, graphql.Marshaler, ast.SelectionSet) {}
+{{ end }}
 {{- range $group := $data.TableInitGroups }}
 
 func (t *tables) {{ $group.Func }}() {
-	{{- with $objects := $data.TableSparseObjects $group }}
-	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+	{{- if $data.TableHasEntries $group }}
+	tableimpl.InitTables(t.schema, []tableEntry{
 	{{- range $o := $group.Tables }}
-	{{- if $data.TableInSparseObjects $o }}
-	{{- template "tableSparseObject" (dict "Data" $data "Object" $o) }}
-	{{- else }}
 	{{- template "tableAbsent" $o }}
-	{{- end }}
-{{ end }}
-	{{- template "tableListEnd" }}
-	})
-{{ end }}
-	{{- with $inputs := $data.TableSparseInputs $group }}
-	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-	{{- range $o := $group.Tables }}
-	{{- if $data.TableInSparseInputs $o }}
-	{{- template "tableSparseInput" (dict "Data" $data "Input" $o) }}
-	{{- else }}
-	{{- template "tableAbsent" $o }}
-	{{- end }}
-{{ end }}
-	{{- template "tableListEnd" }}
-	})
-{{ end }}
-	{{- if $data.TableStatements $group }}
-	{{- range $o := $group.Tables }}
-	{{- if not ($data.TableHasStatement $o) }}
-	{{- template "tableAbsent" $o }}
+	{{- if $data.TableRegistersType $o }}
+	{{- template "tableTypeEntry" (dict "Data" $data "Type" $o) }}
+	{{- else if not ($data.TableHasTable $o) }}
 	{{- else if eq $o.Kind "INPUT_OBJECT" }}
-	{{- template "tableInput" (dict "Data" $data "Input" $o) }}
+	{{- template "tableInputEntry" (dict "Data" $data "Input" $o) }}
 	{{- else }}
-	{{- template "tableObject" (dict "Data" $data "Object" $o) }}
+	{{- template "tableObjectEntry" (dict "Data" $data "Object" $o) }}
 	{{- end }}
+	{{- if not ($data.TableIsPlace $o) }}
+{{ end }}
 	{{- end }}
-	{{- end }}
+	{{- template "tableListEnd" }}
+	})
+{{ end }}
 	{{- range $part := $group.Parts }}
 	{{- with $entries := $data.TablePartEntries $part }}
 	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $data.TablePartResolver $part }}, []tableField{
@@ -69,23 +58,32 @@ func (t *tables) {{ $group.Func }}() {
 {{ end }}
 }
 {{- range $o := $group.Tables }}
-{{- if not ($data.TableHasTable $o) }}{{ continue }}{{ end }}
+{{- if not ($data.TableHasTable $o) }}
+{{ template "tableAbsent" $o }}
+{{ continue }}
+{{- end }}
 
 var {{ $data.TableVar $o }} {{ if eq $o.Kind "INPUT_OBJECT" }}tableInput{{ else }}tableObject{{ end }}
 {{- if eq $o.Kind "INPUT_OBJECT" }}
 {{- template "tableInputSet" (dict "Data" $data "Input" $o) }}
-{{- if not $data.Config.OmitTypedInputUnmarshalers }}
-{{ template "typedInputUnmarshaler" $o }}
-{{- end }}
-{{- with $data.TableInputTypeChecks $o }}
+{{- if $data.TableChecksInput $o }}
 
 {{- /* The compiler checks the names and types of the fields that the runtime sets. */}}
 
 func _(inputValue *{{ $o.Type | ref }}) {
-	{{- range . }}
+	{{- range $field := ($data.TableWithExtensions $o).Fields }}
+	{{- with $data.TableInputTypeCheck $field }}
 	{{ . }}
+	{{- else }}
+	{{- template "tableAbsent" $field }}
+	{{- end }}
 	{{- end }}
 }
+{{- end }}
+{{- /* The unmarshaler comes last, as it does not depend on the fields: it keeps their changes
+   apart from the next type. */}}
+{{- if not $data.Config.OmitTypedInputUnmarshalers }}
+{{ template "typedInputUnmarshaler" $o }}
 {{- end }}
 {{- else }}
 {{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
@@ -101,28 +99,31 @@ func _(inputValue *{{ $o.Type | ref }}) {
 {{- /* fieldWithoutResolver does the same for the interfaces of the resolvers. */}}
 {{- define "fieldWithoutResolver" }}// {{ .Name }}{{ end }}
 
-{{- /* tableSparseObject writes the entry of an object of InitSparseObjects. The line of its
-   name never changes, and an empty line follows it, which keeps the changes of the object
-   apart from a new entry before or after it. */}}
-{{- define "tableSparseObject" }}
-{{- $data := .Data }}
-{{- $object := .Object }}
-{{- if not ($data.TableHasTable $object) }}
-{{- template "tableAbsent" $object }}
-		{Name: {{ $object.Name | quote }}, Zero: (*{{ $object.Type | ref }})(nil),
-		{{- with $data.TableInterfaceFunc $object }}
+{{- /* tableTypeEntry writes the entry of a type without a table. */}}
+{{- define "tableTypeEntry" }}
+{{- $goType := .Data.TableRegisteredType .Type }}
+		{Name: {{ .Type.Name | quote }}, Zero: (*{{ $goType | ref }})(nil),
+		{{- with .Data.TableInterfaceFunc .Type }}
 			Interface: func(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v any) graphql.Marshaler {
-				return {{ . }}(ctx, ec, sel, v.({{ $object.Type | ref }}))
+				return {{ . }}(ctx, ec, sel, v.({{ $goType | ref }}))
 			},
 		{{- end }}
 		},
-{{- else }}
+{{- end }}
+
+{{- /* tableObjectEntry writes the entry of an object. The line of its name never changes, and
+   an empty line follows the entry, which keeps the changes of the object apart from a new
+   entry before or after it. */}}
+{{- define "tableObjectEntry" }}
+{{- $data := .Data }}
+{{- $object := .Object }}
+{{- $sparse := $data.TableObjectSparse $object }}
 {{- $part := $data.TableOwnPart $object }}
 {{- $resolver := $data.TablePartResolver $part }}
 {{- $zero := $data.TableObjectZero $object }}
-{{- template "tableAbsent" $object }}
-		{Table: &{{ $data.TableVar $object }}, Name: {{ $object.Name | quote }},
+		{Object: &{{ $data.TableVar $object }}, Name: {{ $object.Name | quote }},
 		{{- if ne $zero "nil" }} Zero: {{ $zero }},{{ end }}
+		{{- if not $sparse }} Dense: true,{{ end }}
 		{{- if ne $resolver "nil" }}
 			Resolve: {{ $resolver }},
 		{{- end }}
@@ -130,8 +131,9 @@ func _(inputValue *{{ $o.Type | ref }}) {
 			Fields: []tableField{
 		{{- range $field := $part.Fields }}
 			{{- if $data.TableHasEntry $field }}
-			{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
-			{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
+			{{- $entry := dict "Data" $data "Field" $field "Sparse" $sparse }}
+			{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}
+			{{- if $object.Stream }}, Stream: tableimpl.{{ if $field.UsesSubscriptionContext }}Event{{ end }}StreamOf[{{ $field.TypeReference.GO | ref }}](){{ end }}},
 			{{- else }}
 			{{- template "tableAbsent" $field }}
 			{{- end }}
@@ -139,29 +141,9 @@ func _(inputValue *{{ $o.Type | ref }}) {
 			},
 		{{- end }}
 		{{- if $data.TableNeedSetComplexity $object }}
-			{{ $data.TableSparseComplexity $object }}
+			{{ $data.TableSetComplexity $object }}
 		{{- end }}
 		},
-{{- end }}
-{{- end }}
-
-{{- /* tableObject writes the statements of an object that InitSparseObjects does not
-   register or whose complexity needs more than that. */}}
-{{- define "tableObject" }}
-{{- $data := .Data }}
-{{- $object := .Object }}
-{{- if not ($data.TableObjectSparse $object) }}
-	{{ $data.TableVar $object }}.Init(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, []tableField{
-	{{- range $field := $object.Fields }}
-		{{- $entry := dict "Data" $data "Field" $field "Sparse" false }}
-		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}
-		{{- if $object.Stream }}, Stream: tableimpl.{{ if $field.UsesSubscriptionContext }}Event{{ end }}StreamOf[{{ $field.TypeReference.GO | ref }}](){{ end }}},
-	{{- end }}
-	})
-{{ end }}
-	{{- if $data.TableNeedSetComplexity $object }}
-	{{ $data.TableVar $object }}.SetComplexity({{ $data.TableSetComplexity $object }})
-{{ end }}
 {{- end }}
 
 {{- /* tableObjectComplexity writes the tableimpl.ComplexityOf of an object, which computes
@@ -177,8 +159,10 @@ func _(inputValue *{{ $o.Type | ref }}) {
 func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldName string, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
 	r := &ec.ComplexityRoot.{{ ucFirst $object.Name }}
 	switch fieldName {
-	{{- range $field := $object.Fields }}
-	{{- if $data.TableGeneratedComplexity $object $field }}
+	{{- range $field := ($data.TableWithExtensions $object).Fields }}
+	{{- if not ($data.TableGeneratedComplexity $object $field) }}
+	{{- template "tableAbsent" $field }}
+	{{- else }}
 	case {{ $field.Name | quote }}:
 		{{- if $field.Args }}
 		if args, ok := rawArgs.ParseIf(r.{{ $field.GoFieldName }} != nil); ok {
@@ -189,7 +173,10 @@ func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldName str
 		{{- end }}
 	{{- end }}
 	{{- end }}
+	{{- /* An empty default keeps the comments before it, as in tableObjectResolve. */}}
+	default:
 	}
+	{{- /* The function of the ComplexityRoot for the field is not set. */}}
 	return 0, false
 }
 {{- end }}
@@ -240,13 +227,17 @@ func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} an
 		{{- template "fieldDefinition" $field }}
 		{{- end }}
 	{{- end }}
+	{{- /* It is last so that gofmt indents the comments after each case in the same way. */}}
+	default:
+		return nil, tableimpl.NoCase(fieldCase)
 	}
-	return nil, tableimpl.NoCase(fieldCase)
 }
 {{- end }}
-{{- with $data.TableLinkFields $part }}
+{{- if $data.TableChecksFields $part }}
 
-{{- /* The compiler checks the names and types of the fields that the runtime reads. */}}
+{{- /* The compiler checks the names and types of the fields that the runtime reads. The
+   function comes last and stays without any, which keeps the changes of the fields apart from
+   the next type. */}}
 
 func _(obj {{ $object.Reference | ref }}) {
 	{{- range $field := $part.Fields }}
@@ -267,6 +258,7 @@ func _(obj {{ $object.Reference | ref }}) {
 {{- $data := .Data }}
 {{- $field := .Field -}}
 Name: {{ $field.Name | quote }}
+{{- with $data.TableDecl $field }}, Decl: {{ . | quote }}{{ end }}
 {{- with $data.TableCase $field }}, Case: {{ . }}{{ end }}
 {{- if $field.IsResolver }}, IsResolver: true
 {{- if $data.TableBatch $field }}, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {

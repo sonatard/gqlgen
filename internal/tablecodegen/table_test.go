@@ -794,7 +794,9 @@ func TestTableDerived(t *testing.T) {
 		for _, ref := range refs {
 			d.ReferencedTypes[ref.GQL.String()] = ref
 		}
-		d.info = newTableInfo(d)
+		info, err := newTableInfo(d)
+		require.NoError(t, err)
+		d.info = info
 		return d
 	}
 
@@ -832,7 +834,9 @@ func TestPluginCalls(t *testing.T) {
 
 	d = data()
 	d.shared.pluginCalls = map[string]callForms{list.UnmarshalFunc(): {method: true}}
-	d.info = newTableInfo(d)
+	info, err := newTableInfo(d)
+	require.NoError(t, err)
+	d.info = info
 	require.Equal(t, "ec.tables.unmarshalNString2ᚕstringᚄ.Unmarshal", d.UnmarshalCall(list))
 }
 
@@ -846,6 +850,10 @@ func newData(data *codegen.Data) *Data {
 			goTypes:         map[*codegen.Field]types.Type{},
 		},
 	}
-	d.info = newTableInfo(d)
+	info, err := newTableInfo(d)
+	if err != nil {
+		panic(err)
+	}
+	d.info = info
 	return d
 }
