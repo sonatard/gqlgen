@@ -14,28 +14,21 @@ import (
 
 func (t *tables) initFile_inputs() {
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
-		{ // AInput
-			Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil),
-		},
+		// AInput
+		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
 	})
 
 }
 
 var _AInput_table tableInput
 
-// UnmarshalAInput unmarshals raw into the AInput input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
+// UnmarshalAInput unmarshals raw into AInput. ctx must come from a gqlgen request.
 func UnmarshalAInput(ctx context.Context, raw any) (model.Input, error) {
 	var out model.Input
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "AInput", raw, &out)
 	return out, err
 }
 
-func _() {
-	var inputValue *model.Input
+func _(inputValue *model.Input) {
 	inputValue.X = (*int)(nil)
 }

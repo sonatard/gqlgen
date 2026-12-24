@@ -217,8 +217,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "posts", Case: _Queryᚐposts, IsResolver: true},

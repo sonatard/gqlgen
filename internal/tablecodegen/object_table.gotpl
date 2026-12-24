@@ -78,8 +78,7 @@ var {{ $data.TableVar $o }} {{ if eq $o.Kind "INPUT_OBJECT" }}tableInput{{ else 
 
 {{- /* The compiler checks the names and types of the fields that the runtime sets. */}}
 
-func _() {
-	var inputValue *{{ $o.Type | ref }}
+func _(inputValue *{{ $o.Type | ref }}) {
 	{{- range . }}
 	{{ . }}
 	{{- end }}
@@ -99,17 +98,17 @@ func _() {
 {{- /* fieldWithoutResolver does the same for the interfaces of the resolvers. */}}
 {{- define "fieldWithoutResolver" }}// {{ .Name }}{{ end }}
 
-{{- /* tableSparseObject writes the entry of an object of InitSparseObjects. Its first and last
-   lines never change, which keeps the changes of the object apart from a new entry before
-   or after it. */}}
+{{- /* tableSparseObject writes the entry of an object of InitSparseObjects. The line of its
+   name never changes, and an empty line follows it, which keeps the changes of the object
+   apart from a new entry before or after it. */}}
 {{- define "tableSparseObject" }}
 {{- $data := .Data }}
 {{- $object := .Object }}
 {{- $part := $data.TableOwnPart $object }}
 {{- $resolver := $data.TablePartResolver $part }}
 {{- $zero := $data.TableObjectZero $object }}
-		{ // {{ $object.Name }}
-			Table: &{{ $data.TableVar $object }}, Name: {{ $object.Name | quote }},
+{{- template "tableAbsent" $object }}
+		{Table: &{{ $data.TableVar $object }}, Name: {{ $object.Name | quote }},
 		{{- if ne $zero "nil" }} Zero: {{ $zero }},{{ end }}
 		{{- if ne $resolver "nil" }}
 			Resolve: {{ $resolver }},
@@ -232,8 +231,7 @@ func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} an
 
 {{- /* The compiler checks the names and types of the fields that the runtime reads. */}}
 
-func _() {
-	var obj {{ $object.Reference | ref }}
+func _(obj {{ $object.Reference | ref }}) {
 	{{- range $field := $part.Fields }}
 	{{- if $data.TableLinkField $field }}
 	var _ {{ $field.TypeReference.GO | ref }} = obj.{{ $field.GoFieldName }}

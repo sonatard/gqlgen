@@ -402,8 +402,8 @@ func (t *tables) initMarshalers0() {
 
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Query
-			Table: &_Query_table, Name: "Query",
+		// Query
+		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "products", Case: _Queryᚐproducts, IsResolver: true},
@@ -440,24 +440,22 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 
 func (t *tables) initObjectMoney() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
-		{ // Money
-			Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil),
+		// Money
+		{Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil),
 			Fields: []tableField{
 				// amount
 				{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
 			},
 		},
 
-		{ // PageInfo
-			Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil),
-		},
+		// PageInfo
+		{Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil)},
 
-		{ // ProductConnection
-			Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil),
-		},
+		// ProductConnection
+		{Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
 
-		{ // Product
-			Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
+		// Product
+		{Table: &_Product_table, Name: "Product", Zero: (**model.Product)(nil),
 			Resolve: _Product_resolve,
 			Fields: []tableField{
 				// id
@@ -474,12 +472,11 @@ func (t *tables) initObjectMoney() {
 			},
 		},
 
-		{ // VariantConnection
-			Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil),
-		},
+		// VariantConnection
+		{Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
 
-		{ // Variant
-			Table: &_Variant_table, Name: "Variant", Zero: (**model.Variant)(nil),
+		// Variant
+		{Table: &_Variant_table, Name: "Variant", Zero: (**model.Variant)(nil),
 			Resolve: _Variant_resolve,
 			Fields: []tableField{
 				// id
@@ -498,24 +495,21 @@ func (t *tables) initObjectMoney() {
 
 var _Money_table tableObject
 
-func _() {
-	var obj *model.Money
+func _(obj *model.Money) {
 	var _ int = obj.Amount
 	var _ model.CurrencyCode = obj.CurrencyCode
 }
 
 var _PageInfo_table tableObject
 
-func _() {
-	var obj *model.PageInfo
+func _(obj *model.PageInfo) {
 	var _ bool = obj.HasNextPage
 	var _ string = obj.EndCursor
 }
 
 var _ProductConnection_table tableObject
 
-func _() {
-	var obj *model.ProductConnection
+func _(obj *model.ProductConnection) {
 	var _ []*model.Product = obj.Nodes
 	var _ *model.PageInfo = obj.PageInfo
 }
@@ -561,8 +555,7 @@ func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *model.Product
+func _(obj *model.Product) {
 	var _ string = obj.ID
 	var _ string = obj.Code
 	var _ string = obj.CreatedAt
@@ -578,8 +571,7 @@ func _() {
 
 var _VariantConnection_table tableObject
 
-func _() {
-	var obj *model.VariantConnection
+func _(obj *model.VariantConnection) {
 	var _ []*model.Variant = obj.Nodes
 	var _ *model.PageInfo = obj.PageInfo
 }
@@ -616,8 +608,7 @@ func _Variant_resolve(ctx context.Context, ec *executionContext, o any, fieldCas
 	return nil, tableimpl.NoCase(fieldCase)
 }
 
-func _() {
-	var obj *model.Variant
+func _(obj *model.Variant) {
 	var _ string = obj.ID
 	var _ string = obj.SKU
 	var _ int = obj.Index
