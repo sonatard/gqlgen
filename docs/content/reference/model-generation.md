@@ -93,12 +93,18 @@ schema files do:
   align them again when one is added.
 - The methods that mark the members of a union are next to the union, as the schema names them there.
 - An `// End members of` or `// End methods of` comment follows the methods of a union or a type.
+- An `is not declared here` comment is at the place of a type or field that the models leave out, such
+  as a scalar, a type bound to a Go type or a field with a resolver.
+- The imports are in three groups, each after a comment that is there without imports too.
+- The base structs of `@goEmbedInterface` come before the other fields, in the order of the
+  interfaces that the type implements.
 
 Two changes to the same place of a schema file still conflict. So can two new schema files that get
-the same place, and a type that starts to implement an interface when another branch adds a type
-next to it. Regenerate the code after merging.
+the same place, a type that starts to implement an interface when another branch adds a type
+next to it, and the first use of two different packages of one group of imports. Regenerate the
+code after merging.
 
-A custom `model_template` can do the same with `declarationsBySource`, `unionMembers` and
-`ownImplementations`, as the
+A custom `model_template` can do the same with `declarationsBySource`, `unionMembers`,
+`ownImplementations`, `fieldLines` and `getterLines`, as the
 [default template](https://github.com/99designs/gqlgen/blob/master/plugin/modelgen/models.gotpl)
 does.

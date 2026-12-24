@@ -29,10 +29,20 @@
 		{{ with .Interface }}{{ template "interface" . }}{{ end }}
 		{{ with .Model }}{{ template "model" . }}{{ end }}
 		{{ with .Enum }}{{ template "enum" . }}{{ end }}
+		{{ template "absent" .Absent }}
 	{{ end }}
 
 	{{ with .Name }}// End types of {{ . }}{{ end }}
 {{ end }}
+
+{{- /* The line keeps apart what branches add before and after a type or field left out. */}}
+{{ define "absent" }}
+	{{- with . }}
+
+		// {{ . }} is not declared here
+
+	{{ end }}
+{{- end }}
 
 {{ define "interface" }}
 	{{ with .Description }} {{.|prefixLines "// "}} {{ end }}
@@ -43,7 +53,8 @@
 			{{- end }}
 			Is{{ goModelName .Name }}()
 		{{- end }}
-		{{- range $field := .Fields }}
+		{{- range $field := fieldLines . }}
+			{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
 			{{- with .Description }}
 				{{.|prefixLines "// "}}
 			{{- end}}
@@ -53,6 +64,7 @@
 
 	{{ $union := . }}
 	{{- range unionMembers . }}
+		{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
 		func ({{ goModelName .Name }}) Is{{ goModelName $union.Name }}() {}
 
 	{{ end }}
@@ -64,7 +76,8 @@
 	{{- $model := . }}
 	{{with .Description }} {{.|prefixLines "// "}} {{end}}
 	type {{ goModelName .Name }} struct {
-		{{- range $i, $field := .Fields }}
+		{{- range $i, $field := fieldLines . }}
+			{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
 			{{- if and $i (not .Description) }}
 				{{/* keeps gofmt from aligning the line with its neighbors */}}
 			{{ end }}
@@ -78,11 +91,12 @@
 	{{ with ownImplementations . }}
 	{{ range . }}
 		func ({{ goModelName $model.Name }}) Is{{ goModelName .Interface }}() {}
-		{{ range .Getters }}
+		{{ range getterLines . }}
+			{{- if .Absent }}{{ template "absent" .Absent }}{{ continue }}{{ end }}
 			{{ with .Description }}
 				{{- .|prefixLines "// "}}
 			{{- end}}
-			{{ getter $model . (.Type | ref) }}
+			{{ getter $model .Getter (.Type | ref) }}
 		{{ end }}
 	{{ end }}
 	// End methods of {{ goModelName $model.Name }}

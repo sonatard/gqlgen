@@ -41,6 +41,8 @@ type ModelBuild struct {
 	Models      []*Object
 	Enums       []*Enum
 	Scalars     []string
+
+	absent []*absentType
 }
 
 type Interface struct {
@@ -58,6 +60,7 @@ type Interface struct {
 	// the order of the schema. It is nil for an interface, and for the _Entity union, which
 	// the federation plugin derives from the directives of the types.
 	members []string
+	absent  []*absentField
 }
 
 type Object struct {
@@ -70,6 +73,7 @@ type Object struct {
 	Implementations []*Implementation
 
 	position *ast.Position
+	absent   []*absentField
 }
 
 type Field struct {
@@ -166,6 +170,12 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 		}
 	}
 
+	skip := func(t *ast.Definition) {
+		if t.Position != nil && t.Position.Src != nil && !t.Position.Src.BuiltIn {
+			b.absent = append(b.absent, &absentType{t.Name, t.Position})
+		}
+	}
+
 	for _, schemaType := range schemaTypesSorted(cfg.Schema) {
 		userDefined := cfg.Models.UserDefined(schemaType.Name)
 		switch schemaType.Kind {
@@ -182,6 +192,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 
 	for _, schemaType := range schemaTypesSorted(cfg.Schema) {
 		if cfg.Models.UserDefined(schemaType.Name) {
+			skip(schemaType)
 			continue
 		}
 		switch schemaType.Kind {
@@ -191,6 +202,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 				return err
 			}
 			if it == nil {
+				skip(schemaType)
 				continue
 			}
 
@@ -213,6 +225,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 			b.Enums = append(b.Enums, it)
 		case ast.Scalar:
 			b.Scalars = append(b.Scalars, schemaType.Name)
+			skip(schemaType)
 		}
 	}
 
@@ -280,8 +293,12 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 	reserveGoNames(b)
 	funcMap := templateFuncs(b)
 	newModelTemplate := modelTemplate
+	pruneOptions := cfg.GetPruneOptions()
 	if cfg.Model.ModelTemplate != "" {
 		newModelTemplate = readModelTemplate(cfg.Model.ModelTemplate)
+	} else {
+		// Those of the enums.
+		pruneOptions.SeparateImports = []string{"bytes", "fmt", "io", "strconv"}
 	}
 
 	err = templates.Render(templates.Options{
@@ -292,7 +309,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 		Packages:        cfg.Packages,
 		Template:        newModelTemplate,
 		Funcs:           funcMap,
-		PruneOptions:    cfg.GetPruneOptions(),
+		PruneOptions:    pruneOptions,
 	})
 	if err != nil {
 		return err
@@ -310,38 +327,35 @@ func (m *Plugin) generateFields(
 	binder *config.Binder,
 	schemaType *ast.Definition,
 	model *ModelBuild,
-) ([]*Field, error) {
+) ([]*Field, []*absentField, error) {
 	embeddedGen := newEmbeddedInterfaceGenerator(cfg, binder, schemaType, model)
 
-	fields := make([]*Field, 0)
-	embeddedFieldMap := embeddedGen.generateEmbeddedFields(schemaType.Fields)
+	fields, covered := embeddedGen.generateEmbeddedFields(schemaType.Fields)
 
+	var absent absentFields
 	for _, field := range schemaType.Fields {
-		if embeddedField, isEmbedded := embeddedFieldMap[field.Name]; isEmbedded {
-			// First field of interface gets the embedded base struct
-			if embeddedField != nil {
-				fields = append(fields, embeddedField)
-			}
-			// Skip this field (either it's first with embedded field, or subsequent field from same
-			// interface)
+		if covered[field.Name] {
+			absent.skip(field.Name) // an embedded Base struct has it
 			continue
 		}
 
 		f, err := m.generateField(cfg, binder, schemaType, field)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		if f == nil {
+			absent.skip(field.Name)
 			continue
 		}
 
+		absent.declare(f)
 		fields = append(fields, f)
 	}
 
 	fields = append(fields, getExtraFields(cfg, schemaType.Name)...)
 
-	return fields, nil
+	return fields, absent.fields, nil
 }
 
 func (m *Plugin) generateField(
@@ -770,9 +784,10 @@ func (m *Plugin) getInterface(
 	schemaType *ast.Definition,
 ) (*Interface, error) {
 	var fields []*Field
+	var absent []*absentField
 	var err error
 	if !cfg.OmitGetters {
-		fields, err = m.generateFields(cfg, binder, schemaType, nil)
+		fields, absent, err = m.generateFields(cfg, binder, schemaType, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -785,6 +800,7 @@ func (m *Plugin) getInterface(
 		Fields:      fields,
 		OmitCheck:   cfg.OmitInterfaceChecks,
 		position:    schemaType.Position,
+		absent:      absent,
 	}
 
 	if p := schemaType.Position; p != nil && p.Src != nil && !p.Src.BuiltIn {
@@ -817,7 +833,7 @@ func (m *Plugin) getObject(
 		return nil, nil
 	}
 
-	fields, err := m.generateFields(cfg, binder, schemaType, b)
+	fields, absent, err := m.generateFields(cfg, binder, schemaType, b)
 	if err != nil {
 		return nil, err
 	}
@@ -827,6 +843,7 @@ func (m *Plugin) getObject(
 		Name:        schemaType.Name,
 		Fields:      fields,
 		position:    schemaType.Position,
+		absent:      absent,
 	}
 
 	// If Interface A implements interface B, and Interface C also implements interface B
@@ -866,14 +883,18 @@ func (m *Plugin) buildBaseObjectFromSpec(
 	}
 
 	// Generate fields from schema definitions
+	var absent absentFields
 	for _, fieldDef := range spec.FieldsToGenerate {
 		f, err := m.generateField(cfg, binder, spec.SchemaType, fieldDef)
 		if err != nil {
 			return nil, err
 		}
-		if f != nil {
-			fields = append(fields, f)
+		if f == nil {
+			absent.skip(fieldDef.Name)
+			continue
 		}
+		absent.declare(f)
+		fields = append(fields, f)
 	}
 
 	fields = append(fields, getExtraFields(cfg, spec.SchemaType.Name)...)
@@ -884,5 +905,6 @@ func (m *Plugin) buildBaseObjectFromSpec(
 		Fields:      fields,
 		Implements:  spec.ImplementsInterfaces,
 		position:    spec.SchemaType.Position,
+		absent:      absent.fields,
 	}, nil
 }

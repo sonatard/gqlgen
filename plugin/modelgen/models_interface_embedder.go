@@ -145,35 +145,38 @@ func (g *embeddedInterfaceGenerator) createParentBaseType(interfaceName string) 
 	)
 }
 
-// generateEmbeddedFields returns map: field name -> embedded Base struct (or nil for subsequent
-// fields).
+// generateEmbeddedFields returns the embedded Base structs, and the names of the fields that they
+// have. The structs are in the order of the interfaces that the type implements: at the place of
+// the first field of its interface, a struct would move when a field is added before that one,
+// and the models of two branches would not merge.
 // Covariant overrides prevent embedding and require explicit field generation.
 func (g *embeddedInterfaceGenerator) generateEmbeddedFields(
 	fields []*ast.FieldDefinition,
-) map[string]*Field {
+) (embedded []*Field, covered map[string]bool) {
 	if g.model == nil || g.schemaType.Kind != ast.Object {
-		return nil
+		return nil, nil
 	}
 
 	covariantInterfaces := g.findInterfacesWithCovariantOverrides(fields)
-	result := make(map[string]*Field)
-	processed := make(map[string]bool)
+	covered = make(map[string]bool)
+	used := make(map[string]bool)
 
 	for _, field := range fields {
 		interfaceName := g.findInterfaceForField(field)
 		if interfaceName == "" || covariantInterfaces[interfaceName] {
 			continue
 		}
-
-		if processed[interfaceName] {
-			result[field.Name] = nil // subsequent field from same interface
-		} else {
-			result[field.Name] = &Field{Type: g.createEmbeddedBaseType(interfaceName)}
-			processed[interfaceName] = true
+		covered[field.Name] = true
+		used[interfaceName] = true
+	}
+	for _, interfaceName := range g.schemaType.Interfaces {
+		if used[interfaceName] {
+			embedded = append(embedded, &Field{Type: g.createEmbeddedBaseType(interfaceName)})
+			used[interfaceName] = false
 		}
 	}
 
-	return result
+	return embedded, covered
 }
 
 func (g *embeddedInterfaceGenerator) findInterfacesWithCovariantOverrides(

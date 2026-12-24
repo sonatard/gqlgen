@@ -11,11 +11,13 @@ import (
 	"github.com/99designs/gqlgen/codegen/templates"
 )
 
-// declaration is a type that models.gotpl generates: exactly one of its fields is set.
+// declaration is a type that models.gotpl generates, or the name of one that it does not: exactly
+// one of its fields is set.
 type declaration struct {
 	Interface *Interface
 	Model     *Object
 	Enum      *Enum
+	Absent    string
 }
 
 // sourceDeclarations holds the types generated for one schema file, in the order in which
@@ -59,6 +61,9 @@ func declarationsBySource(b *ModelBuild) []*sourceDeclarations {
 	for _, enum := range b.Enums {
 		add(enum.position, declaration{Enum: enum})
 	}
+	for _, t := range b.absent {
+		add(t.position, declaration{Absent: t.name})
+	}
 
 	res := make([]*sourceDeclarations, 0, len(bySource))
 	for name, types := range bySource {
@@ -82,23 +87,39 @@ func declarationsBySource(b *ModelBuild) []*sourceDeclarations {
 	return res
 }
 
+// unionMember is a member of a union with a model, or the name of one without.
+type unionMember struct {
+	*Object
+	Absent string
+}
+
 // unionMembers returns the models whose methods that mark them as members of it the template
 // declares with it, in the order of the schema. A type that a branch adds to a union changes
 // the schema file of the union only, so the method belongs there, not to the type. It
 // returns nil for an interface, which its types name in their own declaration.
-func unionMembers(b *ModelBuild, it *Interface) []*Object {
+func unionMembers(b *ModelBuild, it *Interface) []unionMember {
 	if it.members == nil {
 		return nil
 	}
-	var res []*Object
+	models := map[string]*Object{}
 	for _, model := range b.Models {
 		if slices.Contains(model.Implements, it.Name) {
-			res = append(res, model)
+			models[model.Name] = model
 		}
 	}
-	slices.SortStableFunc(res, func(a, b *Object) int {
-		return cmp.Compare(slices.Index(it.members, a.Name), slices.Index(it.members, b.Name))
-	})
+	var res []unionMember
+	for _, name := range it.members {
+		if model := models[name]; model != nil {
+			res = append(res, unionMember{Object: model})
+		} else {
+			res = append(res, unionMember{Absent: name})
+		}
+	}
+	for _, model := range b.Models { // those that a hook adds
+		if models[model.Name] == model && !slices.Contains(it.members, model.Name) {
+			res = append(res, unionMember{Object: model})
+		}
+	}
 	return res
 }
 

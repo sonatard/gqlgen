@@ -24,6 +24,7 @@ func TestDeclarationsBySource(t *testing.T) {
 			{Name: "AddedKind"}, // by a hook
 			{Name: "Kind", position: at("order_create.graphql", 0)},
 		},
+		absent: []*absentType{{"Time", at("order_create.graphql", 15)}},
 	}
 
 	type source struct {
@@ -41,6 +42,8 @@ func TestDeclarationsBySource(t *testing.T) {
 				res.types = append(res.types, d.Model.Name)
 			case d.Enum != nil:
 				res.types = append(res.types, d.Enum.Name)
+			default:
+				res.types = append(res.types, "no "+d.Absent)
 			}
 		}
 		got = append(got, res)
@@ -50,7 +53,7 @@ func TestDeclarationsBySource(t *testing.T) {
 	require.ElementsMatch(t, []source{
 		{"order_cancel.graphql", []string{"Cancel"}},
 		// In the order of the file, with the base struct after its interface.
-		{"order_create.graphql", []string{"Kind", "Zebra", "Node", "BaseNode"}},
+		{"order_create.graphql", []string{"Kind", "Zebra", "no Time", "Node", "BaseNode"}},
 		{"user.graphql", []string{"Zone"}},
 	}, got[:3])
 	require.Equal(t, source{"", []string{"Added", "AddedKind"}}, got[3], "types without a file")
@@ -69,7 +72,8 @@ func TestUnionMembers(t *testing.T) {
 		Models:     []*Object{a, {Name: "Other"}, z},
 	}
 
-	require.Equal(t, []*Object{z, a}, unionMembers(b, union), "in the order of the schema")
+	require.Equal(t, []unionMember{{Object: z}, {Absent: "Bound"}, {Object: a}},
+		unionMembers(b, union), "in the order of the schema")
 	require.Empty(t, unionMembers(b, entity))
 	var own []string
 	for _, impl := range ownImplementations(b, a) {

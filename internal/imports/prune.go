@@ -54,6 +54,10 @@ type PruneOptions struct {
 	SkipImportGrouping bool
 	// UseBufferPooling reuses buffers via sync.Pool to reduce GC pressure.
 	UseBufferPooling bool
+	// SeparateImports, if not empty, declares apart the imports of these packages, which the code
+	// itself uses, those of the rest of the standard library and the others, each after a fixed
+	// comment, so that the imports that several branches add to generated code merge.
+	SeparateImports []string
 }
 
 // Prune removes any unused imports from Go source code.
@@ -83,10 +87,16 @@ func Prune(
 		return nil, err
 	}
 
+	var formatted []byte
 	if opts.SkipImportGrouping {
-		return formatSourceFast(buf.Bytes())
+		formatted, err = formatSourceFast(buf.Bytes())
+	} else {
+		formatted, err = formatSourceWithGrouping(filename, buf.Bytes())
 	}
-	return formatSourceWithGrouping(filename, buf.Bytes())
+	if err != nil || len(opts.SeparateImports) == 0 {
+		return formatted, err
+	}
+	return separateImports(filename, formatted, opts.SeparateImports)
 }
 
 // formatSourceFast formats source code using go/format.Source.

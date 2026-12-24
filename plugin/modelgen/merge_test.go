@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -233,6 +234,127 @@ func TestMergeEveryPairOfChanges(t *testing.T) {
 		t.Errorf("%d of %d pairs of changes conflict. "+
 			"See \"Generated code must merge\" in RULES.md.\n%s",
 			len(conflicts), len(results), conflicts[0])
+	}
+}
+
+// TestMergeModels merges the models of two branches for cases that property-based tests found.
+func TestMergeModels(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("needs git")
+	}
+	const goField = "directive @goField(forceResolver: Boolean) on FIELD_DEFINITION\n"
+	const embed = "directive @goEmbedInterface on INTERFACE\n"
+	bind := func(name, goType string) func(*config.Config) {
+		return func(c *config.Config) {
+			c.Models[name] = config.TypeMapEntry{Model: config.StringList{goType}}
+		}
+	}
+	const graphql = "github.com/99designs/gqlgen/graphql."
+	for _, test := range []struct {
+		name    string
+		options func(*config.Config)
+		schema  string
+		// a and b each have a line of schema and what replaces it in the branch.
+		a, b [2]string
+	}{
+		{
+			name:    "the first enum and the first omittable field",
+			options: func(c *config.Config) { c.NullableInputOmittable = true },
+			schema:  "type A {\n  x: Int\n}\n\ninput In {\n  x: Int!\n}\n",
+			a:       [2]string{"type A {", "enum Kind {\n  X\n}\n\ntype A {"},
+			b:       [2]string{"  x: Int!", "  x: Int!\n  y: Int"},
+		},
+		{
+			name:    "the first enum and the first time",
+			options: bind("Time", graphql+"Time"),
+			schema:  "scalar Time\n\ntype A {\n  x: Int\n}\n\ntype B {\n  x: Int!\n}\n",
+			a:       [2]string{"type A {", "enum Kind {\n  X\n}\n\ntype A {"},
+			b:       [2]string{"  x: Int!", "  x: Int!\n  y: Time"},
+		},
+		{
+			name:    "fields before and after one with a resolver",
+			options: func(c *config.Config) { c.OmitResolverFields = true },
+			schema: goField + "type A {\n  x: Int\n" +
+				"  slow: Int @goField(forceResolver: true)\n  y: Int\n}\n",
+			a: [2]string{"  x: Int", "  x: Int\n  before: Int"},
+			b: [2]string{"  y: Int", "  after: Int\n  y: Int"},
+		},
+		{
+			name:    "fields before and after one of an interface with a resolver",
+			options: func(c *config.Config) { c.OmitResolverFields = true },
+			// The getters of an implementation are at another place than its fields.
+			schema: goField + "interface Node {\n  x: Int\n" +
+				"  slow: Int @goField(forceResolver: true)\n  y: Int\n}\n\n" +
+				"type A implements Node {\n  x: Int\n  before: Int\n  slow: Int\n  after: Int\n  y: Int\n}\n",
+			a: [2]string{"  x: Int\n  slow", "  x: Int\n  before: Int\n  slow"},
+			b: [2]string{"true)\n", "true)\n  after: Int\n"},
+		},
+		{
+			name:    "types before and after one bound to a Go type",
+			options: bind("Bound", graphql+"Map"),
+			schema:  "type A {\n  x: Int\n}\n\ntype Bound {\n  x: Int\n}\n\ntype C {\n  x: Int\n}\n",
+			a:       [2]string{"type Bound {", "type Before {\n  x: Int\n}\n\ntype Bound {"},
+			b:       [2]string{"type C {", "type After {\n  x: Int\n}\n\ntype C {"},
+		},
+		{
+			name:    "types before and after a scalar",
+			options: bind("Time", graphql+"Time"),
+			schema:  "type A {\n  x: Int\n}\n\nscalar Time\n\ntype C {\n  x: Int\n}\n",
+			a:       [2]string{"scalar Time", "type Before {\n  x: Int\n}\n\nscalar Time"},
+			b:       [2]string{"type C {", "type After {\n  x: Int\n}\n\ntype C {"},
+		},
+		{
+			name:    "members before and after one bound to a Go type",
+			options: bind("Bound", graphql+"Map"),
+			schema: "type A {\n  x: Int\n}\n\ntype B {\n  x: Int\n}\n\ntype Bound {\n  x: Int\n}\n\n" +
+				"union U =\n  | Bound\n",
+			a: [2]string{"  | Bound", "  | A\n  | Bound"},
+			b: [2]string{"  | Bound\n", "  | Bound\n  | B\n"},
+		},
+		{
+			name:    "a field of an embedded interface before the others, and another field",
+			options: func(*config.Config) {},
+			schema: embed + "interface Node @goEmbedInterface {\n  id: ID!\n}\n\n" +
+				"type A implements Node {\n  x: Int\n  id: ID!\n  y: Int\n}\n",
+			a: [2]string{
+				"  id: ID!\n}\n\ntype A implements Node {",
+				"  id: ID!\n  a: Int\n}\n\ntype A implements Node {\n  a: Int",
+			},
+			b: [2]string{"  y: Int", "  b: Int\n  y: Int"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			generate := modelsGenerator(t, test.options)
+			dir := t.TempDir()
+			merge := func(a, base, b string) (string, bool) {
+				var paths []string
+				for i, content := range []string{a, base, b} {
+					paths = append(paths, filepath.Join(dir, strconv.Itoa(i)))
+					require.NoError(t, os.WriteFile(paths[i], []byte(content), 0o600))
+				}
+				merged, clean, err := mergeFiles(paths[0], paths[1], paths[2])
+				require.NoError(t, err)
+				return merged, clean
+			}
+			files := func(change [2]string) map[string]string {
+				require.Equal(t, 1, strings.Count(test.schema, change[0]), change[0])
+				return map[string]string{
+					"query.graphql":  "type Query {\n  ok: Boolean\n}\n",
+					"schema.graphql": strings.Replace(test.schema, change[0], change[1], 1),
+				}
+			}
+			base := files([2]string{test.schema, test.schema})
+			a, b := files(test.a), files(test.b)
+			// Changes of adjacent lines do not merge, so the merged schema is made here.
+			merged := maps.Clone(base)
+			merged["schema.graphql"] = strings.Replace(
+				a["schema.graphql"], test.b[0], test.b[1], 1)
+			require.NotEqual(t, a, merged)
+
+			models, clean := merge(generate(a), generate(base), generate(b))
+			require.True(t, clean, models)
+			require.Equal(t, generate(merged), models)
+		})
 	}
 }
 
