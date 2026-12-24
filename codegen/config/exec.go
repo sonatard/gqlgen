@@ -11,7 +11,7 @@ import (
 )
 
 type ExecConfig struct {
-	// Mode selects the executor. Table mode is experimental.
+	// Mode selects the executor. Table and runtime modes are experimental.
 	Mode    string     `yaml:"mode,omitempty"`
 	Package string     `yaml:"package,omitempty"`
 	Layout  ExecLayout `yaml:"layout,omitempty"` // Default: single-file
@@ -115,9 +115,9 @@ func (r *ExecConfig) IsDefined() bool {
 
 func (r ExecConfig) CheckMode() error {
 	switch r.Mode {
-	case "", "functions", "table":
+	case "", "functions", "table", "runtime":
 		return nil
 	default:
-		return fmt.Errorf("invalid exec.mode %q (expected functions or table)", r.Mode)
+		return fmt.Errorf("invalid exec.mode %q (expected functions, table or runtime)", r.Mode)
 	}
 }

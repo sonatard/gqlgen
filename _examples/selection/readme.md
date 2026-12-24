@@ -1,10 +1,17 @@
-### selection app
+### Selection example
 
-This is the simplest example of a graphql server.
+The server links the embedded SDL to the existing Event interface, Post and
+Like models, Time scalar and Events resolver in [runtime.go](runtime.go).
+This is an incremental migration. The example still uses the generated Go
+models and keeps the generated executable schema for comparison. The tests
+exercise the same selection and fragment query through both constructors.
 
-to run this server
-```bash
-go run ./server/server.go
+From this directory, run the tests or start the server.
+
+```sh
+go test ./...
+go run ./server
 ```
 
-and open http://localhost:8086 in your browser
+Open http://localhost:8086 in your browser. For an application with
+handwritten models and no generated files, see [zerocodegen](../zerocodegen).

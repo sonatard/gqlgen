@@ -1,0 +1,15 @@
+schema: schema.graphql
+exec:
+  mode: table
+  filename: generated.go
+  package: federation
+model:
+  filename: models_gen.go
+  package: federation
+autobind:
+  - github.com/99designs/gqlgen/graphql/runtime/internal/model
+skip_mod_tidy: true
+federation:
+  filename: federation.go
+  package: federation
+  version: 1

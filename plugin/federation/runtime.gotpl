@@ -1,0 +1,67 @@
+{{ reserveImport "github.com/99designs/gqlgen/graphql/runtime" }}
+{{ reserveImport "github.com/vektah/gqlparser/v2/ast" }}
+
+type executionContext struct {
+	runtime.FederationContext
+	Resolvers ResolverRoot
+}
+
+func federationBinding(cfg Config) runtime.Binding {
+	return runtime.Federation(
+		func(ctx context.Context, state runtime.FederationContext) (fedruntime.Service, error) {
+			ec := executionContext{state, cfg.Resolvers}
+			return ec.__resolve__service(ctx)
+		},
+		{{if .Entities}}
+		func(ctx context.Context, state runtime.FederationContext, reps []map[string]any) []fedruntime.Entity {
+			ec := executionContext{state, cfg.Resolvers}
+			return ec.__resolve_entities(ctx, reps)
+		},
+		{{else}}
+		nil,
+		{{end}}
+		{{range $name, $t := decoders}}
+		runtime.FederationInput[{{ref $t.GO}}]({{quote $name}}, {{template "fedType" $t.GQL}}),
+		{{end}}
+	)
+}
+
+{{define "fedType" -}}
+	&ast.Type{NonNull: {{.NonNull}}, {{if .Elem}}Elem: {{template "fedType" .Elem}}{{else}}NamedType: {{quote .NamedType}}{{end}}}
+{{- end}}
+
+{{range $name, $t := decoders}}
+{{if $.UseFunctionSyntaxForExecutionContext}}
+func {{$name}}(ctx context.Context, ec *executionContext, v any) ({{ref $t.GO}}, error) {
+{{else}}
+func (ec *executionContext) {{$name}}(ctx context.Context, v any) ({{ref $t.GO}}, error) {
+{{end}}
+	return runtime.DecodeFederation[{{ref $t.GO}}](ctx, ec.FederationContext, {{quote $name}}, v)
+}
+{{end}}
+
+{{if requiresMap}}
+// Replay the plugin's computed arguments on a private execution schema.
+// The validation schema only exposes arguments declared in the source SDL.
+func federationSchema(s *ast.Schema) *ast.Schema {
+	s.Types["_RequiresMap"] = &ast.Definition{Name: "_RequiresMap", Kind: ast.Scalar}
+	d := &ast.DirectiveDefinition{
+		Name: "populateFromRepresentations",
+		Locations: []ast.DirectiveLocation{ast.LocationArgumentDefinition},
+	}
+	s.Directives[d.Name] = d
+	{{range $parent, $names := computed}}
+	{{range $names}}
+	{
+		f := s.Types[{{quote $parent}}].Fields.ForName({{quote .}})
+		f.Arguments = append(f.Arguments, &ast.ArgumentDefinition{
+			Name: "_federationRequires",
+			Type: ast.NamedType("_RequiresMap", nil),
+			Directives: ast.DirectiveList{&ast.Directive{Name: d.Name, Definition: d}},
+		})
+	}
+	{{end}}
+	{{end}}
+	return s
+}
+{{end}}

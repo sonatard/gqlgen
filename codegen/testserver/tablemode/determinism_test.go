@@ -97,7 +97,7 @@ func generateWith(t *testing.T, configPath string, options ...api.Option) (strin
 	if cfg.Federation.IsDefined() {
 		cfg.Federation.Filename = filepath.Join(dir, "federation.go")
 	}
-	cfg.Resolver = config.ResolverConfig{}
+	cfg.Resolver = config.ResolverConfig{Batch: cfg.Resolver.Batch}
 	cfg.SkipValidation = true
 	cfg.SkipModTidy = true
 	cfg.Exec.Mode = execMode

@@ -181,3 +181,31 @@ func (d *directive[EC]) call(
 	}
 	return d.def.Call(ctx, ec, obj, next, args)
 }
+
+// DefaultArg builds a directive argument with the same binding as a sparse field.
+func (s *Schema[EC]) DefaultArg(decl *ast.ArgumentDefinition) Arg[EC] {
+	in := s.defaultIn(decl.Type)
+	if in == nil {
+		panic("tableimpl:no default In for directive argument " + decl.Name)
+	}
+	return Arg[EC]{Name: decl.Name, In: in}
+}
+
+// WrapExecutable applies registered directives from an operation or field,
+// resolving variables from this operation rather than from the schema.
+func (s *Schema[EC]) WrapExecutable(
+	ec EC,
+	obj any,
+	dirs ast.DirectiveList,
+	next graphql.Resolver,
+) graphql.Resolver {
+	for _, use := range dirs {
+		def := s.directives[use.Name]
+		if def == nil {
+			continue
+		}
+		d := directive[EC]{def: def, args: use.ArgumentMap(ec.OpCtx().Variables)}
+		next = d.wrap(ec, obj, next, failure{})
+	}
+	return next
+}

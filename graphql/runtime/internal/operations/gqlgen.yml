@@ -1,0 +1,12 @@
+schema: schema.graphql
+exec:
+  mode: table
+  filename: generated.go
+  package: operations
+model:
+  filename: models_gen.go
+  package: operations
+autobind:
+  - github.com/99designs/gqlgen/graphql/runtime/internal/model
+skip_mod_tidy: true
+nullable_input_omittable: true

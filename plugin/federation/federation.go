@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"text/template"
 
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
@@ -22,6 +23,9 @@ import (
 
 //go:embed federation.gotpl
 var federationTemplate string
+
+//go:embed runtime.gotpl
+var runtimeTemplate string
 
 //go:embed requires.gotpl
 var explicitRequiresTemplate string
@@ -672,7 +676,32 @@ func (f *Federation) GenerateCode(data *codegen.Data) error {
 		}
 	}
 
+	source := federationTemplate
+	computed := map[string][]string{}
+	if data.Config.Exec.Mode == "runtime" {
+		source += runtimeTemplate
+		for _, o := range data.Objects {
+			for _, field := range o.Fields {
+				if field.Arguments.ForName(fieldArgRequires) != nil {
+					computed[o.Name] = append(computed[o.Name], field.Name)
+				}
+			}
+		}
+	}
+	// Record the exact calls made by the template, including representation
+	// lists, without duplicating its resolver strategy selection.
+	decoders := map[string]*config.TypeReference{}
 	return templates.Render(templates.Options{
+		Funcs: template.FuncMap{
+			"computed":    func() map[string][]string { return computed },
+			"requiresMap": func() bool { return data.Schema.Types[mapTypeName] != nil },
+			"decoder": func(t *config.TypeReference) string {
+				name := t.UnmarshalFunc()
+				decoders[name] = t
+				return name
+			},
+			"decoders": func() map[string]*config.TypeReference { return decoders },
+		},
 		PackageName: data.Config.Federation.Package,
 		Filename:    data.Config.Federation.Filename,
 		Data: struct {
@@ -682,7 +711,7 @@ func (f *Federation) GenerateCode(data *codegen.Data) error {
 		}{*f, data.Config.ResolversAlwaysReturnPointers, data.Config.UseFunctionSyntaxForExecutionContext},
 		GeneratedHeader: true,
 		Packages:        data.Config.Packages,
-		Template:        federationTemplate,
+		Template:        source,
 		PruneOptions:    data.Config.GetPruneOptions(),
 	})
 }

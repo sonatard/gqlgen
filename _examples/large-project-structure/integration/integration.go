@@ -2,11 +2,15 @@ package integration
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 
 	"github.com/99designs/gqlgen/_examples/large-project-structure/main/graph/model"
 )
+
+//go:embed schema.graphqls
+var SDL string
 
 type Resolver struct{}
 
@@ -21,6 +25,10 @@ func (r *Resolver) GetYaSome(
 	input *model.CustomInput,
 ) ([]*model.CustomZeekIntel, error) {
 	intels := []*model.CustomZeekIntel{}
+
+	if input == nil {
+		return intels, nil
+	}
 
 	if input.Error != nil && *input.Error {
 		return intels, errors.New("error as requested")

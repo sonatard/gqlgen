@@ -137,3 +137,27 @@ func TestFederationRequiresForBatch_outsideEntities(t *testing.T) {
 	require.Error(t, err)
 	require.ErrorIs(t, err, errNotWithinEntities)
 }
+
+func TestFederationRequires(t *testing.T) {
+	reps := []map[string]any{{"id": "first"}, {"id": "second"}}
+	ctx := WithFieldContext(
+		context.Background(),
+		&FieldContext{Args: map[string]any{"representations": reps}},
+	)
+	for _, i := range []int{-1, 0, 1, 2} {
+		child := WithFieldContext(ctx, &FieldContext{Index: &i})
+		single, err := FederationRequires(child)
+		batch, batchErr := FederationRequiresForBatch(child, 1, nil)
+		if i < 0 || i >= len(reps) {
+			require.Error(t, err)
+			require.EqualError(t, batchErr, err.Error())
+			continue
+		}
+		require.NoError(t, err)
+		require.NoError(t, batchErr)
+		require.Equal(t, reps[i], single)
+		require.Equal(t, batch[0], single)
+	}
+	_, err := FederationRequires(context.Background())
+	require.ErrorIs(t, err, errNotWithinEntities)
+}

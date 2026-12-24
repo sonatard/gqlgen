@@ -3,10 +3,17 @@ package federation
 //go:generate go run ../../testdata/gqlgen.go -config testdata/entitydirectives/gqlgen.yml
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/99designs/gqlgen/client"
+	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
+	"github.com/99designs/gqlgen/plugin/federation/testdata/entitydirectives/generated"
 )
 
 // TestEntityObjectDirectives validates that OBJECT-level directives
@@ -107,4 +114,58 @@ func TestEntityObjectDirectives(t *testing.T) {
 		}
 		assert.True(t, hasKey, "Person should have @key in full directive list")
 	})
+}
+
+type directiveResolvers struct {
+	generated.EntityResolver
+	generated.QueryResolver
+	lookups int
+}
+
+func (r *directiveResolvers) Entity() generated.EntityResolver { return r }
+func (r *directiveResolvers) Query() generated.QueryResolver   { return r }
+
+func (r *directiveResolvers) FindPersonByID(
+	_ context.Context,
+	id string,
+) (*generated.Person, error) {
+	r.lookups++
+	return &generated.Person{ID: id}, nil
+}
+
+func (r *directiveResolvers) GetPerson(_ context.Context, id string) (*generated.Person, error) {
+	return &generated.Person{ID: id}, nil
+}
+
+func TestEntityDirectiveExecution(t *testing.T) {
+	r := &directiveResolvers{}
+	var guards []string
+	srv := handler.New(generated.NewExecutableSchema(generated.Config{
+		Resolvers: r,
+		Directives: generated.DirectiveRoot{
+			Guard: func(ctx context.Context, _ any, next graphql.Resolver, name string) (any, error) {
+				guards = append(guards, name)
+				return next(ctx)
+			},
+		},
+	}))
+	srv.AddTransport(transport.POST{})
+	c := client.New(srv)
+	var response struct {
+		Entities []struct{ ID string } `json:"_entities"`
+	}
+	err := c.Post(
+		`{ _entities(representations: [{__typename:"Person", id:"1"}]) { ... on Person { id } } }`,
+		&response,
+	)
+	require.NoError(t, err)
+	require.Len(t, response.Entities, 1)
+	require.Equal(t, "1", response.Entities[0].ID)
+	require.Equal(t, 1, r.lookups)
+	// _entities returns a union. Only the field returning Person directly runs @guard.
+	require.Empty(t, guards)
+	var direct struct{ GetPerson struct{ ID string } }
+	require.NoError(t, c.Post(`{ getPerson(id:"2") { id } }`, &direct))
+	require.Equal(t, "2", direct.GetPerson.ID)
+	require.Equal(t, []string{"PersonGuard"}, guards)
 }

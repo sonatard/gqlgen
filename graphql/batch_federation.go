@@ -64,17 +64,44 @@ func FederationRequiresForBatch(
 		//   - indexMap set (interface/union lists): keys are original list indices, values are batch positions.
 		//   - count == 1: use the entity's Index from FieldContext (the _entities array slot).
 		//   - otherwise: batchIdx == repIdx (homogeneous slice aligned with representations order).
-		repIdx, err := federationRepresentationIndex(ctx, batchIdx, count, indexMap)
+		requires[batchIdx], err = representationForParent(
+			ctx,
+			representations,
+			batchIdx,
+			count,
+			indexMap,
+		)
 		if err != nil {
 			return nil, err
 		}
-		if repIdx < 0 || repIdx >= len(representations) {
-			return nil, fmt.Errorf("representation not found for batch index %d", batchIdx)
-		}
-		// Same map populateFromRepresentations would return for this entity alone.
-		requires[batchIdx] = representations[repIdx]
 	}
 	return requires, nil
+}
+
+// FederationRequires returns the representation for a single entity without
+// allocating a one-element batch.
+func FederationRequires(ctx context.Context) (map[string]any, error) {
+	reps, err := federationRepresentations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return representationForParent(ctx, reps, 0, 1, nil)
+}
+
+func representationForParent(
+	ctx context.Context,
+	reps []map[string]any,
+	batchIdx, count int,
+	indexMap map[int]int,
+) (map[string]any, error) {
+	index, err := federationRepresentationIndex(ctx, batchIdx, count, indexMap)
+	if err != nil {
+		return nil, err
+	}
+	if index < 0 || index >= len(reps) {
+		return nil, fmt.Errorf("representation not found for batch index %d", batchIdx)
+	}
+	return reps[index], nil
 }
 
 var errNotWithinEntities = errors.New("must be called from within _entities")

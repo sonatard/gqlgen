@@ -1,0 +1,19 @@
+type Query {
+  users(filter: Filter!): [User!]!
+}
+
+input Filter {
+  prefix: String!
+  limit: Int! = 10
+}
+
+type User {
+  id: ID!
+  name: String!
+  profile: Profile
+  label(prefix: String!): String!
+}
+
+type Profile {
+  city: String!
+}

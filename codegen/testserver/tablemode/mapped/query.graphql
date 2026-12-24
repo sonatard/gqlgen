@@ -1,0 +1,19 @@
+input Choice {
+  optional: Token
+  level: Level = LOW
+  access: Access
+  id: ID = "default"
+  result: Result
+  token: Token
+  plain: ID! = "plain"
+}
+type Query {
+  count: Int!
+  record(id: ID!, token: Token!, result: Result!, input: Choice!): Node!
+  ids(ids: [ID]!): [ID]!
+  shop(id: ShopifyID!): ShopifyID!
+  access(value: Access = FULL): Access
+  levels(values: [Level!]!): [Level!]!
+  choose(input: Choice!): Level
+  unknown: Access!
+}

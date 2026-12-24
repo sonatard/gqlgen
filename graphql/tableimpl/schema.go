@@ -26,6 +26,9 @@ import (
 // created, registers its tables with Init and calls Link once. The executable schemas of
 // the package share it.
 type Schema[EC Context] struct {
+	// GoNames names, by "Type.field", the struct fields of the object fields read by
+	// reflection whose Go name does not match. Few fields need one, so Field has none.
+	GoNames    map[string]string
 	schema     *ast.Schema
 	objects    map[string]*Object[EC]
 	inputs     map[string]*Input[EC]
@@ -54,11 +57,21 @@ type Schema[EC Context] struct {
 	// reads, which it finds by their names when it is first called.
 	complexityFields     complexityFields
 	complexityFieldsOnce sync.Once
-	linkErrors           []error
-
+	// FieldDirectives enables dynamically registered directives on selected fields.
+	FieldDirectives bool
+	// RootDirectives applies operation type directives to each top-level field.
+	RootDirectives bool
+	// ComposeLists derives the default codec of a list from the codec registered for its
+	// elements. The generator does not, so generated tables leave it unset.
+	ComposeLists bool
+	// ConvertFields is set when the Outs convert the values of struct fields of other types,
+	// which Link then does not check. Generated tables leave it unset.
+	ConvertFields bool
 	// OmitPanicHandler is set when the generated code was configured not to recover
 	// panics in resolvers.
 	OmitPanicHandler bool
+	linkErrors       []error
+
 	// WorkerLimit is passed to graphql.MarshalSliceConcurrently by the Outs of lists
 	// that Link derives.
 	WorkerLimit int64
@@ -79,7 +92,6 @@ func NewSchema[EC Context](s *ast.Schema) *Schema[EC] {
 		objects:      map[string]*Object[EC]{},
 		inputs:       map[string]*Input[EC]{},
 		directives:   map[string]*DirectiveDef[EC]{},
-		parts:        map[string][]objectPart[EC]{},
 		outs:         map[typeKey]*Out[EC]{},
 		ins:          map[typeKey]*In[EC]{},
 		defaultTypes: map[string]reflect.Type{},
@@ -134,6 +146,18 @@ func (s *Schema[EC]) RegisterInterface(
 func (s *Schema[EC]) Link() {
 	s.linkErrors = []error{}
 	s.initIntrospection()
+	// Use the registered type counts as capacity hints. A table may already
+	// have derived codecs during registration, so preserve populated caches.
+	if n := len(s.objects); n > 16 {
+		s.complexityObjects = make([]*Object[EC], 0, n)
+		if len(s.outs) == 0 {
+			s.outs = make(map[typeKey]*Out[EC], n)
+		}
+	}
+	if len(s.inputs) > 16 && len(s.ins) == 0 {
+		s.ins = make(map[typeKey]*In[EC], len(s.inputs))
+	}
+
 	// The Ins of input objects come first: the arguments and input fields of the others
 	// read them.
 	for _, x := range s.inputIns {
@@ -246,7 +270,13 @@ func (s *Schema[EC]) applied(dirs ast.DirectiveList, field ast.DirectiveLocation
 		if def == nil {
 			continue
 		}
-		if field != "" && !def.declares(field, ast.LocationObject, ast.LocationInputObject) {
+		if field != "" &&
+			!def.declares(
+				field,
+				ast.LocationObject,
+				ast.LocationInterface,
+				ast.LocationInputObject,
+			) {
 			continue
 		}
 		args := s.literalArgs(def, d)
@@ -414,3 +444,6 @@ func asGenerated(v any) any {
 	}
 	return v
 }
+
+// HasObject reports whether an object has already been registered.
+func (s *Schema[EC]) HasObject(name string) bool { return s.objects[name] != nil }

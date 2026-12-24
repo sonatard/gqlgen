@@ -23,7 +23,7 @@ import (
 // Go type of its values. Link derives them for named types and lists of named types,
 // which the key describes without formatting the GraphQL type, as the tables of a large
 // schema look up thousands of them when the schema is created, and for the lists of lists
-// bound to a type that marshals itself, whose key holds the formatted type.
+// whose keys hold the formatted type, including nullability at each level.
 type typeKey struct {
 	name                    string
 	nonNull, list, elemNull bool
@@ -34,9 +34,7 @@ func keyOf(typ *ast.Type, t reflect.Type) typeKey {
 	if typ.Elem == nil {
 		return typeKey{name: typ.NamedType, nonNull: typ.NonNull, goType: t}
 	}
-	// A list of lists has no name, but the Out of a type that marshals itself bound to it
-	// writes the GraphQL type in its errors: the key holds the whole type, which no name
-	// can be.
+	// Keep every list and element nullability marker in the cache key.
 	if typ.Elem.Elem != nil {
 		return typeKey{name: typ.String(), goType: t}
 	}
@@ -87,10 +85,15 @@ func (s *Schema[EC]) newOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 			}
 			return selfOut[EC](name, t)
 		}
-		if typ.Elem.Elem != nil || t.Kind() != reflect.Slice {
+		if t.Kind() != reflect.Slice {
 			panic("tableimpl:no Out to derive for " + t.String() + " as " + name)
 		}
-		return s.listOut(typ, t)
+		if typ.Elem.Elem != nil {
+			if codec := s.defaultOut(typ); codec != nil && reflect.TypeOf(codec.zero) == t {
+				return codec
+			}
+		}
+		return s.listOut(typ, t, s.derivedOut(typ.Elem, t.Elem()))
 	}
 	def := s.definition(typ.NamedType)
 	switch def.Kind {
@@ -101,6 +104,18 @@ func (s *Schema[EC]) newOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 		}
 		if t.Kind() == reflect.Pointer {
 			return objectPtrOut(name, o, t)
+		}
+		if t.Kind() == reflect.Struct && s.defaultTypes[def.Name] == reflect.PointerTo(t) {
+			return &Out[EC]{
+				accept: func(v any) bool { return reflect.TypeOf(v) == t },
+				marshal: func(ctx context.Context, ec EC, sel ast.SelectionSet, v any) graphql.Marshaler {
+					p := reflect.New(t)
+					p.Elem().Set(reflect.ValueOf(v))
+					return o.Marshal(ctx, ec, sel, p.Interface())
+				},
+				name: t.String(),
+				zero: reflect.Zero(t).Interface(),
+			}
 		}
 	case ast.Interface, ast.Union:
 		if m := s.interfaces[def.Name]; m != nil {
@@ -162,6 +177,9 @@ func (s *Schema[EC]) interfaceDispatchOut(
 	possible := s.schema.GetPossibleTypes(def)
 	entries := make([]implEntry[EC], 0, len(possible)*2)
 	for _, p := range possible {
+		if p.Kind != ast.Object {
+			continue
+		}
 		o := s.objects[p.Name]
 		pt := s.defaultTypes[p.Name]
 		if o == nil || pt == nil {
@@ -231,7 +249,7 @@ func (s *Schema[EC]) interfaceDispatchOut(
 }
 
 // defaultOut returns the Out of typ when it matches a registered default Out, a default
-// built-in scalar, or a registered default Go type (or 1D slice thereof).
+// built-in scalar, or a registered default Go type, including lists of these types.
 func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 	if len(s.defaultOuts) > 0 {
 		if o := s.defaultOuts[typ.String()]; o != nil {
@@ -241,6 +259,21 @@ func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 	if o := s.defaultBuiltinOut(typ); o != nil {
 		return o
 	}
+	// Compose lists around explicitly registered codecs as well as nested lists.
+	if s.ComposeLists && typ.Elem != nil &&
+		(typ.Elem.Elem != nil || s.defaultOuts[typ.Elem.String()] != nil) {
+		key := keyOf(typ, nil)
+		if cached := s.outs[key]; cached != nil {
+			return cached
+		}
+		elem := s.defaultOut(typ.Elem)
+		if elem == nil {
+			return nil
+		}
+		list := s.listOut(typ, reflect.SliceOf(reflect.TypeOf(elem.zero)), elem)
+		s.outs[key] = list
+		return list
+	}
 	if t := s.defaultGoType(typ); t != nil {
 		return s.derivedOut(typ, t)
 	}
@@ -248,7 +281,7 @@ func (s *Schema[EC]) defaultOut(typ *ast.Type) *Out[EC] {
 }
 
 // defaultIn returns the In of typ when it matches a registered default In, a default
-// built-in scalar, or a registered default Go type (or 1D slice thereof).
+// built-in scalar, or a registered default Go type, including lists of these types.
 func (s *Schema[EC]) defaultIn(typ *ast.Type) *In[EC] {
 	if len(s.defaultIns) > 0 {
 		if in := s.defaultIns[typ.String()]; in != nil {
@@ -257,6 +290,21 @@ func (s *Schema[EC]) defaultIn(typ *ast.Type) *In[EC] {
 	}
 	if in := s.defaultBuiltinIn(typ); in != nil {
 		return in
+	}
+	// Compose lists around explicitly registered codecs as well as nested lists.
+	if s.ComposeLists && typ.Elem != nil &&
+		(typ.Elem.Elem != nil || s.defaultIns[typ.Elem.String()] != nil) {
+		key := keyOf(typ, nil)
+		if cached := s.ins[key]; cached != nil {
+			return cached
+		}
+		elem := s.defaultIn(typ.Elem)
+		if elem == nil {
+			return nil
+		}
+		list := s.ListIn(typ, reflect.SliceOf(elem.goType), elem)
+		s.ins[key] = list
+		return list
 	}
 	if t := s.defaultGoType(typ); t != nil {
 		return s.derivedIn(typ, t)
@@ -308,15 +356,132 @@ func (s *Schema[EC]) defaultGoType(typ *ast.Type) reflect.Type {
 	return nil
 }
 
+// A derived interface or union list can contain both pointers and values.
+// Only collect parents for implementations that actually have batch fields.
+// ResolveBatch is present on the sparse overrides even before an object links.
+type abstractBatchPlan struct {
+	names  map[reflect.Type]string
+	fields map[string]bool
+}
+
+func (s *Schema[EC]) abstractBatches(def *ast.Definition) *abstractBatchPlan {
+	var plan *abstractBatchPlan
+	for _, impl := range s.schema.GetPossibleTypes(def) {
+		obj, t := s.objects[impl.Name], s.defaultTypes[impl.Name]
+		if obj == nil || t == nil || t.Kind() != reflect.Pointer {
+			continue
+		}
+		for i := range obj.fields {
+			if obj.fields[i].ResolveBatch != nil {
+				if plan == nil {
+					plan = &abstractBatchPlan{
+						names:  make(map[reflect.Type]string),
+						fields: make(map[string]bool),
+					}
+				}
+				plan.names[t] = impl.Name
+				plan.names[t.Elem()] = impl.Name
+				plan.fields[obj.fields[i].Name] = true
+			}
+		}
+	}
+	return plan
+}
+
+// Check only the current object level. Aliases preserve Field.Name. Named
+// fragments may contain batch fields, so keep the normal grouping path for
+// them without walking a potentially shared fragment graph.
+func (p *abstractBatchPlan) needed(sel ast.SelectionSet) bool {
+	for _, selection := range sel {
+		switch f := selection.(type) {
+		case *ast.Field:
+			if p.fields[f.Name] {
+				return true
+			}
+		case *ast.InlineFragment:
+			if p.needed(f.SelectionSet) {
+				return true
+			}
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+func withAbstractBatchParents(
+	ctx context.Context,
+	list reflect.Value,
+	names map[reflect.Type]string,
+) context.Context {
+	type group struct {
+		parents reflect.Value
+		indices map[int]int
+	}
+	groups := make(map[string]*group)
+	for i := 0; i < list.Len(); i++ {
+		v := list.Index(i).Elem()
+		if !v.IsValid() {
+			continue
+		}
+		name, ok := names[v.Type()]
+		if !ok {
+			continue
+		}
+		if v.Kind() != reflect.Pointer {
+			p := reflect.New(v.Type())
+			p.Elem().Set(v)
+			v = p
+		}
+		g := groups[name]
+		if g == nil {
+			g = &group{parents: reflect.Zero(reflect.SliceOf(v.Type())), indices: make(map[int]int)}
+			groups[name] = g
+		}
+		g.indices[i] = g.parents.Len()
+		g.parents = reflect.Append(g.parents, v)
+	}
+	for name, g := range groups {
+		ctx = graphql.WithBatchParents(ctx, name, g.parents.Interface(), g.indices)
+	}
+	return ctx
+}
+
+func withGrownStack(
+	marshal func(ctx context.Context, i int) graphql.Marshaler,
+) func(ctx context.Context, i int) graphql.Marshaler {
+	return func(ctx context.Context, i int) graphql.Marshaler {
+		growStack(0)
+		return marshal(ctx, i)
+	}
+}
+
 // listOut returns the Out of the slices of type t for the list type typ, whose elements
 // are marshaled by their derived Out. It marshals as marshalList does, through reflect.
-func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
-	elem := s.derivedOut(typ.Elem, t.Elem())
+func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type, elem *Out[EC]) *Out[EC] {
+	def := s.definition(typ.Elem.Name())
+	var batches *abstractBatchPlan
+	abstract := typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Interface &&
+		(def.Kind == ast.Interface || def.Kind == ast.Union) && s.interfaces[def.Name] == nil
+	directBatch := false
+	if def.Kind == ast.Object && typ.Elem.Elem == nil && t.Elem().Kind() == reflect.Pointer {
+		if obj := s.objects[def.Name]; obj != nil {
+			for _, field := range obj.fields {
+				if field.ResolveBatch != nil {
+					directBatch = true
+					break
+				}
+			}
+		}
+	}
+	if abstract {
+		batches = s.abstractBatches(def)
+	}
 	o := ListOptions{
 		Nullable:    !typ.NonNull,
 		ElemNonNull: typ.Elem.NonNull,
 		// Only scalars count as leaves, as in the generator, not enums.
-		Leaf:             s.definition(typ.Elem.Name()).Kind == ast.Scalar,
+		Leaf:             def.Kind == ast.Scalar,
 		WorkerLimit:      s.WorkerLimit,
 		OmitPanicHandler: s.OmitPanicHandler,
 	}
@@ -331,6 +496,12 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 			if o.Nullable && rv.IsNil() {
 				return graphql.Null
 			}
+			if directBatch {
+				ctx = graphql.WithBatchParents(ctx, def.Name, v, nil)
+			}
+			if batches != nil && batches.needed(sel) {
+				ctx = withAbstractBatchParents(ctx, rv, batches.names)
+			}
 			var ret graphql.Array
 			if o.Leaf {
 				ret = graphql.MarshalSliceInOrder(ctx, rv.Len(),
@@ -343,6 +514,12 @@ func (s *Schema[EC]) listOut(typ *ast.Type, t reflect.Type) *Out[EC] {
 					fc := graphql.GetFieldContext(ctx)
 					fc.Result = e.Addr().Interface()
 					return elem.marshal(ctx, ec, sel, e.Interface())
+				}
+				// Abstract dispatch adds frames before the concrete object runs.
+				// Grow new element goroutines early, as for concurrent root fields.
+				// Only these lists pay for the wrapper.
+				if abstract && rv.Len() > 1 {
+					marshal = withGrownStack(marshal)
 				}
 				ret = graphql.MarshalSliceConcurrently(
 					ctx, rv.Len(), o.WorkerLimit, o.OmitPanicHandler, marshal)
@@ -381,10 +558,15 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 		if reflect.PointerTo(t).Implements(unmarshalerType) {
 			return gqlIn[EC](nullable, t)
 		}
-		if typ.Elem.Elem != nil || t.Kind() != reflect.Slice {
+		if t.Kind() != reflect.Slice {
 			panic("tableimpl:no In to derive for " + t.String() + " as " + name)
 		}
-		return s.listIn(typ, t)
+		if typ.Elem.Elem != nil {
+			if codec := s.defaultIn(typ); codec != nil && codec.goType == t {
+				return codec
+			}
+		}
+		return s.ListIn(typ, t, s.derivedIn(typ.Elem, t.Elem()))
 	}
 	def := s.definition(typ.NamedType)
 	switch def.Kind {
@@ -408,6 +590,28 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 			return x.in
 		}
 	case ast.Scalar, ast.Enum:
+		base := t
+		if t.Kind() == reflect.Pointer {
+			base = t.Elem()
+		}
+		if reflect.PointerTo(base).Implements(reflect.TypeFor[graphql.ContextUnmarshaler]()) {
+			zero := reflect.Zero(t).Interface()
+			return &In[EC]{
+				goType: t, zero: zero, nilable: nilable(t),
+				accept: func(v any) bool { return reflect.TypeOf(v) == t },
+				unmarshal: func(ctx context.Context, _ EC, v any) (any, error) {
+					if nullable && v == nil && nilable(t) {
+						return zero, nil
+					}
+					ptr := reflect.New(base)
+					err := ptr.Interface().(graphql.ContextUnmarshaler).UnmarshalGQLContext(ctx, v)
+					if t == base {
+						ptr = ptr.Elem()
+					}
+					return ptr.Interface(), graphql.ErrorOnPath(ctx, err)
+				},
+			}
+		}
 		if t.Kind() == reflect.Pointer {
 			return gqlPtrIn[EC](nullable, t)
 		}
@@ -416,11 +620,10 @@ func (s *Schema[EC]) newIn(typ *ast.Type, t reflect.Type) *In[EC] {
 	panic("tableimpl:no In to derive for " + t.String() + " as " + name)
 }
 
-// listIn returns the In of the slices of type t for the list type typ, whose elements
+// ListIn returns the In of the slices of type t for the list type typ, whose elements
 // are unmarshaled by their derived In. It unmarshals as unmarshalList does, through
 // reflect.
-func (s *Schema[EC]) listIn(typ *ast.Type, t reflect.Type) *In[EC] {
-	elem := s.derivedIn(typ.Elem, t.Elem())
+func (s *Schema[EC]) ListIn(typ *ast.Type, t reflect.Type, elem *In[EC]) *In[EC] {
 	nullable := !typ.NonNull
 	elemType := t.Elem()
 	zero := reflect.Zero(t).Interface()
@@ -450,4 +653,19 @@ func (s *Schema[EC]) listIn(typ *ast.Type, t reflect.Type) *In[EC] {
 		goType:  t,
 		nilable: true,
 	}
+}
+
+// InputDecoder resolves an input codec during schema construction.
+func (s *Schema[EC]) InputDecoder(
+	typ *ast.Type,
+	t reflect.Type,
+	in *In[EC],
+) func(context.Context, EC, any) (any, error) {
+	if in == nil {
+		in = s.defaultIn(typ)
+		if in == nil || in.goType != t {
+			in = s.derivedIn(typ, t)
+		}
+	}
+	return in.unmarshal
 }

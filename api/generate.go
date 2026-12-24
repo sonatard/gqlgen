@@ -97,9 +97,11 @@ func generate(
 	if cfg.Exec.Mode == "table" && !tableEnabled {
 		return errTableDisabled
 	}
-	_ = syscall.Unlink(cfg.Exec.Filename)
-	if cfg.Model.IsDefined() {
-		_ = syscall.Unlink(cfg.Model.Filename)
+	if cfg.Exec.Mode != "runtime" {
+		_ = syscall.Unlink(cfg.Exec.Filename)
+		if cfg.Model.IsDefined() {
+			_ = syscall.Unlink(cfg.Model.Filename)
+		}
 	}
 
 	// Options select the executor before loading packages. Plugins must not
@@ -268,6 +270,9 @@ func validate(cfg *config.Config) error {
 // plugins generated their code: incrementally when it is given the options of the
 // incremental generation.
 func prepareExecutor(data *codegen.Data) (func(*codegen.IncrementalOptions) error, error) {
+	if data.Config.Exec.Mode == "runtime" {
+		return codegen.PrepareRuntime(data)
+	}
 	if data.Config.Exec.Mode == "table" {
 		return prepareTableExecutor(data)
 	}

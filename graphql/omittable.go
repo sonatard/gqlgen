@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"reflect"
 )
 
 // Omittable is a wrapper around a value that also stores whether it is set
@@ -150,4 +151,39 @@ func (o *Omittable[T]) UnmarshalGQLContext(ctx context.Context, bytes []byte) er
 		o.set = true
 	}
 	return nil
+}
+
+type omittable interface {
+	omittableSetter(field, value reflect.Type) func(any, any)
+}
+
+// OmittableSetter returns a setter for a field of type Omittable[T] and a
+// decoded value of type T. It returns nil for incompatible types. Pass a
+// *Omittable[T] as dst. A nil x marks the field as set with the zero value of T.
+func OmittableSetter(field, value reflect.Type) func(dst, x any) {
+	// Exclude promoted methods on application structs, including nil embedded
+	// pointers. Referencing a concrete Omittable here would link its JSON codecs
+	// even in applications that never use an omittable field.
+	if field == nil || field.Kind() != reflect.Struct ||
+		field.PkgPath() != reflect.TypeFor[omittable]().PkgPath() {
+		return nil
+	}
+	v, ok := reflect.TypeAssert[omittable](reflect.Zero(field))
+	if !ok {
+		return nil
+	}
+	return v.omittableSetter(field, value)
+}
+
+func (Omittable[T]) omittableSetter(field, value reflect.Type) func(any, any) {
+	if field != reflect.TypeFor[Omittable[T]]() || value != reflect.TypeFor[T]() {
+		return nil
+	}
+	return func(dst, x any) {
+		var v T
+		if x != nil {
+			v = x.(T)
+		}
+		*dst.(*Omittable[T]) = OmittableOf(v)
+	}
 }

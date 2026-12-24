@@ -56,6 +56,7 @@ import (
 	reboundfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/functions"
 	reboundtable "github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/table"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
+	"github.com/99designs/gqlgen/codegen/testserver/tablemode/runmode"
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/table"
 	withnullfunctions "github.com/99designs/gqlgen/codegen/testserver/tablemode/withnull/functions"
 	withnulltable "github.com/99designs/gqlgen/codegen/testserver/tablemode/withnull/table"
@@ -578,11 +579,20 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 	functionsSchema := functions.NewSchema()
 	tableSchema := table.NewSchema()
 
+	runtimeSchema := mainRuntime()
+	auto := autoMain()
+	generated := runmode.NewSchema()
 	for _, req := range requests {
 		t.Run(req.name, func(t *testing.T) {
 			want := runOrPanic(t, functionsSchema, req)
+			require.Equal(t, want, runOrPanic(t, auto, req), "auto")
+			require.Equal(t, want, runOrPanic(t, generated, req), "generated runtime")
 			got := runOrPanic(t, tableSchema, req)
 			require.Equal(t, want, got)
+			t.Run(
+				"runtime",
+				func(t *testing.T) { require.Equal(t, want, runOrPanic(t, runtimeSchema, req)) },
+			)
 			for _, s := range req.contains {
 				require.Contains(t, want, s)
 			}
@@ -597,11 +607,13 @@ func TestTableModeMatchesFunctionsMode(t *testing.T) {
 func TestDefaultsPerRequest(t *testing.T) {
 	functionsSchema := defaultsfunctions.NewSchema()
 	tableSchema := defaultstable.NewSchema()
+	runtimeSchema := defaultsRuntime()
 	req := request{query: `{ echo(input: {}, asMap: {}) }`}
 	for i := range 2 {
 		want := run(t, functionsSchema, req)
 		got := run(t, tableSchema, req)
 		require.Equal(t, want, got, "request %d", i)
+		require.Equal(t, want, run(t, runtimeSchema, req), "runtime request %d", i)
 		require.NotContains(t, want, "_mutated", "request %d", i)
 	}
 }
@@ -707,37 +719,44 @@ var federationRequests = []request{
 	},
 }
 
-// TestOtherSchemas compares the modes on schemas and configs that the schema of this test
-// server cannot have: a schema without a query type, to which gqlgen adds an empty one
-// while it generates the code, alone or with a schema in the Config that has one, a
-// schema with a type called Query that is not its query type, which gqlgen replaces with
-// an empty one, a method whose parameters take the same argument, inputs bound to types
-// of two packages with the same name, a schema linked to the schema that a plugin
-// changed, directives on the types of introspection, String and Boolean bound to
-// marshalers that the values of introspection pass through, federation,
-// call_argument_directives_with_null and batch resolvers.
-func TestOtherSchemas(t *testing.T) {
-	for _, tc := range []struct {
-		name             string
-		functions, table func() graphql.ExecutableSchema
-		requests         []request
-	}{
+type requestSuite struct {
+	name             string
+	functions, table func() graphql.ExecutableSchema
+	autoSchema       func() graphql.ExecutableSchema
+	runtimeSchema    func() graphql.ExecutableSchema
+	requests         []request
+}
+
+func otherSchemas(t testing.TB) []requestSuite {
+	return []requestSuite{
 		{
-			name:      "without a query type",
-			functions: noqueryfunctions.NewSchema,
-			table:     noquerytable.NewSchema,
+			name:          "without a query type",
+			functions:     noqueryfunctions.NewSchema,
+			table:         noquerytable.NewSchema,
+			autoSchema:    noqueryAuto,
+			runtimeSchema: noqueryRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
-				{name: "query", query: `{ __typename }`, contains: []string{`does not support operation type`}},
+				{
+					name:     "query",
+					query:    `{ __typename }`,
+					contains: []string{`does not support operation type`},
+				},
 			},
 		},
 		{
-			name:      "a type called Query that is not the query type",
-			functions: querytypefunctions.NewSchema,
-			table:     querytypetable.NewSchema,
+			name:          "a type called Query that is not the query type",
+			functions:     querytypefunctions.NewSchema,
+			table:         querytypetable.NewSchema,
+			autoSchema:    querytypeAuto,
+			runtimeSchema: querytypeRuntime,
 			requests: []request{
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
-				{name: "query", query: `{ __typename }`, contains: []string{`does not support operation type`}},
+				{
+					name:     "query",
+					query:    `{ __typename }`,
+					contains: []string{`does not support operation type`},
+				},
 			},
 		},
 		{
@@ -745,69 +764,133 @@ func TestOtherSchemas(t *testing.T) {
 			functions: func() graphql.ExecutableSchema {
 				return noqueryfunctions.NewSchemaFor(withQuery(t))
 			},
-			table: func() graphql.ExecutableSchema { return noquerytable.NewSchemaFor(withQuery(t)) },
+			table:         func() graphql.ExecutableSchema { return noquerytable.NewSchemaFor(withQuery(t)) },
+			autoSchema:    func() graphql.ExecutableSchema { return overrideAuto(withQuery(t)) },
+			runtimeSchema: func() graphql.ExecutableSchema { return overrideRuntime(withQuery(t)) },
 			requests: []request{
-				{name: "introspection", query: `{ __schema { queryType { name } } }`, contains: []string{`Query`}},
+				{
+					name:     "introspection",
+					query:    `{ __schema { queryType { name } } }`,
+					contains: []string{`Query`},
+				},
 			},
 		},
 		{
-			name:      "a method whose parameters take the same argument",
-			functions: caseargsfunctions.NewSchema,
-			table:     caseargstable.NewSchema,
+			name:          "a method whose parameters take the same argument",
+			functions:     caseargsfunctions.NewSchema,
+			table:         caseargstable.NewSchema,
+			autoSchema:    caseargsAuto,
+			runtimeSchema: caseargsRuntime,
 			requests: []request{
-				{name: "both parameters", query: `{ caseArgs { f(id: "x") } }`, contains: []string{`x,x`}},
+				{
+					name:     "both parameters",
+					query:    `{ caseArgs { f(id: "x") } }`,
+					contains: []string{`x,x`},
+				},
 			},
 		},
 		{
-			name:      "inputs bound to the types of two packages with the same name",
-			functions: aliasesfunctions.NewSchema,
-			table:     aliasestable.NewSchema,
+			name:          "inputs bound to the types of two packages with the same name",
+			functions:     aliasesfunctions.NewSchema,
+			table:         aliasestable.NewSchema,
+			autoSchema:    aliasesAuto,
+			runtimeSchema: aliasesRuntime,
 			requests: []request{
-				{name: "INPUT_OBJECT directives that return another type", query: `{ a(in: { x: 1 }) b(in: { y: 2 }) }`, contains: []string{`should be`}},
+				{
+					name:     "INPUT_OBJECT directives that return another type",
+					query:    `{ a(in: { x: 1 }) b(in: { y: 2 }) }`,
+					contains: []string{`should be`},
+				},
 			},
 		},
 		{
-			name:      "a schema linked to the changed schema, with a non-root type called Subscription and directives on String",
-			functions: linkedfunctions.NewSchema,
-			table:     linkedtable.NewSchema,
+			name:          "a schema linked to the changed schema, with a non-root type called Subscription and directives on String",
+			functions:     linkedfunctions.NewSchema,
+			table:         linkedtable.NewSchema,
+			autoSchema:    linkedAuto,
+			runtimeSchema: linkedRuntime,
 			requests: []request{
-				{name: "fields of the ordinary type", query: `{ plan(id: "1") { name fail } }`, contains: []string{`plan fails`}},
-				{name: "a field of the type that fails", query: `{ plan(id: "x") { name } }`, contains: []string{`no plan`}},
-				{name: "String fields", query: `{ name pluginRequired }`, contains: []string{`name`}},
+				{
+					name:     "fields of the ordinary type",
+					query:    `{ plan(id: "1") { name fail } }`,
+					contains: []string{`plan fails`},
+				},
+				{
+					name:     "a field of the type that fails",
+					query:    `{ plan(id: "x") { name } }`,
+					contains: []string{`no plan`},
+				},
+				{
+					name:     "String fields",
+					query:    `{ name pluginRequired }`,
+					contains: []string{`name`},
+				},
 				{name: "mutation", query: `mutation { ping }`, contains: []string{`ping`}},
 			},
 		},
 		{
-			name:      "directives on types of introspection",
-			functions: introspectedfunctions.NewSchema,
-			table:     introspectedtable.NewSchema,
+			name:          "directives on types of introspection",
+			functions:     introspectedfunctions.NewSchema,
+			table:         introspectedtable.NewSchema,
+			autoSchema:    introspectedAuto,
+			runtimeSchema: introspectedRuntime,
 			requests: []request{
-				{name: "schema", query: `{ __schema { queryType { name } } }`, contains: []string{`directive seen`}},
-				{name: "type", query: `{ __type(name: "Query") { name fields { type { name } } } }`, contains: []string{`directive seen`}},
+				{
+					name:     "schema",
+					query:    `{ __schema { queryType { name } } }`,
+					contains: []string{`directive seen`},
+				},
+				{
+					name:     "type",
+					query:    `{ __type(name: "Query") { name fields { type { name } } } }`,
+					contains: []string{`directive seen`},
+				},
 			},
 		},
 		{
-			name:      "String and Boolean bound to other marshalers",
-			functions: reboundfunctions.NewSchema,
-			table:     reboundtable.NewSchema,
+			name:          "String and Boolean bound to other marshalers",
+			functions:     reboundfunctions.NewSchema,
+			table:         reboundtable.NewSchema,
+			autoSchema:    reboundAuto,
+			runtimeSchema: reboundRuntime,
 			requests: []request{
-				{name: "fields", query: `{ name flag(on: true) }`, contains: []string{`"[name]"`, `"no"`}},
-				{name: "type introspection", query: `{ __type(name: "Query") { name fields(includeDeprecated: false) { name isDeprecated deprecationReason } } }`, contains: []string{`"[Query]"`, `"[use name]"`, `"yes"`}},
-				{name: "full introspection", query: introspection.Query, contains: []string{`"[Query]"`, `"[String]"`}},
+				{
+					name:     "fields",
+					query:    `{ name flag(on: true) }`,
+					contains: []string{`"[name]"`, `"no"`},
+				},
+				{
+					name:     "type introspection",
+					query:    `{ __type(name: "Query") { name fields(includeDeprecated: false) { name isDeprecated deprecationReason } } }`,
+					contains: []string{`"[Query]"`, `"[use name]"`, `"yes"`},
+				},
+				{
+					name:     "full introspection",
+					query:    introspection.Query,
+					contains: []string{`"[Query]"`, `"[String]"`},
+				},
 			},
 		},
 		{
-			name:      "federation",
-			functions: federationfunctions.NewSchema,
-			table:     federationtable.NewSchema,
-			requests:  federationRequests,
+			name:          "federation",
+			functions:     federationfunctions.NewSchema,
+			table:         federationtable.NewSchema,
+			autoSchema:    federationAuto,
+			runtimeSchema: federationRuntime,
+			requests:      federationRequests,
 		},
 		{
-			name:      "large list of BenchmarkListModes",
-			functions: listbenchfunctions.NewSchema,
-			table:     listbenchtable.NewSchema,
+			name:          "large list of BenchmarkListModes",
+			functions:     listbenchfunctions.NewSchema,
+			table:         listbenchtable.NewSchema,
+			autoSchema:    listbenchAuto,
+			runtimeSchema: listbenchRuntime,
 			requests: []request{
-				{name: "products with variants", query: listQuery, contains: []string{`"p99-v9"`, `"SKU-0-0"`}},
+				{
+					name:     "products with variants",
+					query:    listQuery,
+					contains: []string{`"p99-v9"`, `"SKU-0-0"`},
+				},
 				{
 					name:     "fewer products than there are",
 					query:    `{ products(first: 1) { nodes { id } pageInfo { hasNextPage endCursor } } }`,
@@ -816,11 +899,17 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "call_argument_directives_with_null",
-			functions: withnullfunctions.NewSchema,
-			table:     withnulltable.NewSchema,
+			name:          "call_argument_directives_with_null",
+			functions:     withnullfunctions.NewSchema,
+			table:         withnulltable.NewSchema,
+			autoSchema:    withnullAuto,
+			runtimeSchema: withnullRuntime,
 			requests: []request{
-				{name: "absent argument that a directive sets", query: `{ posts }`, contains: []string{`u1`}},
+				{
+					name:     "absent argument that a directive sets",
+					query:    `{ posts }`,
+					contains: []string{`u1`},
+				},
 				{name: "argument", query: `{ posts(authorID: "x") }`, contains: []string{`x`}},
 			},
 		},
@@ -828,9 +917,11 @@ func TestOtherSchemas(t *testing.T) {
 		// record the parents of each call, so that a mode that does not collect the parents
 		// of a list into one call differs from the functions mode.
 		{
-			name:      "batch resolvers from resolver.batch",
-			functions: batchglobalfunctions.NewSchema,
-			table:     batchglobaltable.NewSchema,
+			name:          "batch resolvers from resolver.batch",
+			functions:     batchglobalfunctions.NewSchema,
+			table:         batchglobaltable.NewSchema,
+			autoSchema:    batchglobalAuto,
+			runtimeSchema: batchglobalRuntime,
 			requests: []request{
 				{
 					name:  "a batch resolver configured as a resolver and one forced by the model",
@@ -850,21 +941,29 @@ func TestOtherSchemas(t *testing.T) {
 			},
 		},
 		{
-			name:      "batch resolvers of the values of a slice, with omit_slice_element_pointers",
-			functions: batchvaluesfunctions.NewSchema,
-			table:     batchvaluestable.NewSchema,
+			name:          "batch resolvers of the values of a slice, with omit_slice_element_pointers",
+			functions:     batchvaluesfunctions.NewSchema,
+			table:         batchvaluestable.NewSchema,
+			autoSchema:    batchvaluesAuto,
+			runtimeSchema: batchvaluesRuntime,
 			requests: []request{
 				{
-					name:     "parents of a value slice",
-					query:    `{ users { id posts { id author { id } } } }`,
-					contains: []string{`batch Post.author [p1 p2 p3]`, `"author:p1/3"`, `"author:p4/1"`},
+					name:  "parents of a value slice",
+					query: `{ users { id posts { id author { id } } } }`,
+					contains: []string{
+						`batch Post.author [p1 p2 p3]`,
+						`"author:p1/3"`,
+						`"author:p4/1"`,
+					},
 				},
 			},
 		},
 		{
-			name:      "batch resolvers of implementations declared in another file, in the follow-schema layout",
-			functions: batchfsfunctions.NewSchema,
-			table:     batchfstable.NewSchema,
+			name:          "batch resolvers of implementations declared in another file, in the follow-schema layout",
+			functions:     batchfsfunctions.NewSchema,
+			table:         batchfstable.NewSchema,
+			autoSchema:    batchfsAuto,
+			runtimeSchema: batchfsRuntime,
 			requests: []request{
 				{
 					name:  "both implementations",
@@ -883,16 +982,36 @@ func TestOtherSchemas(t *testing.T) {
 				},
 			},
 		},
-	} {
+	}
+}
+
+// TestOtherSchemas compares the modes on schemas and configs that the schema of this test
+// server cannot have: a schema without a query type, to which gqlgen adds an empty one
+// while it generates the code, alone or with a schema in the Config that has one, a
+// schema with a type called Query that is not its query type, which gqlgen replaces with
+// an empty one, a method whose parameters take the same argument, inputs bound to types
+// of two packages with the same name, a schema linked to the schema that a plugin
+// changed, directives on the types of introspection, String and Boolean bound to
+// marshalers that the values of introspection pass through, federation,
+// call_argument_directives_with_null and batch resolvers.
+func TestOtherSchemas(t *testing.T) {
+	for _, tc := range otherSchemas(t) {
 		t.Run(tc.name, func(t *testing.T) {
 			var functionsSchema, tableSchema graphql.ExecutableSchema
 			require.NotPanics(t, func() { functionsSchema = tc.functions() })
 			require.NotPanics(t, func() { tableSchema = tc.table() })
+			runtimeSchema := tc.runtimeSchema()
+			auto := tc.autoSchema()
 			for _, req := range tc.requests {
 				t.Run(req.name, func(t *testing.T) {
 					want := run(t, functionsSchema, req)
+					require.Equal(t, want, run(t, auto, req), "auto")
 					got := run(t, tableSchema, req)
 					require.Equal(t, want, got)
+					t.Run(
+						"runtime",
+						func(t *testing.T) { require.Equal(t, want, run(t, runtimeSchema, req)) },
+					)
 					for _, s := range req.contains {
 						require.Contains(t, want, s)
 					}
@@ -993,7 +1112,7 @@ func TestSchemaChangedLater(t *testing.T) {
 }
 
 // withQuery returns the schema of the noquery test server with a query type added.
-func withQuery(t *testing.T) *ast.Schema {
+func withQuery(t testing.TB) *ast.Schema {
 	t.Helper()
 	src, err := os.ReadFile("noquery/schema.graphql")
 	require.NoError(t, err)
@@ -1207,6 +1326,7 @@ func TestOmitPanicHandler(t *testing.T) {
 			want := runOrPanic(t, omitpanicfunctions.NewSchema(), req)
 			got := runOrPanic(t, omitpanictable.NewSchema(), req)
 			require.Equal(t, want, got)
+			require.Equal(t, want, runOrPanic(t, omitPanicRuntime(), req))
 			for _, s := range req.contains {
 				require.Contains(t, want, s)
 			}
@@ -1444,7 +1564,8 @@ func marshal(t *testing.T, responses []*graphql.Response, subscription bool) str
 }
 
 // BenchmarkNewExecutableSchema includes table linking on every first-call
-// iteration. Functions mode has no package-level constructor cache.
+// iteration. Runtime parses the execution and validation schemas and links the
+// bindings on every call. Functions and Table already have parsed SDL at init.
 func BenchmarkNewExecutableSchema(b *testing.B) {
 	for _, mode := range []struct {
 		name              string
@@ -1452,6 +1573,7 @@ func BenchmarkNewExecutableSchema(b *testing.B) {
 	}{
 		{"functions", functions.NewSchema, functions.NewSchema},
 		{"table", table.NewColdSchema, table.NewSchema},
+		{"runtime", mainRuntime, mainRuntime},
 	} {
 		b.Run(mode.name+"/first", func(b *testing.B) {
 			b.ReportAllocs()

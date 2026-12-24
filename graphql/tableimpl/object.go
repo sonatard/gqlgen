@@ -69,6 +69,10 @@ type Object[EC Context] struct {
 	// fieldMiddleware is set when the execution context implements fieldMiddleware,
 	// which EC decides, so that Link asserts it once rather than every field.
 	fieldMiddleware bool
+	// sparse is set when InitSparse registered only field overrides, leaving Link to
+	// populate all fields in schema order.
+	sparse          bool
+	fieldDirectives *Schema[EC]
 	// directives are the directives the schema declares on the object type. They run
 	// around the resolver of every field that returns the type, inside the field's
 	// own directives, as in the functions mode.
@@ -86,11 +90,8 @@ type Object[EC Context] struct {
 	complexity      ComplexityOf[EC]
 	// complexityIndex is the index of the object in the Complexities, which Link sets.
 	complexityIndex int
-	// sparse is set when InitSparse registered only field overrides, leaving Link to
-	// populate all fields in schema order.
-	sparse bool
-	fields []field[EC]
-	index  map[string]*field[EC]
+	fields          []field[EC]
+	index           map[string]*field[EC]
 }
 
 // Field describes how one field of an object is resolved from Go. Generated code sets
@@ -107,6 +108,8 @@ type Field[EC Context] struct {
 	// IsMethod is set for fields read by calling a method, besides the resolvers.
 	IsMethod   bool
 	IsResolver bool
+	// Resolve overrides the object resolver for an individually bound field.
+	Resolve Resolve[EC]
 	// Case is what the Resolve of the object knows the field by, from 1. Generated code
 	// names it with a constant, so that a merge cannot tie a field to the case of another.
 	// It is 0 for the fields that Link reads from the struct of the object, and for those
@@ -136,8 +139,6 @@ type Field[EC Context] struct {
 type field[EC Context] struct {
 	Field[EC]
 
-	// index is the position of the field in the table.
-	index int
 	// resolver is copied from the owning Object, or from the ExtendObject that names the
 	// field, so that resolve closures do not need to capture both the Object and the
 	// field.
@@ -145,6 +146,8 @@ type field[EC Context] struct {
 	// reader reads the field from the struct that the object is bound to, in place of
 	// resolver.
 	reader structReader
+	// The table index shares a word with the flags below.
+	index int32
 	// nonNull is set when the schema declares the field non-null.
 	nonNull   bool
 	takesArgs bool
@@ -225,7 +228,7 @@ func (o *Object[EC]) Init(s *Schema[EC], name string, resolve Resolve[EC], field
 		index:    make(map[string]*field[EC], len(fields)),
 	}
 	for i := range fields {
-		fs[i] = field[EC]{Field: fields[i], index: i}
+		fs[i] = field[EC]{Field: fields[i], index: int32(i)}
 		o.index[fs[i].Name] = &fs[i]
 	}
 	if _, ok := s.objects[name]; ok {
@@ -288,6 +291,9 @@ func (s *Schema[EC]) ExtendObject(
 	resolve Resolve[EC],
 	fields []Field[EC],
 ) {
+	if s.parts == nil {
+		s.parts = make(map[string][]objectPart[EC])
+	}
 	s.parts[name] = append(s.parts[name], objectPart[EC]{resolve, fields})
 }
 
@@ -297,7 +303,7 @@ func (o *Object[EC]) linkParts(parts []objectPart[EC]) {
 	for _, p := range parts {
 		for i := range p.fields {
 			// link reported the fields that the type does not have.
-			if f := o.index[p.fields[i].Name]; f != nil {
+			if f := o.lookupField(p.fields[i].Name); f != nil {
 				f.resolver = p.resolve
 			}
 		}
@@ -317,45 +323,54 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 		}
 	}
 	if o.sparse {
-		byName := make(map[string]Field[EC], len(o.fields))
+		byName := make(map[string]*Field[EC], len(o.fields))
 		var reservedOrder []string
 		for i := range o.fields {
-			f := o.fields[i].Field
-			if _, ok := byName[f.Name]; ok {
+			f := &o.fields[i].Field
+			if byName[f.Name] != nil {
 				s.mismatch(fmt.Sprintf("tableimpl:%s.%s registered twice", name, f.Name))
 				continue
 			}
-			byName[f.Name] = f
 			if strings.HasPrefix(f.Name, "__") {
 				reservedOrder = append(reservedOrder, f.Name)
 			}
+			byName[f.Name] = f
 		}
 		fs := make([]field[EC], 0, len(def.Fields))
 		for _, fd := range def.Fields {
 			if strings.HasPrefix(fd.Name, "__") {
 				continue
 			}
-			f := byName[fd.Name]
-			f.Name = fd.Name
-			delete(byName, fd.Name)
-			fs = append(fs, field[EC]{Field: f, index: len(fs)})
+			f := Field[EC]{Name: fd.Name}
+			if ov := byName[fd.Name]; ov != nil {
+				f = *ov
+				delete(byName, fd.Name)
+			}
+			fs = append(fs, field[EC]{Field: f, index: int32(len(fs))})
 		}
 		for _, rname := range reservedOrder {
-			ov := byName[rname]
+			ov := *byName[rname]
 			delete(byName, rname)
-			fs = append(fs, field[EC]{Field: ov, index: len(fs)})
+			fs = append(fs, field[EC]{Field: ov, index: int32(len(fs))})
 		}
 		for extra := range byName {
 			s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
 		}
 		o.fields = fs
-		o.index = make(map[string]*field[EC], len(fs))
-		for i := range fs {
-			o.index[fs[i].Name] = &fs[i]
+		// Small sparse objects already store the names in schema order.
+		// Avoid a separate map and its backing storage for each one.
+		if len(fs) > 6 {
+			o.index = make(map[string]*field[EC], len(fs))
+			for i := range fs {
+				o.index[fs[i].Name] = &fs[i]
+			}
 		}
 		o.linkParts(parts)
 	}
 	o.omitPanicHandler = s.OmitPanicHandler
+	if s.FieldDirectives {
+		o.fieldDirectives = s
+	}
 	_, o.fieldMiddleware = any(*new(EC)).(fieldMiddleware)
 	o.implementors = []string{name}
 	for _, abstract := range s.schema.GetImplements(def) {
@@ -402,7 +417,9 @@ func (s *Schema[EC]) linkObjectField(
 		}
 	}()
 	f := &o.fields[i]
-	if f.resolver == nil {
+	if f.Resolve != nil {
+		f.resolver = f.Resolve
+	} else if f.resolver == nil {
 		f.resolver = o.resolver
 	}
 	var fd *ast.FieldDefinition
@@ -416,17 +433,24 @@ func (s *Schema[EC]) linkObjectField(
 	}
 	s.checkDecl(name+"."+f.Name, f.Decl, fd)
 	f.link(s, fd, sequential, o.sparse)
+	if s.RootDirectives && len(o.directives) > 0 && s.isRoot(def) {
+		f.directives = append(f.directives, o.directives...)
+	}
 	switch {
-	case f.ResolveBatch != nil:
+	case f.ResolveBatch != nil, f.Resolve != nil:
 	case f.Case == 0 && slots != nil && !f.IsResolver && !f.IsMethod && !f.rootValue:
-		f.reader = slots.reader(o.Name, f.Name)
+		if goName := s.GoNames[o.Name+"."+f.Name]; goName != "" {
+			f.reader = slots.exactReader(o.Name, f.Name, goName)
+		} else {
+			f.reader = slots.reader(o.Name, f.Name)
+		}
 	case f.Case != 0 && f.resolver == nil,
 		f.Case == 0 && (resolved || o.sparse && (f.IsResolver || f.IsMethod)):
 		s.mismatch(fmt.Sprintf("tableimpl:no Resolve for %s.%s", name, f.Name))
 	}
 	if f.Out == nil {
 		s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))
-	} else if f.reader.read != nil {
+	} else if f.reader.read != nil && !s.ConvertFields {
 		// The schema may have changed since the code was generated, such as an embedded one.
 		got, want := slots.typ.Field(f.reader.slot).Type, reflect.TypeOf(f.Out.zero)
 		if want != nil && got != want {
@@ -470,10 +494,15 @@ func (s *Schema[EC]) checkDecl(name, decl string, fd *ast.FieldDefinition) {
 
 func (f *field[EC]) link(s *Schema[EC], fd *ast.FieldDefinition, sequential, sparse bool) {
 	f.nonNull = fd.Type.NonNull
-	f.takesArgs = f.IsMethod || f.IsResolver
-	f.Concurrent = f.Concurrent || (f.IsResolver && !sequential)
 	typ := s.definition(fd.Type.Name())
 	f.rootValue = s.isRoot(typ)
+	// Nested operation roots use explicit resolver metadata. A synthetic
+	// root value alone does not imply an application resolver.
+	if f.Resolve != nil && !f.IsMethod && !f.rootValue {
+		f.IsResolver = true
+	}
+	f.takesArgs = f.IsMethod || f.IsResolver
+	f.Concurrent = f.Concurrent || (f.IsResolver && !sequential)
 	if typ.Kind == ast.Object {
 		f.children = s.objects[typ.Name]
 		if f.children == nil {
@@ -519,6 +548,18 @@ func (f *field[EC]) link(s *Schema[EC], fd *ast.FieldDefinition, sequential, spa
 	}
 }
 
+func (o *Object[EC]) lookupField(name string) *field[EC] {
+	if o.index != nil {
+		return o.index[name]
+	}
+	for i := range o.fields {
+		if o.fields[i].Name == name {
+			return &o.fields[i]
+		}
+	}
+	return nil
+}
+
 // childFieldContext returns the field context of field, selected under this object. It
 // backs FieldContext.Child for fields that return this object.
 func (o *Object[EC]) childFieldContext(
@@ -526,7 +567,7 @@ func (o *Object[EC]) childFieldContext(
 	ec EC,
 	field graphql.CollectedField,
 ) (*graphql.FieldContext, error) {
-	f := o.index[field.Name]
+	f := o.lookupField(field.Name)
 	if f == nil {
 		return nil, fmt.Errorf("no field named %q was found under type %s", field.Name, o.Name)
 	}
@@ -583,7 +624,7 @@ func (o *Object[EC]) marshal(
 			out.Values[i] = graphql.MarshalString(o.Name)
 			continue
 		}
-		f := o.index[name]
+		f := o.lookupField(name)
 		if f == nil {
 			unknownField(name)
 		}
@@ -783,7 +824,9 @@ func (o *Object[EC]) resolve(
 		next = chain(ec, obj, f.children.directives, next, failed)
 	}
 	next = chain(ec, obj, f.directives, next, failed)
-	if o.fieldMiddleware {
+	if o.fieldDirectives != nil && len(field.Directives) > 0 {
+		next = o.fieldDirectives.WrapExecutable(ec, obj, field.Directives, next)
+	} else if o.fieldMiddleware {
 		next = any(ec).(fieldMiddleware).FieldMiddleware(*ctx, obj, next)
 	}
 	return ec.OpCtx().ResolverMiddleware(*ctx, next)

@@ -34,11 +34,11 @@ type Scalar[EC, V any] struct {
 // newScalars returns the Scalars that NewSchema gives a Schema.
 func newScalars[EC any]() Scalars[EC] {
 	return Scalars[EC]{
-		String:  newScalar[EC]("String", graphql.MarshalString, graphql.UnmarshalString),
-		ID:      newScalar[EC]("ID", graphql.MarshalID, graphql.UnmarshalID),
-		Int:     newScalar[EC]("Int", graphql.MarshalInt, graphql.UnmarshalInt),
-		Int64:   newScalar[EC]("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
-		Boolean: newScalar[EC]("Boolean", graphql.MarshalBoolean, graphql.UnmarshalBoolean),
+		String:  NewScalar[EC]("String", graphql.MarshalString, graphql.UnmarshalString),
+		ID:      NewScalar[EC]("ID", graphql.MarshalID, graphql.UnmarshalID),
+		Int:     NewScalar[EC]("Int", graphql.MarshalInt, graphql.UnmarshalInt),
+		Int64:   NewScalar[EC]("Int", graphql.MarshalInt64, graphql.UnmarshalInt64),
+		Boolean: NewScalar[EC]("Boolean", graphql.MarshalBoolean, graphql.UnmarshalBoolean),
 		Float: Scalar[EC, float64]{
 			NonNull:      OutOf(MarshalFuncContext[EC]("Float!", graphql.MarshalFloatContext)),
 			Nullable:     OutOf(MarshalFuncContext[EC]("Float", graphql.MarshalFloatContext)),
@@ -51,9 +51,9 @@ func newScalars[EC any]() Scalars[EC] {
 	}
 }
 
-// newScalar returns the Scalar of the built-in scalar called name, which m marshals and u
+// NewScalar returns the Scalar of the built-in scalar called name, which m marshals and u
 // unmarshals.
-func newScalar[EC, V any](
+func NewScalar[EC, V any](
 	name string,
 	m func(V) graphql.Marshaler,
 	u func(any) (V, error),
@@ -69,11 +69,24 @@ func newScalar[EC, V any](
 	}
 }
 
-// defaultBuiltinOut returns the Out of a built-in scalar or 1D list of a built-in scalar
+// The built-in list codecs cover one or two dimensions. With compose, an explicit
+// row or leaf codec takes precedence at either depth.
+func useBuiltinList[T any](elem *ast.Type, codecs map[string]*T, compose bool) bool {
+	compose = compose && len(codecs) > 0
+	if elem.Elem != nil {
+		if elem.Elem.Elem != nil || (compose && codecs[elem.String()] != nil) {
+			return false
+		}
+		elem = elem.Elem
+	}
+	return !compose || codecs[elem.String()] == nil
+}
+
+// defaultBuiltinOut returns the Out of a built-in scalar or a 1D or 2D list of that scalar
 // bound to its default Go type (value for non-null, pointer for nullable), or nil when
 // typ is not such a type.
 func (s *Schema[EC]) defaultBuiltinOut(typ *ast.Type) *Out[EC] {
-	if typ.Elem != nil && typ.Elem.Elem != nil {
+	if typ.Elem != nil && !useBuiltinList(typ.Elem, s.defaultOuts, s.ComposeLists) {
 		return nil
 	}
 	switch typ.Name() {
@@ -109,7 +122,16 @@ func defaultScalarOut[EC Context, V any](
 	}
 	opts := ListOptions{Nullable: !typ.NonNull, ElemNonNull: typ.Elem.NonNull, Leaf: true}
 	var o *Out[EC]
-	if typ.Elem.NonNull {
+	// Compose typed row codecs as the generator does. Passing a slice
+	// through any at this boundary would box every row.
+	if leaf := typ.Elem.Elem; leaf != nil {
+		row := ListOptions{Nullable: !typ.Elem.NonNull, ElemNonNull: leaf.NonNull, Leaf: true}
+		if leaf.NonNull {
+			o = ListOut(MarshalList(scalar.NonNull.Marshal, row), opts)
+		} else {
+			o = ListOut(MarshalList(scalar.NullablePtr.Marshal, row), opts)
+		}
+	} else if typ.Elem.NonNull {
 		o = ListOut(scalar.NonNull.Marshal, opts)
 	} else {
 		o = ListOut(scalar.NullablePtr.Marshal, opts)
@@ -118,11 +140,11 @@ func defaultScalarOut[EC Context, V any](
 	return o
 }
 
-// defaultBuiltinIn returns the In of a built-in scalar or 1D list of a built-in scalar
+// defaultBuiltinIn returns the In of a built-in scalar or a 1D or 2D list of that scalar
 // bound to its default Go type (value for non-null, pointer for nullable), or nil when
 // typ is not such a type.
 func (s *Schema[EC]) defaultBuiltinIn(typ *ast.Type) *In[EC] {
-	if typ.Elem != nil && typ.Elem.Elem != nil {
+	if typ.Elem != nil && !useBuiltinList(typ.Elem, s.defaultIns, s.ComposeLists) {
 		return nil
 	}
 	switch typ.Name() {
@@ -158,7 +180,13 @@ func defaultScalarIn[EC Context, V any](
 	}
 	nullable := !typ.NonNull
 	var in *In[EC]
-	if typ.Elem.NonNull {
+	if leaf := typ.Elem.Elem; leaf != nil {
+		if leaf.NonNull {
+			in = ListIn(nullable, UnmarshalList(!typ.Elem.NonNull, scalar.InValue.Unmarshal))
+		} else {
+			in = ListIn(nullable, UnmarshalList(!typ.Elem.NonNull, scalar.InPtr.Unmarshal))
+		}
+	} else if typ.Elem.NonNull {
 		in = ListIn(nullable, scalar.InValue.Unmarshal)
 	} else {
 		in = ListIn(nullable, scalar.InPtr.Unmarshal)

@@ -8,6 +8,17 @@ weight: -5
 
 gqlgen can be configured using a `gqlgen.yml` file, by default it will be loaded from the current directory, or any parent directory.
 
+With `exec.mode: runtime`, gqlgen emits uncalled Go functions that reference
+model fields and methods the runtime looks up by name. Static analyzers can
+see these uses, and removing or renaming a referenced member causes a compile
+error in the existing adapter.
+
+Runtime mode supports `autobind_getter_haser` for output methods,
+`subscription_context_field`, promoted output fields, and `graphql.Int32`
+as the primary model for `Int`. Object fields can select nested mutation
+and subscription roots. Map models support built-in scalar fields.
+Runtime mode supports Federation 1 and 2. Keep the usual `federation` section to generate and register the service and entity resolvers.
+
 As an example, here is the default configuration file generated with `gqlgen init`:
 
 ```yml
@@ -18,7 +29,7 @@ schema:
 # Where should the generated server code go?
 exec:
   package: graph
-  # mode: functions # Experimental alternative: table (requires -tags gqlgen_table)
+  # mode: functions # Experimental alternatives: runtime (automatic linking) or table (requires -tags gqlgen_table)
   layout: single-file # Only other option is "follow-schema," ie multi-file.
 
   # Only for single-file layout:

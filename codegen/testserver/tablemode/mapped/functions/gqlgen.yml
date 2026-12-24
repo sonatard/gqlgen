@@ -1,0 +1,34 @@
+schema: ../*.graphql
+skip_mod_tidy: true
+exec:
+  package: functions
+  filename: generated.go
+models:
+  ID:
+    model: [github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.ID, github.com/99designs/gqlgen/graphql.ID]
+  ShopifyID:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.ShopifyID
+  Result:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.Result
+  Token:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.Token
+  Node:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.Node
+  Record:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.Record
+    fields:
+      otherLabel:
+        fieldName: Other
+      label:
+        fieldName: Display
+  Choice:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.Choice
+  Access:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/models.Role
+  Level:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.Level
+    enum_values:
+      LOW:
+        value: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.Low
+      HIGH:
+        value: github.com/99designs/gqlgen/codegen/testserver/tablemode/mapped/model.High

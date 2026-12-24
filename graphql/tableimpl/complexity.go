@@ -128,7 +128,7 @@ func newNegSlice(n int) []int {
 
 // locateComplexityFields returns the complexityFields of the ComplexityRoot type typ,
 // finding the fields that SetComplexity names, and the others by their names, regardless of
-// case when no field has the exact name. It panics when typ
+// case and then of underscores when no field has the exact name. It panics when typ
 // does not have the fields that SetComplexity explicitly names, which means that the code
 // was generated wrong.
 func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
@@ -199,7 +199,7 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		}
 		named := make(map[string]int, len(o.complexityNames))
 		for _, name := range o.complexityNames {
-			if o.index[name.Field] == nil {
+			if o.lookupField(name.Field) == nil {
 				panic("tableimpl:type " + o.Name + " has no field " + name.Field)
 			}
 			named[name.Field] = index(ot, name.Func, rootName+"."+name.Func)
@@ -217,11 +217,18 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		for j := range o.fields {
 			f := &o.fields[j]
 			idx, ok := named[f.Name]
+			if !ok && len(s.GoNames) > 0 {
+				idx, ok = byName[s.GoNames[o.Name+"."+f.Name]]
+			}
 			if !ok {
 				idx, ok = byName[ucFirst(f.Name)]
 			}
 			if !ok {
 				idx, ok = byLower[strings.ToLower(f.Name)]
+			}
+			if !ok && strings.Contains(f.Name, "_") {
+				// gqlgen names low_cost LowCost in Go.
+				idx, ok = byLower[strings.ToLower(strings.ReplaceAll(f.Name, "_", ""))]
 			}
 			if !ok || repeatsArg(f.args) {
 				continue
@@ -367,7 +374,7 @@ func (s *Schema[EC]) Complexity(
 	if o == nil || o.complexity == nil {
 		return 0, false
 	}
-	f := o.index[field]
+	f := o.lookupField(field)
 	if f == nil {
 		return 0, false
 	}
@@ -386,7 +393,7 @@ func (s *Schema[EC]) callArgComplexity(
 	if o == nil {
 		return 0, false
 	}
-	f := o.index[field]
+	f := o.lookupField(field)
 	if f == nil {
 		return 0, false
 	}

@@ -42,7 +42,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-// TestRandomRequests sends operations built at random from the schema to both
+// TestRandomRequests sends operations built at random from the schema to all three
 // executors and requires the same responses. The operations follow the schema, so
 // that most of them reach the resolvers, and some carry wrong or missing values to
 // reach the error paths. A failure names the seed, which reproduces the request.
@@ -75,28 +75,29 @@ func TestRandomRequestsOtherSchemas(t *testing.T) {
 		n = 30
 	}
 	for _, s := range []struct {
-		name             string
-		functions, table func() graphql.ExecutableSchema
-		noDefer          bool
+		name                      string
+		functions, table, runtime func() graphql.ExecutableSchema
+		noDefer                   bool
 	}{
-		{"aliases", aliasesfunctions.NewSchema, aliasestable.NewSchema, false},
-		{"batchfs", batchfsfunctions.NewSchema, batchfstable.NewSchema, true},
-		{"batchglobal", batchglobalfunctions.NewSchema, batchglobaltable.NewSchema, false},
-		{"batchvalues", batchvaluesfunctions.NewSchema, batchvaluestable.NewSchema, false},
-		{"caseargs", caseargsfunctions.NewSchema, caseargstable.NewSchema, false},
-		{"defaults", defaultsfunctions.NewSchema, defaultstable.NewSchema, false},
-		{"federation", federationfunctions.NewSchema, federationtable.NewSchema, false},
-		{"introspected", introspectedfunctions.NewSchema, introspectedtable.NewSchema, false},
-		{"linked", linkedfunctions.NewSchema, linkedtable.NewSchema, false},
-		{"noquery", noqueryfunctions.NewSchema, noquerytable.NewSchema, false},
-		{"querytype", querytypefunctions.NewSchema, querytypetable.NewSchema, false},
-		{"rebound", reboundfunctions.NewSchema, reboundtable.NewSchema, false},
-		{"withnull", withnullfunctions.NewSchema, withnulltable.NewSchema, false},
+		{"aliases", aliasesfunctions.NewSchema, aliasestable.NewSchema, aliasesRuntime, false},
+		{"batchfs", batchfsfunctions.NewSchema, batchfstable.NewSchema, batchfsRuntime, true},
+		{"batchglobal", batchglobalfunctions.NewSchema, batchglobaltable.NewSchema, batchglobalRuntime, false},
+		{"batchvalues", batchvaluesfunctions.NewSchema, batchvaluestable.NewSchema, batchvaluesRuntime, false},
+		{"caseargs", caseargsfunctions.NewSchema, caseargstable.NewSchema, caseargsRuntime, false},
+		{"defaults", defaultsfunctions.NewSchema, defaultstable.NewSchema, defaultsRuntime, false},
+		{"federation", federationfunctions.NewSchema, federationtable.NewSchema, federationRuntime, false},
+		{"introspected", introspectedfunctions.NewSchema, introspectedtable.NewSchema, introspectedRuntime, false},
+		{"linked", linkedfunctions.NewSchema, linkedtable.NewSchema, linkedRuntime, false},
+		{"noquery", noqueryfunctions.NewSchema, noquerytable.NewSchema, noqueryRuntime, false},
+		{"querytype", querytypefunctions.NewSchema, querytypetable.NewSchema, querytypeRuntime, false},
+		{"rebound", reboundfunctions.NewSchema, reboundtable.NewSchema, reboundRuntime, false},
+		{"withnull", withnullfunctions.NewSchema, withnulltable.NewSchema, withnullRuntime, false},
 	} {
 		t.Run(s.name, func(t *testing.T) {
+			runtimeSchema := s.runtime()
 			for seed := range uint64(n) {
 				t.Run(fmt.Sprintf("seed%d", seed), func(t *testing.T) {
-					compareRequest(t, s.functions(), s.table(), seed, s.noDefer)
+					compareRequest(t, s.functions(), s.table(), runtimeSchema, seed, s.noDefer)
 				})
 			}
 		})
@@ -107,15 +108,15 @@ func compareRandomRequest(t *testing.T, seed uint64) {
 	t.Helper()
 	// The subtest carries the seed, so that a failure anywhere under it names the seed.
 	t.Run(fmt.Sprintf("seed%d", seed), func(t *testing.T) {
-		compareRequest(t, functions.NewSchema(), table.NewSchema(), seed, false)
+		compareRequest(t, functions.NewSchema(), table.NewSchema(), mainRuntime(), seed, false)
 	})
 }
 
-// compareRequest sends the random request of seed to both executable schemas and requires
+// compareRequest sends the random request of seed to the executable schemas and requires
 // the same responses.
 func compareRequest(
 	t *testing.T,
-	functionsSchema, tableSchema graphql.ExecutableSchema,
+	functionsSchema, tableSchema, runtimeSchema graphql.ExecutableSchema,
 	seed uint64,
 	noDefer bool,
 ) {
@@ -132,6 +133,15 @@ func compareRequest(
 	if want != got {
 		t.Fatalf("query: %s\nvariables: %v\nfunctions: %s\ntable:     %s",
 			req.query, req.variables, want, got)
+	}
+	if got := run(t, runtimeSchema, req); got != want {
+		t.Fatalf(
+			"query: %s\nvariables: %v\nfunctions: %s\nruntime: %s",
+			req.query,
+			req.variables,
+			want,
+			got,
+		)
 	}
 }
 

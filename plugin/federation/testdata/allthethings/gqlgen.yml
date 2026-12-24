@@ -7,3 +7,7 @@ federation:
 
 autobind:
   - "github.com/99designs/gqlgen/plugin/federation/testdata/allthethings/model"
+
+models:
+  _FieldSet:
+    model: github.com/99designs/gqlgen/graphql.String

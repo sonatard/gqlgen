@@ -18,7 +18,7 @@
         "mode": {
           "type": "string",
           "description": "Executor generator. Experimental table mode requires gqlgen built with -tags gqlgen_table.",
-          "enum": ["functions", "table"],
+          "enum": ["functions", "table", "runtime"],
           "default": "functions"
         },
         "filename": {

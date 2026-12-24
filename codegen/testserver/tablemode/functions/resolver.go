@@ -27,29 +27,9 @@ func NewSchema() graphql.ExecutableSchema { return NewSchemaFor(nil) }
 // nil schema keeps the generated one.
 func NewSchemaFor(schema *ast.Schema) graphql.ExecutableSchema {
 	cfg := Config{
-		Resolvers: Resolver{},
-		Directives: DirectiveRoot{
-			Upper:           resolvers.Upper,
-			Auth:            resolvers.Auth,
-			Length:          resolvers.Length,
-			Nullify:         resolvers.Nullify,
-			ValidReview:     resolvers.ValidReview,
-			Trace:           resolvers.Trace,
-			LogQuery:        resolvers.LogQuery,
-			LogMutation:     resolvers.LogMutation,
-			Tagged:          resolvers.Tagged,
-			ArgNote:         resolvers.ArgNote,
-			Explode:         resolvers.Explode,
-			LogSubscription: resolvers.LogSubscription,
-			TrimArg:         resolvers.TrimArg,
-			Note:            resolvers.Note,
-			Nulled:          resolvers.Nulled,
-			Probe:           resolvers.Probe,
-			Order:           resolvers.Order,
-			Retype:          resolvers.Retype,
-			// Missing is left out, as a directive without an implementation.
-		},
-		Schema: schema,
+		Resolvers:  Resolver{},
+		Directives: SharedDirectives(),
+		Schema:     schema,
 	}
 	cfg.Complexity.Human.Height = resolvers.HeightComplexity
 	cfg.Complexity.Droid.Friends = resolvers.FriendsComplexity
@@ -58,4 +38,28 @@ func NewSchemaFor(schema *ast.Schema) graphql.ExecutableSchema {
 	cfg.Complexity.Priced.Plain = resolvers.CostComplexity(10000)
 	cfg.Complexity.Priced.Scaled = resolvers.CostTimesComplexity(100000)
 	return NewExecutableSchema(cfg)
+}
+
+func SharedDirectives() DirectiveRoot {
+	return DirectiveRoot{
+		Upper:           resolvers.Upper,
+		Auth:            resolvers.Auth,
+		Length:          resolvers.Length,
+		Nullify:         resolvers.Nullify,
+		ValidReview:     resolvers.ValidReview,
+		Trace:           resolvers.Trace,
+		LogQuery:        resolvers.LogQuery,
+		LogMutation:     resolvers.LogMutation,
+		Tagged:          resolvers.Tagged,
+		ArgNote:         resolvers.ArgNote,
+		Explode:         resolvers.Explode,
+		LogSubscription: resolvers.LogSubscription,
+		TrimArg:         resolvers.TrimArg,
+		Note:            resolvers.Note,
+		Nulled:          resolvers.Nulled,
+		Probe:           resolvers.Probe,
+		Order:           resolvers.Order,
+		Retype:          resolvers.Retype,
+		// Missing is left out, as a directive without an implementation.
+	}
 }

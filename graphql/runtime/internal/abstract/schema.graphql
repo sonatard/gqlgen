@@ -1,0 +1,22 @@
+directive @decorate(prefix: String! = ">", enabled: Boolean! = true) on FIELD_DEFINITION
+directive @require on FIELD_DEFINITION
+
+scalar Code
+
+interface Node { id: ID! }
+type Book implements Node {
+  id: ID!
+  title: String! @decorate
+  code: Code!
+}
+type Author implements Node {
+  id: ID!
+  name: String! @decorate(prefix: "by ")
+}
+union Result = Book | Author
+
+type Query {
+  node(id: ID!): Node
+  search: [Result!]! @require
+  echo(code: Code): Code
+}

@@ -11,9 +11,7 @@ import (
 )
 
 func main() {
-	srv := handler.New(
-		selection.NewExecutableSchema(selection.Config{Resolvers: &selection.Resolver{}}),
-	)
+	srv := handler.New(selection.NewRuntimeSchema())
 	srv.AddTransport(transport.GET{})
 	srv.AddTransport(transport.POST{})
 

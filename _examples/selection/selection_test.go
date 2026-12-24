@@ -6,12 +6,22 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/99designs/gqlgen/client"
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 )
 
 func TestSelection(t *testing.T) {
-	srv := handler.New(NewExecutableSchema(Config{Resolvers: &Resolver{}}))
+	for name, schema := range map[string]graphql.ExecutableSchema{
+		"generated": NewExecutableSchema(Config{Resolvers: &Resolver{}}),
+		"runtime":   NewRuntimeSchema(),
+	} {
+		t.Run(name, func(t *testing.T) { testSelection(t, schema) })
+	}
+}
+
+func testSelection(t *testing.T, schema graphql.ExecutableSchema) {
+	srv := handler.New(schema)
 	srv.AddTransport(transport.POST{})
 	c := client.New(srv)
 

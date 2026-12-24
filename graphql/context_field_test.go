@@ -35,6 +35,15 @@ func TestNewScalarFieldContext(t *testing.T) {
 	require.EqualError(t, childErr, "field of type String does not have child fields")
 }
 
+func TestNewScalarFieldContextLegacyError(t *testing.T) {
+	want := errors.New("field of type ID does not have child fields")
+	fc, err := NewScalarFieldContext("User", CollectedField{}, true, false, want)
+	require.NoError(t, err)
+	child, err := fc.Child(t.Context(), CollectedField{})
+	require.Nil(t, child)
+	require.Same(t, want, err)
+}
+
 func testContext(sel ast.SelectionSet) context.Context {
 	ctx := context.Background()
 

@@ -1082,6 +1082,12 @@ func (c *Config) lookupAutobindType(p *packages.Package, schemaType *ast.Definit
 	// Try binding to either the original schema type name, or the normalized go type name
 	for _, lookupName := range []string{schemaType.Name, templates.ToGo(schemaType.Name)} {
 		if t := p.Types.Scope().Lookup(lookupName); t != nil {
+			// Runtime retains the previous output until validation succeeds.
+			// Do not bind generated models as user-provided types on a rerun.
+			if c.Exec.Mode == "runtime" && c.Model.IsDefined() &&
+				p.Fset.Position(t.Pos()).Filename == c.Model.Filename {
+				continue
+			}
 			return t
 		}
 	}
