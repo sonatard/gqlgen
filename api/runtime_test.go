@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -24,6 +25,10 @@ func TestRuntimeGeneration(t *testing.T) {
 				return cfg
 			}
 			read := func(path string) string { b, err := os.ReadFile(path); require.NoError(t, err); return string(b) }
+			useCRLF := func(path string) {
+				data := strings.ReplaceAll(read(path), "\n", "\r\n")
+				require.NoError(t, os.WriteFile(path, []byte(data), 0o600))
+			}
 			cfg := load()
 			require.NoError(t, Generate(cfg))
 			path := cfg.Exec.Filename
@@ -66,11 +71,15 @@ func TestRuntimeGeneration(t *testing.T) {
 				if i == 1 {
 					require.Equal(t, original, got)
 				}
+				if i == 0 {
+					useCRLF(path)
+				}
 				original = got
 			}
 			if cfg.Exec.Layout == config.ExecLayoutFollowSchema {
 				require.Contains(t, read("graph/b_cat.generated.go"), "type Cat implements Animal")
 				require.NotContains(t, original, "type Cat implements Animal")
+				useCRLF("graph/b_cat.generated.go")
 				const userFile = "graph/user.generated.go"
 				const userCode = "package graph\n// generated!.gotpl ***\n"
 				require.NoError(t, os.WriteFile(userFile, []byte(userCode), 0o600))

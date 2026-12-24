@@ -18,6 +18,9 @@ import (
 // Keep import paths (including autobind and custom models) unchanged. Generate
 // in a private module so the same tests can exercise both executors.
 func TestGeneratedRuntime(t *testing.T) {
+	if testing.CoverMode() != "" {
+		t.Skip("subprocess tests add little coverage and time out CI")
+	}
 	root := t.TempDir()
 	copyFixtureModule(t, root)
 	t.Chdir(filepath.Join(root, "plugin", "federation"))

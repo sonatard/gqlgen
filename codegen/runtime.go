@@ -323,10 +323,7 @@ func (r *runtimeData) render() error {
 	written := map[string]bool{}
 	render := func(path, t string, data any) error {
 		written[filepath.Clean(path)] = true
-		if b, err := os.ReadFile(
-			path,
-		); err == nil &&
-			!bytes.HasPrefix(b, []byte(templates.GeneratedCodeHeader+"\n")) {
+		if b, err := os.ReadFile(path); err == nil && !hasRuntimeGeneratedHeader(b) {
 			return fmt.Errorf(
 				"exec.mode: runtime refusing to overwrite non-generated file %s",
 				path,
@@ -470,6 +467,11 @@ func (r *runtimeData) splitBindings(at func(*ast.Position) *runtimeData) {
 	}
 }
 
+func hasRuntimeGeneratedHeader(b []byte) bool {
+	return bytes.HasPrefix(b, []byte(templates.GeneratedCodeHeader+"\n")) ||
+		bytes.HasPrefix(b, []byte(templates.GeneratedCodeHeader+"\r\n"))
+}
+
 // Require both the generator header and an executor-specific marker. Model
 // and resolver outputs may share the executor directory.
 func cleanRuntimeFiles(dir string, written map[string]bool) error {
@@ -486,7 +488,7 @@ func cleanRuntimeFiles(dir string, written map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		if !bytes.HasPrefix(b, []byte(templates.GeneratedCodeHeader+"\n")) {
+		if !hasRuntimeGeneratedHeader(b) {
 			continue
 		}
 		if bytes.Contains(b, []byte("type Config = graphql.Config[ResolverRoot,")) ||
