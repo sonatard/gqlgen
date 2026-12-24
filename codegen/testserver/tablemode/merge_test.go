@@ -37,7 +37,8 @@ func TestMergedGeneration(t *testing.T) {
 	for _, tc := range []struct {
 		name, schema string
 		a, b         mergeEdit
-		// clean requires the code of the schema file to merge without conflicts.
+		// clean requires the code of the schema file and the root file to merge without
+		// conflicts.
 		clean bool
 	}{
 		{
@@ -167,6 +168,26 @@ type Y {
 			b: mergeEdit{"type X {\n", "type X {\n  r: String" + resolver + "\n"},
 		},
 		{
+			// Only types without a resolver are between the first resolvers of two types.
+			name:  "first resolvers of two types",
+			clean: true,
+			schema: `type T { u: U }
+type U {
+  p1: String
+  p2: String
+}
+type V {
+  p1: String
+}
+type W {
+  p1: String
+  p2: String
+}
+`,
+			a: mergeEdit{"type U {\n", "type U {\n  r: String" + resolver + "\n"},
+			b: mergeEdit{"type W {\n", "type W {\n  r: String" + resolver + "\n"},
+		},
+		{
 			// The first type of a file does not name what the root file calls.
 			name:  "new first type",
 			clean: true,
@@ -223,6 +244,7 @@ input M {
 			files := mergeGenerated(t, base, a, b)
 			if tc.clean {
 				require.Contains(t, files, "schema.generated.go")
+				require.Contains(t, files, "root_.generated.go")
 			}
 			for name, want := range generateSchema(t, merged) {
 				if got, ok := files[name]; ok {
