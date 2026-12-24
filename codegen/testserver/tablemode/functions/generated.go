@@ -115,6 +115,13 @@ type ComplexityRoot struct {
 		RequiredChild func(childComplexity int) int
 	}
 
+	Priced struct {
+		HighCost func(childComplexity int, times int) int
+		LowCost  func(childComplexity int) int
+		Plain    func(childComplexity int) int
+		Scaled   func(childComplexity int, by int) int
+	}
+
 	Query struct {
 		BagHolder       func(childComplexity int) int
 		DecodeInputs    func(childComplexity int, raw map[string]any) int
@@ -148,6 +155,7 @@ type ComplexityRoot struct {
 		PluginGuarded   func(childComplexity int) int
 		PluginRequired  func(childComplexity int) int
 		PluginTrimmed   func(childComplexity int, text string) int
+		Priced          func(childComplexity int) int
 		Probed          func(childComplexity int, x *string, input *models.ProbeInput) int
 		Retyped         func(childComplexity int, blob []byte) int
 		RetypedField    func(childComplexity int) int
@@ -278,6 +286,7 @@ type QueryResolver interface {
 	Stubbed(ctx context.Context) (*string, error)
 	Fleet(ctx context.Context) ([]*models.Starship, error)
 	Fleets(ctx context.Context) ([][]*models.Starship, error)
+	Priced(ctx context.Context) (*models.Priced, error)
 }
 type StarshipResolver interface {
 	Crew(ctx context.Context, objs []*models.Starship) ([]*int, error)
@@ -327,6 +336,8 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
 	case "NullChain":
 		return e.complexityNullChain(ctx, ec, field, childComplexity, rawArgs)
+	case "Priced":
+		return e.complexityPriced(ctx, ec, field, childComplexity, rawArgs)
 	case "Query":
 		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
 	case "Review":
@@ -625,6 +636,46 @@ func (e *executableSchema) complexityNullChain(ctx context.Context, ec *executio
 	return 0, false
 }
 
+func (e *executableSchema) complexityPriced(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "high_cost":
+		if e.ComplexityRoot.Priced.HighCost == nil {
+			break
+		}
+
+		args, err := ec.field_Priced_high_cost_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Priced.HighCost(childComplexity, args["times"].(int)), true
+	case "low_cost":
+		if e.ComplexityRoot.Priced.LowCost == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Priced.LowCost(childComplexity), true
+	case "plain":
+		if e.ComplexityRoot.Priced.Plain == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Priced.Plain(childComplexity), true
+	case "scaled":
+		if e.ComplexityRoot.Priced.Scaled == nil {
+			break
+		}
+
+		args, err := ec.field_Priced_scaled_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Priced.Scaled(childComplexity, args["by"].(int)), true
+	}
+	return 0, false
+}
+
 func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	switch field {
 	case "bagHolder":
@@ -914,6 +965,12 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 		}
 
 		return e.ComplexityRoot.Query.PluginTrimmed(childComplexity, args["text"].(string)), true
+	case "priced":
+		if e.ComplexityRoot.Query.Priced == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.Priced(childComplexity), true
 	case "probed":
 		if e.ComplexityRoot.Query.Probed == nil {
 			break
@@ -1630,6 +1687,15 @@ input NestedInput {
 
 # Bag is bound to map[string]any and to the named map type models.Bag, which the field of
 # BagHolder has: the functions mode converts it to the first model.
+# Priced has a field whose Go name the runtime does not find by its name, next to others that
+# it does, all of which have a function of the ComplexityRoot.
+type Priced {
+  low_cost: Int!
+  high_cost(times: Int!): Int!
+  plain: Int!
+  scaled(by: Int!): Int!
+}
+
 type Bag
   @goModel(
     models: [
@@ -1767,6 +1833,7 @@ type Query {
   # fleets holds lists of starships, whose inner lists group the parents of the batch
   # resolvers.
   fleets: [[Starship!]!]!
+  priced: Priced!
 }
 
 type Tick {
@@ -1914,6 +1981,20 @@ func (ec *executionContext) childFields_NullChain(ctx context.Context, field gra
 	return nil, fmt.Errorf("no field named %q was found under type NullChain", field.Name)
 }
 
+func (ec *executionContext) childFields_Priced(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "low_cost":
+		return graphql.NewChildFieldContext(field, "Priced", childFields_Int, true, false)
+	case "high_cost":
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Priced_high_cost_args, "Priced", childFields_Int, true, false, true)
+	case "plain":
+		return graphql.NewChildFieldContext(field, "Priced", childFields_Int, true, false)
+	case "scaled":
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Priced_scaled_args, "Priced", childFields_Int, true, false, true)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Priced", field.Name)
+}
+
 func (ec *executionContext) childFields_Query(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "hero":
@@ -2014,6 +2095,8 @@ func (ec *executionContext) childFields_Query(ctx context.Context, field graphql
 		return graphql.NewChildFieldContext(field, "Query", ec.childFields_Starship, true, true)
 	case "fleets":
 		return graphql.NewChildFieldContext(field, "Query", ec.childFields_Starship, true, true)
+	case "priced":
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_Priced, true, true)
 	case "__type":
 		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query___type_args, "Query", ec.childFields___Type, true, false, true)
 	case "__schema":
@@ -2686,6 +2769,34 @@ func (ec *executionContext) field_Mutation_setRole_args(ctx context.Context, raw
 		return nil, err
 	}
 	args["role"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Priced_high_cost_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "times",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["times"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Priced_scaled_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "by",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["by"] = arg0
 	return args, nil
 }
 
@@ -4541,6 +4652,92 @@ func (ec *executionContext) _NullChain_requiredChild(ctx context.Context, field 
 	)
 }
 
+func (ec *executionContext) _Priced_low_cost(ctx context.Context, field graphql.CollectedField, obj *models.Priced) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Priced", childFields_Int, true, false)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LowCost(), nil
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, obj, next)
+		},
+
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Priced_high_cost(ctx context.Context, field graphql.CollectedField, obj *models.Priced) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Priced_high_cost_args, "Priced", childFields_Int, true, false, true)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return obj.HighCost(fc.Args["times"].(int)), nil
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, obj, next)
+		},
+
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Priced_plain(ctx context.Context, field graphql.CollectedField, obj *models.Priced) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Priced", childFields_Int, true, false)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Plain(), nil
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, obj, next)
+		},
+
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Priced_scaled(ctx context.Context, field graphql.CollectedField, obj *models.Priced) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Priced_scaled_args, "Priced", childFields_Int, true, false, true)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return obj.Scaled(fc.Args["by"].(int)), nil
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, obj, next)
+		},
+
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
 func (ec *executionContext) _Query_hero(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -5736,6 +5933,27 @@ func (ec *executionContext) _Query_fleets(ctx context.Context, field graphql.Col
 		},
 
 		ec.marshalNStarship2ᚕᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐStarshipᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Query_priced(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Query", ec.childFields_Priced, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().Priced(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+
+		ec.marshalNPriced2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐPriced,
 		true,
 		true,
 	)
@@ -8654,6 +8872,54 @@ func (ec *executionContext) _NullChain(ctx context.Context, sel ast.SelectionSet
 	return out
 }
 
+var pricedImplementors = []string{"Priced"}
+
+func (ec *executionContext) _Priced(ctx context.Context, sel ast.SelectionSet, obj *models.Priced) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, pricedImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Priced")
+		case "low_cost":
+			out.Values[i] = ec._Priced_low_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "high_cost":
+			out.Values[i] = ec._Priced_high_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plain":
+			out.Values[i] = ec._Priced_plain(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "scaled":
+			out.Values[i] = ec._Priced_scaled(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var queryImplementors = []string{"Query"}
 
 func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
@@ -8966,6 +9232,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_fleets(ctx, field)
+				})
+		case "priced":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_priced(ctx, field)
 				})
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
@@ -9300,6 +9572,12 @@ func (ec *executionContext) nestedRoot_Query(ctx context.Context, sel ast.Select
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_fleets(ctx, field)
+				})
+		case "priced":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_priced(ctx, field)
 				})
 		case "__type":
 			out.Values[i] = ec._Query___type(ctx, field)
@@ -10197,6 +10475,14 @@ func (ec *executionContext) marshalNNullChain2ᚖgithubᚗcomᚋ99designsᚋgqlg
 func (ec *executionContext) unmarshalNOmittableInput2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐOmittableInput(ctx context.Context, v any) (models.OmittableInput, error) {
 	res, err := ec.unmarshalInputOmittableInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNPriced2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐPriced(ctx context.Context, sel ast.SelectionSet, v *models.Priced) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Priced!")
+		return graphql.Null
+	}
+	return ec._Priced(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNQuery2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋmodelsᚐQuery(ctx context.Context, sel ast.SelectionSet, v models.Query) graphql.Marshaler {

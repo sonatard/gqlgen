@@ -302,6 +302,14 @@ var requests = []request{
 		contains:        []string{`exceeds the limit of 5`},
 	},
 	{
+		// low_cost and high_cost are the only fields that the generated code names the
+		// functions of. All four are called.
+		name:            "complexity of fields with other names in Go",
+		query:           `{ priced { low_cost high_cost(times: 2) plain scaled(by: 3) } }`,
+		complexityLimit: 5,
+		contains:        []string{`complexity 312101`},
+	},
+	{
 		name:            "complexity of a field whose function is not set",
 		query:           `{ human(id: "1000") { friends { name } } }`,
 		complexityLimit: 5,
