@@ -204,20 +204,6 @@ func templateFuncs(b *ModelBuild) template.FuncMap {
 		}
 	}
 	return template.FuncMap{
-		"declarationsBySource": func() []*sourceDeclarations { return declarationsBySource(b) },
-		"isUnion":              func(it *Interface) bool { return it.members != nil },
-		"unionMembers":         func(it *Interface) []unionMember { return unionMembers(b, it) },
-		"fieldLines": func(t any) []fieldLine {
-			if it, ok := t.(*Interface); ok {
-				return fieldLines(it.Fields, it.absent)
-			}
-			model := t.(*Object)
-			return fieldLines(model.Fields, model.absent)
-		},
-		"getterLines": func(i *Implementation) []getterLine { return getterLines(b, i) },
-		"ownImplementations": func(model *Object) []*Implementation {
-			return ownImplementations(b, model)
-		},
 		"getter": func(model *Object, g *Getter, goType string) string {
 			return g.render(templates.ToGoModelName(model.Name), goType)
 		},

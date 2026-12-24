@@ -2,16 +2,23 @@
 
 package model
 
-// Imports of the generated code
+type Holder interface {
+	IsHolder()
+	GetID() string
+}
 
-// Imports of the standard library
+type Node interface {
+	IsEntity()
+	IsNode()
+	GetID() string
+}
 
-// Imports of other packages
+type Berth struct {
+	Holder     Holder `json:"holder"`
+	ResolvedBy string `json:"resolvedBy"`
+}
 
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of federation/entity.graphql
+func (Berth) IsEntity() {}
 
 type BerthRepresentation struct {
 	Holder *HolderRepresentation `json:"holder,omitempty"`
@@ -20,15 +27,33 @@ type BerthRepresentation struct {
 	MatchedKey BerthMatchedKey `json:"-"`
 }
 
-type HolderRepresentation struct {
-	ID *string `json:"id,omitempty"`
+type Captain struct {
+	ID   string  `json:"id"`
+	Name *string `json:"name,omitempty"`
 }
+
+func (Captain) IsHolder()          {}
+func (this Captain) GetID() string { return this.ID }
+
+type Dock struct {
+	ID     string `json:"id"`
+	Berths int    `json:"berths"`
+}
+
+func (Dock) IsNode()            {}
+func (this Dock) GetID() string { return this.ID }
+
+func (Dock) IsEntity() {}
 
 type DockRepresentation struct {
 	ID *string `json:"id,omitempty"`
 	// The @key this representation matched: one of the DockMatchedKey constants.
 	// gqlgen sets it from the fields the router sent; the router does not send it.
 	MatchedKey DockMatchedKey `json:"-"`
+}
+
+type HolderRepresentation struct {
+	ID *string `json:"id,omitempty"`
 }
 
 type NodeRepresentation struct {
@@ -38,118 +63,50 @@ type NodeRepresentation struct {
 	MatchedKey NodeMatchedKey `json:"-"`
 }
 
-type PortRepresentation struct {
-	LegacyID *string `json:"_id,omitempty"`
-
-	ID *string `json:"id,omitempty"`
-	// The @key this representation matched: one of the PortMatchedKey constants.
-	// gqlgen sets it from the fields the router sent; the router does not send it.
-	MatchedKey PortMatchedKey `json:"-"`
-}
-
-type ShipRepresentation struct {
-	ID *string `json:"id,omitempty"`
-
-	Owner *OwnerRepresentation `json:"owner,omitempty"`
-
-	LegacyID *string `json:"_id,omitempty"`
-	// The @key this representation matched: one of the ShipMatchedKey constants.
-	// gqlgen sets it from the fields the router sent; the router does not send it.
-	MatchedKey ShipMatchedKey `json:"-"`
+type Owner struct {
+	ID   string  `json:"id"`
+	Name *string `json:"name,omitempty"`
 }
 
 type OwnerRepresentation struct {
 	ID *string `json:"id,omitempty"`
 }
 
-// End types of federation/entity.graphql
-
-// Begin types of testdata/perentity/schema.graphql
-
 type Port struct {
-	LegacyID string `json:"_id"`
-
-	ID string `json:"id"`
-
-	Size int `json:"size"`
-
-	Label string `json:"label"`
-
+	LegacyID   string `json:"_id"`
+	ID         string `json:"id"`
+	Size       int    `json:"size"`
+	Label      string `json:"label"`
 	ResolvedBy string `json:"resolvedBy"`
 }
 
 func (Port) IsEntity() {}
 
-// End methods of Port
+type PortRepresentation struct {
+	LegacyID *string `json:"_id,omitempty"`
+	ID       *string `json:"id,omitempty"`
+	// The @key this representation matched: one of the PortMatchedKey constants.
+	// gqlgen sets it from the fields the router sent; the router does not send it.
+	MatchedKey PortMatchedKey `json:"-"`
+}
+
+type Query struct {
+}
 
 type Ship struct {
-	LegacyID string `json:"_id"`
-
-	ID string `json:"id"`
-
-	Owner *Owner `json:"owner"`
-
+	LegacyID   string `json:"_id"`
+	ID         string `json:"id"`
+	Owner      *Owner `json:"owner"`
 	ResolvedBy string `json:"resolvedBy"`
 }
 
 func (Ship) IsEntity() {}
 
-// End methods of Ship
-
-type Owner struct {
-	ID string `json:"id"`
-
-	Name *string `json:"name,omitempty"`
+type ShipRepresentation struct {
+	ID       *string              `json:"id,omitempty"`
+	Owner    *OwnerRepresentation `json:"owner,omitempty"`
+	LegacyID *string              `json:"_id,omitempty"`
+	// The @key this representation matched: one of the ShipMatchedKey constants.
+	// gqlgen sets it from the fields the router sent; the router does not send it.
+	MatchedKey ShipMatchedKey `json:"-"`
 }
-
-type Berth struct {
-	Holder Holder `json:"holder"`
-
-	ResolvedBy string `json:"resolvedBy"`
-}
-
-func (Berth) IsEntity() {}
-
-// End methods of Berth
-
-type Holder interface {
-	IsHolder()
-	GetID() string
-}
-
-type Captain struct {
-	ID string `json:"id"`
-
-	Name *string `json:"name,omitempty"`
-}
-
-func (Captain) IsHolder() {}
-
-func (this Captain) GetID() string { return this.ID }
-
-// End methods of Captain
-
-type Node interface {
-	IsEntity()
-	IsNode()
-	GetID() string
-}
-
-type Dock struct {
-	ID string `json:"id"`
-
-	Berths int `json:"berths"`
-}
-
-func (Dock) IsNode() {}
-
-func (this Dock) GetID() string { return this.ID }
-
-func (Dock) IsEntity() {}
-
-// End methods of Dock
-
-type Query struct {
-}
-
-// End types of testdata/perentity/schema.graphql

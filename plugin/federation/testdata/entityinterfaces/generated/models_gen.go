@@ -2,24 +2,6 @@
 
 package generated
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of federation/entity.graphql
-
-type Query struct {
-}
-
-// End types of federation/entity.graphql
-
-// Begin types of testdata/entityinterfaces/interface.graphql
-
 type Hello interface {
 	IsEntity()
 	IsHello()
@@ -27,20 +9,16 @@ type Hello interface {
 	GetTitle() string
 }
 
-type World struct {
-	ID string `json:"id"`
+type Query struct {
+}
 
+type World struct {
+	ID    string `json:"id"`
 	Title string `json:"title"`
 }
 
-func (World) IsHello() {}
-
-func (this World) GetID() string { return this.ID }
-
+func (World) IsHello()              {}
+func (this World) GetID() string    { return this.ID }
 func (this World) GetTitle() string { return this.Title }
 
 func (World) IsEntity() {}
-
-// End methods of World
-
-// End types of testdata/entityinterfaces/interface.graphql

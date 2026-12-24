@@ -375,8 +375,7 @@ func TestModelGenerationOmitResolverFields(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(generated), "type Base struct")
 	require.Contains(t, string(generated), "StandardField")
-	require.NotRegexp(t, `(?m)^\tResolverField `, string(generated))
-	require.Contains(t, string(generated), "// ResolverField is not declared here")
+	require.NotContains(t, string(generated), "ResolverField")
 	// ForceGeneratedField should be present because forceGenerate: true overrides OmitResolverFields
 	require.Contains(t, string(generated), "ForceGeneratedField")
 }

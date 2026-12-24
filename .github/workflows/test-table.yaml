@@ -44,8 +44,6 @@ jobs:
         # generator only the tag links.
         go test ./codegen/testserver/tablemode/
         go test -tags gqlgen_table ./codegen/testserver/tablemode/ ./api/...
-        # The tests that merge generated models leave out -race for the same reason.
-        go test -run '^(TestMerge|TestGoNames)' ./plugin/modelgen/
     - name: Check composed runtime schema
       working-directory: _examples/large-project-structure/main
       run: |

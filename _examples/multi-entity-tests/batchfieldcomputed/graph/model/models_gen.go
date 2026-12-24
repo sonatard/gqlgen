@@ -2,40 +2,13 @@
 
 package model
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of graph/schema.graphqls
-
 type Product struct {
-	ID string `json:"id"`
-
+	ID         string       `json:"id"`
 	Variations []*Variation `json:"variations"`
-
-	Display *Variation `json:"display"`
+	Display    *Variation   `json:"display"`
 }
 
 func (Product) IsEntity() {}
-
-// End methods of Product
-
-type Variation struct {
-	ID string `json:"id"`
-
-	ImageURL string `json:"imageUrl"`
-
-	Price float64 `json:"price"`
-}
-
-// End types of graph/schema.graphqls
-
-// Begin types of federation/entity.graphql
 
 type ProductByIDsInput struct {
 	ID string `json:"ID"`
@@ -44,4 +17,8 @@ type ProductByIDsInput struct {
 type Query struct {
 }
 
-// End types of federation/entity.graphql
+type Variation struct {
+	ID       string  `json:"id"`
+	ImageURL string  `json:"imageUrl"`
+	Price    float64 `json:"price"`
+}

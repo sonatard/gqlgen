@@ -2,55 +2,23 @@
 
 package config
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of user.graphql
-
-// User is not declared here
-
-// role is not declared here
-
-// End types of user.graphql
-
-// Begin types of todo.graphql
-
-type Todo struct {
-	ID string `json:"id"`
-
-	DatabaseID int `json:"databaseId"`
-
-	Description string `json:"text"`
-
-	Done bool `json:"done"`
-
-	User *User `json:"user"`
-
-	Query *Query `json:"query"`
-
-	Mutation *Mutation `json:"mutation"`
+type Mutation struct {
 }
 
 type NewTodo struct {
-	Text string `json:"text"`
-
+	Text   string `json:"text"`
 	UserID string `json:"userId"`
 }
-
-// End types of todo.graphql
-
-// Begin types of schema.graphql
 
 type Query struct {
 }
 
-type Mutation struct {
+type Todo struct {
+	ID          string    `json:"id"`
+	DatabaseID  int       `json:"databaseId"`
+	Description string    `json:"text"`
+	Done        bool      `json:"done"`
+	User        *User     `json:"user"`
+	Query       *Query    `json:"query"`
+	Mutation    *Mutation `json:"mutation"`
 }
-
-// End types of schema.graphql

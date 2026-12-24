@@ -156,8 +156,6 @@ func schemaChanges() []schemaChange {
 //   - The models of modelgen, which are in the order of their names.
 //   - A new type whose name starts a function of the tables, which one name in 32 does (see
 //     groupTables): it moves the types after it to that function. No name here does.
-//
-// Runtime mode has no tables, and so no conflict between the first inputs.
 func TestMergeEveryPairOfChanges(t *testing.T) {
 	for _, mode := range []string{"table", "runtime"} {
 		t.Run(mode, func(t *testing.T) { testMergeEveryPairOfChanges(t, mode) })
@@ -174,6 +172,7 @@ func testMergeEveryPairOfChanges(t *testing.T, mode string) {
 		files := generateSchema(t, mode, schema)
 		require.Contains(t, files, "schema.generated.go")
 		require.Contains(t, files, "root_.generated.go")
+		delete(files, "models-gen.go")
 		var code strings.Builder
 		for _, name := range slices.Sorted(maps.Keys(files)) {
 			fmt.Fprintf(&code, "%s\n// %s\n", files[name], name)
@@ -192,8 +191,7 @@ func testMergeEveryPairOfChanges(t *testing.T, mode string) {
 	var pairs []pair
 	for b := range changes {
 		for a := range b {
-			if first := changes[a].first; first == "" || first != changes[b].first ||
-				mode == "runtime" && first == "inputs" {
+			if first := changes[a].first; first == "" || first != changes[b].first {
 				pairs = append(pairs, pair{a, b})
 			}
 		}

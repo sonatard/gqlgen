@@ -2,52 +2,27 @@
 
 package valuetypes
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of schema.graphql
-
-// Level is not declared here
-
 type Item struct {
-	Name string `json:"name"`
+	Name      string   `json:"name"`
+	Note      *string  `json:"note,omitempty"`
+	Level     Level    `json:"level"`
+	Levels    []Level  `json:"levels"`
+	Tags      []string `json:"tags,omitempty"`
+	Child     *Item    `json:"child,omitempty"`
+	Owner     *Owner   `json:"owner,omitempty"`
+	MainOwner Owner    `json:"mainOwner"`
+}
 
-	Note *string `json:"note,omitempty"`
-
-	Level Level `json:"level"`
-
-	Levels []Level `json:"levels"`
-
-	Tags []string `json:"tags,omitempty"`
-
-	Child *Item `json:"child,omitempty"`
-
-	Owner *Owner `json:"owner,omitempty"`
-
-	MainOwner Owner `json:"mainOwner"`
+type ItemInput struct {
+	Name  string   `json:"name"`
+	Note  *string  `json:"note,omitempty"`
+	Level *Level   `json:"level,omitempty"`
+	Tags  []string `json:"tags,omitempty"`
 }
 
 type Owner struct {
 	Name string `json:"name"`
 }
 
-type ItemInput struct {
-	Name string `json:"name"`
-
-	Note *string `json:"note,omitempty"`
-
-	Level *Level `json:"level,omitempty"`
-
-	Tags []string `json:"tags,omitempty"`
-}
-
 type Query struct {
 }
-
-// End types of schema.graphql

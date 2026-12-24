@@ -2,56 +2,27 @@
 
 package model
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of graph/schema.graphqls
-
-// Date is not declared here
+type Query struct {
+}
 
 type User struct {
-	ID string `json:"id"`
-
-	Username string `json:"username"`
-
+	ID       string           `json:"id"`
+	Username string           `json:"username"`
 	Progress []*VideoProgress `json:"progress"`
-
-	Greeting string `json:"greeting"`
+	Greeting string           `json:"greeting"`
 }
 
 func (User) IsEntity() {}
 
-// End methods of User
-
 type Video struct {
-	ID string `json:"id"`
-
+	ID    string `json:"id"`
 	Title string `json:"title"`
 }
 
 func (Video) IsEntity() {}
 
-// End methods of Video
-
 type VideoProgress struct {
-	Video *Video `json:"video"`
-
-	Percent float64 `json:"percent"`
-
+	Video       *Video  `json:"video"`
+	Percent     float64 `json:"percent"`
 	CompletedOn *string `json:"completedOn,omitempty"`
 }
-
-// End types of graph/schema.graphqls
-
-// Begin types of federation/entity.graphql
-
-type Query struct {
-}
-
-// End types of federation/entity.graphql

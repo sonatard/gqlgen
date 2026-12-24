@@ -2,7 +2,6 @@
 
 package models
 
-// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -10,30 +9,42 @@ import (
 	"strconv"
 )
 
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of schema.graphql
-
 type PageInfo struct {
-	HasNextPage bool `json:"hasNextPage"`
+	HasNextPage     bool   `json:"hasNextPage"`
+	HasPreviousPage bool   `json:"hasPreviousPage"`
+	StartCursor     string `json:"startCursor"`
+	EndCursor       string `json:"endCursor"`
+}
 
-	HasPreviousPage bool `json:"hasPreviousPage"`
+type Query struct {
+}
 
-	StartCursor string `json:"startCursor"`
+type User struct {
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+	Email     string `json:"email"`
+}
 
-	EndCursor string `json:"endCursor"`
+type UserConnection struct {
+	Edges      []*UserEdge `json:"edges"`
+	PageInfo   *PageInfo   `json:"pageInfo"`
+	TotalCount int         `json:"totalCount"`
+}
+
+type UserEdge struct {
+	Cursor string `json:"cursor"`
+	Node   *User  `json:"node"`
+}
+
+type UserOrderBy struct {
+	OrderByField     UserOrderField `json:"orderByField"`
+	OrderByDirection OrderDirection `json:"orderByDirection"`
 }
 
 type OrderDirection string
 
 const (
-	OrderDirectionAscending OrderDirection = "ASCENDING"
-
+	OrderDirectionAscending  OrderDirection = "ASCENDING"
 	OrderDirectionDescending OrderDirection = "DESCENDING"
 )
 
@@ -44,12 +55,10 @@ var AllOrderDirection = []OrderDirection{
 
 func (e OrderDirection) IsValid() bool {
 	switch e {
-	case OrderDirectionAscending:
-	case OrderDirectionDescending:
-	default:
-		return false
+	case OrderDirectionAscending, OrderDirectionDescending:
+		return true
 	}
-	return true
+	return false
 }
 
 func (e OrderDirection) String() string {
@@ -91,10 +100,8 @@ type UserOrderField string
 
 const (
 	UserOrderFieldFirstName UserOrderField = "FIRST_NAME"
-
-	UserOrderFieldLastName UserOrderField = "LAST_NAME"
-
-	UserOrderFieldEmail UserOrderField = "EMAIL"
+	UserOrderFieldLastName  UserOrderField = "LAST_NAME"
+	UserOrderFieldEmail     UserOrderField = "EMAIL"
 )
 
 var AllUserOrderField = []UserOrderField{
@@ -105,13 +112,10 @@ var AllUserOrderField = []UserOrderField{
 
 func (e UserOrderField) IsValid() bool {
 	switch e {
-	case UserOrderFieldFirstName:
-	case UserOrderFieldLastName:
-	case UserOrderFieldEmail:
-	default:
-		return false
+	case UserOrderFieldFirstName, UserOrderFieldLastName, UserOrderFieldEmail:
+		return true
 	}
-	return true
+	return false
 }
 
 func (e UserOrderField) String() string {
@@ -148,36 +152,3 @@ func (e UserOrderField) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
-
-type UserOrderBy struct {
-	OrderByField UserOrderField `json:"orderByField"`
-
-	OrderByDirection OrderDirection `json:"orderByDirection"`
-}
-
-type User struct {
-	FirstName string `json:"firstName"`
-
-	LastName string `json:"lastName"`
-
-	Email string `json:"email"`
-}
-
-type UserEdge struct {
-	Cursor string `json:"cursor"`
-
-	Node *User `json:"node"`
-}
-
-type UserConnection struct {
-	Edges []*UserEdge `json:"edges"`
-
-	PageInfo *PageInfo `json:"pageInfo"`
-
-	TotalCount int `json:"totalCount"`
-}
-
-type Query struct {
-}
-
-// End types of schema.graphql

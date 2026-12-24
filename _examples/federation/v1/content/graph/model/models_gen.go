@@ -2,7 +2,6 @@
 
 package model
 
-// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -10,78 +9,61 @@ import (
 	"strconv"
 )
 
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of graph/schema.graphqls
-
-// Date is not declared here
-
 type Content interface {
 	IsContent()
 	GetID() string
 	GetTitle() string
 }
 
-type Video struct {
-	ID string `json:"id"`
-
-	Title string `json:"title"`
-
-	DurationSeconds int `json:"durationSeconds"`
-
-	PublishedOn *string `json:"publishedOn,omitempty"`
-}
-
-func (Video) IsContent() {}
-
-func (this Video) GetID() string { return this.ID }
-
-func (this Video) GetTitle() string { return this.Title }
-
-func (Video) IsEntity() {}
-
-// End methods of Video
-
-type Article struct {
-	ID string `json:"id"`
-
-	Title string `json:"title"`
-
-	WordCount int `json:"wordCount"`
-}
-
-func (Article) IsContent() {}
-
-func (this Article) GetID() string { return this.ID }
-
-func (this Article) GetTitle() string { return this.Title }
-
-func (Article) IsEntity() {}
-
-// End methods of Article
-
 type SearchResult interface {
 	IsSearchResult()
 }
 
-func (Video) IsSearchResult() {}
+type Article struct {
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	WordCount int    `json:"wordCount"`
+}
+
+func (Article) IsContent()            {}
+func (this Article) GetID() string    { return this.ID }
+func (this Article) GetTitle() string { return this.Title }
 
 func (Article) IsSearchResult() {}
 
-// End members of SearchResult
+func (Article) IsEntity() {}
+
+type ArticleByIDsInput struct {
+	ID string `json:"ID"`
+}
+
+type Query struct {
+}
+
+type Video struct {
+	ID              string  `json:"id"`
+	Title           string  `json:"title"`
+	DurationSeconds int     `json:"durationSeconds"`
+	PublishedOn     *string `json:"publishedOn,omitempty"`
+}
+
+func (Video) IsContent()            {}
+func (this Video) GetID() string    { return this.ID }
+func (this Video) GetTitle() string { return this.Title }
+
+func (Video) IsSearchResult() {}
+
+func (Video) IsEntity() {}
+
+type VideoByIDsInput struct {
+	ID string `json:"ID"`
+}
 
 type ContentKind string
 
 const (
-	ContentKindVideo ContentKind = "VIDEO"
-
-	ContentKindArticle ContentKind = "ARTICLE"
-
+	ContentKindVideo    ContentKind = "VIDEO"
+	ContentKindArticle  ContentKind = "ARTICLE"
 	ContentKindExercise ContentKind = "EXERCISE"
 )
 
@@ -93,13 +75,10 @@ var AllContentKind = []ContentKind{
 
 func (e ContentKind) IsValid() bool {
 	switch e {
-	case ContentKindVideo:
-	case ContentKindArticle:
-	case ContentKindExercise:
-	default:
-		return false
+	case ContentKindVideo, ContentKindArticle, ContentKindExercise:
+		return true
 	}
-	return true
+	return false
 }
 
 func (e ContentKind) String() string {
@@ -136,20 +115,3 @@ func (e ContentKind) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
-
-type Query struct {
-}
-
-// End types of graph/schema.graphqls
-
-// Begin types of federation/entity.graphql
-
-type ArticleByIDsInput struct {
-	ID string `json:"ID"`
-}
-
-type VideoByIDsInput struct {
-	ID string `json:"ID"`
-}
-
-// End types of federation/entity.graphql

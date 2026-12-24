@@ -2,44 +2,22 @@
 
 package model
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of graph/schema.graphqls
-
-type Query struct {
-}
-
 type Manufacturer struct {
-	ID string `json:"id"`
-
+	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
 func (Manufacturer) IsEntity() {}
 
-// End methods of Manufacturer
-
 type Product struct {
-	ID string `json:"id"`
-
+	ID           string        `json:"id"`
 	Manufacturer *Manufacturer `json:"manufacturer"`
-
-	Upc string `json:"upc"`
-
-	Name string `json:"name"`
-
-	Price int `json:"price"`
+	Upc          string        `json:"upc"`
+	Name         string        `json:"name"`
+	Price        int           `json:"price"`
 }
 
 func (Product) IsEntity() {}
 
-// End methods of Product
-
-// End types of graph/schema.graphqls
+type Query struct {
+}

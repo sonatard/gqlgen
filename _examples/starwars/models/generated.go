@@ -2,7 +2,6 @@
 
 package models
 
-// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -10,29 +9,51 @@ import (
 	"strconv"
 )
 
-// Imports of the standard library
+type Character interface {
+	IsCharacter()
+	GetID() string
+	GetName() string
+	GetFriends() []Character
+	GetFriendsConnection() *FriendsConnection
+	GetAppearsIn() []Episode
+}
 
-// Imports of other packages
+type SearchResult interface {
+	IsSearchResult()
+}
 
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of schema.graphql
-
-type Query struct {
+type FriendsEdge struct {
+	Cursor string    `json:"cursor"`
+	Node   Character `json:"node,omitempty"`
 }
 
 type Mutation struct {
 }
 
+type PageInfo struct {
+	StartCursor string `json:"startCursor"`
+	EndCursor   string `json:"endCursor"`
+	HasNextPage bool   `json:"hasNextPage"`
+}
+
+type Query struct {
+}
+
+type Starship struct {
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Length  float64 `json:"length"`
+	History [][]int `json:"history"`
+}
+
+func (Starship) IsSearchResult() {}
+
 type Episode string
 
 const (
 	EpisodeNewhope Episode = "NEWHOPE"
-
-	EpisodeEmpire Episode = "EMPIRE"
-
-	EpisodeJedi Episode = "JEDI"
+	EpisodeEmpire  Episode = "EMPIRE"
+	EpisodeJedi    Episode = "JEDI"
 )
 
 var AllEpisode = []Episode{
@@ -43,13 +64,10 @@ var AllEpisode = []Episode{
 
 func (e Episode) IsValid() bool {
 	switch e {
-	case EpisodeNewhope:
-	case EpisodeEmpire:
-	case EpisodeJedi:
-	default:
-		return false
+	case EpisodeNewhope, EpisodeEmpire, EpisodeJedi:
+		return true
 	}
-	return true
+	return false
 }
 
 func (e Episode) String() string {
@@ -87,21 +105,11 @@ func (e Episode) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-type Character interface {
-	IsCharacter()
-	GetID() string
-	GetName() string
-	GetFriends() []Character
-	GetFriendsConnection() *FriendsConnection
-	GetAppearsIn() []Episode
-}
-
 type LengthUnit string
 
 const (
 	LengthUnitMeter LengthUnit = "METER"
-
-	LengthUnitFoot LengthUnit = "FOOT"
+	LengthUnitFoot  LengthUnit = "FOOT"
 )
 
 var AllLengthUnit = []LengthUnit{
@@ -111,12 +119,10 @@ var AllLengthUnit = []LengthUnit{
 
 func (e LengthUnit) IsValid() bool {
 	switch e {
-	case LengthUnitMeter:
-	case LengthUnitFoot:
-	default:
-		return false
+	case LengthUnitMeter, LengthUnitFoot:
+		return true
 	}
-	return true
+	return false
 }
 
 func (e LengthUnit) String() string {
@@ -153,53 +159,3 @@ func (e LengthUnit) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
-
-// Human is not declared here
-
-// Droid is not declared here
-
-// FriendsConnection is not declared here
-
-type FriendsEdge struct {
-	Cursor string `json:"cursor"`
-
-	Node Character `json:"node,omitempty"`
-}
-
-type PageInfo struct {
-	StartCursor string `json:"startCursor"`
-
-	EndCursor string `json:"endCursor"`
-
-	HasNextPage bool `json:"hasNextPage"`
-}
-
-// Review is not declared here
-
-// ReviewInput is not declared here
-
-type Starship struct {
-	ID string `json:"id"`
-
-	Name string `json:"name"`
-
-	Length float64 `json:"length"`
-
-	History [][]int `json:"history"`
-}
-
-type SearchResult interface {
-	IsSearchResult()
-}
-
-// Human is not declared here
-
-// Droid is not declared here
-
-func (Starship) IsSearchResult() {}
-
-// End members of SearchResult
-
-// Time is not declared here
-
-// End types of schema.graphql

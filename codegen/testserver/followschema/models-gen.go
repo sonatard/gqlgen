@@ -2,201 +2,337 @@
 
 package followschema
 
-// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
 	"io"
 	"strconv"
-)
-
-// Imports of the standard library
-import (
 	"time"
-)
 
-// Imports of other packages
-import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of defaults.graphql
-
-type Mutation struct {
+type Animal interface {
+	IsAnimal()
+	GetSpecies() string
+	GetSize() *Size
 }
 
-type DefaultInput struct {
-	FalsyBoolean *bool `json:"falsyBoolean,omitempty"`
-
-	TruthyBoolean *bool `json:"truthyBoolean,omitempty"`
+type ContentChild interface {
+	IsContentChild()
 }
 
-type DefaultParametersMirror struct {
-	FalsyBoolean *bool `json:"falsyBoolean,omitempty"`
-
-	TruthyBoolean *bool `json:"truthyBoolean,omitempty"`
+type DeferModelInterface interface {
+	IsDeferModelInterface()
+	GetOtherResolvedValue() string
+	GetValues() []string
 }
 
-// End types of defaults.graphql
+type Mammalian interface {
+	IsAnimal()
+	IsMammalian()
+	GetSpecies() string
+	GetSize() *Size
+}
 
-// Begin types of ptr_to_any.graphql
+type TestUnion interface {
+	IsTestUnion()
+}
 
-// Any is not declared here
+type A struct {
+	ID string `json:"id"`
+}
 
-// PtrToAnyContainer is not declared here
+func (A) IsTestUnion() {}
 
-// End types of ptr_to_any.graphql
+type AIt struct {
+	ID string `json:"id"`
+}
 
-// Begin types of issue4053.graphql
+type AbIt struct {
+	ID string `json:"id"`
+}
 
-// Issue4053Input1 is not declared here
+type B struct {
+	ID string `json:"id"`
+}
 
-// Issue4053Input2 is not declared here
+func (B) IsTestUnion() {}
 
-// End types of issue4053.graphql
+type Cat struct {
+	Species  string `json:"species"`
+	Size     *Size  `json:"size"`
+	CatBreed string `json:"catBreed"`
+}
 
-// Begin types of typefallback.graphql
-
-// FallbackToStringEncoding is not declared here
-
-// End types of typefallback.graphql
-
-// Begin types of variadic.graphql
-
-// VariadicModel is not declared here
-
-// End types of variadic.graphql
-
-// Begin types of issue896.graphql
+func (Cat) IsAnimal()               {}
+func (this Cat) GetSpecies() string { return this.Species }
+func (this Cat) GetSize() *Size     { return this.Size }
 
 type CheckIssue896 struct {
 	ID *int `json:"id,omitempty"`
 }
 
-// End types of issue896.graphql
-
-// Begin types of directive.graphql
-
-type OuterWrapperInput struct {
-	Inner *InputDirectives `json:"inner"`
+type ContentPost struct {
+	Foo *string `json:"foo,omitempty"`
 }
 
-type InputDirectives struct {
-	Text string `json:"text"`
+func (ContentPost) IsContentChild() {}
 
-	NullableText *string `json:"nullableText,omitempty"`
-
-	Inner *InnerDirectives `json:"inner"`
-
-	InnerNullable *InnerDirectives `json:"innerNullable,omitempty"`
-
-	ThirdParty *ThirdParty `json:"thirdParty,omitempty"`
+type ContentUser struct {
+	Foo *string `json:"foo,omitempty"`
 }
+
+func (ContentUser) IsContentChild() {}
+
+type Coordinates struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+type DefaultInput struct {
+	FalsyBoolean  *bool `json:"falsyBoolean,omitempty"`
+	TruthyBoolean *bool `json:"truthyBoolean,omitempty"`
+}
+
+type DefaultParametersMirror struct {
+	FalsyBoolean  *bool `json:"falsyBoolean,omitempty"`
+	TruthyBoolean *bool `json:"truthyBoolean,omitempty"`
+}
+
+type DeferModel struct {
+	ID                 string   `json:"id"`
+	Name               string   `json:"name"`
+	OtherResolvedValue string   `json:"otherResolvedValue"`
+	Values             []string `json:"values"`
+}
+
+func (DeferModel) IsDeferModelInterface()             {}
+func (this DeferModel) GetOtherResolvedValue() string { return this.OtherResolvedValue }
+func (this DeferModel) GetValues() []string {
+	if this.Values == nil {
+		return nil
+	}
+	interfaceSlice := make([]string, 0, len(this.Values))
+	for _, concrete := range this.Values {
+		interfaceSlice = append(interfaceSlice, concrete)
+	}
+	return interfaceSlice
+}
+
+type Dog struct {
+	Species  string `json:"species"`
+	Size     *Size  `json:"size"`
+	DogBreed string `json:"dogBreed"`
+}
+
+func (Dog) IsAnimal()               {}
+func (this Dog) GetSpecies() string { return this.Species }
+func (this Dog) GetSize() *Size     { return this.Size }
+
+type EmbeddedDefaultScalar struct {
+	Value *string `json:"value,omitempty"`
+}
+
+type FieldsOrderPayload struct {
+	FirstFieldValue *string `json:"firstFieldValue,omitempty"`
+}
+
+type Horse struct {
+	Species    string `json:"species"`
+	Size       *Size  `json:"size"`
+	HorseBreed string `json:"horseBreed"`
+}
+
+func (Horse) IsMammalian()            {}
+func (this Horse) GetSpecies() string { return this.Species }
+func (this Horse) GetSize() *Size     { return this.Size }
+
+func (Horse) IsAnimal() {}
 
 type InnerDirectives struct {
 	Message string `json:"message"`
+}
+
+type InnerInput struct {
+	ID int `json:"id"`
+}
+
+type InnerObject struct {
+	ID int `json:"id"`
+}
+
+type InputDirectives struct {
+	Text          string           `json:"text"`
+	NullableText  *string          `json:"nullableText,omitempty"`
+	Inner         *InnerDirectives `json:"inner"`
+	InnerNullable *InnerDirectives `json:"innerNullable,omitempty"`
+	ThirdParty    *ThirdParty      `json:"thirdParty,omitempty"`
 }
 
 type InputDirectivesWithArgs struct {
 	Text string `json:"text"`
 }
 
-type ObjectDirectives struct {
-	Text string `json:"text"`
-
-	NullableText *string `json:"nullableText,omitempty"`
-
-	Order []string `json:"order"`
+type InputWithEnumValue struct {
+	Enum EnumTest `json:"enum"`
 }
 
-// ObjectDirectivesWithCustomGoModel is not declared here
+type LoopA struct {
+	B *LoopB `json:"b"`
+}
 
-// End types of directive.graphql
+type LoopB struct {
+	A *LoopA `json:"a"`
+}
 
-// Begin types of nested_query.graphql
+// Since gqlgen defines default implementation for a Map scalar, this tests that the builtin is _not_
+// added to the TypeMap
+type Map struct {
+	ID string `json:"id"`
+}
+
+type Mutation struct {
+}
+
+type NestedInput struct {
+	Field Email `json:"field"`
+}
+
+type NestedMapInput struct {
+	Map map[string]any `json:"map,omitempty"`
+}
 
 type NestedQueryPayload struct {
 	Query *Query `json:"query,omitempty"`
 }
 
-// End types of nested_query.graphql
+type ObjectDirectives struct {
+	Text         string   `json:"text"`
+	NullableText *string  `json:"nullableText,omitempty"`
+	Order        []string `json:"order"`
+}
 
-// Begin types of inline_arguments_test.graphql
+type OmittableInput struct {
+	ID     graphql.Omittable[*string]     `json:"id,omitempty"`
+	Bool   graphql.Omittable[*bool]       `json:"bool,omitempty"`
+	Str    graphql.Omittable[*string]     `json:"str,omitempty"`
+	Int    graphql.Omittable[*int]        `json:"int,omitempty"`
+	Time   graphql.Omittable[*time.Time]  `json:"time,omitempty"`
+	Enum   graphql.Omittable[*Status]     `json:"enum,omitempty"`
+	Scalar graphql.Omittable[*ThirdParty] `json:"scalar,omitempty"`
+	Object graphql.Omittable[*OuterInput] `json:"object,omitempty"`
+}
 
-// SearchFilters is not declared here
+type OuterInput struct {
+	Inner *InnerInput `json:"inner"`
+}
 
-// RequiredFilters is not declared here
+type OuterObject struct {
+	Inner *InnerObject `json:"inner"`
+}
 
-// UpdateProductInput is not declared here
+type OuterWrapperInput struct {
+	Inner *InputDirectives `json:"inner"`
+}
 
-// SearchWithDefaults is not declared here
+type Pet struct {
+	ID      int    `json:"id"`
+	Friends []*Pet `json:"friends,omitempty"`
+}
 
-// DirectiveInput is not declared here
+type Query struct {
+}
 
-// End types of inline_arguments_test.graphql
+type Size struct {
+	Height int `json:"height"`
+	Weight int `json:"weight"`
+}
 
-// Begin types of embedded.graphql
-
-// EmbeddedCase1 is not declared here
-
-// EmbeddedCase2 is not declared here
-
-// EmbeddedCase3 is not declared here
-
-// End types of embedded.graphql
-
-// Begin types of slices.graphql
+type SkipIncludeTestType struct {
+	A *string `json:"a,omitempty"`
+	B *string `json:"b,omitempty"`
+}
 
 type Slices struct {
 	Test1 []*string `json:"test1,omitempty"`
-
-	Test2 []string `json:"test2,omitempty"`
-
+	Test2 []string  `json:"test2,omitempty"`
 	Test3 []*string `json:"test3"`
-
-	Test4 []string `json:"test4"`
+	Test4 []string  `json:"test4"`
 }
 
-// Bytes is not declared here
-
-// End types of slices.graphql
-
-// Begin types of nulls.graphql
-
-// Errors is not declared here
-
-// Error is not declared here
-
-// End types of nulls.graphql
-
-// Begin types of panics.graphql
-
-// Panics is not declared here
-
-// MarshalPanic is not declared here
-
-// End types of panics.graphql
-
-// Begin types of fields_order.graphql
-
-type FieldsOrderPayload struct {
-	FirstFieldValue *string `json:"firstFieldValue,omitempty"`
+type SpecialInput struct {
+	Nesting *NestedInput `json:"nesting"`
 }
 
-// FieldsOrderInput is not declared here
+type Subscription struct {
+}
 
-// End types of fields_order.graphql
+type User struct {
+	ID      int        `json:"id"`
+	Friends []*User    `json:"friends"`
+	Created time.Time  `json:"created"`
+	Updated *time.Time `json:"updated,omitempty"`
+	Pets    []*Pet     `json:"pets,omitempty"`
+}
 
-// Begin types of enum.graphql
+type ValidInput struct {
+	Break       string `json:"break"`
+	Default     string `json:"default"`
+	Func        string `json:"func"`
+	Interface   string `json:"interface"`
+	Select      string `json:"select"`
+	Case        string `json:"case"`
+	Defer       string `json:"defer"`
+	Go          string `json:"go"`
+	Map         string `json:"map"`
+	Struct      string `json:"struct"`
+	Chan        string `json:"chan"`
+	Else        string `json:"else"`
+	Goto        string `json:"goto"`
+	Package     string `json:"package"`
+	Switch      string `json:"switch"`
+	Const       string `json:"const"`
+	Fallthrough string `json:"fallthrough"`
+	If          string `json:"if"`
+	Range       string `json:"range"`
+	Type        string `json:"type"`
+	Continue    string `json:"continue"`
+	For         string `json:"for"`
+	Import      string `json:"import"`
+	Return      string `json:"return"`
+	Var         string `json:"var"`
+	Underscore  string `json:"_"`
+}
+
+// These things are all valid, but without care generate invalid go code
+type ValidType struct {
+	DifferentCase      string `json:"differentCase"`
+	DifferentCaseOld   string `json:"different_case"`
+	ValidInputKeywords bool   `json:"validInputKeywords"`
+	ValidArgs          bool   `json:"validArgs"`
+}
+
+type XXIt struct {
+	ID string `json:"id"`
+}
+
+type XxIt struct {
+	ID string `json:"id"`
+}
+
+type AsdfIt struct {
+	ID string `json:"id"`
+}
+
+type IIt struct {
+	ID string `json:"id"`
+}
 
 type EnumTest string
 
 const (
 	EnumTestOk EnumTest = "OK"
-
 	EnumTestNg EnumTest = "NG"
 )
 
@@ -207,12 +343,10 @@ var AllEnumTest = []EnumTest{
 
 func (e EnumTest) IsValid() bool {
 	switch e {
-	case EnumTestOk:
-	case EnumTestNg:
-	default:
-		return false
+	case EnumTestOk, EnumTestNg:
+		return true
 	}
-	return true
+	return false
 }
 
 func (e EnumTest) String() string {
@@ -250,357 +384,10 @@ func (e EnumTest) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-type InputWithEnumValue struct {
-	Enum EnumTest `json:"enum"`
-}
-
-// End types of enum.graphql
-
-// Begin types of primitive_objects.graphql
-
-// Primitive is not declared here
-
-// PrimitiveString is not declared here
-
-// End types of primitive_objects.graphql
-
-// Begin types of wrapped_type.graphql
-
-// WrappedStruct is not declared here
-
-// WrappedScalar is not declared here
-
-// WrappedMap is not declared here
-
-// WrappedSlice is not declared here
-
-// End types of wrapped_type.graphql
-
-// Begin types of maps.graphql
-
-// MapStringInterfaceType is not declared here
-
-// MapNested is not declared here
-
-// MapStringInterfaceInput is not declared here
-
-// MapNestedInput is not declared here
-
-// CustomScalar is not declared here
-
-type NestedMapInput struct {
-	Map map[string]any `json:"map,omitempty"`
-}
-
-// MapNestedMapSliceInput is not declared here
-
-// End types of maps.graphql
-
-// Begin types of validtypes.graphql
-
-// These things are all valid, but without care generate invalid go code
-type ValidType struct {
-	DifferentCase string `json:"differentCase"`
-
-	DifferentCaseOld string `json:"different_case"`
-
-	ValidInputKeywords bool `json:"validInputKeywords"`
-
-	ValidArgs bool `json:"validArgs"`
-}
-
-type ValidInput struct {
-	Break string `json:"break"`
-
-	Default string `json:"default"`
-
-	Func string `json:"func"`
-
-	Interface string `json:"interface"`
-
-	Select string `json:"select"`
-
-	Case string `json:"case"`
-
-	Defer string `json:"defer"`
-
-	Go string `json:"go"`
-
-	Map string `json:"map"`
-
-	Struct string `json:"struct"`
-
-	Chan string `json:"chan"`
-
-	Else string `json:"else"`
-
-	Goto string `json:"goto"`
-
-	Package string `json:"package"`
-
-	Switch string `json:"switch"`
-
-	Const string `json:"const"`
-
-	Fallthrough string `json:"fallthrough"`
-
-	If string `json:"if"`
-
-	Range string `json:"range"`
-
-	Type string `json:"type"`
-
-	Continue string `json:"continue"`
-
-	For string `json:"for"`
-
-	Import string `json:"import"`
-
-	Return string `json:"return"`
-
-	Var string `json:"var"`
-
-	Underscore string `json:"_"`
-}
-
-type ContentUser struct {
-	Foo *string `json:"foo,omitempty"`
-}
-
-type ContentPost struct {
-	Foo *string `json:"foo,omitempty"`
-}
-
-type ContentChild interface {
-	IsContentChild()
-}
-
-func (ContentUser) IsContentChild() {}
-
-func (ContentPost) IsContentChild() {}
-
-// End members of ContentChild
-
-// End types of validtypes.graphql
-
-// Begin types of complexity.graphql
-
-// OverlappingFields is not declared here
-
-// End types of complexity.graphql
-
-// Begin types of mutation_with_custom_scalar.graphql
-
-// Email is not declared here
-
-type SpecialInput struct {
-	Nesting *NestedInput `json:"nesting"`
-}
-
-type NestedInput struct {
-	Field Email `json:"field"`
-}
-
-// End types of mutation_with_custom_scalar.graphql
-
-// Begin types of scalar_context.graphql
-
-// StringFromContextInterface is not declared here
-
-// StringFromContextFunction is not declared here
-
-// End types of scalar_context.graphql
-
-// Begin types of ptr_to_ptr_input.graphql
-
-// PtrToPtrOuter is not declared here
-
-// PtrToPtrInner is not declared here
-
-// UpdatePtrToPtrOuter is not declared here
-
-// UpdatePtrToPtrInner is not declared here
-
-// End types of ptr_to_ptr_input.graphql
-
-// Begin types of loops.graphql
-
-type LoopA struct {
-	B *LoopB `json:"b"`
-}
-
-type LoopB struct {
-	A *LoopA `json:"a"`
-}
-
-// End types of loops.graphql
-
-// Begin types of skip-include.graphql
-
-type SkipIncludeTestType struct {
-	A *string `json:"a,omitempty"`
-
-	B *string `json:"b,omitempty"`
-}
-
-// End types of skip-include.graphql
-
-// Begin types of v-ok.graphql
-
-// VOkCaseValue is not declared here
-
-// VOkCaseNil is not declared here
-
-// End types of v-ok.graphql
-
-// Begin types of defer.graphql
-
-type DeferModel struct {
-	ID string `json:"id"`
-
-	Name string `json:"name"`
-
-	OtherResolvedValue string `json:"otherResolvedValue"`
-
-	Values []string `json:"values"`
-}
-
-func (DeferModel) IsDeferModelInterface() {}
-
-func (this DeferModel) GetOtherResolvedValue() string { return this.OtherResolvedValue }
-
-func (this DeferModel) GetValues() []string {
-	if this.Values == nil {
-		return nil
-	}
-	interfaceSlice := make([]string, 0, len(this.Values))
-	for _, concrete := range this.Values {
-		interfaceSlice = append(interfaceSlice, concrete)
-	}
-	return interfaceSlice
-}
-
-// End methods of DeferModel
-
-type DeferModelInterface interface {
-	IsDeferModelInterface()
-	GetOtherResolvedValue() string
-	GetValues() []string
-}
-
-// End types of defer.graphql
-
-// Begin types of builtinscalar.graphql
-
-// Since gqlgen defines default implementation for a Map scalar, this tests that the builtin is _not_
-// added to the TypeMap
-type Map struct {
-	ID string `json:"id"`
-}
-
-// End types of builtinscalar.graphql
-
-// Begin types of ptr_to_slice.graphql
-
-// PtrToSliceContainer is not declared here
-
-// End types of ptr_to_slice.graphql
-
-// Begin types of scalar_default.graphql
-
-// DefaultScalarImplementation is not declared here
-
-type EmbeddedDefaultScalar struct {
-	Value *string `json:"value,omitempty"`
-}
-
-// End types of scalar_default.graphql
-
-// Begin types of schema.graphql
-
-type Query struct {
-}
-
-type Subscription struct {
-}
-
-type Pet struct {
-	ID int `json:"id"`
-
-	Friends []*Pet `json:"friends,omitempty"`
-}
-
-type User struct {
-	ID int `json:"id"`
-
-	Friends []*User `json:"friends"`
-
-	Created time.Time `json:"created"`
-
-	Updated *time.Time `json:"updated,omitempty"`
-
-	Pets []*Pet `json:"pets,omitempty"`
-}
-
-// Autobind is not declared here
-
-// ModelMethods is not declared here
-
-// InvalidIdentifier is not declared here
-
-// It is not declared here
-
-// Changes is not declared here
-
-// RecursiveInputSlice is not declared here
-
-type InnerInput struct {
-	ID int `json:"id"`
-}
-
-type OuterInput struct {
-	Inner *InnerInput `json:"inner"`
-}
-
-type OmittableInput struct {
-	ID graphql.Omittable[*string] `json:"id,omitempty"`
-
-	Bool graphql.Omittable[*bool] `json:"bool,omitempty"`
-
-	Str graphql.Omittable[*string] `json:"str,omitempty"`
-
-	Int graphql.Omittable[*int] `json:"int,omitempty"`
-
-	Time graphql.Omittable[*time.Time] `json:"time,omitempty"`
-
-	Enum graphql.Omittable[*Status] `json:"enum,omitempty"`
-
-	Scalar graphql.Omittable[*ThirdParty] `json:"scalar,omitempty"`
-
-	Object graphql.Omittable[*OuterInput] `json:"object,omitempty"`
-}
-
-// ThirdParty is not declared here
-
-type OuterObject struct {
-	Inner *InnerObject `json:"inner"`
-}
-
-type InnerObject struct {
-	ID int `json:"id"`
-}
-
-// ForcedResolver is not declared here
-
-// EmbeddedPointer is not declared here
-
-// UUID is not declared here
-
 type Status string
 
 const (
-	StatusOk Status = "OK"
-
+	StatusOk    Status = "OK"
 	StatusError Status = "ERROR"
 )
 
@@ -611,12 +398,10 @@ var AllStatus = []Status{
 
 func (e Status) IsValid() bool {
 	switch e {
-	case StatusOk:
-	case StatusError:
-	default:
-		return false
+	case StatusOk, StatusError:
+		return true
 	}
-	return true
+	return false
 }
 
 func (e Status) String() string {
@@ -653,156 +438,3 @@ func (e Status) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
-
-// Time is not declared here
-
-// End types of schema.graphql
-
-// Begin types of weird_type_cases.graphql
-
-type AsdfIt struct {
-	ID string `json:"id"`
-}
-
-type IIt struct {
-	ID string `json:"id"`
-}
-
-type AIt struct {
-	ID string `json:"id"`
-}
-
-type XXIt struct {
-	ID string `json:"id"`
-}
-
-type AbIt struct {
-	ID string `json:"id"`
-}
-
-type XxIt struct {
-	ID string `json:"id"`
-}
-
-// End types of weird_type_cases.graphql
-
-// Begin types of interfaces.graphql
-
-type Animal interface {
-	IsAnimal()
-	GetSpecies() string
-	GetSize() *Size
-}
-
-type Size struct {
-	Height int `json:"height"`
-
-	Weight int `json:"weight"`
-}
-
-// BackedByInterface is not declared here
-
-type Dog struct {
-	Species string `json:"species"`
-
-	Size *Size `json:"size"`
-
-	DogBreed string `json:"dogBreed"`
-}
-
-func (Dog) IsAnimal() {}
-
-func (this Dog) GetSpecies() string { return this.Species }
-
-func (this Dog) GetSize() *Size { return this.Size }
-
-// End methods of Dog
-
-type Cat struct {
-	Species string `json:"species"`
-
-	Size *Size `json:"size"`
-
-	CatBreed string `json:"catBreed"`
-}
-
-func (Cat) IsAnimal() {}
-
-func (this Cat) GetSpecies() string { return this.Species }
-
-func (this Cat) GetSize() *Size { return this.Size }
-
-// End methods of Cat
-
-type Coordinates struct {
-	X float64 `json:"x"`
-
-	Y float64 `json:"y"`
-}
-
-// Shape is not declared here
-
-// Circle is not declared here
-
-// Rectangle is not declared here
-
-// ShapeUnion is not declared here
-
-// Node is not declared here
-
-// ConcreteNodeA is not declared here
-
-// ConcreteNodeInterface is not declared here
-
-type Mammalian interface {
-	IsAnimal()
-	IsMammalian()
-	GetSpecies() string
-	GetSize() *Size
-}
-
-type Horse struct {
-	Species string `json:"species"`
-
-	Size *Size `json:"size"`
-
-	HorseBreed string `json:"horseBreed"`
-}
-
-func (Horse) IsMammalian() {}
-
-func (this Horse) GetSpecies() string { return this.Species }
-
-func (this Horse) GetSize() *Size { return this.Size }
-
-func (Horse) IsAnimal() {}
-
-// species is not declared here
-
-// size is not declared here
-
-// End methods of Horse
-
-// End types of interfaces.graphql
-
-// Begin types of useptr.graphql
-
-type A struct {
-	ID string `json:"id"`
-}
-
-type B struct {
-	ID string `json:"id"`
-}
-
-type TestUnion interface {
-	IsTestUnion()
-}
-
-func (A) IsTestUnion() {}
-
-func (B) IsTestUnion() {}
-
-// End members of TestUnion
-
-// End types of useptr.graphql

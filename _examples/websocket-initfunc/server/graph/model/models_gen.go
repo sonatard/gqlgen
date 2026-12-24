@@ -2,32 +2,17 @@
 
 package model
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of graph/schema.graphqls
-
 type Dummy struct {
-	ID string `json:"id"`
-
+	ID   string `json:"id"`
 	Text string `json:"text"`
-
-	Done bool `json:"done"`
+	Done bool   `json:"done"`
 }
 
 type Mutation struct {
 }
 
-type Subscription struct {
+type Query struct {
 }
 
-// End types of graph/schema.graphqls
-
-type Query struct {
+type Subscription struct {
 }

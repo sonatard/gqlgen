@@ -2,40 +2,18 @@
 
 package model
 
-// Imports of the generated code
+type Product struct {
+	ID       string `json:"id"`
+	Category string `json:"category"`
+	Display  string `json:"display"`
+}
 
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of federation/entity.graphql
+func (Product) IsEntity() {}
 
 type ProductByIDsInput struct {
-	ID string `json:"ID"`
-
+	ID       string `json:"ID"`
 	Category string `json:"-"`
 }
 
 type Query struct {
 }
-
-// End types of federation/entity.graphql
-
-// Begin types of testdata/entityresolverpreloaded/schema.graphql
-
-type Product struct {
-	ID string `json:"id"`
-
-	Category string `json:"category"`
-
-	Display string `json:"display"`
-}
-
-func (Product) IsEntity() {}
-
-// End methods of Product
-
-// End types of testdata/entityresolverpreloaded/schema.graphql

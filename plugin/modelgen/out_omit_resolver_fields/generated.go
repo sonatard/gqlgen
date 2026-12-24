@@ -2,26 +2,10 @@
 
 package out_omit_resolver_fields
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of testdata/schema_omit_resolver_fields.graphql
-
 type Base struct {
-	StandardField string `json:"StandardField" database:"BaseStandardField"`
-
-	// ResolverField is not declared here
-
+	StandardField       string `json:"StandardField" database:"BaseStandardField"`
 	ForceGeneratedField string `json:"ForceGeneratedField" database:"BaseForceGeneratedField"`
 }
-
-// End types of testdata/schema_omit_resolver_fields.graphql
 
 type Query struct {
 }

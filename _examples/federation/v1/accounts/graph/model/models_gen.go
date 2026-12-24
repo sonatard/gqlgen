@@ -2,41 +2,22 @@
 
 package model
 
-// Imports of the generated code
-
-// Imports of the standard library
-
-// Imports of other packages
-
-// The types of a schema file are in the order of the file, and the files in the order of a hash
-// of their names, so that the changes of several branches merge.
-
-// Begin types of graph/schema.graphqls
-
-type User struct {
-	ID string `json:"id"`
-
-	Username string `json:"username"`
-
-	AvatarURL *string `json:"avatarURL,omitempty"`
-}
-
-func (User) IsEntity() {}
-
-// End methods of User
-
 type CreateStudentsInput struct {
-	Usernames []string `json:"usernames"`
-
-	ClassroomID *string `json:"classroomID,omitempty"`
-
-	ListKey *string `json:"listKey,omitempty"`
-}
-
-type Query struct {
+	Usernames   []string `json:"usernames"`
+	ClassroomID *string  `json:"classroomID,omitempty"`
+	ListKey     *string  `json:"listKey,omitempty"`
 }
 
 type Mutation struct {
 }
 
-// End types of graph/schema.graphqls
+type Query struct {
+}
+
+type User struct {
+	ID        string  `json:"id"`
+	Username  string  `json:"username"`
+	AvatarURL *string `json:"avatarURL,omitempty"`
+}
+
+func (User) IsEntity() {}
