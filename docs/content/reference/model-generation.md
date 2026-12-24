@@ -91,11 +91,14 @@ schema files do:
   are rarely next to each other.
 - A blank line separates the fields and enum values without a description, so that gofmt does not
   align them again when one is added.
+- The methods that mark the members of a union are next to the union, as the schema names them there.
+- An `// End members of` or `// End methods of` comment follows the methods of a union or a type.
 
-Two changes to the same place of a schema file still conflict, and so can two new schema files that
-get the same place, or two branches that make one type implement different interfaces. Regenerate
-the code after merging.
+Two changes to the same place of a schema file still conflict. So can two new schema files that get
+the same place, and a type that starts to implement an interface when another branch adds a type
+next to it. Regenerate the code after merging.
 
-A custom `model_template` can follow the same order with `declarationsBySource`, as the
+A custom `model_template` can do the same with `declarationsBySource`, `unionMembers` and
+`ownImplementations`, as the
 [default template](https://github.com/99designs/gqlgen/blob/master/plugin/modelgen/models.gotpl)
 does.

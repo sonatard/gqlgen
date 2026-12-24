@@ -54,6 +54,10 @@ type Interface struct {
 	// position is where the schema declares the type, or nil for a type that a hook adds.
 	// Object and Enum have it too.
 	position *ast.Position
+	// members holds the GraphQL names of the types of a union that a schema file declares, in
+	// the order of the schema. It is nil for an interface, and for the _Entity union, which
+	// the federation plugin derives from the directives of the types.
+	members []string
 }
 
 type Object struct {
@@ -781,6 +785,10 @@ func (m *Plugin) getInterface(
 		Fields:      fields,
 		OmitCheck:   cfg.OmitInterfaceChecks,
 		position:    schemaType.Position,
+	}
+
+	if p := schemaType.Position; p != nil && p.Src != nil && !p.Src.BuiltIn {
+		it.members = schemaType.Types
 	}
 
 	// if the interface has a key directive as an entity interface, allow it to implement _Entity

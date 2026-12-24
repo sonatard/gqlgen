@@ -1,3 +1,7 @@
+//go:build !race
+
+// The race detector only slows these tests down, so test-table.yaml runs them without it.
+
 package modelgen
 
 import (
@@ -47,6 +51,7 @@ interface Unused {
   other: Int
 }
 union Either = S | T
+union Other = S | T
 input In {
   a: String
   other: Int
@@ -123,6 +128,16 @@ func mergeChanges() []mergeChange {
 			}
 		}
 	}
+	// Changes of one file that change the methods of a type of another file.
+	for _, r := range [][3]string{
+		{"z.graphql", "union Either = S | T", "union Either = S | T | Last"},
+		{"z.graphql", "union Other = S | T", "union Other = Last | S | T"},
+		{"a.graphql", "type Last {", "\"\"\"A new description\"\"\"\ntype Last {"},
+	} {
+		files := maps.Clone(mergeSchema)
+		files[r[0]] = strings.Replace(files[r[0]], r[1], r[2], 1)
+		res = append(res, mergeChange{r[2], files})
+	}
 	for _, name := range []string{"order_create", "order_delete"} {
 		files := maps.Clone(mergeSchema)
 		files[name+".graphql"] = "type New_" + name + " {\n  id: String\n}\n"
@@ -134,9 +149,8 @@ func mergeChanges() []mergeChange {
 // TestMergeEveryPairOfChanges merges the models generated for every two of mergeChanges
 // whose schemas merge, and compares the result with the models of the merged schema for some.
 //
-// Known conflicts that it leaves out: two new files whose hashes put them at the same place,
-// which the names in mergeChanges avoid, and one type that two branches make implement
-// different interfaces or unions.
+// It leaves out a known conflict: two new files whose hashes put them at the same place, which
+// the names in mergeChanges avoid.
 func TestMergeEveryPairOfChanges(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("needs git")
@@ -224,18 +238,26 @@ func TestMergeEveryPairOfChanges(t *testing.T) {
 
 // modelsGenerator returns a function that returns the models generated for schema files. Its
 // calls share the loaded packages, as loading them takes most of the time.
-func modelsGenerator(t *testing.T) func(files map[string]string) string {
+func modelsGenerator(
+	t *testing.T,
+	options ...func(*config.Config),
+) func(files map[string]string) string {
 	t.Helper()
 	filename := filepath.Join(t.TempDir(), "models.go")
 	var packages *code.Packages
 	return func(files map[string]string) string {
 		t.Helper()
 		cfg := config.DefaultConfig()
-		cfg.Packages = packages
+		for _, option := range options {
+			option(cfg)
+		}
 		cfg.Model = config.PackageConfig{Filename: filename, Package: "model"}
 		for _, name := range slices.Sorted(maps.Keys(files)) {
 			cfg.Sources = append(cfg.Sources, &ast.Source{Name: name, Input: files[name]})
 		}
+		// LoadSchema replaces the packages that are already set, and Init keeps them.
+		require.NoError(t, cfg.LoadSchema())
+		cfg.Packages = packages
 		require.NoError(t, cfg.Init())
 		packages = cfg.Packages
 		require.NoError(t, New().(*Plugin).MutateConfig(cfg))

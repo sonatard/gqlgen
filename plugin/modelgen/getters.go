@@ -205,6 +205,11 @@ func templateFuncs(b *ModelBuild) template.FuncMap {
 	}
 	return template.FuncMap{
 		"declarationsBySource": func() []*sourceDeclarations { return declarationsBySource(b) },
+		"isUnion":              func(it *Interface) bool { return it.members != nil },
+		"unionMembers":         func(it *Interface) []*Object { return unionMembers(b, it) },
+		"ownImplementations": func(model *Object) []*Implementation {
+			return ownImplementations(b, model)
+		},
 		"getter": func(model *Object, g *Getter, goType string) string {
 			return g.render(templates.ToGoModelName(model.Name), goType)
 		},

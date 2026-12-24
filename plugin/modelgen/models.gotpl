@@ -16,7 +16,11 @@
 	Two branches often change one schema in parallel, so what this template generates for two
 	changes must merge when the changes do: see "Generated code must merge" in RULES.md.
 	checkGoNames (gonames.go) mirrors the fields and methods declared below.
-*/ -}}
+*/}}
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
 {{ range declarationsBySource }}
 	{{- /* The lines around the types of a file keep its last type apart from the next file. */}}
 	{{ with .Name }}// Begin types of {{ . }}{{ end }}
@@ -46,6 +50,14 @@
 			Get{{ $field.GoName }}() {{ $field.Type | ref }}
 		{{- end }}
 	}
+
+	{{ $union := . }}
+	{{- range unionMembers . }}
+		func ({{ goModelName .Name }}) Is{{ goModelName $union.Name }}() {}
+
+	{{ end }}
+	{{- /* The line keeps the last method apart from the next type, as that below does. */}}
+	{{ if isUnion . }}// End members of {{ goModelName .Name }}{{ end }}
 {{ end }}
 
 {{ define "model" }}
@@ -63,7 +75,8 @@
 		{{- end }}
 	}
 
-	{{ range .Implementations }}
+	{{ with ownImplementations . }}
+	{{ range . }}
 		func ({{ goModelName $model.Name }}) Is{{ goModelName .Interface }}() {}
 		{{ range .Getters }}
 			{{ with .Description }}
@@ -71,6 +84,8 @@
 			{{- end}}
 			{{ getter $model . (.Type | ref) }}
 		{{ end }}
+	{{ end }}
+	// End methods of {{ goModelName $model.Name }}
 	{{ end }}
 {{ end }}
 

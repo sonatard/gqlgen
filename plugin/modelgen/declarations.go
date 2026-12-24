@@ -82,6 +82,36 @@ func declarationsBySource(b *ModelBuild) []*sourceDeclarations {
 	return res
 }
 
+// unionMembers returns the models whose methods that mark them as members of it the template
+// declares with it, in the order of the schema. A type that a branch adds to a union changes
+// the schema file of the union only, so the method belongs there, not to the type. It
+// returns nil for an interface, which its types name in their own declaration.
+func unionMembers(b *ModelBuild, it *Interface) []*Object {
+	if it.members == nil {
+		return nil
+	}
+	var res []*Object
+	for _, model := range b.Models {
+		if slices.Contains(model.Implements, it.Name) {
+			res = append(res, model)
+		}
+	}
+	slices.SortStableFunc(res, func(a, b *Object) int {
+		return cmp.Compare(slices.Index(it.members, a.Name), slices.Index(it.members, b.Name))
+	})
+	return res
+}
+
+// ownImplementations returns the Implementations of model without those that unionMembers
+// covers.
+func ownImplementations(b *ModelBuild, model *Object) []*Implementation {
+	return slices.DeleteFunc(slices.Clone(model.Implementations), func(i *Implementation) bool {
+		return slices.ContainsFunc(b.Interfaces, func(it *Interface) bool {
+			return it.Name == i.Interface && it.members != nil
+		})
+	})
+}
+
 // reserveGoNames asks for the Go names of the types and enum values of b in the order of
 // its lists. The first of two GraphQL names with the same Go name keeps it, so the names
 // would otherwise depend on the order in which the template declares the types.
