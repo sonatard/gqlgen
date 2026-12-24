@@ -40,6 +40,8 @@ type ResolverRoot interface {
 
 	// Query
 	Query() QueryResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -223,7 +225,8 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema               *tableimpl.Schema[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
 	directiveRetypeInput tableimpl.DirectiveDef[*executionContext]
 }
 
@@ -256,6 +259,8 @@ func (t *tables) initTables() {
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
+
+		// end of the list
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
@@ -266,6 +271,7 @@ func (t *tables) initTables() {
 
 		// Query
 
+		// end of the list
 	})
 
 	// AInput

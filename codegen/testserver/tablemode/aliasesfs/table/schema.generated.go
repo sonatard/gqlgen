@@ -34,6 +34,8 @@ func (t *tables) initFile_schema() {
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
+
+		// end of the list
 	})
 
 }

@@ -155,27 +155,6 @@ func TestGroupTables(t *testing.T) {
 	}
 }
 
-func TestTableFieldLines(t *testing.T) {
-	group := []TableField{
-		{Name: "objectUser", Type: "Object"},
-		{Name: "objectPost", Type: "Object"},
-		{Name: "directiveAuth", Type: "DirectiveDef"},
-		{Name: "dirs1", Type: "Dirs"},
-	}
-	for _, n := range []string{"n1", "n2", "n3", "n4", "n5", "n6", "n7"} {
-		group = append(group, TableField{Name: n, Type: "T"})
-	}
-	require.Equal(t, []TableField{
-		// The fields of a type of their own come first, the shortest name first.
-		{Name: "dirs1", Type: "Dirs", Section: true},
-		{Name: "directiveAuth", Type: "DirectiveDef", Section: true},
-		// Then the fields of each shared type, by type, up to six per line.
-		{Name: "objectPost, objectUser", Type: "Object", Section: true},
-		{Name: "n1, n2, n3, n4, n5, n6", Type: "T"},
-		{Name: "n7", Type: "T", Section: true},
-	}, tableFieldLines(group))
-}
-
 func TestTableType(t *testing.T) {
 	empty := types.NewInterfaceType(nil, nil)
 	require.Equal(t, "*any", tableType(types.NewPointer(empty)))

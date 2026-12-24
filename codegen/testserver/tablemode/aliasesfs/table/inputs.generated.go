@@ -35,6 +35,7 @@ func (t *tables) initFile_inputs() {
 
 		// BInput
 
+		// end of the list
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
@@ -45,6 +46,7 @@ func (t *tables) initFile_inputs() {
 
 		// BInput
 
+		// end of the list
 	})
 
 	// Holder

@@ -1,6 +1,7 @@
 package tablecodegen
 
 import (
+	"cmp"
 	"fmt"
 	"go/token"
 	"go/types"
@@ -338,28 +339,20 @@ func (d *Data) TableHasArgsComplexity(o *codegen.Object) bool {
 		})
 }
 
-// tableAutoComplexityNames reports whether tableimpl can match all of o's non-arg
-// complexity fields by case-insensitive name in ComplexityRoot.<ucFirst(o.Name)>,
-// avoiding an explicit []string slice in generated code.
-func tableAutoComplexityNames(o *codegen.Object) bool {
-	if !token.IsExported(templates.UcFirst(o.Name)) {
-		return false
-	}
-	seen := make(map[string]bool, len(o.Fields))
+// tableComplexityNames returns the fields of o whose functions the runtime does not find in
+// the ComplexityRoot by the names of the fields. Which fields these are does not depend on
+// the other fields of o, except on those whose names differ from theirs in case only.
+func tableComplexityNames(o *codegen.Object) []*codegen.Field {
+	count := map[string]int{}
 	for _, f := range o.Fields {
-		if f.IsReserved() {
-			continue
-		}
-		lower := strings.ToLower(f.GoFieldName)
-		if seen[lower] {
-			return false
-		}
-		seen[lower] = true
-		if tableRuntimeComplexity(o, f) && !strings.EqualFold(f.GoFieldName, f.Name) {
-			return false
-		}
+		count[strings.ToLower(f.GoFieldName)]++
 	}
-	return true
+	return slices.DeleteFunc(slices.Clone(o.Fields), func(f *codegen.Field) bool {
+		return f.IsReserved() || !tableRuntimeComplexity(o, f) ||
+			f.GoFieldName == templates.UcFirst(f.Name) ||
+			strings.EqualFold(f.GoFieldName, f.Name) &&
+				count[strings.ToLower(f.GoFieldName)] == 1
+	})
 }
 
 // TableComplexityFields returns the first field of o of each name that the ComplexityRoot has,
@@ -374,40 +367,57 @@ func (d *Data) TableComplexityFields(o *codegen.Object) []*codegen.Field {
 }
 
 // TableNeedSetComplexity reports whether generated code must emit a SetComplexity call
-// for o. Objects without argument complexity whose fields match ComplexityRoot by
-// case-insensitive name need no SetComplexity call.
+// for o. Objects whose functions the runtime finds by the names of the
+// fields and can call need none.
 func (d *Data) TableNeedSetComplexity(o *codegen.Object) bool {
 	if !d.TableHasComplexity(o) {
 		return false
 	}
-	return d.TableHasArgsComplexity(o) || !tableAutoComplexityNames(o)
+	return d.TableHasArgsComplexity(o) || len(tableComplexityNames(o)) > 0
 }
 
 // TableSetComplexity returns the arguments of the tableimpl.Object.SetComplexity of the
 // object o: the name of the field of the ComplexityRoot that holds the functions of its
-// fields, the names of those that the runtime reads with the names of their fields, and its
+// fields, those of tableComplexityNames with the names of their fields, and its
 // tableimpl.ComplexityOf, or nil.
 func (d *Data) TableSetComplexity(o *codegen.Object) string {
-	list := "nil"
-	if !tableAutoComplexityNames(o) {
-		var names []string
-		for _, f := range o.Fields {
-			if !f.IsReserved() && tableRuntimeComplexity(o, f) {
-				names = append(
-					names,
-					fmt.Sprintf("{Field: %q, Func: %q},\n", f.Name, f.GoFieldName),
-				)
-			}
-		}
-		if len(names) > 0 {
-			list = "[]tableimpl.ComplexityName{\n" + strings.Join(names, "") + "}"
-		}
+	names, c := d.tableComplexity(o)
+	return fmt.Sprintf(
+		"%q, %s, %s",
+		templates.UcFirst(o.Name),
+		cmp.Or(names, "nil"),
+		cmp.Or(c, "nil"),
+	)
+}
+
+// TableSparseComplexity returns the arguments of TableSetComplexity as the fields of a
+// tableimpl.SparseObject.
+func (d *Data) TableSparseComplexity(o *codegen.Object) string {
+	res := fmt.Sprintf("ComplexityRoot: %q,", templates.UcFirst(o.Name))
+	names, c := d.tableComplexity(o)
+	if names != "" {
+		res += "\nComplexityNames: " + names + ","
 	}
-	c := "nil"
+	if c != "" {
+		res += "\nComplexity: " + c + ","
+	}
+	return res
+}
+
+// tableComplexity returns the names and the tableimpl.ComplexityOf of TableSetComplexity,
+// each "" when o has none.
+func (d *Data) tableComplexity(o *codegen.Object) (names, complexity string) {
+	if fields := tableComplexityNames(o); len(fields) > 0 {
+		var b strings.Builder
+		for _, f := range fields {
+			fmt.Fprintf(&b, "{Field: %q, Func: %q},\n", f.Name, f.GoFieldName)
+		}
+		names = "[]tableimpl.ComplexityName{\n" + b.String() + "}"
+	}
 	if d.TableHasArgsComplexity(o) {
-		c = d.TableComplexityFunc(o)
+		complexity = d.TableComplexityFunc(o)
 	}
-	return fmt.Sprintf("%q, %s, %s", templates.UcFirst(o.Name), list, c)
+	return names, complexity
 }
 
 // TableInputOmitGoType reports whether reflect.Type.String() for in.Type produces goType,

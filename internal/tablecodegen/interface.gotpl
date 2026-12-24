@@ -1,5 +1,9 @@
 {{/* See codegen/interface.gotpl. */ -}}
-{{- range $interface := .Interfaces }}
+{{- /* tableInterface writes the function that marshals an interface, or the checks of one
+   that the runtime marshals. */}}
+{{- define "tableInterface" }}
+{{- $ := .Data }}
+{{- $interface := .Interface }}
 {{- if $.TableGeneratesInterface $interface }}
 
 func {{$.FuncReceiver}}_{{$interface.Name}}(ctx context.Context, {{$.ECFuncParam}}sel ast.SelectionSet, obj {{$interface.Type | ref}}) graphql.Marshaler {
@@ -25,13 +29,12 @@ func {{$.FuncReceiver}}_{{$interface.Name}}(ctx context.Context, {{$.ECFuncParam
 		}
 	}
 }
-{{- end }}
-{{- end }}
-{{- with $.TableInterfaceChecks }}
+{{- else }}
 
 func _() {
-	{{- range . }}
+	{{- range $.TableInterfaceChecks $interface }}
 	{{ . }}
 	{{- end }}
 }
+{{- end }}
 {{- end }}

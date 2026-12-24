@@ -38,9 +38,12 @@ type Arg[EC Context] struct {
 	Name string
 	// In unmarshals the argument.
 	In *In[EC]
+	// Default is set instead of In when the argument has the default In of its type, as an
+	// argument of a field without Args has.
+	Default bool
 	// Type is set instead of In when Link derives the In from the type of the argument
-	// and its Go type, which Type gives as a nil pointer to it. An argument with neither
-	// In nor Type is not bound to Go, such as one that the method of the field does not
+	// and its Go type, which Type gives as a nil pointer to it. An argument with none
+	// of the three is not bound to Go, such as one that the method of the field does not
 	// take: it is left out, as the functions mode leaves it out of its arguments function.
 	Type any
 	// GoType is the Go type of the argument that errors name, as the generated package

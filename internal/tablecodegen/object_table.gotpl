@@ -24,6 +24,7 @@ func (t *tables) {{ $group.Func }}() {
 	{{- template "tableAbsent" $o }}
 	{{- end }}
 {{ end }}
+	{{- template "tableListEnd" }}
 	})
 {{ end }}
 	{{- with $inputs := $data.TableSparseInputs $group }}
@@ -35,6 +36,7 @@ func (t *tables) {{ $group.Func }}() {
 	{{- template "tableAbsent" $o }}
 	{{- end }}
 {{ end }}
+	{{- template "tableListEnd" }}
 	})
 {{ end }}
 	{{- if $data.TableStatements $group }}
@@ -67,6 +69,7 @@ func (t *tables) {{ $group.Func }}() {
 {{ end }}
 }
 {{- range $o := $group.Tables }}
+{{- if not ($data.TableHasTable $o) }}{{ continue }}{{ end }}
 
 var {{ $data.TableVar $o }} {{ if eq $o.Kind "INPUT_OBJECT" }}tableInput{{ else }}tableObject{{ end }}
 {{- if eq $o.Kind "INPUT_OBJECT" }}
@@ -104,6 +107,16 @@ func _(inputValue *{{ $o.Type | ref }}) {
 {{- define "tableSparseObject" }}
 {{- $data := .Data }}
 {{- $object := .Object }}
+{{- if not ($data.TableHasTable $object) }}
+{{- template "tableAbsent" $object }}
+		{Name: {{ $object.Name | quote }}, Zero: (*{{ $object.Type | ref }})(nil),
+		{{- with $data.TableInterfaceFunc $object }}
+			Interface: func(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v any) graphql.Marshaler {
+				return {{ . }}(ctx, ec, sel, v.({{ $object.Type | ref }}))
+			},
+		{{- end }}
+		},
+{{- else }}
 {{- $part := $data.TableOwnPart $object }}
 {{- $resolver := $data.TablePartResolver $part }}
 {{- $zero := $data.TableObjectZero $object }}
@@ -125,7 +138,11 @@ func _(inputValue *{{ $o.Type | ref }}) {
 		{{- end }}
 			},
 		{{- end }}
+		{{- if $data.TableNeedSetComplexity $object }}
+			{{ $data.TableSparseComplexity $object }}
+		{{- end }}
 		},
+{{- end }}
 {{- end }}
 
 {{- /* tableObject writes the statements of an object that InitSparseObjects does not

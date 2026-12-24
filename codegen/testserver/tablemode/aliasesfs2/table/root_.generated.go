@@ -41,6 +41,7 @@ type ResolverRoot interface {
 
 	// BInput
 
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -213,8 +214,11 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                             *tableimpl.Schema[*executionContext]
-	directiveTag, directiveRetypeInput tableimpl.DirectiveDef[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
+	directiveRetypeInput tableimpl.DirectiveDef[*executionContext]
+
+	directiveTag tableimpl.DirectiveDef[*executionContext]
 
 	unmarshalOBInput2ᚖmodelᚐInput tableimpl.InFor[*executionContext, *model.Input]
 }
@@ -223,7 +227,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.directiveRetypeInput.Init(t.schema, "retypeInput", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.RetypeInput(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.RetypeInput != nil })
@@ -237,6 +241,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.unmarshalOBInput2ᚖmodelᚐInput = tableimpl.InOf(tableimpl.UnmarshalInputPtr[*executionContext, *model.Input](true, &_BInput_table))
+	t.schema.RegisterIn("BInput", t.unmarshalOBInput2ᚖmodelᚐInput.In)
 }

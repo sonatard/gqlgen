@@ -16,6 +16,8 @@ func (t *tables) initFile_inputs() {
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
 		// AInput
 		{Table: &_AInput_table, Name: "AInput", Zero: (*model.Input)(nil)},
+
+		// end of the list
 	})
 
 }

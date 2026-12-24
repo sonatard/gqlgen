@@ -43,6 +43,7 @@ type ResolverRoot interface {
 
 	// Author
 
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -244,9 +245,12 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                    *tableimpl.Schema[*executionContext]
-	marshalNPost2modelᚐPost   tableimpl.OutFor[*executionContext, model.Post]
-	marshalNUser2modelᚐUser   tableimpl.OutFor[*executionContext, model.User]
+	schema *tableimpl.Schema[*executionContext]
+
+	marshalNPost2modelᚐPost tableimpl.OutFor[*executionContext, model.Post]
+
+	marshalNUser2modelᚐUser tableimpl.OutFor[*executionContext, model.User]
+
 	marshalNUser2ᚕmodelᚐUserᚄ tableOut
 
 	outMarshalNPost2ᚕmodelᚐPostᚄ tableimpl.OutFor[*executionContext, []model.Post]
@@ -256,18 +260,20 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.marshalNPost2modelᚐPost = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.Post](&_Post_table))
 	t.marshalNUser2modelᚐUser = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.User](&_User_table))
 	t.marshalNUser2ᚕmodelᚐUserᚄ = tableimpl.ListOut(t.marshalNUser2modelᚐUser.Marshal, tableimpl.ListOptions{ElemNonNull: true})
 	t.outMarshalNPost2ᚕmodelᚐPostᚄ = tableimpl.OutOf(marshalNPost2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchvaluesᚋmodelᚐPostᚄ)
+	t.schema.RegisterOut("[Post!]!", t.outMarshalNPost2ᚕmodelᚐPostᚄ.Out)
+	t.schema.RegisterOut("[User!]!", t.marshalNUser2ᚕmodelᚐUserᚄ)
 }
 
 func (ec *executionContext) resolveBatch_Post_author(ctx context.Context, field graphql.CollectedField, obj *model.Post) (any, error) {
@@ -300,19 +306,14 @@ func (t *tables) initTables() {
 		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "users", Case: _Queryᚐusers, IsResolver: true, Out: t.marshalNUser2ᚕmodelᚐUserᚄ},
+				{Name: "users", Case: _Queryᚐusers, IsResolver: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
 
 		// User
-		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil),
-			Fields: []tableField{
-				// id
-				{Name: "posts", Out: t.outMarshalNPost2ᚕmodelᚐPostᚄ.Out},
-			},
-		},
+		{Table: &_User_table, Name: "User", Zero: (**model.User)(nil)},
 
 		// Post
 		{Table: &_Post_table, Name: "Post", Zero: (**model.Post)(nil),
@@ -326,6 +327,8 @@ func (t *tables) initTables() {
 
 		// Author
 		{Table: &_Author_table, Name: "Author", Zero: (**model.Author)(nil)},
+
+		// end of the list
 	})
 
 }

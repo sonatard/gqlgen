@@ -64,14 +64,17 @@ type schemaChange struct {
 }
 
 // schemaChanges returns the changes of every line of mergePairsSchema: a field or a type
-// added before it, the field removed, and a plain field turned into a resolver or back.
+// added before it or at the end, the field removed, and a plain field turned into a resolver
+// or back.
 func schemaChanges() []schemaChange {
 	const resolver = " @goField(forceResolver: true)"
 	isInput := func(line string) bool { return strings.HasPrefix(line, "input ") }
 	lines := strings.Split(strings.TrimSuffix(mergePairsSchema, "\n"), "\n")
 	var res []schemaChange
 	var kind, typ string
-	for i, line := range lines {
+	// The new resolvers and types use list types that the schema does not have otherwise.
+	lists := []string{"[Int!]", "[ID!]", "[String!]", "[Boolean!]", "[Float!]"}
+	for i, line := range append(slices.Clone(lines), "") {
 		// change replaces the first remove lines from line with add.
 		change := func(what, first string, remove int, add ...string) {
 			changed := slices.Concat(lines[:i], add, lines[i+remove:])
@@ -81,14 +84,26 @@ func schemaChanges() []schemaChange {
 				first:  first,
 			})
 		}
-		if words := strings.Fields(line); strings.HasSuffix(line, "{") {
-			kind, typ = words[0], words[1]
+		if words := strings.Fields(line); line == "" || strings.HasSuffix(line, "{") {
+			if line != "" {
+				kind, typ = words[0], words[1]
+			}
 			change("new type", "", 0, fmt.Sprintf("type Extra%d {", i), "  id: String", "}")
 			var first string
 			if !slices.ContainsFunc(lines[:i], isInput) {
 				first = "inputs"
 			}
 			change("new input", first, 0, fmt.Sprintf("input Extra%d {", i), "  id: String", "}")
+			change("new enum", "", 0,
+				fmt.Sprintf("enum Enum%d {", i), "  A", "}",
+				fmt.Sprintf("type HasEnum%d {", i), fmt.Sprintf("  enum: Enum%d", i), "}")
+			change("new interface", "", 0,
+				fmt.Sprintf("interface Node%d {", i), "  id: ID!", "}",
+				fmt.Sprintf("type IsNode%d implements Node%d {", i, i), "  id: ID!",
+				fmt.Sprintf("  node: Node%d", i), "}")
+			change("new union", "", 0,
+				fmt.Sprintf("union Union%d = U", i),
+				fmt.Sprintf("type HasUnion%d {", i), fmt.Sprintf("  union: Union%d", i), "}")
 			continue
 		}
 		var firstResolver string
@@ -97,7 +112,8 @@ func schemaChanges() []schemaChange {
 		}
 		change("new field", "", 0, fmt.Sprintf("  new%d: String", i))
 		if kind == "type" {
-			change("new resolver", firstResolver, 0, fmt.Sprintf("  res%d: String", i)+resolver)
+			change("new resolver", firstResolver, 0,
+				fmt.Sprintf("  res%d(x: %s): String", i, lists[i%len(lists)])+resolver)
 		}
 		if line == "}" || typ == "Query" || typ == "V" || typ == "N" {
 			continue

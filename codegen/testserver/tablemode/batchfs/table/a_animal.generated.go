@@ -23,6 +23,35 @@ type QueryResolver interface {
 
 }
 
+// Animal
+
+func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj model.Animal) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.Dog:
+		return _Dog_table.Marshal(ctx, ec, sel, &obj)
+	case *model.Dog:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Dog_table.Marshal(ctx, ec, sel, obj)
+	case model.Cat:
+		return _Cat_table.Marshal(ctx, ec, sel, &obj)
+	case *model.Cat:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Cat_table.Marshal(ctx, ec, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of Animal must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
 // Dog
 type DogResolver interface {
 	// id
@@ -53,40 +82,13 @@ func (ec *executionContext) resolveBatch_Dog_batchProp(ctx context.Context, fiel
 	)
 }
 
-func _Animal(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj model.Animal) graphql.Marshaler {
-	switch obj := (obj).(type) {
-	case nil:
-		return graphql.Null
-	case model.Dog:
-		return _Dog_table.Marshal(ctx, ec, sel, &obj)
-	case *model.Dog:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Dog_table.Marshal(ctx, ec, sel, obj)
-	case model.Cat:
-		return _Cat_table.Marshal(ctx, ec, sel, &obj)
-	case *model.Cat:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Cat_table.Marshal(ctx, ec, sel, obj)
-	default:
-		if typedObj, ok := obj.(graphql.Marshaler); ok {
-			return typedObj
-		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of Animal must implement graphql.Marshaler", obj))
-		}
-	}
-}
-
 func (t *tables) initFile_a_animal() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		// Query
 		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "animals", Case: _Queryᚐanimals, IsResolver: true, Out: t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out},
+				{Name: "animals", Case: _Queryᚐanimals, IsResolver: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
@@ -101,6 +103,8 @@ func (t *tables) initFile_a_animal() {
 				}},
 			},
 		},
+
+		// end of the list
 	})
 
 }
