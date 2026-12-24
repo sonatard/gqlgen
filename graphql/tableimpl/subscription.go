@@ -186,14 +186,21 @@ func (o *Object[EC]) resolveStream(
 		prefix := buf.Bytes()
 		sel := field.Selections
 		marshal := f.Out.marshal
+		nonNull := f.nonNull
+		withEvent := graphql.SubscriptionEventContext(fc)
 		return func(ctx context.Context) (context.Context, graphql.Marshaler) {
 			eventCtx, v, ok := recv(ctx)
 			if !ok {
 				return eventCtx, nil
 			}
+			value := marshal(withEvent(ctx), ec, sel, v)
+			if nonNull && value == graphql.Null {
+				// As for a non-null field of a query, the null takes the data with it.
+				return eventCtx, graphql.Null
+			}
 			return eventCtx, graphql.WriterFunc(func(w io.Writer) {
 				_, _ = w.Write(prefix)
-				marshal(ctx, ec, sel, v).MarshalGQL(w)
+				value.MarshalGQL(w)
 				_, _ = w.Write(closeBrace)
 			})
 		}
@@ -222,17 +229,13 @@ func (o *Object[EC]) resolveStream(
 func endedStream(ctx context.Context) (context.Context, graphql.Marshaler) { return ctx, nil }
 
 // addNilStreamError adds the error of a subscription field that resolves to nil or to a nil
-// channel, as graphql.ResolveFieldStream does. Such a stream never delivers an event, so the
-// subscription cannot start even when the field is nullable.
+// channel, as graphql.ResolveFieldStream does. The type of the field describes its events, so
+// a missing stream is not an invalid null, whether or not the field is nullable.
 func (o *Object[EC]) addNilStreamError(
 	ctx context.Context,
 	f *field[EC],
 	fc *graphql.FieldContext,
 ) {
-	if f.nonNull || fc.NonNull {
-		graphql.AddInvalidNullError(ctx, "")
-		return
-	}
 	if graphql.HasFieldError(ctx, fc) {
 		return
 	}

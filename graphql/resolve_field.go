@@ -164,6 +164,17 @@ func withEventFieldContext(ctx context.Context, fc *FieldContext) context.Contex
 	return context.WithValue(ctx, resolverCtx, fc)
 }
 
+// SubscriptionEventContext returns the function that prepares the context of each event
+// of a subscription field for marshaling, as [ResolveFieldStream] does. fc is the context
+// that the resolver of the field ran with. It serves executors that marshal the events
+// themselves, such as that of the table mode.
+func SubscriptionEventContext(fc *FieldContext) func(ctx context.Context) context.Context {
+	efc := eventFieldContext(fc)
+	return func(ctx context.Context) context.Context {
+		return withEventFieldContext(ctx, efc)
+	}
+}
+
 // marshalEvent marshals one event of a subscription field as the data of its
 // response. A null in a non-null field makes that data null, as it would for a
 // non-null field of a query.
