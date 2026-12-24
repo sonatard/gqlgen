@@ -40,6 +40,8 @@ type ResolverRoot interface {
 
 	// Mutation
 	Mutation() MutationResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -287,7 +289,8 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema         *tableimpl.Schema[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
 	directiveUpper tableimpl.DirectiveDef[*executionContext]
 }
 
@@ -326,6 +329,8 @@ func (t *tables) initTables() {
 				{Name: "fail", Case: _Subscriptionᚐfail, IsMethod: true},
 			},
 		},
+
+		// end of the list
 	})
 
 	t.initObjectMutation()
@@ -391,6 +396,8 @@ func (t *tables) initObjectMutation() {
 				{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
 			},
 		},
+
+		// end of the list
 	})
 
 }

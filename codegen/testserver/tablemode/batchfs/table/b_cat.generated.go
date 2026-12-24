@@ -54,6 +54,8 @@ func (t *tables) initFile_b_cat() {
 				}},
 			},
 		},
+
+		// end of the list
 	})
 
 }

@@ -89,12 +89,6 @@ func NewSchema[EC Context](s *ast.Schema) *Schema[EC] {
 	}
 }
 
-// TypeSpec pairs a GraphQL type name with a nil pointer to its default Go type, (*T)(nil).
-type TypeSpec struct {
-	Name string
-	Zero any
-}
-
 // RegisterType registers the default Go type (given as a nil pointer (*T)(nil)) for the
 // GraphQL type named name, so that Link can derive Outs and Ins for fields of that type
 // without each field repeating Type.
@@ -104,15 +98,6 @@ func (s *Schema[EC]) RegisterType(name string, zero any) {
 		panic(notGoType("type "+name, zero))
 	}
 	s.defaultTypes[name] = t
-}
-
-// RegisterTypes registers the default Go type for each entry in specs.
-//
-//go:noinline
-func (s *Schema[EC]) RegisterTypes(specs []TypeSpec) {
-	for i := range specs {
-		s.RegisterType(specs[i].Name, specs[i].Zero)
-	}
 }
 
 // RegisterOut registers the default Out for fields whose GraphQL type string is gqlType.
@@ -355,6 +340,14 @@ func (s *Schema[EC]) args(decls ast.ArgumentDefinitionList, table []Arg[EC], of 
 			continue
 		}
 		in := a.In
+		if a.Default {
+			if in = s.defaultIn(decl.Type); in == nil {
+				s.mismatch(fmt.Sprintf(
+					"tableimpl:no default In for argument %s of %s", decl.Name, of,
+				))
+				continue
+			}
+		}
 		if in == nil {
 			if a.Type == nil {
 				continue

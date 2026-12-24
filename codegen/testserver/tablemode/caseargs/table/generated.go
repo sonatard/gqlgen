@@ -38,6 +38,7 @@ type ResolverRoot interface {
 
 	// CaseArgs
 
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -230,9 +231,11 @@ func (t *tables) initTables() {
 		{Table: &_CaseArgs_table, Name: "CaseArgs", Zero: (**models.CaseArgs)(nil),
 			Resolve: _CaseArgs_resolve,
 			Fields: []tableField{
-				{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", In: t.schema.Scalars.ID.InValue.In}, {Name: "id", In: t.schema.Scalars.ID.InValue.In}}},
+				{Name: "f", Case: _CaseArgsᚐf, IsMethod: true, Args: []tableArg{{Name: "id", Default: true}, {Name: "id", Default: true}}},
 			},
 		},
+
+		// end of the list
 	})
 
 }

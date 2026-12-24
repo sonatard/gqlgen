@@ -15,6 +15,12 @@ const _ = tableimpl.SupportPackageIsVersion1
 	// {{ .Name }}
 {{- end }}
 
+{{- /* tableListEnd writes the last line of a list, which keeps apart a change to the last
+   element and one that a branch adds after it. */}}
+{{- define "tableListEnd" }}
+	// end of the list
+{{- end }}
+
 {{- /* The lists of the resolvers have a line for every type, which stays when the type gets its
    first resolver, and an empty line after it, so that this change merges with a new type
    before or after it. */}}
@@ -27,20 +33,24 @@ const _ = tableimpl.SupportPackageIsVersion1
 {{- end }}
 {{ end }}
 {{- end }}
+{{- template "tableListEnd" }}
 {{- end }}
 
 {{- define "resolverInterfaces" }}
-{{- range $object := .TableTypes }}
-{{- if not $object.IsReserved }}
+{{- $data := . }}
+{{- range $object := .TableDeclarations }}
 {{ template "tableAbsent" $object }}
-{{- if not $object.HasResolvers }}
+{{- if or $object.IsReserved (not $object.HasResolvers) }}
 {{- else if eq $object.Kind "INPUT_OBJECT" }}
 {{- template "inputResolver" $object }}
 {{- else }}
 {{- template "objectResolver" $object }}
 {{- end }}
-{{ end }}
+{{- with $data.TableInterface $object.Name }}
+{{- template "tableInterface" (dict "Data" $data "Interface" .) }}
 {{- end }}
+{{- template "typeChecks" (dict "Data" $data "Name" $object.Name) }}
+{{ end }}
 {{- end }}
 
 {{- /* The types and fields are in the order of the schema, where the functions mode has the
@@ -169,9 +179,9 @@ type (
 // the schema.
 type tables struct {
 	schema *tableimpl.Schema[*executionContext]
-	{{- range $i, $f := .TableFields }}
-	{{- if and $f.Section $i }}
-{{ end }}
+	{{- /* An empty line keeps gofmt from aligning a field with the next. */}}
+	{{- range $f := .TableFields }}
+
 	{{ $f.Name }} {{ $f.Type }}
 	{{- end }}
 }
@@ -191,8 +201,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	{{- end }}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	{{- range $i, $_ := $chunks }}
-	t.initMarshalers{{ $i }}()
+	{{- range $chunk := $chunks }}
+	t.{{ $chunk.Func }}()
 	{{- end }}
 	{{- range $directive := .TableDirectiveDefs }}
 	t.{{ $.TableDirectiveVar $directive }}.Init(t.schema, {{ $directive.Name | quote }}, {{ $.TableDirectiveArgs $directive }}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
@@ -206,10 +216,10 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
-{{- range $i, $chunk := $chunks }}
+{{- range $chunk := $chunks }}
 
-func (t *tables) initMarshalers{{ $i }}() {
-	{{- range $chunk }}
+func (t *tables) {{ $chunk.Func }}() {
+	{{- range $chunk.Statements }}
 	{{ . }}
 	{{- end }}
 }
@@ -275,22 +285,22 @@ func (ec *executionContext) FieldMiddleware(ctx context.Context, obj any, next g
 					{{ .Data.TableMarshalReference .Type .V }}
 {{- end }}
 
+{{- /* typeChecks checks the methods of the Go types of a type that marshal and unmarshal
+   themselves when the package compiles, as the functions mode does. The parameters have the
+   names that the unmarshalers of the functions mode have. */}}
 {{- define "typeChecks" }}
-{{- with $.TableMarshalChecks }}
+{{- with .Data.TableMarshalChecks .Name }}
 
-// The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns
-// them, which the package checks when it compiles.
+// {{ $.Name }} marshals itself.
 func _() {
 	{{- range . }}
 	{{ . }}
 	{{- end }}
 }
 {{- end }}
-{{- with $.TableUnmarshalChecks }}
+{{- with .Data.TableUnmarshalChecks .Name }}
 
-// The Go types that unmarshal themselves have the methods that the functions mode calls,
-// which the package checks when it compiles, with the names that the unmarshalers of the
-// functions mode have.
+// {{ $.Name }} unmarshals itself.
 func _(ec *executionContext, ctx context.Context, v any) {
 	{{- range . }}
 	{{ . }}

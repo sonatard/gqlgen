@@ -41,6 +41,8 @@ type ResolverRoot interface {
 
 	// Cat
 	Cat() CatResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -217,7 +219,8 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                      *tableimpl.Schema[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
 	marshalNAnimal2modelᚐAnimal tableimpl.OutFor[*executionContext, model.Animal]
 
 	outMarshalNAnimal2ᚕmodelᚐAnimalᚄ tableimpl.OutFor[*executionContext, []model.Animal]
@@ -227,7 +230,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.initFile_a_animal()
 	t.initFile_b_cat()
 	t.schema.Link()
@@ -235,7 +238,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.marshalNAnimal2modelᚐAnimal = tableimpl.OutOf(tableimpl.MarshalInterface("Animal!", _Animal))
 	t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ = tableimpl.OutOf(marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchfsᚋmodelᚐAnimalᚄ)
+	t.schema.RegisterOut("[Animal!]!", t.outMarshalNAnimal2ᚕmodelᚐAnimalᚄ.Out)
 }

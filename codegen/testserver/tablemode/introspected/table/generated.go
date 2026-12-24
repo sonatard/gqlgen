@@ -34,6 +34,8 @@ type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 type ResolverRoot interface {
 	// Query
 	Query() QueryResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -202,7 +204,8 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema        *tableimpl.Schema[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
 	directiveSeen tableimpl.DirectiveDef[*executionContext]
 }
 
@@ -230,6 +233,8 @@ func (t *tables) initTables() {
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
+
+		// end of the list
 	})
 
 }

@@ -61,6 +61,7 @@ type ResolverRoot interface {
 
 	// _Service
 
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -180,7 +181,71 @@ type ProductResolver interface {
 	Discount(ctx context.Context, objs []*model.Product, federationRequires []map[string]any) ([]*int, error)
 }
 
+// Node
+
+func _() {
+	var _ model.Node = *new(model.Item)
+	var _ model.Node = (*model.Item)(nil)
+}
+
 // Item
+
+// _Entity
+
+func __Entity(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj fedruntime.Entity) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.Item:
+		return _Item_table.Marshal(ctx, ec, sel, &obj)
+	case *model.Item:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Item_table.Marshal(ctx, ec, sel, obj)
+	case model.World:
+		return _World_table.Marshal(ctx, ec, sel, &obj)
+	case *model.World:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _World_table.Marshal(ctx, ec, sel, obj)
+	case model.Product:
+		return _Product_table.Marshal(ctx, ec, sel, &obj)
+	case *model.Product:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Product_table.Marshal(ctx, ec, sel, obj)
+	case model.Planet:
+		return _Planet_table.Marshal(ctx, ec, sel, &obj)
+	case *model.Planet:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Planet_table.Marshal(ctx, ec, sel, obj)
+	case model.MultiHello:
+		return _MultiHello_table.Marshal(ctx, ec, sel, &obj)
+	case *model.MultiHello:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _MultiHello_table.Marshal(ctx, ec, sel, obj)
+	case model.Hello:
+		return _Hello_table.Marshal(ctx, ec, sel, &obj)
+	case *model.Hello:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Hello_table.Marshal(ctx, ec, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of _Entity must implement graphql.Marshaler", obj))
+		}
+	}
+}
 
 // MultiHelloByNamesInput
 
@@ -597,24 +662,53 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                                               *tableimpl.Schema[*executionContext]
-	directiveUpper, directivePopulateFromRepresentations tableimpl.DirectiveDef[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
 
-	marshalOProduct2ᚖmodelᚐProduct      tableimpl.OutFor[*executionContext, *model.Product]
-	marshalO_Entity2fedruntimeᚐEntity   tableimpl.OutFor[*executionContext, fedruntime.Entity]
+	directivePopulateFromRepresentations tableimpl.DirectiveDef[*executionContext]
+
+	directiveUpper tableimpl.DirectiveDef[*executionContext]
+
+	marshalNFieldSet2string tableimpl.OutFor[*executionContext, string]
+
+	marshalN_Any2ᚕmapᚄ tableOut
+
 	marshalN_Service2fedruntimeᚐService tableimpl.OutFor[*executionContext, fedruntime.Service]
 
-	unmarshalN_Any2ᚕmapᚄ, unmarshalOString2ᚕstringᚄ, unmarshalNfederation__Scope2ᚕᚕstringᚄ, unmarshalNfederation__Policy2ᚕᚕstringᚄ tableIn
+	marshalNfederation__Policy2string tableimpl.OutFor[*executionContext, string]
 
-	marshalN_Any2ᚕmapᚄ, marshalNfederation__Scope2ᚕᚕstringᚄ, marshalNfederation__Policy2ᚕᚕstringᚄ tableOut
+	marshalNfederation__Policy2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
 
-	unmarshalNfederation__Scope2ᚕstringᚄ, unmarshalNfederation__Policy2ᚕstringᚄ                        tableimpl.InFor[*executionContext, []string]
-	unmarshalNFieldSet2string, unmarshalNfederation__Scope2string, unmarshalNfederation__Policy2string tableimpl.InFor[*executionContext, string]
-	marshalNfederation__Scope2ᚕstringᚄ, marshalNfederation__Policy2ᚕstringᚄ                            tableimpl.OutFor[*executionContext, []string]
-	marshalNFieldSet2string, marshalNfederation__Scope2string, marshalNfederation__Policy2string       tableimpl.OutFor[*executionContext, string]
+	marshalNfederation__Policy2ᚕᚕstringᚄ tableOut
 
-	outMarshalOProduct2ᚕᚖmodelᚐProduct    tableimpl.OutFor[*executionContext, []*model.Product]
+	marshalNfederation__Scope2string tableimpl.OutFor[*executionContext, string]
+
+	marshalNfederation__Scope2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
+
+	marshalNfederation__Scope2ᚕᚕstringᚄ tableOut
+
+	marshalOProduct2ᚖmodelᚐProduct tableimpl.OutFor[*executionContext, *model.Product]
+
+	marshalO_Entity2fedruntimeᚐEntity tableimpl.OutFor[*executionContext, fedruntime.Entity]
+
+	unmarshalNFieldSet2string tableimpl.InFor[*executionContext, string]
+
+	unmarshalN_Any2ᚕmapᚄ tableIn
+
+	unmarshalNfederation__Policy2string tableimpl.InFor[*executionContext, string]
+
+	unmarshalNfederation__Policy2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	unmarshalNfederation__Policy2ᚕᚕstringᚄ tableIn
+
+	unmarshalNfederation__Scope2string tableimpl.InFor[*executionContext, string]
+
+	unmarshalNfederation__Scope2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	unmarshalNfederation__Scope2ᚕᚕstringᚄ tableIn
+
 	outMarshalN_Entity2ᚕfedruntimeᚐEntity tableimpl.OutFor[*executionContext, []fedruntime.Entity]
+
+	outMarshalOProduct2ᚕᚖmodelᚐProduct tableimpl.OutFor[*executionContext, []*model.Product]
 
 	inUnmarshalO_RequiresMap2map tableimpl.InFor[*executionContext, map[string]any]
 }
@@ -624,7 +718,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.schema.ArgumentDirectivesWithNull = true
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.directivePopulateFromRepresentations.Init(t.schema, "populateFromRepresentations", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return builtInDirectivePopulateFromRepresentations(ctx, directiveObj, n)
 	}, nil)
@@ -637,7 +731,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.marshalNFieldSet2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("FieldSet!", graphql.MarshalString))
 	t.marshalN_Service2fedruntimeᚐService = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, fedruntime.Service](&__Service_table))
 	t.marshalNfederation__Policy2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("federation__Policy!", graphql.MarshalString))
@@ -653,7 +747,6 @@ func (t *tables) initMarshalers0() {
 	t.unmarshalN_Any2ᚕmapᚄ = tableimpl.ListIn(false, unmarshalN_Any2map)
 	t.unmarshalNfederation__Policy2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.unmarshalNfederation__Policy2string.Unmarshal))
 	t.unmarshalNfederation__Scope2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.unmarshalNfederation__Scope2string.Unmarshal))
-	t.unmarshalOString2ᚕstringᚄ = tableimpl.ListIn(true, t.schema.Scalars.String.InValue.Unmarshal)
 	t.marshalNfederation__Policy2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNfederation__Policy2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
 	t.marshalNfederation__Scope2ᚕᚕstringᚄ = tableimpl.ListOut(t.marshalNfederation__Scope2ᚕstringᚄ.Marshal, tableimpl.ListOptions{ElemNonNull: true, Leaf: true})
 	t.unmarshalNfederation__Policy2ᚕᚕstringᚄ = tableimpl.ListIn(false, t.unmarshalNfederation__Policy2ᚕstringᚄ.Unmarshal)
@@ -661,7 +754,11 @@ func (t *tables) initMarshalers0() {
 	t.outMarshalN_Entity2ᚕfedruntimeᚐEntity = tableimpl.OutOf(marshalN_Entity2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋfedruntimeᚐEntity)
 	t.outMarshalOProduct2ᚕᚖmodelᚐProduct = tableimpl.OutOf(marshalOProduct2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋfederationᚋmodelᚐProduct)
 	t.inUnmarshalO_RequiresMap2map = tableimpl.InOf(unmarshalO_RequiresMap2map)
-	t.schema.RegisterType("Node", (*model.Node)(nil))
+	t.schema.RegisterOut("String", t.schema.Scalars.String.Nullable.Out)
+	t.schema.RegisterOut("[Product]", t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out)
+	t.schema.RegisterOut("[_Entity]!", t.outMarshalN_Entity2ᚕfedruntimeᚐEntity.Out)
+	t.schema.RegisterOut("_Service!", t.marshalN_Service2fedruntimeᚐService.Out)
+	t.schema.RegisterIn("[_Any!]!", t.unmarshalN_Any2ᚕmapᚄ)
 	t.schema.RegisterIn("_RequiresMap", t.inUnmarshalO_RequiresMap2map.In)
 }
 
@@ -712,77 +809,20 @@ func (ec *executionContext) resolveBatch_Product_discount(ctx context.Context, f
 	)
 }
 
-func __Entity(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj fedruntime.Entity) graphql.Marshaler {
-	switch obj := (obj).(type) {
-	case nil:
-		return graphql.Null
-	case model.Item:
-		return _Item_table.Marshal(ctx, ec, sel, &obj)
-	case *model.Item:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Item_table.Marshal(ctx, ec, sel, obj)
-	case model.World:
-		return _World_table.Marshal(ctx, ec, sel, &obj)
-	case *model.World:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _World_table.Marshal(ctx, ec, sel, obj)
-	case model.Product:
-		return _Product_table.Marshal(ctx, ec, sel, &obj)
-	case *model.Product:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Product_table.Marshal(ctx, ec, sel, obj)
-	case model.Planet:
-		return _Planet_table.Marshal(ctx, ec, sel, &obj)
-	case *model.Planet:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Planet_table.Marshal(ctx, ec, sel, obj)
-	case model.MultiHello:
-		return _MultiHello_table.Marshal(ctx, ec, sel, &obj)
-	case *model.MultiHello:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _MultiHello_table.Marshal(ctx, ec, sel, obj)
-	case model.Hello:
-		return _Hello_table.Marshal(ctx, ec, sel, &obj)
-	case *model.Hello:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Hello_table.Marshal(ctx, ec, sel, obj)
-	default:
-		if typedObj, ok := obj.(graphql.Marshaler); ok {
-			return typedObj
-		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of _Entity must implement graphql.Marshaler", obj))
-		}
-	}
-}
-
-func _() {
-	_ = []model.Node{*new(model.Item), (*model.Item)(nil)}
-}
-
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		// Query
 		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "ping", Case: _Queryᚐping, IsResolver: true},
-				{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true, Args: []tableArg{{Name: "representations", In: t.unmarshalN_Any2ᚕmapᚄ}}, Out: t.outMarshalN_Entity2ᚕfedruntimeᚐEntity.Out},
-				{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true, Out: t.marshalN_Service2fedruntimeᚐService.Out},
+				{Name: "ping", Case: _Queryᚐping, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "_entities", Case: _Queryᚐ_entities, Concurrent: true, IsMethod: true},
+				{Name: "_service", Case: _Queryᚐ_service, Concurrent: true, IsMethod: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
+			ComplexityRoot: "Query",
+			Complexity:     _Query_complexity,
 		},
 
 		// Hello
@@ -818,15 +858,13 @@ func (t *tables) initTables() {
 				}},
 			},
 		},
+
+		// Node
+		{Name: "Node", Zero: (*model.Node)(nil)},
+
+		// end of the list
 	})
 
-	_Query_table.SetComplexity("Query", nil, _Query_complexity)
-
-	// Hello
-	// World
-	// Planet
-	// MultiHello
-	// Product
 	t.initObjectItem()
 
 }
@@ -956,7 +994,12 @@ func _(obj *model.Product) {
 func (t *tables) initObjectItem() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		// Item
-		{Table: &_Item_table, Name: "Item", Zero: (**model.Item)(nil)},
+		{Table: &_Item_table, Name: "Item", Zero: (**model.Item)(nil),
+			Fields: []tableField{
+				// id
+				{Name: "label", Out: t.schema.Scalars.String.NullablePtr.Out},
+			},
+		},
 
 		// MultiHelloByNamesInput
 
@@ -971,7 +1014,7 @@ func (t *tables) initObjectItem() {
 				{Name: "findManyMultiHelloByNames", Case: _EntityᚐfindManyMultiHelloByNames, IsResolver: true},
 				{Name: "findNodeByID", Case: _EntityᚐfindNodeByID, IsResolver: true},
 				{Name: "findPlanetByName", Case: _EntityᚐfindPlanetByName, IsResolver: true},
-				{Name: "findManyProductByIDs", Case: _EntityᚐfindManyProductByIDs, IsResolver: true, Out: t.outMarshalOProduct2ᚕᚖmodelᚐProduct.Out},
+				{Name: "findManyProductByIDs", Case: _EntityᚐfindManyProductByIDs, IsResolver: true},
 				{Name: "findWorldByHelloNameAndFoo", Case: _EntityᚐfindWorldByHelloNameAndFoo, IsResolver: true},
 				{Name: "findWorldByBar", Case: _EntityᚐfindWorldByBar, IsResolver: true},
 			},
@@ -979,10 +1022,11 @@ func (t *tables) initObjectItem() {
 
 		// _Service
 		{Table: &__Service_table, Name: "_Service", Zero: (**fedruntime.Service)(nil),
-			Fields: []tableField{
-				{Name: "sdl", Out: t.schema.Scalars.String.Nullable.Out},
-			},
+			ComplexityRoot: "_Service",
+			Complexity:     __Service_complexity,
 		},
+
+		// end of the list
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
@@ -998,13 +1042,8 @@ func (t *tables) initObjectItem() {
 
 		// _Service
 
+		// end of the list
 	})
-
-	// Item
-	// MultiHelloByNamesInput
-	// ProductByIDsInput
-	// Entity
-	__Service_table.SetComplexity("_Service", nil, __Service_complexity)
 
 }
 

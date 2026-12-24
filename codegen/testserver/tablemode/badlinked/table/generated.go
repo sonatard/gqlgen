@@ -36,6 +36,8 @@ type ResolverRoot interface {
 
 	// Query
 	Query() QueryResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -260,10 +262,18 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                                                                  *tableimpl.Schema[*executionContext]
-	directiveOnField, directiveOnInput, directiveTrimArg, directiveOnObject tableimpl.DirectiveDef[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
 
-	marshalOTagged2ᚖstring   tableimpl.OutFor[*executionContext, *string]
+	directiveOnField tableimpl.DirectiveDef[*executionContext]
+
+	directiveOnInput tableimpl.DirectiveDef[*executionContext]
+
+	directiveOnObject tableimpl.DirectiveDef[*executionContext]
+
+	directiveTrimArg tableimpl.DirectiveDef[*executionContext]
+
+	marshalOTagged2ᚖstring tableimpl.OutFor[*executionContext, *string]
+
 	unmarshalOTagged2ᚖstring tableimpl.InFor[*executionContext, *string]
 }
 
@@ -271,7 +281,8 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
+	t.initMarshalers_7c93a040()
 	t.directiveOnField.Init(t.schema, "onField", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.OnField(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.OnField != nil })
@@ -290,9 +301,13 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.marshalOTagged2ᚖstring = tableimpl.OutOf(tableimpl.MarshalFuncPtr[*executionContext]("Tagged", graphql.MarshalString))
 	t.unmarshalOTagged2ᚖstring = tableimpl.InOf(tableimpl.UnmarshalFuncPtr[*executionContext](true, graphql.UnmarshalString))
+}
+
+func (t *tables) initMarshalers_7c93a040() {
+	t.schema.RegisterOut("Tagged", t.marshalOTagged2ᚖstring.Out)
 }
 
 func (t *tables) initTables() {
@@ -306,12 +321,14 @@ func (t *tables) initTables() {
 				{Name: "pluginMisplaced", Case: _QueryᚐpluginMisplaced, IsResolver: true},
 				{Name: "pluginObjectOnField", Case: _QueryᚐpluginObjectOnField, IsResolver: true},
 				{Name: "pluginInputObjectOnField", Case: _QueryᚐpluginInputObjectOnField, IsResolver: true},
-				{Name: "pluginTyped", Case: _QueryᚐpluginTyped, IsResolver: true, Out: t.marshalOTagged2ᚖstring.Out},
+				{Name: "pluginTyped", Case: _QueryᚐpluginTyped, IsResolver: true},
 				{Name: "pluginInput", Case: _QueryᚐpluginInput, IsResolver: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
+
+		// end of the list
 	})
 
 	_MarkInput_table.Init(t.schema, tableimpl.Input[*executionContext]{Name: "MarkInput", GoType: "MarkInput", Zero: (*MarkInput)(nil), Sparse: true}, nil)

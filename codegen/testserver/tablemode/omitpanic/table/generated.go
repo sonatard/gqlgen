@@ -40,6 +40,8 @@ type ResolverRoot interface {
 
 	// Mutation
 	Mutation() MutationResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -65,6 +67,19 @@ type ComplexityRoot struct {
 
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
+
+// Boom
+
+// Boom marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.Boom)
+	var _ graphql.Marshaler = *new(models.Boom)
+}
+
+// Boom unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Boom).UnmarshalGQL(v))
+}
 
 // Query
 type QueryResolver interface {
@@ -259,19 +274,17 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.schema.OmitPanicHandler = true
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
 	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-func (t *tables) initMarshalers0() {
-	t.schema.RegisterType("Boom", (*models.Boom)(nil))
-}
-
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		// Boom
+		{Name: "Boom", Zero: (*models.Boom)(nil)},
+
 		// Query
 		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
@@ -284,6 +297,8 @@ func (t *tables) initTables() {
 
 		// Holder
 		{Table: &_Holder_table, Name: "Holder", Zero: (**models.Holder)(nil)},
+
+		// end of the list
 	})
 
 	t.initObjectMutation()
@@ -328,6 +343,8 @@ func (t *tables) initObjectMutation() {
 				{Name: "holder", Case: _Mutationᚐholder, IsResolver: true},
 			},
 		},
+
+		// end of the list
 	})
 
 }
@@ -351,18 +368,4 @@ func _Mutation_resolve(ctx context.Context, ec *executionContext, _ any, fieldCa
 		return ec.Resolvers.Mutation().Holder(ctx, fieldArgs["value"].(models.Boom))
 	}
 	return nil, tableimpl.NoCase(fieldCase)
-}
-
-// The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns
-// them, which the package checks when it compiles.
-func _() {
-	var _ graphql.Marshaler = *new(*models.Boom)
-	var _ graphql.Marshaler = *new(models.Boom)
-}
-
-// The Go types that unmarshal themselves have the methods that the functions mode calls,
-// which the package checks when it compiles, with the names that the unmarshalers of the
-// functions mode have.
-func _(ec *executionContext, ctx context.Context, v any) {
-	_ = graphql.ErrorOnPath(ctx, new(models.Boom).UnmarshalGQL(v))
 }

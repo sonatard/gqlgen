@@ -41,6 +41,7 @@ type ResolverRoot interface {
 
 	// MapDefaultsInput
 
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -234,19 +235,24 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                       *tableimpl.Schema[*executionContext]
-	directiveKeep, directivePass tableimpl.DirectiveDef[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
 
-	unmarshalOString2ᚕstringᚄ tableIn
+	directiveKeep tableimpl.DirectiveDef[*executionContext]
 
-	inUnmarshalNMap2map, inUnmarshalOMap2map, inUnmarshalNMapDefaultsInput2map tableimpl.InFor[*executionContext, map[string]any]
+	directivePass tableimpl.DirectiveDef[*executionContext]
+
+	inUnmarshalNMap2map tableimpl.InFor[*executionContext, map[string]any]
+
+	inUnmarshalNMapDefaultsInput2map tableimpl.InFor[*executionContext, map[string]any]
+
+	inUnmarshalOMap2map tableimpl.InFor[*executionContext, map[string]any]
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.directiveKeep.Init(t.schema, "keep", []tableArg{{Name: "data", In: t.inUnmarshalNMap2map.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.Keep(ctx, directiveObj, n, directiveArgs[0].(map[string]any))
 	}, func(ec *executionContext) bool { return ec.Directives.Keep != nil })
@@ -259,12 +265,12 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-func (t *tables) initMarshalers0() {
-	t.unmarshalOString2ᚕstringᚄ = tableimpl.ListIn(true, t.schema.Scalars.String.InValue.Unmarshal)
+func (t *tables) initMarshalers() {
 	t.inUnmarshalNMap2map = tableimpl.InOf(unmarshalNMap2map)
 	t.inUnmarshalNMapDefaultsInput2map = tableimpl.InOf(unmarshalNMapDefaultsInput2map)
 	t.inUnmarshalOMap2map = tableimpl.InOf(unmarshalOMap2map)
 	t.schema.RegisterIn("Map", t.inUnmarshalOMap2map.In)
+	t.schema.RegisterIn("MapDefaultsInput!", t.inUnmarshalNMapDefaultsInput2map.In)
 }
 
 func (t *tables) initTables() {
@@ -273,7 +279,7 @@ func (t *tables) initTables() {
 		{Table: &_Query_table, Name: "Query",
 			Resolve: _Query_resolve,
 			Fields: []tableField{
-				{Name: "echo", Case: _Queryᚐecho, IsResolver: true, Args: []tableArg{{Name: "input", Type: (*models.DefaultsInput)(nil)}, {Name: "asMap", In: t.inUnmarshalNMapDefaultsInput2map.In}}},
+				{Name: "echo", Case: _Queryᚐecho, IsResolver: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
@@ -283,6 +289,7 @@ func (t *tables) initTables() {
 
 		// MapDefaultsInput
 
+		// end of the list
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
@@ -293,6 +300,7 @@ func (t *tables) initTables() {
 
 		// MapDefaultsInput
 
+		// end of the list
 	})
 
 	// Query

@@ -37,6 +37,7 @@ type ResolverRoot interface {
 
 	// Query
 
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -247,7 +248,8 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                        *tableimpl.Schema[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
 	outMarshalOQuery2ᚖtableᚐQuery tableimpl.OutFor[*executionContext, *Query]
 }
 
@@ -255,15 +257,16 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.initTables()
 	t.schema.Link()
 	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.outMarshalOQuery2ᚖtableᚐQuery = tableimpl.OutOf(marshalOQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋquerytyperefᚋtableᚐQuery)
+	t.schema.RegisterOut("Query", t.outMarshalOQuery2ᚖtableᚐQuery.Out)
 }
 
 func (t *tables) initTables() {
@@ -278,17 +281,18 @@ func (t *tables) initObjectMutation() {
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
 				{Name: "ping", Case: _Mutationᚐping, IsResolver: true},
-				{Name: "q", Case: _Mutationᚐq, IsResolver: true, Out: t.outMarshalOQuery2ᚖtableᚐQuery.Out},
+				{Name: "q", Case: _Mutationᚐq, IsResolver: true},
 			},
 		},
 
 		// Query
 
+		// end of the list
 	})
 
 	// Mutation
 	_Query_table.Init(t.schema, "Query", _Query_resolve, []tableField{
-		{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}},
+		{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", Default: true}}},
 		{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 	})
 

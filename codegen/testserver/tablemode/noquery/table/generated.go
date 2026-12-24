@@ -37,6 +37,7 @@ type ResolverRoot interface {
 
 	// Query
 
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -262,11 +263,12 @@ func (t *tables) initObjectMutation() {
 
 		// Query
 
+		// end of the list
 	})
 
 	// Mutation
 	_Query_table.Init(t.schema, "Query", _Query_resolve, []tableField{
-		{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", In: t.schema.Scalars.String.InValue.In}}},
+		{Name: "__type", Case: _Queryᚐ__type, IsMethod: true, Args: []tableArg{{Name: "name", Default: true}}},
 		{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 	})
 

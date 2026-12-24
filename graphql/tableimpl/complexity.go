@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -67,8 +68,9 @@ type ComplexityName struct {
 
 // SetComplexity sets how the complexity of the fields of the object is computed. root
 // names the field of the ComplexityRoot that holds the functions of the fields of the
-// object, and names name those of the fields without arguments. c computes the complexity of
-// the fields with arguments, and is nil when the object has none. Generated code calls it
+// object, and names name those of the fields that LinkComplexity does not find by their
+// names. c computes the complexity of the fields that it cannot call the functions of, and is
+// nil when the object has none. Generated code calls it
 // after Init and before Link, which registers the objects that have it, for the object
 // types whose fields have functions in the ComplexityRoot.
 func (o *Object[EC]) SetComplexity(root string, names []ComplexityName, c ComplexityOf[EC]) {
@@ -125,8 +127,8 @@ func newNegSlice(n int) []int {
 }
 
 // locateComplexityFields returns the complexityFields of the ComplexityRoot type typ,
-// finding the fields that SetComplexity names, or matching exported fields by
-// case-insensitive name when SetComplexity or its names were omitted. It panics when typ
+// finding the fields that SetComplexity names, and the others by their names, regardless of
+// case when no field has the exact name. It panics when typ
 // does not have the fields that SetComplexity explicitly names, which means that the code
 // was generated wrong.
 func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
@@ -188,58 +190,46 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		}
 		l.objects[i] = of.Index[0]
 		ot := typ.Field(l.objects[i]).Type
-		if o.complexityNames != nil {
-			fields := newNegSlice(len(o.fields))
-			var argFields []int
-			for _, name := range o.complexityNames {
-				f := o.index[name.Field]
-				if f == nil {
-					panic("tableimpl:type " + o.Name + " has no field " + name.Field)
-				}
-				j := f.index
-				fi := index(ot, name.Func, rootName+"."+name.Func)
-				if o.complexity != nil {
-					fields[j] = fi
-					continue
-				}
-				ft := ot.Field(fi).Type
-				if len(o.fields[j].args) == 0 && ft == complexityFuncType {
-					fields[j] = fi
-				} else if len(o.fields[j].args) > 0 && isArgFunc(ft, &o.fields[j], rootName) {
-					if argFields == nil {
-						argFields = newNegSlice(len(o.fields))
-					}
-					argFields[j] = fi
-				}
-			}
-			l.fields[i] = fields
-			l.argFields[i] = argFields
-			l.count += len(fields)
-			continue
-		}
 		if !of.IsExported() || ot.Kind() != reflect.Struct {
+			if explicit && len(o.complexityNames) > 0 {
+				panic("tableimpl:the ComplexityRoot has no struct " + strconv.Quote(rootName))
+			}
 			l.objects[i] = -1
 			continue
 		}
-		byLower := make(map[string]int, ot.NumField())
+		named := make(map[string]int, len(o.complexityNames))
+		for _, name := range o.complexityNames {
+			if o.index[name.Field] == nil {
+				panic("tableimpl:type " + o.Name + " has no field " + name.Field)
+			}
+			named[name.Field] = index(ot, name.Func, rootName+"."+name.Func)
+		}
+		byName, byLower := map[string]int{}, map[string]int{}
 		for k := range ot.NumField() {
 			sf := ot.Field(k)
 			if sf.IsExported() && sf.Type.Kind() == reflect.Func {
+				byName[sf.Name] = k
 				byLower[strings.ToLower(sf.Name)] = k
 			}
 		}
 		fields := newNegSlice(len(o.fields))
 		var argFields []int
 		for j := range o.fields {
-			idx, ok := byLower[strings.ToLower(o.fields[j].Name)]
+			f := &o.fields[j]
+			idx, ok := named[f.Name]
 			if !ok {
+				idx, ok = byName[ucFirst(f.Name)]
+			}
+			if !ok {
+				idx, ok = byLower[strings.ToLower(f.Name)]
+			}
+			if !ok || repeatsArg(f.args) {
 				continue
 			}
 			ft := ot.Field(idx).Type
-			if len(o.fields[j].args) == 0 && ft == complexityFuncType {
+			if len(f.args) == 0 && ft == complexityFuncType {
 				fields[j] = idx
-			} else if o.complexity == nil && len(o.fields[j].args) > 0 &&
-				isArgFunc(ft, &o.fields[j], rootName) {
+			} else if len(f.args) > 0 && isArgFunc(ft, f, rootName) {
 				if argFields == nil {
 					argFields = newNegSlice(len(o.fields))
 				}
@@ -251,6 +241,17 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 		l.count += len(fields)
 	}
 	return l
+}
+
+// repeatsArg reports whether an argument comes twice, as one that a method takes in two
+// parameters does. The ComplexityOf of the object unmarshals those of such a field.
+func repeatsArg[EC Context](args []arg[EC]) bool {
+	for i, a := range args {
+		if slices.ContainsFunc(args[:i], func(b arg[EC]) bool { return a.name == b.name }) {
+			return true
+		}
+	}
+	return false
 }
 
 // ComplexitiesOf reads the configured functions once per executable schema,

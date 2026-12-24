@@ -32,7 +32,7 @@ func (t *tables) initFile_schema() {
 			Resolve: _Query_resolve,
 			Fields: []tableField{
 				{Name: "a", Case: _Queryᚐa, IsResolver: true},
-				{Name: "b", Case: _Queryᚐb, IsResolver: true, Args: []tableArg{{Name: "in", In: t.unmarshalOBInput2ᚖmodelᚐInput.In}}},
+				{Name: "b", Case: _Queryᚐb, IsResolver: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
@@ -40,6 +40,7 @@ func (t *tables) initFile_schema() {
 
 		// BInput
 
+		// end of the list
 	})
 
 	// Query

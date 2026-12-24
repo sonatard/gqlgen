@@ -455,7 +455,7 @@ type Query {
 		(**nodeVal)(nil),
 		[]Field[*opTestEC]{{Name: "id", Case: 1}},
 	)
-	s.RegisterTypes([]TypeSpec{{Name: "Node", Zero: (*testNode)(nil)}})
+	InitSparseObjects(s, []SparseObject[*opTestEC]{{Name: "Node", Zero: (*testNode)(nil)}})
 	s.Link()
 
 	out := query.index["node"].Out
@@ -495,13 +495,15 @@ type Query { node: Node }
 `}))
 	var q2 Object[*opTestEC]
 	q2.InitSparse(s2, "Query", nil, nil, nil)
-	s2.RegisterInterface(
-		"Node",
-		(*testNode)(nil),
-		func(_ context.Context, _ *opTestEC, _ ast.SelectionSet, _ any) graphql.Marshaler {
+	InitSparseObjects(s2, []SparseObject[*opTestEC]{{
+		Name: "Node",
+		Zero: (*testNode)(nil),
+		Interface: func(
+			_ context.Context, _ *opTestEC, _ ast.SelectionSet, _ any,
+		) graphql.Marshaler {
 			return graphql.MarshalString("custom")
 		},
-	)
+	}})
 	s2.Link()
 	require.Equal(
 		t,

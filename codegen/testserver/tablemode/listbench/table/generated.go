@@ -49,6 +49,8 @@ type ResolverRoot interface {
 
 	// Variant
 	Variant() VariantResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -136,6 +138,30 @@ type QueryResolver interface {
 	// __type
 	// __schema
 
+}
+
+// Status
+
+// Status marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(model.Status)
+}
+
+// Status unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(model.Status).UnmarshalGQL(v))
+}
+
+// CurrencyCode
+
+// CurrencyCode marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(model.CurrencyCode)
+}
+
+// CurrencyCode unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(model.CurrencyCode).UnmarshalGQL(v))
 }
 
 // Money
@@ -373,10 +399,12 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema           *tableimpl.Schema[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
+
 	directiveHasRole tableimpl.DirectiveDef[*executionContext]
 
 	marshalNMoney2modelᚐMoney tableimpl.OutFor[*executionContext, model.Money]
+
 	unmarshalNString2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
 }
 
@@ -384,7 +412,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.directiveHasRole.Init(t.schema, "hasRole", []tableArg{{Name: "roles", In: t.unmarshalNString2ᚕstringᚄ.In}}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.HasRole(ctx, directiveObj, n, directiveArgs[0].([]string))
 	}, func(ec *executionContext) bool { return ec.Directives.HasRole != nil })
@@ -394,10 +422,10 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.marshalNMoney2modelᚐMoney = tableimpl.OutOf(tableimpl.MarshalObject[*executionContext, model.Money](&_Money_table))
 	t.unmarshalNString2ᚕstringᚄ = tableimpl.InOf(tableimpl.UnmarshalList(false, t.schema.Scalars.String.InValue.Unmarshal))
-	t.schema.RegisterType("Status", (*model.Status)(nil))
+	t.schema.RegisterOut("Money!", t.marshalNMoney2modelᚐMoney.Out)
 }
 
 func (t *tables) initTables() {
@@ -411,6 +439,14 @@ func (t *tables) initTables() {
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
 		},
+
+		// Status
+		{Name: "Status", Zero: (*model.Status)(nil)},
+
+		// CurrencyCode
+		{Name: "CurrencyCode", Zero: (*model.CurrencyCode)(nil)},
+
+		// end of the list
 	})
 
 	t.initObjectMoney()
@@ -441,12 +477,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 func (t *tables) initObjectMoney() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		// Money
-		{Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil),
-			Fields: []tableField{
-				// amount
-				{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
-			},
-		},
+		{Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil)},
 
 		// PageInfo
 		{Table: &_PageInfo_table, Name: "PageInfo", Zero: (**model.PageInfo)(nil)},
@@ -484,11 +515,13 @@ func (t *tables) initObjectMoney() {
 				// index
 				{Name: "title", Case: _Variantᚐtitle, IsResolver: true},
 				{Name: "barcode", Case: _Variantᚐbarcode, IsResolver: true},
-				{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
+				// price
 				{Name: "stock", Case: _Variantᚐstock, IsResolver: true},
 				// status
 			},
 		},
+
+		// end of the list
 	})
 
 }
@@ -617,19 +650,4 @@ func _(obj *model.Variant) {
 	var _ model.Money = obj.Price
 	// stock
 	var _ model.Status = obj.Status
-}
-
-// The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns
-// them, which the package checks when it compiles.
-func _() {
-	var _ graphql.Marshaler = *new(model.CurrencyCode)
-	var _ graphql.Marshaler = *new(model.Status)
-}
-
-// The Go types that unmarshal themselves have the methods that the functions mode calls,
-// which the package checks when it compiles, with the names that the unmarshalers of the
-// functions mode have.
-func _(ec *executionContext, ctx context.Context, v any) {
-	_ = graphql.ErrorOnPath(ctx, new(model.CurrencyCode).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(model.Status).UnmarshalGQL(v))
 }

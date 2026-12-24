@@ -88,6 +88,8 @@ type ResolverRoot interface {
 
 	// Mutation
 	Mutation() MutationResolver
+
+	// end of the list
 }
 
 type DirectiveRoot struct {
@@ -387,6 +389,154 @@ type ComplexityRoot struct {
 // A comment with only the name of a field or a type, such as "// id", marks its place in the
 // list around it, which may leave it out. It lets Git merge changes before and after it.
 
+// Money
+
+// Money marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.Money)
+	var _ graphql.Marshaler = *new(models.Money)
+}
+
+// Money unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Money).UnmarshalGQL(v))
+}
+
+// Code
+
+// Code marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.Code)
+	var _ graphql.Marshaler = *new(models.Code)
+}
+
+// Code unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Code).UnmarshalGQL(v))
+}
+
+// Tag
+
+// Tag marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(models.Tags)
+}
+
+// Tag unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Tags).UnmarshalGQL(v))
+}
+
+// Role
+
+// Role marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.Role)
+	var _ graphql.Marshaler = *new(models.Role)
+}
+
+// Role unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Role).UnmarshalGQL(v))
+}
+
+// Episode
+
+// Episode marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.Episode)
+	var _ graphql.Marshaler = *new(models.Episode)
+}
+
+// Episode unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Episode).UnmarshalGQL(v))
+}
+
+// Mood
+
+// Mood marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.Mood)
+}
+
+// Mood unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Mood).UnmarshalGQL(v))
+}
+
+// LengthUnit
+
+// LengthUnit marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.LengthUnit)
+	var _ graphql.Marshaler = *new(models.LengthUnit)
+}
+
+// LengthUnit unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.LengthUnit).UnmarshalGQL(v))
+}
+
+// Node
+
+func _Node(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj models.Node) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case *models.Human:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Human_table.Marshal(ctx, ec, sel, obj)
+	case models.Droid:
+		return _Droid_table.Marshal(ctx, ec, sel, &obj)
+	case *models.Droid:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Droid_table.Marshal(ctx, ec, sel, obj)
+	case models.Character:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Character(ctx, ec, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of Node must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
+// Character
+
+func _Character(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj models.Character) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case *models.Human:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Human_table.Marshal(ctx, ec, sel, obj)
+	case models.Droid:
+		return _Droid_table.Marshal(ctx, ec, sel, &obj)
+	case *models.Droid:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Droid_table.Marshal(ctx, ec, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of Character must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
 // Human
 type HumanResolver interface {
 	// id
@@ -434,6 +584,38 @@ type StarshipResolver interface {
 	Rating(ctx context.Context, objs []*models.Starship, scale *int) ([]float64, error)
 	Miscount(ctx context.Context, objs []*models.Starship) ([]*int, error)
 	Query(ctx context.Context, objs []*models.Starship) ([]*models.Query, error)
+}
+
+// SearchResult
+
+func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj models.SearchResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case *models.Human:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Human_table.Marshal(ctx, ec, sel, obj)
+	case models.Droid:
+		return _Droid_table.Marshal(ctx, ec, sel, &obj)
+	case *models.Droid:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Droid_table.Marshal(ctx, ec, sel, obj)
+	case *models.Starship:
+		if obj == nil {
+			return graphql.Null
+		}
+		return _Starship_table.Marshal(ctx, ec, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of SearchResult must implement graphql.Marshaler", obj))
+		}
+	}
 }
 
 // Review
@@ -544,6 +726,35 @@ type SubscriptionResolver interface {
 type MutationResolver interface {
 	CreateReview(ctx context.Context, episode models.Episode, review models.ReviewInput) (*models.Review, error)
 	SetRole(ctx context.Context, role models.Role) (models.Role, error)
+}
+
+// Int
+
+// Int marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(models.Counts)
+	var _ graphql.Marshaler = *new(models.Matrix)
+}
+
+// Int unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Counts).UnmarshalGQL(v))
+	_ = graphql.ErrorOnPath(ctx, new(models.Matrix).UnmarshalGQL(v))
+}
+
+// String
+
+// String marshals itself.
+func _() {
+	var _ graphql.Marshaler = *new(*models.Words)
+	var _ graphql.Marshaler = *new(models.Matrix)
+	var _ graphql.Marshaler = *new(models.Words)
+}
+
+// String unmarshals itself.
+func _(ec *executionContext, ctx context.Context, v any) {
+	_ = graphql.ErrorOnPath(ctx, new(models.Matrix).UnmarshalGQL(v))
+	_ = graphql.ErrorOnPath(ctx, new(models.Words).UnmarshalGQL(v))
 }
 
 type executableSchema struct {
@@ -1361,67 +1572,144 @@ type (
 // they are only read afterwards. What the schema says about them, the runtime reads from
 // the schema.
 type tables struct {
-	schema                                                                                                  *tableimpl.Schema[*executionContext]
-	directiveAuth, directiveNote, directiveOrder, directiveProbe, directiveUpper, directiveLength           tableimpl.DirectiveDef[*executionContext]
-	directiveNulled, directiveRetype, directiveTagged, directiveArgNote, directiveExplode, directiveMissing tableimpl.DirectiveDef[*executionContext]
+	schema *tableimpl.Schema[*executionContext]
 
-	directiveNullify, directiveTrimArg, directiveValidReview tableimpl.DirectiveDef[*executionContext]
+	directiveArgNote tableimpl.DirectiveDef[*executionContext]
 
-	marshalONoted2ᚖstring      tableimpl.OutFor[*executionContext, *string]
-	marshalNInt2ᚕᚕintᚄ         tableimpl.OutFor[*executionContext, [][]int]
-	unmarshalONoted2ᚖstring    tableimpl.InFor[*executionContext, *string]
-	unmarshalNInt2ᚕᚕintᚄ       tableimpl.InFor[*executionContext, [][]int]
-	marshalOString2ᚕᚖstring    tableimpl.OutFor[*executionContext, []*string]
-	marshalOTime2ᚖtimeᚐTime    tableimpl.OutFor[*executionContext, *time.Time]
-	unmarshalNRole2modelsᚐRole tableimpl.InFor[*executionContext, models.Role]
+	directiveAuth tableimpl.DirectiveDef[*executionContext]
 
-	unmarshalOString2ᚕᚖstring          tableimpl.InFor[*executionContext, []*string]
-	unmarshalOTime2ᚖtimeᚐTime          tableimpl.InFor[*executionContext, *time.Time]
-	marshalNFragile2modelsᚐFragile     tableimpl.OutFor[*executionContext, models.Fragile]
-	unmarshalNFragile2modelsᚐFragile   tableimpl.InFor[*executionContext, models.Fragile]
-	marshalOFragile2ᚖmodelsᚐFragile    tableimpl.OutFor[*executionContext, *models.Fragile]
+	directiveExplode tableimpl.DirectiveDef[*executionContext]
+
+	directiveLength tableimpl.DirectiveDef[*executionContext]
+
+	directiveMissing tableimpl.DirectiveDef[*executionContext]
+
+	directiveNote tableimpl.DirectiveDef[*executionContext]
+
+	directiveNulled tableimpl.DirectiveDef[*executionContext]
+
+	directiveNullify tableimpl.DirectiveDef[*executionContext]
+
+	directiveOrder tableimpl.DirectiveDef[*executionContext]
+
+	directiveProbe tableimpl.DirectiveDef[*executionContext]
+
+	directiveRetype tableimpl.DirectiveDef[*executionContext]
+
+	directiveTagged tableimpl.DirectiveDef[*executionContext]
+
+	directiveTrimArg tableimpl.DirectiveDef[*executionContext]
+
+	directiveUpper tableimpl.DirectiveDef[*executionContext]
+
+	directiveValidReview tableimpl.DirectiveDef[*executionContext]
+
 	marshalNCharacter2modelsᚐCharacter tableimpl.OutFor[*executionContext, models.Character]
 
-	marshalNStarship2ᚖmodelsᚐStarship        tableimpl.OutFor[*executionContext, *models.Starship]
-	unmarshalOFragile2ᚖmodelsᚐFragile        tableimpl.InFor[*executionContext, *models.Fragile]
+	marshalNFragile2modelsᚐFragile tableimpl.OutFor[*executionContext, models.Fragile]
+
+	marshalNInt2ᚕintᚄ tableimpl.OutFor[*executionContext, []int]
+
+	marshalNInt2ᚕᚕintᚄ tableimpl.OutFor[*executionContext, [][]int]
+
+	marshalNLabel2string tableimpl.OutFor[*executionContext, string]
+
 	marshalNSearchResult2modelsᚐSearchResult tableimpl.OutFor[*executionContext, models.SearchResult]
 
-	unmarshalNRole2ᚕmodelsᚐRoleᚄ, unmarshalOFragile2ᚕmodelsᚐFragileᚄ       tableIn
-	marshalOFragile2ᚕmodelsᚐFragileᚄ, marshalNStarship2ᚕᚕᚖmodelsᚐStarshipᚄ tableOut
+	marshalNStarship2ᚕᚕᚖmodelsᚐStarshipᚄ tableOut
 
-	unmarshalNInt2ᚕintᚄ, unmarshalOInt2ᚕintᚄ tableimpl.InFor[*executionContext, []int]
+	marshalNStarship2ᚖmodelsᚐStarship tableimpl.OutFor[*executionContext, *models.Starship]
 
-	unmarshalNString2ᚕstringᚄ, unmarshalOString2ᚕstringᚄ, unmarshalN__DirectiveLocation2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
-	unmarshalNLabel2string, unmarshalN__TypeKind2string, unmarshalN__DirectiveLocation2string    tableimpl.InFor[*executionContext, string]
+	marshalNString2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
 
-	marshalNInt2ᚕintᚄ, marshalOInt2ᚕintᚄ tableimpl.OutFor[*executionContext, []int]
+	marshalN__DirectiveLocation2string tableimpl.OutFor[*executionContext, string]
 
-	marshalNString2ᚕstringᚄ, marshalOString2ᚕstringᚄ, marshalN__DirectiveLocation2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
-	marshalNLabel2string, marshalN__TypeKind2string, marshalN__DirectiveLocation2string    tableimpl.OutFor[*executionContext, string]
+	marshalN__DirectiveLocation2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
 
-	outMarshalOBytes2ᚕbyte    tableimpl.OutFor[*executionContext, []byte]
-	outMarshalOBag2modelsᚐBag tableimpl.OutFor[*executionContext, models.Bag]
+	marshalN__TypeKind2string tableimpl.OutFor[*executionContext, string]
 
-	outMarshalNQuery2modelsᚐQuery  tableimpl.OutFor[*executionContext, models.Query]
+	marshalOFragile2ᚕmodelsᚐFragileᚄ tableOut
+
+	marshalOFragile2ᚖmodelsᚐFragile tableimpl.OutFor[*executionContext, *models.Fragile]
+
+	marshalOInt2ᚕintᚄ tableimpl.OutFor[*executionContext, []int]
+
+	marshalONoted2ᚖstring tableimpl.OutFor[*executionContext, *string]
+
+	marshalOString2ᚕstringᚄ tableimpl.OutFor[*executionContext, []string]
+
+	marshalOString2ᚕᚖstring tableimpl.OutFor[*executionContext, []*string]
+
+	marshalOTime2ᚖtimeᚐTime tableimpl.OutFor[*executionContext, *time.Time]
+
+	unmarshalNFragile2modelsᚐFragile tableimpl.InFor[*executionContext, models.Fragile]
+
+	unmarshalNInt2ᚕintᚄ tableimpl.InFor[*executionContext, []int]
+
+	unmarshalNInt2ᚕᚕintᚄ tableimpl.InFor[*executionContext, [][]int]
+
+	unmarshalNLabel2string tableimpl.InFor[*executionContext, string]
+
+	unmarshalNRole2modelsᚐRole tableimpl.InFor[*executionContext, models.Role]
+
+	unmarshalNRole2ᚕmodelsᚐRoleᚄ tableIn
+
+	unmarshalNString2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	unmarshalN__DirectiveLocation2string tableimpl.InFor[*executionContext, string]
+
+	unmarshalN__DirectiveLocation2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	unmarshalN__TypeKind2string tableimpl.InFor[*executionContext, string]
+
+	unmarshalOFragile2ᚕmodelsᚐFragileᚄ tableIn
+
+	unmarshalOFragile2ᚖmodelsᚐFragile tableimpl.InFor[*executionContext, *models.Fragile]
+
+	unmarshalOInt2ᚕintᚄ tableimpl.InFor[*executionContext, []int]
+
+	unmarshalONoted2ᚖstring tableimpl.InFor[*executionContext, *string]
+
+	unmarshalOString2ᚕstringᚄ tableimpl.InFor[*executionContext, []string]
+
+	unmarshalOString2ᚕᚖstring tableimpl.InFor[*executionContext, []*string]
+
+	unmarshalOTime2ᚖtimeᚐTime tableimpl.InFor[*executionContext, *time.Time]
+
+	outMarshalNCharacter2ᚕmodelsᚐCharacterᚄ tableimpl.OutFor[*executionContext, []models.Character]
+
+	outMarshalNMap2map tableimpl.OutFor[*executionContext, map[string]any]
+
+	outMarshalNQuery2modelsᚐQuery tableimpl.OutFor[*executionContext, models.Query]
+
 	outMarshalNQuery2ᚖmodelsᚐQuery tableimpl.OutFor[*executionContext, *models.Query]
 
-	outMarshalNCharacter2ᚕmodelsᚐCharacterᚄ       tableimpl.OutFor[*executionContext, []models.Character]
 	outMarshalNSearchResult2ᚕmodelsᚐSearchResultᚄ tableimpl.OutFor[*executionContext, []models.SearchResult]
 
-	outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ, outMarshalOStarship2ᚕᚖmodelsᚐStarshipᚄ tableimpl.OutFor[*executionContext, []*models.Starship]
+	outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ tableimpl.OutFor[*executionContext, []*models.Starship]
 
-	outMarshalNMap2map, outMarshalOMap2map tableimpl.OutFor[*executionContext, map[string]any]
+	outMarshalOBag2modelsᚐBag tableimpl.OutFor[*executionContext, models.Bag]
+
+	outMarshalOBytes2ᚕbyte tableimpl.OutFor[*executionContext, []byte]
+
+	outMarshalOMap2map tableimpl.OutFor[*executionContext, map[string]any]
+
+	outMarshalOStarship2ᚕᚖmodelsᚐStarshipᚄ tableimpl.OutFor[*executionContext, []*models.Starship]
+
+	inUnmarshalNMap2map tableimpl.InFor[*executionContext, map[string]any]
 
 	inUnmarshalOBytes2ᚕbyte tableimpl.InFor[*executionContext, []byte]
 
-	inUnmarshalNMap2map, inUnmarshalOMap2map, inUnmarshalOMapInput2map tableimpl.InFor[*executionContext, map[string]any]
+	inUnmarshalOMap2map tableimpl.InFor[*executionContext, map[string]any]
+
+	inUnmarshalOMapInput2map tableimpl.InFor[*executionContext, map[string]any]
 }
 
 func newTables(schemaToLink *ast.Schema) *tables {
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	// The marshalers only take the address of the tables they marshal, so they come
 	// first, each after the marshalers it uses.
-	t.initMarshalers0()
+	t.initMarshalers()
 	t.directiveArgNote.Init(t.schema, "argNote", nil, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
 		return ec.Directives.ArgNote(ctx, directiveObj, n)
 	}, func(ec *executionContext) bool { return ec.Directives.ArgNote != nil })
@@ -1473,7 +1761,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	return t
 }
 
-func (t *tables) initMarshalers0() {
+func (t *tables) initMarshalers() {
 	t.marshalNCharacter2modelsᚐCharacter = tableimpl.OutOf(tableimpl.MarshalInterface("Character!", _Character))
 	t.marshalNFragile2modelsᚐFragile = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Fragile!", models.MarshalFragile))
 	t.marshalNLabel2string = tableimpl.OutOf(tableimpl.MarshalFunc[*executionContext]("Label!", graphql.MarshalString))
@@ -1524,21 +1812,31 @@ func (t *tables) initMarshalers0() {
 	t.inUnmarshalOBytes2ᚕbyte = tableimpl.InOf(unmarshalOBytes2ᚕbyte)
 	t.inUnmarshalOMap2map = tableimpl.InOf(unmarshalOMap2map)
 	t.inUnmarshalOMapInput2map = tableimpl.InOf(unmarshalOMapInput2map)
-	t.schema.RegisterTypes([]tableimpl.TypeSpec{
-		{Name: "Code", Zero: (*models.Code)(nil)},
-		{Name: "Episode", Zero: (*models.Episode)(nil)},
-		{Name: "LengthUnit", Zero: (*models.LengthUnit)(nil)},
-		{Name: "Money", Zero: (*models.Money)(nil)},
-		{Name: "Role", Zero: (*models.Role)(nil)},
-	})
-	t.schema.RegisterInterface("Character", (*models.Character)(nil), func(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v any) graphql.Marshaler {
-		return _Character(ctx, ec, sel, v.(models.Character))
-	})
-	t.schema.RegisterInterface("Node", (*models.Node)(nil), func(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v any) graphql.Marshaler {
-		return _Node(ctx, ec, sel, v.(models.Node))
-	})
+	t.schema.RegisterOut("Bag", t.outMarshalOBag2modelsᚐBag.Out)
+	t.schema.RegisterOut("Bytes", t.outMarshalOBytes2ᚕbyte.Out)
+	t.schema.RegisterOut("Fragile", t.marshalOFragile2ᚖmodelsᚐFragile.Out)
+	t.schema.RegisterOut("Fragile!", t.marshalNFragile2modelsᚐFragile.Out)
+	t.schema.RegisterOut("Label!", t.marshalNLabel2string.Out)
+	t.schema.RegisterOut("Map", t.outMarshalOMap2map.Out)
+	t.schema.RegisterOut("Map!", t.outMarshalNMap2map.Out)
+	t.schema.RegisterOut("Query!", t.outMarshalNQuery2modelsᚐQuery.Out)
+	t.schema.RegisterOut("String", t.schema.Scalars.String.Nullable.Out)
+	t.schema.RegisterOut("String!", t.schema.Scalars.String.NonNullPtr.Out)
+	t.schema.RegisterOut("Time", t.marshalOTime2ᚖtimeᚐTime.Out)
 	t.schema.RegisterOut("[Character!]!", t.outMarshalNCharacter2ᚕmodelsᚐCharacterᚄ.Out)
+	t.schema.RegisterOut("[Fragile!]", t.marshalOFragile2ᚕmodelsᚐFragileᚄ)
+	t.schema.RegisterOut("[SearchResult!]!", t.outMarshalNSearchResult2ᚕmodelsᚐSearchResultᚄ.Out)
+	t.schema.RegisterOut("[Starship!]", t.outMarshalOStarship2ᚕᚖmodelsᚐStarshipᚄ.Out)
+	t.schema.RegisterOut("[Starship!]!", t.outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ.Out)
+	t.schema.RegisterOut("[[Int!]!]!", t.marshalNInt2ᚕᚕintᚄ.Out)
+	t.schema.RegisterOut("[[Starship!]!]!", t.marshalNStarship2ᚕᚕᚖmodelsᚐStarshipᚄ)
 	t.schema.RegisterIn("Bytes", t.inUnmarshalOBytes2ᚕbyte.In)
+	t.schema.RegisterIn("Label!", t.unmarshalNLabel2string.In)
+	t.schema.RegisterIn("Map", t.inUnmarshalOMap2map.In)
+	t.schema.RegisterIn("Map!", t.inUnmarshalNMap2map.In)
+	t.schema.RegisterIn("MapInput", t.inUnmarshalOMapInput2map.In)
+	t.schema.RegisterIn("Noted", t.unmarshalONoted2ᚖstring.In)
+	t.schema.RegisterIn("Role!", t.unmarshalNRole2modelsᚐRole.In)
 	t.schema.RegisterIn("Time", t.unmarshalOTime2ᚖtimeᚐTime.In)
 }
 
@@ -1987,113 +2285,67 @@ func (ec *executionContext) resolveBatch_Starship_query(ctx context.Context, fie
 	)
 }
 
-func _Character(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj models.Character) graphql.Marshaler {
-	switch obj := (obj).(type) {
-	case nil:
-		return graphql.Null
-	case *models.Human:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Human_table.Marshal(ctx, ec, sel, obj)
-	case models.Droid:
-		return _Droid_table.Marshal(ctx, ec, sel, &obj)
-	case *models.Droid:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Droid_table.Marshal(ctx, ec, sel, obj)
-	default:
-		if typedObj, ok := obj.(graphql.Marshaler); ok {
-			return typedObj
-		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of Character must implement graphql.Marshaler", obj))
-		}
-	}
-}
-
-func _Node(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj models.Node) graphql.Marshaler {
-	switch obj := (obj).(type) {
-	case nil:
-		return graphql.Null
-	case *models.Human:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Human_table.Marshal(ctx, ec, sel, obj)
-	case models.Droid:
-		return _Droid_table.Marshal(ctx, ec, sel, &obj)
-	case *models.Droid:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Droid_table.Marshal(ctx, ec, sel, obj)
-	case models.Character:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Character(ctx, ec, sel, obj)
-	default:
-		if typedObj, ok := obj.(graphql.Marshaler); ok {
-			return typedObj
-		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of Node must implement graphql.Marshaler", obj))
-		}
-	}
-}
-
-func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj models.SearchResult) graphql.Marshaler {
-	switch obj := (obj).(type) {
-	case nil:
-		return graphql.Null
-	case *models.Human:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Human_table.Marshal(ctx, ec, sel, obj)
-	case models.Droid:
-		return _Droid_table.Marshal(ctx, ec, sel, &obj)
-	case *models.Droid:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Droid_table.Marshal(ctx, ec, sel, obj)
-	case *models.Starship:
-		if obj == nil {
-			return graphql.Null
-		}
-		return _Starship_table.Marshal(ctx, ec, sel, obj)
-	default:
-		if typedObj, ok := obj.(graphql.Marshaler); ok {
-			return typedObj
-		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of SearchResult must implement graphql.Marshaler", obj))
-		}
-	}
-}
-
 func (t *tables) initTables() {
+	t.initObjectMoney()
+
+	t.initObjectMutation()
+
+}
+
+func (t *tables) initObjectMoney() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
+		// Money
+		{Name: "Money", Zero: (*models.Money)(nil)},
+
+		// Code
+		{Name: "Code", Zero: (*models.Code)(nil)},
+
+		// Role
+		{Name: "Role", Zero: (*models.Role)(nil)},
+
+		// Episode
+		{Name: "Episode", Zero: (*models.Episode)(nil)},
+
+		// Mood
+		{Name: "Mood", Zero: (*models.Mood)(nil)},
+
+		// LengthUnit
+		{Name: "LengthUnit", Zero: (*models.LengthUnit)(nil)},
+
+		// Node
+		{Name: "Node", Zero: (*models.Node)(nil),
+			Interface: func(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v any) graphql.Marshaler {
+				return _Node(ctx, ec, sel, v.(models.Node))
+			},
+		},
+
+		// Character
+		{Name: "Character", Zero: (*models.Character)(nil),
+			Interface: func(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v any) graphql.Marshaler {
+				return _Character(ctx, ec, sel, v.(models.Character))
+			},
+		},
+
 		// Human
 		{Table: &_Human_table, Name: "Human", Zero: (**models.Human)(nil),
 			Resolve: _Human_resolve,
 			Fields: []tableField{
 				// id
-				// name
+				{Name: "name", Out: t.schema.Scalars.String.NonNull.Out},
 				{Name: "friends", Case: _Humanᚐfriends, IsResolver: true},
 				// appearsIn
 				{Name: "height", Case: _Humanᚐheight, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
 				// mass
 				// massIn
-				{Name: "starships", Case: _Humanᚐstarships, IsResolver: true, Out: t.outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
-				// secret
-				{Name: "nickname", Case: _Humanᚐnickname, IsMethod: true, Out: t.schema.Scalars.String.Nullable.Out},
+				{Name: "starships", Case: _Humanᚐstarships, IsResolver: true},
+				{Name: "secret", Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "nickname", Case: _Humanᚐnickname, IsMethod: true},
 				// tags
 				// wallet
 				// code
-				{Name: "greet", Case: _Humanᚐgreet, IsMethod: true, Args: []tableArg{{Name: "b", Type: (*models.Money)(nil)}, {Name: "a", Type: (*models.Money)(nil)}}},
+				{Name: "greet", Case: _Humanᚐgreet, IsMethod: true, Args: []tableArg{{Name: "b", Default: true}, {Name: "a", Default: true}}, Out: t.schema.Scalars.String.NonNull.Out},
 				{Name: "words", Type: (*models.Words)(nil)},
-				{Name: "greetOrder", Case: _HumanᚐgreetOrder, IsMethod: true, Args: []tableArg{{Name: "b", In: t.schema.Scalars.String.InValue.In}, {Name: "a", In: t.schema.Scalars.String.InValue.In}}},
+				{Name: "greetOrder", Case: _HumanᚐgreetOrder, IsMethod: true, Args: []tableArg{{Name: "b", Default: true}, {Name: "a", Default: true}}, Out: t.schema.Scalars.String.NonNull.Out},
 				{Name: "tagList", Type: (*models.Tags)(nil)},
 				{Name: "counts", Type: (*models.Counts)(nil)},
 				{Name: "wordsPtr", Type: (**models.Words)(nil)},
@@ -2107,14 +2359,14 @@ func (t *tables) initTables() {
 			Resolve: _Droid_resolve,
 			Fields: []tableField{
 				// id
-				// name
+				{Name: "name", Out: t.schema.Scalars.String.NonNull.Out},
 				{Name: "friends", Case: _Droidᚐfriends, IsResolver: true},
 				// appearsIn
-				{Name: "primaryFunction", Case: _DroidᚐprimaryFunction, Concurrent: true, IsMethod: true},
+				{Name: "primaryFunction", Case: _DroidᚐprimaryFunction, Concurrent: true, IsMethod: true, Out: t.schema.Scalars.String.NonNull.Out},
 				// serial
 				{Name: "lastSeen", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 					return ec.resolveBatch_Droid_lastSeen(ctx, collectedField, o.(*models.Droid))
-				}},
+				}, Out: t.schema.Scalars.String.NullablePtr.Out},
 			},
 		},
 
@@ -2123,9 +2375,9 @@ func (t *tables) initTables() {
 			Resolve: _Starship_resolve,
 			Fields: []tableField{
 				// id
-				// name
+				{Name: "name", Out: t.schema.Scalars.String.NonNull.Out},
 				{Name: "length", Case: _Starshipᚐlength, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
-				{Name: "history", Out: t.marshalNInt2ᚕᚕintᚄ.Out},
+				// history
 				{Name: "crew", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 					return ec.resolveBatch_Starship_crew(ctx, collectedField, o.(*models.Starship))
 				}},
@@ -2143,8 +2395,8 @@ func (t *tables) initTables() {
 		{Table: &_Review_table, Name: "Review", Zero: (**models.Review)(nil),
 			Fields: []tableField{
 				// stars
-				// commentary
-				{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
+				{Name: "commentary", Out: t.schema.Scalars.String.NullablePtr.Out},
+				// time
 				// tags
 				// episode
 				// code
@@ -2154,8 +2406,8 @@ func (t *tables) initTables() {
 		// NullChain
 		{Table: &_NullChain_table, Name: "NullChain", Zero: (**models.NullChain)(nil),
 			Fields: []tableField{
-				{Name: "required", Out: t.schema.Scalars.String.NonNullPtr.Out},
-				// optional
+				// required
+				{Name: "optional", Out: t.schema.Scalars.String.NullablePtr.Out},
 				// child
 				// requiredChild
 			},
@@ -2165,10 +2417,10 @@ func (t *tables) initTables() {
 		{Table: &_Summary_table, Name: "Summary", Zero: (**models.Summary)(nil),
 			Resolve: _Summary_resolve,
 			Fields: []tableField{
-				// label
+				{Name: "label", Out: t.schema.Scalars.String.NonNull.Out},
 				// count
-				{Name: "extra", Out: t.outMarshalOMap2map.Out},
-				{Name: "query", Case: _Summaryᚐquery, Out: t.outMarshalNQuery2modelsᚐQuery.Out},
+				// extra
+				{Name: "query", Case: _Summaryᚐquery},
 			},
 		},
 
@@ -2180,16 +2432,12 @@ func (t *tables) initTables() {
 		{Table: &_Bag_table, Name: "Bag",
 			Resolve: _Bag_resolve,
 			Fields: []tableField{
-				{Name: "name", Case: _Bagᚐname},
+				{Name: "name", Case: _Bagᚐname, Out: t.schema.Scalars.String.NullablePtr.Out},
 			},
 		},
 
 		// BagHolder
-		{Table: &_BagHolder_table, Name: "BagHolder", Zero: (**models.BagHolder)(nil),
-			Fields: []tableField{
-				{Name: "bag", Out: t.outMarshalOBag2modelsᚐBag.Out},
-			},
-		},
+		{Table: &_BagHolder_table, Name: "BagHolder", Zero: (**models.BagHolder)(nil)},
 
 		// MapInput
 
@@ -2217,51 +2465,51 @@ func (t *tables) initTables() {
 				{Name: "human", Case: _Queryᚐhuman, IsResolver: true},
 				{Name: "droid", Case: _Queryᚐdroid, IsResolver: true},
 				{Name: "node", Case: _Queryᚐnode, IsResolver: true},
-				{Name: "search", Case: _Queryᚐsearch, IsResolver: true, Out: t.outMarshalNSearchResult2ᚕmodelsᚐSearchResultᚄ.Out},
+				{Name: "search", Case: _Queryᚐsearch, IsResolver: true},
 				{Name: "starship", Case: _Queryᚐstarship, IsResolver: true},
 				{Name: "reviews", Case: _Queryᚐreviews, IsResolver: true},
 				{Name: "echoReview", Case: _QueryᚐechoReview, IsResolver: true},
 				{Name: "echoReviews", Case: _QueryᚐechoReviews, IsResolver: true},
-				{Name: "echoMap", Case: _QueryᚐechoMap, IsResolver: true, Args: []tableArg{{Name: "input", In: t.inUnmarshalOMapInput2map.In}}, Out: t.outMarshalNMap2map.Out},
-				{Name: "echoResolved", Case: _QueryᚐechoResolved, IsResolver: true},
-				{Name: "echoOmittable", Case: _QueryᚐechoOmittable, IsResolver: true},
-				{Name: "echoNullified", Case: _QueryᚐechoNullified, IsResolver: true},
+				{Name: "echoMap", Case: _QueryᚐechoMap, IsResolver: true},
+				{Name: "echoResolved", Case: _QueryᚐechoResolved, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "echoOmittable", Case: _QueryᚐechoOmittable, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "echoNullified", Case: _QueryᚐechoNullified, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
 				{Name: "money", Case: _Queryᚐmoney, IsResolver: true},
 				{Name: "roles", Case: _Queryᚐroles, IsResolver: true},
-				{Name: "withDefaults", Case: _QueryᚐwithDefaults, IsResolver: true},
+				{Name: "withDefaults", Case: _QueryᚐwithDefaults, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
 				{Name: "nullChain", Case: _QueryᚐnullChain, IsResolver: true},
-				{Name: "failing", Case: _Queryᚐfailing, IsResolver: true},
-				{Name: "failingOptional", Case: _QueryᚐfailingOptional, IsResolver: true},
-				{Name: "panicking", Case: _Queryᚐpanicking, IsResolver: true},
+				{Name: "failing", Case: _Queryᚐfailing, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "failingOptional", Case: _QueryᚐfailingOptional, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "panicking", Case: _Queryᚐpanicking, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
 				{Name: "summary", Case: _Queryᚐsummary, IsResolver: true},
 				{Name: "secretNumber", Case: _QueryᚐsecretNumber, IsResolver: true},
-				{Name: "tag", Case: _Queryᚐtag, IsResolver: true, Out: t.marshalNLabel2string.Out},
-				{Name: "fragile", Case: _Queryᚐfragile, IsResolver: true, Out: t.marshalOFragile2ᚖmodelsᚐFragile.Out},
-				{Name: "fragileRequired", Case: _QueryᚐfragileRequired, IsResolver: true, Out: t.marshalNFragile2modelsᚐFragile.Out},
-				{Name: "fragiles", Case: _Queryᚐfragiles, IsResolver: true, Out: t.marshalOFragile2ᚕmodelsᚐFragileᚄ},
+				{Name: "tag", Case: _Queryᚐtag, IsResolver: true},
+				{Name: "fragile", Case: _Queryᚐfragile, IsResolver: true},
+				{Name: "fragileRequired", Case: _QueryᚐfragileRequired, IsResolver: true},
+				{Name: "fragiles", Case: _Queryᚐfragiles, IsResolver: true},
 				{Name: "special", Case: _Queryᚐspecial, IsResolver: true},
 				{Name: "specialRequired", Case: _QueryᚐspecialRequired, IsResolver: true},
-				{Name: "exploding", Case: _Queryᚐexploding, IsResolver: true},
-				{Name: "decodeInputs", Case: _QueryᚐdecodeInputs, IsResolver: true, Args: []tableArg{{Name: "raw", In: t.inUnmarshalNMap2map.In}}},
-				{Name: "trimmed", Case: _Queryᚐtrimmed, IsResolver: true},
-				{Name: "nulledRatio", Case: _QueryᚐnulledRatio, IsResolver: true},
-				{Name: "nulledNonNull", Case: _QueryᚐnulledNonNull, IsResolver: true},
+				{Name: "exploding", Case: _Queryᚐexploding, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "decodeInputs", Case: _QueryᚐdecodeInputs, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "trimmed", Case: _Queryᚐtrimmed, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "nulledRatio", Case: _QueryᚐnulledRatio, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "nulledNonNull", Case: _QueryᚐnulledNonNull, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
 				{Name: "bagHolder", Case: _QueryᚐbagHolder, IsResolver: true},
-				{Name: "probed", Case: _Queryᚐprobed, IsResolver: true},
+				{Name: "probed", Case: _Queryᚐprobed, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
 				{Name: "missingField", Case: _QueryᚐmissingField, IsResolver: true},
-				{Name: "missingArg", Case: _QueryᚐmissingArg, IsResolver: true},
-				{Name: "missingInput", Case: _QueryᚐmissingInput, IsResolver: true},
-				{Name: "pluginGuarded", Case: _QueryᚐpluginGuarded, IsResolver: true},
-				{Name: "pluginTrimmed", Case: _QueryᚐpluginTrimmed, IsResolver: true},
-				{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true},
-				{Name: "noted", Case: _Queryᚐnoted, IsResolver: true},
-				{Name: "retyped", Case: _Queryᚐretyped, IsResolver: true, Args: []tableArg{{Name: "blob", In: t.inUnmarshalOBytes2ᚕbyte.In, GoType: "[]byte"}}},
-				{Name: "retypedInput", Case: _QueryᚐretypedInput, IsResolver: true},
-				{Name: "retypedField", Case: _QueryᚐretypedField, IsResolver: true, Out: t.outMarshalOBytes2ᚕbyte.Out},
-				{Name: "shapes", Case: _Queryᚐshapes, IsResolver: true},
-				{Name: "stubbed", Case: _Queryᚐstubbed, IsResolver: true},
-				{Name: "fleet", Case: _Queryᚐfleet, IsResolver: true, Out: t.outMarshalOStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
-				{Name: "fleets", Case: _Queryᚐfleets, IsResolver: true, Out: t.marshalNStarship2ᚕᚕᚖmodelsᚐStarshipᚄ},
+				{Name: "missingArg", Case: _QueryᚐmissingArg, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "missingInput", Case: _QueryᚐmissingInput, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "pluginGuarded", Case: _QueryᚐpluginGuarded, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "pluginTrimmed", Case: _QueryᚐpluginTrimmed, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "pluginRequired", Case: _QueryᚐpluginRequired, IsResolver: true, Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "noted", Case: _Queryᚐnoted, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "retyped", Case: _Queryᚐretyped, IsResolver: true, Args: []tableArg{{Name: "blob", Default: true, GoType: "[]byte"}}, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "retypedInput", Case: _QueryᚐretypedInput, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "retypedField", Case: _QueryᚐretypedField, IsResolver: true},
+				{Name: "shapes", Case: _Queryᚐshapes, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "stubbed", Case: _Queryᚐstubbed, IsResolver: true, Out: t.schema.Scalars.String.NullablePtr.Out},
+				{Name: "fleet", Case: _Queryᚐfleet, IsResolver: true},
+				{Name: "fleets", Case: _Queryᚐfleets, IsResolver: true},
 				{Name: "__type", Case: _Queryᚐ__type, IsMethod: true},
 				{Name: "__schema", Case: _Queryᚐ__schema, IsMethod: true},
 			},
@@ -2272,16 +2520,33 @@ func (t *tables) initTables() {
 			Resolve: _Tick_resolve,
 			Fields: []tableField{
 				// n
-				// label
-				{Name: "fail", Case: _Tickᚐfail, IsMethod: true},
+				{Name: "label", Out: t.schema.Scalars.String.NonNull.Out},
+				{Name: "fail", Case: _Tickᚐfail, IsMethod: true, Out: t.schema.Scalars.String.NullablePtr.Out},
 			},
 		},
 
 		// Subscription
 
+		// end of the list
 	})
 
 	tableimpl.InitSparseInputs(t.schema, []tableSparseInput{
+		// Money
+
+		// Code
+
+		// Role
+
+		// Episode
+
+		// Mood
+
+		// LengthUnit
+
+		// Node
+
+		// Character
+
 		// Human
 
 		// Droid
@@ -2309,6 +2574,7 @@ func (t *tables) initTables() {
 		// ResolvedInput
 		{Table: &_ResolvedInput_table, Name: "ResolvedInput", Zero: (*models.ResolvedInput)(nil),
 			Fields: []tableInputField{
+				// label
 				{Name: "shout", SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
 					fieldValue, ok := v.(*string)
 					if !ok && v != nil {
@@ -2322,8 +2588,10 @@ func (t *tables) initTables() {
 		// TagInput
 		{Table: &_TagInput_table, Name: "TagInput", Zero: (*models.TagInput)(nil),
 			Fields: []tableInputField{
-				{Name: "label", In: t.unmarshalNLabel2string.In},
-				{Name: "mood", Type: (**models.Mood)(nil)},
+				// label
+				// mood
+				// ratio
+				// negative
 				{Name: "words", Type: (*models.Words)(nil)},
 			},
 		},
@@ -2335,16 +2603,12 @@ func (t *tables) initTables() {
 		{Table: &_ProbeInput_table, Name: "ProbeInput", Zero: (*models.ProbeInput)(nil)},
 
 		// NoteInput
-		{Table: &_NoteInput_table, Name: "NoteInput", Zero: (*models.NoteInput)(nil),
-			Fields: []tableInputField{
-				{Name: "s", In: t.unmarshalONoted2ᚖstring.In},
-			},
-		},
+		{Table: &_NoteInput_table, Name: "NoteInput", Zero: (*models.NoteInput)(nil)},
 
 		// RetypeInput
 		{Table: &_RetypeInput_table, Name: "RetypeInput", Zero: (*models.RetypeInput)(nil),
 			Fields: []tableInputField{
-				{Name: "extra", In: t.inUnmarshalOMap2map.In, GoType: "map[string]interface{}"},
+				{Name: "extra", GoType: "map[string]interface{}"},
 				{Name: "blob", GoType: "[]byte"},
 			},
 		},
@@ -2366,8 +2630,17 @@ func (t *tables) initTables() {
 
 		// Subscription
 
+		// end of the list
 	})
 
+	// Money
+	// Code
+	// Role
+	// Episode
+	// Mood
+	// LengthUnit
+	// Node
+	// Character
 	// Human
 	// Droid
 	// Starship
@@ -2392,15 +2665,13 @@ func (t *tables) initTables() {
 	// Query
 	// Tick
 	_Subscription_table.Init(t.schema, "Subscription", _Subscription_resolve, []tableField{
-		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}, {Name: "failAt", In: t.schema.Scalars.Int.InPtr.In}, {Name: "nullAt", In: t.schema.Scalars.Int.InPtr.In}}, Stream: tableimpl.StreamOf[*models.Tick]()},
-		{Name: "requiredTicks", Case: _SubscriptionᚐrequiredTicks, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}, {Name: "nullAt", In: t.schema.Scalars.Int.InPtr.In}}, Stream: tableimpl.StreamOf[*models.Tick]()},
-		{Name: "tickBatches", Case: _SubscriptionᚐtickBatches, IsResolver: true, Args: []tableArg{{Name: "count", In: t.schema.Scalars.Int.InValue.In}}, Stream: tableimpl.StreamOf[[]*models.Tick]()},
+		{Name: "ticks", Case: _Subscriptionᚐticks, IsResolver: true, Args: []tableArg{{Name: "count", Default: true}, {Name: "failAt", Default: true}, {Name: "nullAt", Default: true}}, Stream: tableimpl.StreamOf[*models.Tick]()},
+		{Name: "requiredTicks", Case: _SubscriptionᚐrequiredTicks, IsResolver: true, Args: []tableArg{{Name: "count", Default: true}, {Name: "nullAt", Default: true}}, Stream: tableimpl.StreamOf[*models.Tick]()},
+		{Name: "tickBatches", Case: _SubscriptionᚐtickBatches, IsResolver: true, Args: []tableArg{{Name: "count", Default: true}}, Stream: tableimpl.StreamOf[[]*models.Tick]()},
 		{Name: "failingStream", Case: _SubscriptionᚐfailingStream, IsResolver: true, Stream: tableimpl.StreamOf[*int]()},
 		{Name: "panickingStream", Case: _SubscriptionᚐpanickingStream, IsResolver: true, Stream: tableimpl.StreamOf[*int]()},
 		{Name: "secretTicks", Case: _SubscriptionᚐsecretTicks, IsResolver: true, Stream: tableimpl.StreamOf[*int]()},
 	})
-
-	t.initObjectMutation()
 
 }
 
@@ -3082,9 +3353,11 @@ func (t *tables) initObjectMutation() {
 			Resolve: _Mutation_resolve,
 			Fields: []tableField{
 				{Name: "createReview", Case: _MutationᚐcreateReview, IsResolver: true},
-				{Name: "setRole", Case: _MutationᚐsetRole, IsResolver: true, Args: []tableArg{{Name: "role", In: t.unmarshalNRole2modelsᚐRole.In}}},
+				{Name: "setRole", Case: _MutationᚐsetRole, IsResolver: true},
 			},
 		},
+
+		// end of the list
 	})
 
 }
@@ -3274,41 +3547,4 @@ func marshalOStarship2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestse
 		return ec.tables.marshalNStarship2ᚖmodelsᚐStarship.Marshal(ctx, ec, sel, v[i])
 	})
 	return graphql.NullIfAnyNull(ret)
-}
-
-// The Go types that marshal themselves are graphql.Marshalers, as the functions mode returns
-// them, which the package checks when it compiles.
-func _() {
-	var _ graphql.Marshaler = *new(*models.Code)
-	var _ graphql.Marshaler = *new(*models.Episode)
-	var _ graphql.Marshaler = *new(*models.LengthUnit)
-	var _ graphql.Marshaler = *new(*models.Money)
-	var _ graphql.Marshaler = *new(*models.Mood)
-	var _ graphql.Marshaler = *new(*models.Role)
-	var _ graphql.Marshaler = *new(*models.Words)
-	var _ graphql.Marshaler = *new(models.Code)
-	var _ graphql.Marshaler = *new(models.Counts)
-	var _ graphql.Marshaler = *new(models.Episode)
-	var _ graphql.Marshaler = *new(models.LengthUnit)
-	var _ graphql.Marshaler = *new(models.Matrix)
-	var _ graphql.Marshaler = *new(models.Money)
-	var _ graphql.Marshaler = *new(models.Role)
-	var _ graphql.Marshaler = *new(models.Tags)
-	var _ graphql.Marshaler = *new(models.Words)
-}
-
-// The Go types that unmarshal themselves have the methods that the functions mode calls,
-// which the package checks when it compiles, with the names that the unmarshalers of the
-// functions mode have.
-func _(ec *executionContext, ctx context.Context, v any) {
-	_ = graphql.ErrorOnPath(ctx, new(models.Code).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Counts).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Episode).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.LengthUnit).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Matrix).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Money).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Mood).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Role).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Tags).UnmarshalGQL(v))
-	_ = graphql.ErrorOnPath(ctx, new(models.Words).UnmarshalGQL(v))
 }

@@ -267,13 +267,22 @@ func (o *Object[EC]) InitSparse(
 	s.objects[name] = o
 }
 
-// SparseObject is an object that InitSparseObjects registers: what InitSparse takes.
+// SparseObject is an object that InitSparseObjects registers: what InitSparse takes. Without
+// a Table it is another type, whose Go type is that of Zero: what RegisterType takes, or
+// RegisterInterface when it has an Interface.
 type SparseObject[EC Context] struct {
 	Table   *Object[EC]
 	Name    string
 	Resolve Resolve[EC]
 	Zero    any
 	Fields  []Field[EC]
+	// ComplexityRoot, ComplexityNames and Complexity are what SetComplexity takes, which is
+	// not called without a ComplexityRoot.
+	ComplexityRoot  string
+	ComplexityNames []ComplexityName
+	Complexity      ComplexityOf[EC]
+	// Interface marshals the values of an interface or union.
+	Interface func(ctx context.Context, ec EC, sel ast.SelectionSet, v any) graphql.Marshaler
 }
 
 // InitSparseObjects calls InitSparse for each of objects. Most of them are constant data,
@@ -283,7 +292,17 @@ type SparseObject[EC Context] struct {
 func InitSparseObjects[EC Context](s *Schema[EC], objects []SparseObject[EC]) {
 	for i := range objects {
 		o := &objects[i]
-		o.Table.InitSparse(s, o.Name, o.Resolve, o.Zero, o.Fields)
+		switch {
+		case o.Interface != nil:
+			s.RegisterInterface(o.Name, o.Zero, o.Interface)
+		case o.Table == nil:
+			s.RegisterType(o.Name, o.Zero)
+		default:
+			o.Table.InitSparse(s, o.Name, o.Resolve, o.Zero, o.Fields)
+			if o.ComplexityRoot != "" {
+				o.Table.SetComplexity(o.ComplexityRoot, o.ComplexityNames, o.Complexity)
+			}
+		}
 	}
 }
 

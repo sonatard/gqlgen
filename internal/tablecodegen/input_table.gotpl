@@ -6,7 +6,11 @@
 		{Table: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $input.Type | ref }})(nil),
 		{{- with $fields := $data.TableInputOverrides $input }}
 			Fields: []tableInputField{
-	{{- range $field := $fields }}
+	{{- range $field := $input.Fields }}
+		{{- if not ($data.TableInputHasEntry $field) }}
+		{{- template "tableAbsent" $field }}
+		{{- continue }}
+		{{- end }}
 		{{- /* The runtime reads the default and directives of the field from the schema. */}}
 		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
 		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
