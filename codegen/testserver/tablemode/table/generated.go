@@ -217,17 +217,47 @@ type ComplexityRoot struct {
 	}
 }
 
-type HumanResolver interface {
-	Friends(ctx context.Context, obj *models.Human) ([]models.Character, error)
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
 
+type HumanResolver interface {
+	// id
+	// name
+	Friends(ctx context.Context, obj *models.Human) ([]models.Character, error)
+	// appearsIn
+	// height
+	// mass
+	// massIn
 	Starships(ctx context.Context, obj *models.Human) ([]*models.Starship, error)
+	// secret
+	// nickname
+	// tags
+	// wallet
+	// code
+	// greet
+	// words
+	// greetOrder
+	// tagList
+	// counts
+	// wordsPtr
+	// matrixA
+	// matrixB
+
 }
 type DroidResolver interface {
+	// id
+	// name
 	Friends(ctx context.Context, obj *models.Droid) ([]models.Character, error)
-
+	// appearsIn
+	// primaryFunction
+	// serial
 	LastSeen(ctx context.Context, objs []*models.Droid) ([]*string, error)
 }
 type StarshipResolver interface {
+	// id
+	// name
+	// length
+	// history
 	Crew(ctx context.Context, objs []*models.Starship) ([]*int, error)
 	Rating(ctx context.Context, objs []*models.Starship, scale *int) ([]float64, error)
 	Miscount(ctx context.Context, objs []*models.Starship) ([]*int, error)
@@ -283,6 +313,9 @@ type QueryResolver interface {
 	Stubbed(ctx context.Context) (*string, error)
 	Fleet(ctx context.Context) ([]*models.Starship, error)
 	Fleets(ctx context.Context) ([][]*models.Starship, error)
+	// __type
+	// __schema
+
 }
 type SubscriptionResolver interface {
 	Ticks(ctx context.Context, count int, failAt *int, nullAt *int) (<-chan *models.Tick, error)
@@ -298,6 +331,7 @@ type MutationResolver interface {
 }
 
 type ResolvedInputResolver interface {
+	// label
 	Shout(ctx context.Context, obj *models.ResolvedInput, data *string) error
 }
 
@@ -1962,10 +1996,19 @@ func _SearchResult(ctx context.Context, ec *executionContext, sel ast.SelectionS
 func (t *tables) initTables() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		{Table: &_Human_table, Name: "Human", Resolve: _Human_resolve, Zero: (**models.Human)(nil), Fields: []tableField{
+			// id
+			// name
 			{Name: "friends", Case: _Humanᚐfriends, IsResolver: true},
+			// appearsIn
 			{Name: "height", Case: _Humanᚐheight, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
+			// mass
+			// massIn
 			{Name: "starships", Case: _Humanᚐstarships, IsResolver: true, Out: t.outMarshalNStarship2ᚕᚖmodelsᚐStarshipᚄ.Out},
+			// secret
 			{Name: "nickname", Case: _Humanᚐnickname, IsMethod: true, Out: t.schema.Scalars.String.Nullable.Out},
+			// tags
+			// wallet
+			// code
 			{Name: "greet", Case: _Humanᚐgreet, IsMethod: true, Args: []tableArg{{Name: "b", Type: (*models.Money)(nil)}, {Name: "a", Type: (*models.Money)(nil)}}},
 			{Name: "words", Type: (*models.Words)(nil)},
 			{Name: "greetOrder", Case: _HumanᚐgreetOrder, IsMethod: true, Args: []tableArg{{Name: "b", In: t.schema.Scalars.String.InValue.In}, {Name: "a", In: t.schema.Scalars.String.InValue.In}}},
@@ -1977,14 +2020,20 @@ func (t *tables) initTables() {
 		}},
 
 		{Table: &_Droid_table, Name: "Droid", Resolve: _Droid_resolve, Zero: (**models.Droid)(nil), Fields: []tableField{
+			// id
+			// name
 			{Name: "friends", Case: _Droidᚐfriends, IsResolver: true},
+			// appearsIn
 			{Name: "primaryFunction", Case: _DroidᚐprimaryFunction, Concurrent: true, IsMethod: true},
+			// serial
 			{Name: "lastSeen", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 				return ec.resolveBatch_Droid_lastSeen(ctx, collectedField, o.(*models.Droid))
 			}},
 		}},
 
 		{Table: &_Starship_table, Name: "Starship", Resolve: _Starship_resolve, Zero: (**models.Starship)(nil), Fields: []tableField{
+			// id
+			// name
 			{Name: "length", Case: _Starshipᚐlength, IsMethod: true, Args: []tableArg{{Name: "unit", Type: (*models.LengthUnit)(nil)}}},
 			{Name: "history", Out: t.marshalNInt2ᚕᚕintᚄ.Out},
 			{Name: "crew", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
@@ -2000,14 +2049,24 @@ func (t *tables) initTables() {
 		}},
 
 		{Table: &_Review_table, Name: "Review", Zero: (**models.Review)(nil), Fields: []tableField{
+			// stars
+			// commentary
 			{Name: "time", Out: t.marshalOTime2ᚖtimeᚐTime.Out},
+			// tags
+			// episode
+			// code
 		}},
 
 		{Table: &_NullChain_table, Name: "NullChain", Zero: (**models.NullChain)(nil), Fields: []tableField{
 			{Name: "required", Out: t.schema.Scalars.String.NonNullPtr.Out},
+			// optional
+			// child
+			// requiredChild
 		}},
 
 		{Table: &_Summary_table, Name: "Summary", Resolve: _Summary_resolve, Zero: (**models.Summary)(nil), Fields: []tableField{
+			// label
+			// count
 			{Name: "extra", Out: t.outMarshalOMap2map.Out},
 			{Name: "query", Case: _Summaryᚐquery, Out: t.outMarshalNQuery2modelsᚐQuery.Out},
 		}},
@@ -2075,6 +2134,8 @@ func (t *tables) initTables() {
 		}},
 
 		{Table: &_Tick_table, Name: "Tick", Resolve: _Tick_resolve, Zero: (**models.Tick)(nil), Fields: []tableField{
+			// n
+			// label
 			{Name: "fail", Case: _Tickᚐfail, IsMethod: true},
 		}},
 	})
@@ -2143,14 +2204,20 @@ func _() {
 	var obj *models.Human
 	var _ string = obj.ID
 	var _ string = obj.Name
+	// friends
 	var _ []models.Episode = obj.AppearsIn
+	// height
 	var _ *float64 = obj.Mass
 	var _ *float64 = obj.MassIn
+	// starships
 	var _ *string = obj.Secret
+	// nickname
 	var _ []*string = obj.Tags
 	var _ *models.Money = obj.Wallet
 	var _ models.Code = obj.Code
+	// greet
 	var _ models.Words = obj.Words
+	// greetOrder
 	var _ models.Tags = obj.TagList
 	var _ models.Counts = obj.Counts
 	var _ *models.Words = obj.WordsPtr
@@ -2160,33 +2227,63 @@ func _() {
 
 const (
 	_ = iota
+	// id
+	// name
 	_Humanᚐfriends
+	// appearsIn
 	_Humanᚐheight
+	// mass
+	// massIn
 	_Humanᚐstarships
+	// secret
 	_Humanᚐnickname
+	// tags
+	// wallet
+	// code
 	_Humanᚐgreet
+	// words
 	_HumanᚐgreetOrder
+	// tagList
+	// counts
+	// wordsPtr
+	// matrixA
+	// matrixB
 )
 
 func _Human_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*models.Human)
 	switch fieldCase {
+	// id
+	// name
 	case _Humanᚐfriends:
 		return ec.Resolvers.Human().Friends(ctx, obj)
+	// appearsIn
 	case _Humanᚐheight:
 		return obj.Height(fieldArgs["unit"].(models.LengthUnit)), nil
+	// mass
+	// massIn
 	case _Humanᚐstarships:
 		return ec.Resolvers.Human().Starships(ctx, obj)
+	// secret
 	case _Humanᚐnickname:
 		v, ok := obj.Nickname()
 		if !ok {
 			return nil, nil
 		}
 		return v, nil
+	// tags
+	// wallet
+	// code
 	case _Humanᚐgreet:
 		return obj.Greet(fieldArgs["b"].(models.Money), fieldArgs["a"].(models.Money)), nil
+	// words
 	case _HumanᚐgreetOrder:
 		return obj.GreetOrder(fieldArgs["b"].(string), fieldArgs["a"].(string)), nil
+		// tagList
+		// counts
+		// wordsPtr
+		// matrixA
+		// matrixB
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }
@@ -2197,23 +2294,36 @@ func _() {
 	var obj *models.Droid
 	var _ string = obj.ID
 	var _ string = obj.Name
+	// friends
 	var _ []models.Episode = obj.AppearsIn
+	// primaryFunction
 	var _ *int = obj.Serial
+	// lastSeen
 }
 
 const (
 	_ = iota
+	// id
+	// name
 	_Droidᚐfriends
+	// appearsIn
 	_DroidᚐprimaryFunction
+	// serial
+	// lastSeen
 )
 
 func _Droid_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*models.Droid)
 	switch fieldCase {
+	// id
+	// name
 	case _Droidᚐfriends:
 		return ec.Resolvers.Droid().Friends(ctx, obj)
+	// appearsIn
 	case _DroidᚐprimaryFunction:
 		return obj.PrimaryFunction(ctx)
+		// serial
+		// lastSeen
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }
@@ -2224,20 +2334,37 @@ func _() {
 	var obj *models.Starship
 	var _ string = obj.ID
 	var _ string = obj.Name
+	// length
 	var _ [][]int = obj.History
+	// crew
+	// rating
+	// miscount
+	// query
 }
 
 const (
 	_ = iota
+	// id
+	// name
 	_Starshipᚐlength
+	// history
+	// crew
+	// rating
+	// miscount
 	_Starshipᚐquery
 )
 
 func _Starship_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*models.Starship)
 	switch fieldCase {
+	// id
+	// name
 	case _Starshipᚐlength:
 		return obj.Length(fieldArgs["unit"].(models.LengthUnit))
+	// history
+	// crew
+	// rating
+	// miscount
 	case _Starshipᚐquery:
 		return &models.Query{}, nil
 	}
@@ -2273,15 +2400,22 @@ func _() {
 	var _ string = obj.Label
 	var _ int = obj.Count
 	var _ map[string]any = obj.Extra
+	// query
 }
 
 const (
 	_ = iota
+	// label
+	// count
+	// extra
 	_Summaryᚐquery
 )
 
 func _Summary_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	switch fieldCase {
+	// label
+	// count
+	// extra
 	case _Summaryᚐquery:
 		return models.Query{}, nil
 	}
@@ -2561,16 +2695,21 @@ func _() {
 	var obj *models.Tick
 	var _ int = obj.N
 	var _ string = obj.Label
+	// fail
 }
 
 const (
 	_ = iota
+	// n
+	// label
 	_Tickᚐfail
 )
 
 func _Tick_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*models.Tick)
 	switch fieldCase {
+	// n
+	// label
 	case _Tickᚐfail:
 		return obj.Fail()
 	}

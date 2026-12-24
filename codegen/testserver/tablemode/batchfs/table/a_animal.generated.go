@@ -12,10 +12,17 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	Animals(ctx context.Context) ([]model.Animal, error)
+	// __type
+	// __schema
+
 }
 type DogResolver interface {
+	// id
 	BatchProp(ctx context.Context, objs []*model.Dog) ([]string, error)
 }
 
@@ -79,6 +86,7 @@ func (t *tables) initFile_a_animal() {
 		}},
 
 		{Table: &_Dog_table, Name: "Dog", Zero: (**model.Dog)(nil), Fields: []tableField{
+			// id
 			{Name: "batchProp", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 				return ec.resolveBatch_Dog_batchProp(ctx, collectedField, o.(*model.Dog))
 			}},
@@ -113,6 +121,7 @@ var _Dog_table tableObject
 func _() {
 	var obj *model.Dog
 	var _ string = obj.ID
+	// batchProp
 }
 
 func marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋtablemodeᚋbatchfsᚋmodelᚐAnimalᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []model.Animal) graphql.Marshaler {

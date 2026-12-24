@@ -39,9 +39,13 @@ func (t *tables) {{ $group.Func }}() {
 	{{- range $part := $group.Parts }}
 	{{- with $entries := $data.TablePartEntries $part }}
 	t.schema.ExtendObject({{ $part.Object.Name | quote }}, {{ $data.TablePartResolver $part }}, []tableField{
-	{{- range $field := $entries }}
+	{{- range $field := $part.Fields }}
+		{{- if $data.TableHasEntry $field }}
 		{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
 		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
+		{{- else }}
+		{{- template "tableAbsentField" $field }}
+		{{- end }}
 	{{- end }}
 	})
 {{ end }}
@@ -81,6 +85,16 @@ func _() {
 {{- end }}
 {{- end }}
 
+{{- /* tableAbsentField writes a line for a field that a list of fields leaves out, which
+   keeps apart what two branches add to the list before and after the field, so that it
+   merges. */}}
+{{- define "tableAbsentField" }}
+	// {{ .Name }}
+{{- end }}
+
+{{- /* fieldWithoutResolver does the same for the interfaces of the resolvers. */}}
+{{- define "fieldWithoutResolver" }}// {{ .Name }}{{ end }}
+
 {{- /* tableSparseObject writes the entry of an object of InitSparseObjects. */}}
 {{- define "tableSparseObject" }}
 {{- $data := .Data }}
@@ -92,9 +106,13 @@ func _() {
 		{{- if ne $resolver "nil" }}, Resolve: {{ $resolver }}{{ end }}
 		{{- if ne $zero "nil" }}, Zero: {{ $zero }}{{ end }}
 		{{- with $entries := $data.TablePartEntries $part }}, Fields: []tableField{
-		{{- range $field := $entries }}
+		{{- range $field := $part.Fields }}
+			{{- if $data.TableHasEntry $field }}
 			{{- $entry := dict "Data" $data "Field" $field "Sparse" true }}
 			{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
+			{{- else }}
+			{{- template "tableAbsentField" $field }}
+			{{- end }}
 		{{- end }}
 		}{{ end }}},
 {{- end }}
@@ -163,8 +181,12 @@ func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldName str
 
 func _() {
 	var obj {{ $object.Reference | ref }}
-	{{- range $field := . }}
+	{{- range $field := $part.Fields }}
+	{{- if $data.TableLinkField $field }}
 	var _ {{ $field.TypeReference.GO | ref }} = obj.{{ $field.GoFieldName }}
+	{{- else }}
+	{{- template "tableAbsentField" $field }}
+	{{- end }}
 	{{- end }}
 }
 {{- end }}
@@ -179,8 +201,12 @@ func _() {
 {{- /* No field has the first line, which would change with a new first field. */}}
 const (
 	_ = iota
-	{{- range $field := $fields }}
-	{{ $data.TableCase $field }}
+	{{- range $field := $part.Fields }}
+	{{- with $data.TableCase $field }}
+	{{ . }}
+	{{- else }}
+	{{- template "tableAbsentField" $field }}
+	{{- end }}
 	{{- end }}
 )
 
@@ -189,7 +215,11 @@ func {{ $part.Func }}(ctx context.Context, ec *executionContext, {{ $param }} an
 	obj := o.({{ $object.Reference | ref }})
 	{{- end }}
 	switch fieldCase {
-	{{- range $field := $fields }}
+	{{- range $field := $part.Fields }}
+	{{- if not ($data.TableCase $field) }}
+	{{- template "tableAbsentField" $field }}
+	{{- continue }}
+	{{- end }}
 	case {{ $data.TableCase $field }}:
 		{{- with $data.TableCaseBody $field }}
 		{{ . }}

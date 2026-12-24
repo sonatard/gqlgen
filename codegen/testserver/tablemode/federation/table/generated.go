@@ -103,10 +103,22 @@ type ComplexityRoot struct {
 	}
 }
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	Ping(ctx context.Context) (*string, error)
+	// _entities
+	// _service
+	// __type
+	// __schema
+
 }
 type ProductResolver interface {
+	// id
+	// category
+	// price
+	// display
 	Tax(ctx context.Context, obj *model.Product, federationRequires map[string]any) (*int, error)
 	Discount(ctx context.Context, objs []*model.Product, federationRequires []map[string]any) ([]*int, error)
 }
@@ -731,12 +743,18 @@ func (t *tables) initTables() {
 		{Table: &_World_table, Name: "World", Zero: (**model.World)(nil)},
 
 		{Table: &_Planet_table, Name: "Planet", Resolve: _Planet_resolve, Zero: (**model.Planet)(nil), Fields: []tableField{
+			// name
+			// diameter
 			{Name: "size", Case: _Planetᚐsize, IsMethod: true},
 		}},
 
 		{Table: &_MultiHello_table, Name: "MultiHello", Zero: (**model.MultiHello)(nil)},
 
 		{Table: &_Product_table, Name: "Product", Resolve: _Product_resolve, Zero: (**model.Product)(nil), Fields: []tableField{
+			// id
+			// category
+			// price
+			// display
 			{Name: "tax", Case: _Productᚐtax, IsResolver: true},
 			{Name: "discount", IsResolver: true, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
 				return ec.resolveBatch_Product_discount(ctx, collectedField, o.(*model.Product))
@@ -813,16 +831,21 @@ func _() {
 	var obj *model.Planet
 	var _ string = obj.Name
 	var _ int = obj.Diameter
+	// size
 }
 
 const (
 	_ = iota
+	// name
+	// diameter
 	_Planetᚐsize
 )
 
 func _Planet_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.Planet)
 	switch fieldCase {
+	// name
+	// diameter
 	case _Planetᚐsize:
 		return obj.Size(), nil
 	}
@@ -844,18 +867,30 @@ func _() {
 	var _ string = obj.Category
 	var _ *int = obj.Price
 	var _ string = obj.Display
+	// tax
+	// discount
 }
 
 const (
 	_ = iota
+	// id
+	// category
+	// price
+	// display
 	_Productᚐtax
+	// discount
 )
 
 func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.Product)
 	switch fieldCase {
+	// id
+	// category
+	// price
+	// display
 	case _Productᚐtax:
 		return ec.Resolvers.Product().Tax(ctx, obj, fieldArgs["_federationRequires"].(map[string]any))
+		// discount
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }

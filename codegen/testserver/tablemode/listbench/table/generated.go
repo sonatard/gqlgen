@@ -93,23 +93,38 @@ type ComplexityRoot struct {
 	}
 }
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	Products(ctx context.Context, first int) (*model.ProductConnection, error)
+	// __type
+	// __schema
+
 }
 type ProductResolver interface {
+	// id
+	// code
+	// createdAt
+	// updatedAt
 	Title(ctx context.Context, obj *model.Product) (string, error)
 	Description(ctx context.Context, obj *model.Product) (string, error)
-
+	// status
 	Vendor(ctx context.Context, obj *model.Product) (string, error)
 	Tags(ctx context.Context, obj *model.Product) ([]string, error)
 	TotalVariants(ctx context.Context, obj *model.Product) (int, error)
 	Variants(ctx context.Context, obj *model.Product, first int) (*model.VariantConnection, error)
 }
 type VariantResolver interface {
+	// id
+	// sku
+	// index
 	Title(ctx context.Context, obj *model.Variant) (string, error)
 	Barcode(ctx context.Context, obj *model.Variant) (string, error)
-
+	// price
 	Stock(ctx context.Context, obj *model.Variant) (int, error)
+	// status
+
 }
 
 type executableSchema struct {
@@ -375,6 +390,7 @@ func _Query_resolve(ctx context.Context, ec *executionContext, _ any, fieldCase 
 func (t *tables) initObjectMoney() {
 	tableimpl.InitSparseObjects(t.schema, []tableSparseObject{
 		{Table: &_Money_table, Name: "Money", Zero: (**model.Money)(nil), Fields: []tableField{
+			// amount
 			{Name: "currencyCode", Type: (*model.CurrencyCode)(nil)},
 		}},
 
@@ -383,8 +399,13 @@ func (t *tables) initObjectMoney() {
 		{Table: &_ProductConnection_table, Name: "ProductConnection", Zero: (**model.ProductConnection)(nil)},
 
 		{Table: &_Product_table, Name: "Product", Resolve: _Product_resolve, Zero: (**model.Product)(nil), Fields: []tableField{
+			// id
+			// code
+			// createdAt
+			// updatedAt
 			{Name: "title", Case: _Productᚐtitle, IsResolver: true},
 			{Name: "description", Case: _Productᚐdescription, IsResolver: true},
+			// status
 			{Name: "vendor", Case: _Productᚐvendor, IsResolver: true},
 			{Name: "tags", Case: _Productᚐtags, IsResolver: true},
 			{Name: "totalVariants", Case: _ProductᚐtotalVariants, IsResolver: true},
@@ -394,10 +415,14 @@ func (t *tables) initObjectMoney() {
 		{Table: &_VariantConnection_table, Name: "VariantConnection", Zero: (**model.VariantConnection)(nil)},
 
 		{Table: &_Variant_table, Name: "Variant", Resolve: _Variant_resolve, Zero: (**model.Variant)(nil), Fields: []tableField{
+			// id
+			// sku
+			// index
 			{Name: "title", Case: _Variantᚐtitle, IsResolver: true},
 			{Name: "barcode", Case: _Variantᚐbarcode, IsResolver: true},
 			{Name: "price", Out: t.marshalNMoney2modelᚐMoney.Out},
 			{Name: "stock", Case: _Variantᚐstock, IsResolver: true},
+			// status
 		}},
 	})
 
@@ -435,13 +460,24 @@ func _() {
 	var _ string = obj.Code
 	var _ string = obj.CreatedAt
 	var _ string = obj.UpdatedAt
+	// title
+	// description
 	var _ model.Status = obj.Status
+	// vendor
+	// tags
+	// totalVariants
+	// variants
 }
 
 const (
 	_ = iota
+	// id
+	// code
+	// createdAt
+	// updatedAt
 	_Productᚐtitle
 	_Productᚐdescription
+	// status
 	_Productᚐvendor
 	_Productᚐtags
 	_ProductᚐtotalVariants
@@ -451,10 +487,15 @@ const (
 func _Product_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.Product)
 	switch fieldCase {
+	// id
+	// code
+	// createdAt
+	// updatedAt
 	case _Productᚐtitle:
 		return ec.Resolvers.Product().Title(ctx, obj)
 	case _Productᚐdescription:
 		return ec.Resolvers.Product().Description(ctx, obj)
+	// status
 	case _Productᚐvendor:
 		return ec.Resolvers.Product().Vendor(ctx, obj)
 	case _Productᚐtags:
@@ -482,26 +523,39 @@ func _() {
 	var _ string = obj.ID
 	var _ string = obj.SKU
 	var _ int = obj.Index
+	// title
+	// barcode
 	var _ model.Money = obj.Price
+	// stock
 	var _ model.Status = obj.Status
 }
 
 const (
 	_ = iota
+	// id
+	// sku
+	// index
 	_Variantᚐtitle
 	_Variantᚐbarcode
+	// price
 	_Variantᚐstock
+	// status
 )
 
 func _Variant_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.Variant)
 	switch fieldCase {
+	// id
+	// sku
+	// index
 	case _Variantᚐtitle:
 		return ec.Resolvers.Variant().Title(ctx, obj)
 	case _Variantᚐbarcode:
 		return ec.Resolvers.Variant().Barcode(ctx, obj)
+	// price
 	case _Variantᚐstock:
 		return ec.Resolvers.Variant().Stock(ctx, obj)
+		// status
 	}
 	return nil, tableimpl.NoCase(fieldCase)
 }

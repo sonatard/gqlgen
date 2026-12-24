@@ -58,10 +58,16 @@ type ComplexityRoot struct {
 	}
 }
 
+// A comment with only the name of a field, such as "// id", stands for a field that the
+// list around it leaves out. It lets Git merge changes before and after that field.
+
 type QueryResolver interface {
 	PluginRequired(ctx context.Context) (string, error)
 	Plan(ctx context.Context, id string) (*model.Subscription, error)
 	Name(ctx context.Context) (*string, error)
+	// __type
+	// __schema
+
 }
 type MutationResolver interface {
 	Ping(ctx context.Context) (*int, error)
@@ -296,6 +302,7 @@ func (t *tables) initTables() {
 		}},
 
 		{Table: &_Subscription_table, Name: "Subscription", Resolve: _Subscription_resolve, Zero: (**model.Subscription)(nil), Fields: []tableField{
+			// name
 			{Name: "fail", Case: _Subscriptionᚐfail, IsMethod: true},
 		}},
 	})
@@ -336,16 +343,19 @@ var _Subscription_table tableObject
 func _() {
 	var obj *model.Subscription
 	var _ *string = obj.Name
+	// fail
 }
 
 const (
 	_ = iota
+	// name
 	_Subscriptionᚐfail
 )
 
 func _Subscription_resolve(ctx context.Context, ec *executionContext, o any, fieldCase int, fieldArgs map[string]any) (any, error) {
 	obj := o.(*model.Subscription)
 	switch fieldCase {
+	// name
 	case _Subscriptionᚐfail:
 		return obj.Fail()
 	}

@@ -94,7 +94,7 @@ func (d *Data) TableOwnPart(o *codegen.Object) *TablePart {
 // TableSwitchFields returns the fields of p that its generated tableimpl.Resolve resolves.
 func (d *Data) TableSwitchFields(p *TablePart) []*codegen.Field {
 	return slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
-		return d.TableBatch(f) || d.TableLinkField(f)
+		return d.TableCase(f) == ""
 	})
 }
 
@@ -118,8 +118,13 @@ func (d *Data) TablePartResolver(p *TablePart) string {
 // the schema.
 func (d *Data) TablePartEntries(p *TablePart) []*codegen.Field {
 	return slices.DeleteFunc(slices.Clone(p.Fields), func(f *codegen.Field) bool {
-		return d.TableLinkField(f) && !d.tableNeedsEntry(f)
+		return !d.TableHasEntry(f)
 	})
+}
+
+// TableHasEntry reports whether TablePartEntries returns f.
+func (d *Data) TableHasEntry(f *codegen.Field) bool {
+	return !d.TableLinkField(f) || d.tableNeedsEntry(f)
 }
 
 // TableCase returns the name of the constant that the generated tableimpl.Resolve of the
