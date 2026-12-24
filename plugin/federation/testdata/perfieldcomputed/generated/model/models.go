@@ -2,24 +2,48 @@
 
 package model
 
-type Info struct {
-	Label string `json:"label"`
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of federation/entity.graphql
+
+type ProductByIDsInput struct {
+	ID string `json:"ID"`
+
+	Category string `json:"-"`
+}
+
+// End types of federation/entity.graphql
+
+// Begin types of testdata/perfieldcomputed/schema.graphql
+
+type Query struct {
 }
 
 type Product struct {
-	ID       string `json:"id"`
+	ID string `json:"id"`
+
 	Category string `json:"category"`
-	Info     *Info  `json:"info"`
-	Display  string `json:"display"`
-	Summary  string `json:"summary"`
+
+	Info *Info `json:"info"`
+
+	Display string `json:"display"`
+
+	Summary string `json:"summary"`
 }
 
 func (Product) IsEntity() {}
 
-type ProductByIDsInput struct {
-	ID       string `json:"ID"`
-	Category string `json:"-"`
+// End methods of Product
+
+type Info struct {
+	Label string `json:"label"`
 }
 
-type Query struct {
-}
+// End types of testdata/perfieldcomputed/schema.graphql

@@ -2,9 +2,19 @@
 
 package selection
 
+// Imports of the generated code
+
+// Imports of the standard library
 import (
 	"time"
 )
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schema.graphql
 
 type Event interface {
 	IsEvent()
@@ -12,43 +22,18 @@ type Event interface {
 	GetCollected() []string
 }
 
-type Like struct {
-	Reaction  string    `json:"reaction"`
-	Sent      time.Time `json:"sent"`
-	Selection []string  `json:"selection,omitempty"`
-	Collected []string  `json:"collected,omitempty"`
-}
-
-func (Like) IsEvent() {}
-func (this Like) GetSelection() []string {
-	if this.Selection == nil {
-		return nil
-	}
-	interfaceSlice := make([]string, 0, len(this.Selection))
-	for _, concrete := range this.Selection {
-		interfaceSlice = append(interfaceSlice, concrete)
-	}
-	return interfaceSlice
-}
-func (this Like) GetCollected() []string {
-	if this.Collected == nil {
-		return nil
-	}
-	interfaceSlice := make([]string, 0, len(this.Collected))
-	for _, concrete := range this.Collected {
-		interfaceSlice = append(interfaceSlice, concrete)
-	}
-	return interfaceSlice
-}
-
 type Post struct {
-	Message   string    `json:"message"`
-	Sent      time.Time `json:"sent"`
-	Selection []string  `json:"selection,omitempty"`
-	Collected []string  `json:"collected,omitempty"`
+	Message string `json:"message"`
+
+	Sent time.Time `json:"sent"`
+
+	Selection []string `json:"selection,omitempty"`
+
+	Collected []string `json:"collected,omitempty"`
 }
 
 func (Post) IsEvent() {}
+
 func (this Post) GetSelection() []string {
 	if this.Selection == nil {
 		return nil
@@ -59,6 +44,7 @@ func (this Post) GetSelection() []string {
 	}
 	return interfaceSlice
 }
+
 func (this Post) GetCollected() []string {
 	if this.Collected == nil {
 		return nil
@@ -70,5 +56,47 @@ func (this Post) GetCollected() []string {
 	return interfaceSlice
 }
 
+// End methods of Post
+
+type Like struct {
+	Reaction string `json:"reaction"`
+
+	Sent time.Time `json:"sent"`
+
+	Selection []string `json:"selection,omitempty"`
+
+	Collected []string `json:"collected,omitempty"`
+}
+
+func (Like) IsEvent() {}
+
+func (this Like) GetSelection() []string {
+	if this.Selection == nil {
+		return nil
+	}
+	interfaceSlice := make([]string, 0, len(this.Selection))
+	for _, concrete := range this.Selection {
+		interfaceSlice = append(interfaceSlice, concrete)
+	}
+	return interfaceSlice
+}
+
+func (this Like) GetCollected() []string {
+	if this.Collected == nil {
+		return nil
+	}
+	interfaceSlice := make([]string, 0, len(this.Collected))
+	for _, concrete := range this.Collected {
+		interfaceSlice = append(interfaceSlice, concrete)
+	}
+	return interfaceSlice
+}
+
+// End methods of Like
+
 type Query struct {
 }
+
+// Time is not declared here
+
+// End types of schema.graphql

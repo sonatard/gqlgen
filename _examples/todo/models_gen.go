@@ -2,6 +2,7 @@
 
 package todo
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -9,25 +10,20 @@ import (
 	"strconv"
 )
 
-type MyMutation struct {
-}
+// Imports of the standard library
 
-type MyQuery struct {
-}
+// Imports of other packages
 
-// Passed to createTodo to create a new todo
-type TodoInput struct {
-	// The body text
-	Text string `json:"text"`
-	// Is it done already?
-	Done   *bool  `json:"done,omitempty"`
-	Number Number `json:"number"`
-}
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schema.graphql
 
 type Role string
 
 const (
 	RoleAdmin Role = "ADMIN"
+
 	RoleOwner Role = "OWNER"
 )
 
@@ -38,10 +34,12 @@ var AllRole = []Role{
 
 func (e Role) IsValid() bool {
 	switch e {
-	case RoleAdmin, RoleOwner:
-		return true
+	case RoleAdmin:
+	case RoleOwner:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e Role) String() string {
@@ -78,3 +76,25 @@ func (e Role) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+type MyQuery struct {
+}
+
+type MyMutation struct {
+}
+
+// Todo is not declared here
+
+// Passed to createTodo to create a new todo
+type TodoInput struct {
+	// The body text
+	Text string `json:"text"`
+	// Is it done already?
+	Done *bool `json:"done,omitempty"`
+
+	Number Number `json:"number"`
+}
+
+// Map is not declared here
+
+// End types of schema.graphql

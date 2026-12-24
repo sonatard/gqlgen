@@ -2,6 +2,7 @@
 
 package models
 
+// Imports of the generated code
 import (
 	"bytes"
 	"fmt"
@@ -9,30 +10,38 @@ import (
 	"strconv"
 )
 
-type DateFilter struct {
-	Value    string        `json:"value"`
-	Timezone *string       `json:"timezone,omitempty"`
-	Op       *DateFilterOp `json:"op,omitempty"`
-}
+// Imports of the standard library
 
-type ListCoercion struct {
-	EnumVal   []*ErrorType     `json:"enumVal,omitempty"`
-	StrVal    []*string        `json:"strVal,omitempty"`
-	IntVal    []*int           `json:"intVal,omitempty"`
-	ScalarVal []map[string]any `json:"scalarVal,omitempty"`
-}
+// Imports of other packages
 
-type Query struct {
-}
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schema/testomitempty.graphql
+
+// RemoteModelWithOmitempty is not declared here
+
+// End types of schema/testomitempty.graphql
+
+// Begin types of schema/schema.graphql
+
+// Map is not declared here
+
+// Element is not declared here
 
 type DateFilterOp string
 
 const (
-	DateFilterOpEq  DateFilterOp = "EQ"
+	DateFilterOpEq DateFilterOp = "EQ"
+
 	DateFilterOpNeq DateFilterOp = "NEQ"
-	DateFilterOpGt  DateFilterOp = "GT"
+
+	DateFilterOpGt DateFilterOp = "GT"
+
 	DateFilterOpGte DateFilterOp = "GTE"
-	DateFilterOpLt  DateFilterOp = "LT"
+
+	DateFilterOpLt DateFilterOp = "LT"
+
 	DateFilterOpLte DateFilterOp = "LTE"
 )
 
@@ -47,10 +56,16 @@ var AllDateFilterOp = []DateFilterOp{
 
 func (e DateFilterOp) IsValid() bool {
 	switch e {
-	case DateFilterOpEq, DateFilterOpNeq, DateFilterOpGt, DateFilterOpGte, DateFilterOpLt, DateFilterOpLte:
-		return true
+	case DateFilterOpEq:
+	case DateFilterOpNeq:
+	case DateFilterOpGt:
+	case DateFilterOpGte:
+	case DateFilterOpLt:
+	case DateFilterOpLte:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e DateFilterOp) String() string {
@@ -88,10 +103,34 @@ func (e DateFilterOp) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type DateFilter struct {
+	Value string `json:"value"`
+
+	Timezone *string `json:"timezone,omitempty"`
+
+	Op *DateFilterOp `json:"op,omitempty"`
+}
+
+// Viewer is not declared here
+
+type ListCoercion struct {
+	EnumVal []*ErrorType `json:"enumVal,omitempty"`
+
+	StrVal []*string `json:"strVal,omitempty"`
+
+	IntVal []*int `json:"intVal,omitempty"`
+
+	ScalarVal []map[string]any `json:"scalarVal,omitempty"`
+}
+
+type Query struct {
+}
+
 type ErrorType string
 
 const (
 	ErrorTypeCustom ErrorType = "CUSTOM"
+
 	ErrorTypeNormal ErrorType = "NORMAL"
 )
 
@@ -102,10 +141,12 @@ var AllErrorType = []ErrorType{
 
 func (e ErrorType) IsValid() bool {
 	switch e {
-	case ErrorTypeCustom, ErrorTypeNormal:
-		return true
+	case ErrorTypeCustom:
+	case ErrorTypeNormal:
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func (e ErrorType) String() string {
@@ -142,3 +183,11 @@ func (e ErrorType) MarshalJSON() ([]byte, error) {
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil
 }
+
+// End types of schema/schema.graphql
+
+// Begin types of schema/user.graphql
+
+// User is not declared here
+
+// End types of schema/user.graphql

@@ -2,6 +2,32 @@
 
 package out_directive_embedding_models
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of testdata/interface_embedding/schema_directive_basic.graphql
+
+type Node interface {
+	IsNode()
+	GetID() string
+}
+
+type BaseNode struct {
+	ID string `json:"id"`
+}
+
+func (BaseNode) IsNode() {}
+
+func (this BaseNode) GetID() string { return this.ID }
+
+// End methods of BaseNode
+
 type Element interface {
 	IsNode()
 	IsElement()
@@ -9,61 +35,91 @@ type Element interface {
 	GetName() string
 }
 
-type Node interface {
-	IsNode()
-	GetID() string
-}
-
 type BaseElement struct {
 	BaseNode
+
 	Name string `json:"name"`
 }
 
-func (BaseElement) IsElement()           {}
-func (this BaseElement) GetID() string   { return this.ID }
+func (BaseElement) IsElement() {}
+
+func (this BaseElement) GetID() string { return this.ID }
+
 func (this BaseElement) GetName() string { return this.Name }
 
 func (BaseElement) IsNode() {}
 
-type BaseNode struct {
-	ID string `json:"id"`
-}
+// id is not declared here
 
-func (BaseNode) IsNode()            {}
-func (this BaseNode) GetID() string { return this.ID }
-
-type Carbon struct {
-	BaseElement
-	Footprint string `json:"footprint"`
-}
-
-func (Carbon) IsElement()           {}
-func (this Carbon) GetID() string   { return this.ID }
-func (this Carbon) GetName() string { return this.Name }
-
-func (Carbon) IsNode() {}
+// End methods of BaseElement
 
 type Magnesium struct {
 	BaseElement
+
+	// id is not declared here
+
+	// name is not declared here
+
 	Types int `json:"types"`
 }
 
-func (Magnesium) IsElement()           {}
-func (this Magnesium) GetID() string   { return this.ID }
+func (Magnesium) IsElement() {}
+
+func (this Magnesium) GetID() string { return this.ID }
+
 func (this Magnesium) GetName() string { return this.Name }
 
 func (Magnesium) IsNode() {}
 
+// id is not declared here
+
+// End methods of Magnesium
+
 type Potassium struct {
 	BaseElement
+
+	// id is not declared here
+
+	// name is not declared here
+
 	Price float64 `json:"price"`
 }
 
-func (Potassium) IsElement()           {}
-func (this Potassium) GetID() string   { return this.ID }
+func (Potassium) IsElement() {}
+
+func (this Potassium) GetID() string { return this.ID }
+
 func (this Potassium) GetName() string { return this.Name }
 
 func (Potassium) IsNode() {}
+
+// id is not declared here
+
+// End methods of Potassium
+
+type Carbon struct {
+	BaseElement
+
+	// id is not declared here
+
+	// name is not declared here
+
+	Footprint string `json:"footprint"`
+}
+
+func (Carbon) IsElement() {}
+
+func (this Carbon) GetID() string { return this.ID }
+
+func (this Carbon) GetName() string { return this.Name }
+
+func (Carbon) IsNode() {}
+
+// id is not declared here
+
+// End methods of Carbon
+
+// End types of testdata/interface_embedding/schema_directive_basic.graphql
 
 type Query struct {
 }

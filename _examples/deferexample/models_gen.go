@@ -2,26 +2,45 @@
 
 package deferexample
 
-type Mutation struct {
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schema.graphql
+
+type Todo struct {
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	Done bool `json:"done"`
+
+	User *User `json:"user"`
+
+	userID string `json:"-"`
 }
 
-type NewTodo struct {
-	Text   string `json:"text"`
-	UserID string `json:"userId"`
+type User struct {
+	ID string `json:"id"`
+
+	Name string `json:"name"`
 }
 
 type Query struct {
 }
 
-type Todo struct {
-	ID     string `json:"id"`
-	Text   string `json:"text"`
-	Done   bool   `json:"done"`
-	User   *User  `json:"user"`
-	userID string `json:"-"`
+type NewTodo struct {
+	Text string `json:"text"`
+
+	UserID string `json:"userId"`
 }
 
-type User struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+type Mutation struct {
 }
+
+// End types of schema.graphql

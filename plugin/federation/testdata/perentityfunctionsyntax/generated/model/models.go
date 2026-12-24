@@ -2,27 +2,22 @@
 
 package model
 
-type MultiPlanet struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Size     int    `json:"size"`
-}
+// Imports of the generated code
 
-func (MultiPlanet) IsEntity() {}
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of federation/entity.graphql
 
 type MultiPlanetRepresentation struct {
 	Name *string `json:"name,omitempty"`
 	// The @key fields this representation matched, as gqlgen prints them.
 	MatchedKey string `json:"-"`
 }
-
-type Planet struct {
-	Name     string `json:"name"`
-	Diameter int    `json:"diameter"`
-	Size     int    `json:"size"`
-}
-
-func (Planet) IsEntity() {}
 
 type PlanetRepresentation struct {
 	Name *string `json:"name,omitempty"`
@@ -32,3 +27,33 @@ type PlanetRepresentation struct {
 
 type Query struct {
 }
+
+// End types of federation/entity.graphql
+
+// Begin types of testdata/perentityfunctionsyntax/schema.graphql
+
+type Planet struct {
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Size int `json:"size"`
+}
+
+func (Planet) IsEntity() {}
+
+// End methods of Planet
+
+type MultiPlanet struct {
+	Name string `json:"name"`
+
+	Diameter int `json:"diameter"`
+
+	Size int `json:"size"`
+}
+
+func (MultiPlanet) IsEntity() {}
+
+// End methods of MultiPlanet
+
+// End types of testdata/perentityfunctionsyntax/schema.graphql

@@ -2,25 +2,44 @@
 
 package model
 
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
 import (
 	"github.com/google/uuid"
 )
 
-type Mutation struct {
-}
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
 
-type NewTodo struct {
-	Text   string    `json:"text"`
-	UserID string    `json:"userId"`
-	UID    uuid.UUID `json:"uid"`
+// Begin types of graph/schema.graphqls
+
+type Todo struct {
+	ID string `json:"id"`
+
+	Text string `json:"text"`
+
+	Done bool `json:"done"`
+
+	UID uuid.UUID `json:"uid"`
 }
 
 type Query struct {
 }
 
-type Todo struct {
-	ID   string    `json:"id"`
-	Text string    `json:"text"`
-	Done bool      `json:"done"`
-	UID  uuid.UUID `json:"uid"`
+type NewTodo struct {
+	Text string `json:"text"`
+
+	UserID string `json:"userId"`
+
+	UID uuid.UUID `json:"uid"`
 }
+
+type Mutation struct {
+}
+
+// UUID is not declared here
+
+// End types of graph/schema.graphqls

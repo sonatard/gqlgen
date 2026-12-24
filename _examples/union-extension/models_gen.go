@@ -2,21 +2,36 @@
 
 package unionextension
 
-type Event interface {
-	IsEvent()
+// Imports of the generated code
+
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of schema.graphql
+
+type Post struct {
+	Message string `json:"message"`
 }
 
 type Like struct {
 	From string `json:"from"`
 }
 
-func (Like) IsEvent() {}
-
-type Post struct {
-	Message string `json:"message"`
+type Event interface {
+	IsEvent()
 }
 
 func (Post) IsEvent() {}
 
+func (Like) IsEvent() {}
+
+// End members of Event
+
 type Query struct {
 }
+
+// End types of schema.graphql

@@ -2,13 +2,16 @@
 
 package out_conflicting_types
 
-type Baz struct {
-	WantWithoutUnderscore *FooBar `json:"want_without_underscore" database:"Bazwant_without_underscore"`
-}
+// Imports of the generated code
 
-type Bees struct {
-	WantWithUnderscore *FooBar0 `json:"want_with_underscore" database:"Beeswant_with_underscore"`
-}
+// Imports of the standard library
+
+// Imports of other packages
+
+// The types of a schema file are in the order of the file, and the files in the order of a hash
+// of their names, so that the changes of several branches merge.
+
+// Begin types of testdata/schema_conflicting_types.graphql
 
 type FooBar struct {
 	WithoutUnderscore *bool `json:"without_underscore,omitempty" database:"FooBarwithout_underscore"`
@@ -17,6 +20,16 @@ type FooBar struct {
 type FooBar0 struct {
 	WithUnderscore *bool `json:"with_underscore,omitempty" database:"Foo_Barwith_underscore"`
 }
+
+type Baz struct {
+	WantWithoutUnderscore *FooBar `json:"want_without_underscore" database:"Bazwant_without_underscore"`
+}
+
+type Bees struct {
+	WantWithUnderscore *FooBar0 `json:"want_with_underscore" database:"Beeswant_with_underscore"`
+}
+
+// End types of testdata/schema_conflicting_types.graphql
 
 type Query struct {
 }
